@@ -9,7 +9,9 @@ qarz to'lanmasa muzlatilsin 6-kuni", starting the day it is switched on.
   corrects or deletes later is corrected or deleted here too.
 * **The freeze** — from the ``debt_freeze_day()`` of each month, a linked learner whose lc-up
   balance is below zero is frozen (``users.audience.freeze_for_debt``); any day, a balance back at
-  zero or above lifts it. An admin can exempt a student (``set_exempt``). An unknown balance is
+  zero or above lifts it. Before that day the new month's fee does not count yet (2026-12-01,
+  ``carried_debt_paid``): a student frozen for an earlier month who has paid it is let go until the
+  freeze day. An admin can exempt a student (``set_exempt``). An unknown balance is
   never debt, an administrator's own freeze is never touched, a run that hit errors freezes nobody,
   and more than ``MAX_FREEZES_PER_RUN`` at once wait for a person. With the switch off, every
   learning-center student this freeze froze is let go (a leaver's freeze is the audience stage's).
@@ -22,7 +24,8 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 
 from django.db.models import Max, Sum
 from django.utils import timezone
@@ -156,19 +159,86 @@ def freezable(link) -> bool:
     )
 
 
+def _month_start(now) -> datetime:
+    """The midnight that began ``now``'s month, local time."""
+    return timezone.make_aware(datetime.combine(timezone.localdate(now).replace(day=1), time.min))
+
+
+def _reference_pull(now):
+    """The archive's last complete pull before this month began and after the previous month's first night,
+    when lc-up wrote that month's fee: its balances are what each student carried into this month. None when
+    there was no such pull."""
+    from .models_archive import LcupArchiveRun
+
+    start = _month_start(now)
+    after = _month_start(start - timedelta(days=1)) + timedelta(days=1)
+    return (
+        LcupArchiveRun.objects.filter(
+            dry_run=False, ok=True, finished_at__isnull=False, started_at__gte=after, started_at__lt=start
+        )
+        .order_by("-started_at")
+        .first()
+    )
+
+
+def carried_debt_paid(links, now) -> set[int]:
+    """2026-12-01: "o'tgan oydan qarzi bo'lsa va bu oy o'tgan oyni qarzini yopsa ... 5gacha ochiq turishi kerak".
+    The pks of the links given (owing now) whose debt from before this month is paid: the balance lc-up held at
+    the archive's last pull before the month began, plus every payment entered in lc-up since that pull with
+    refunds taken off, is not below zero. What lc-up wrote for the new month does not count. Without such a
+    pull, or a balance in it, nobody: the freeze stays as it was."""
+    from .models_archive import ArchiveEntity, LcupArchiveVersion
+    from .sync import _money as lcup_amount
+
+    owing = {str(link.lcup_student_id): link for link in links if owes(link)}
+    pull = _reference_pull(now) if owing else None
+    if pull is None:
+        return set()
+    carried = {}
+    versions = (
+        LcupArchiveVersion.objects.filter(
+            record__entity=ArchiveEntity.STUDENT, record__lcup_id__in=list(owing), seen_at__lte=pull.finished_at
+        )
+        .order_by("record__lcup_id", "-seen_at", "-id")
+        .values_list("record__lcup_id", "payload")
+    )
+    for lcup_id, payload in versions:  # newest first: the balance at the pull, unknown if it held none
+        carried.setdefault(lcup_id, lcup_amount((payload or {}).get("balance")))
+    paid = defaultdict(Decimal)
+    rows = LcupPayment.objects.filter(
+        lcup_student_id__in=[link.lcup_student_id for link in owing.values()], created_in_lcup__gt=pull.finished_at
+    ).values_list("lcup_student_id", "kind", "amount")
+    for student_id, kind, amount in rows:
+        if kind == "payment":
+            paid[student_id] += amount
+        elif kind == "refund":
+            paid[student_id] -= abs(amount)
+    return {
+        link.pk
+        for lcup_id, link in owing.items()
+        if carried.get(lcup_id) is not None and carried[lcup_id] + paid[link.lcup_student_id] >= 0
+    }
+
+
 def freeze_plan(now, *, enabled: bool | None = None) -> FreezePlan:
     plan = FreezePlan()
-    links = LcupStudentLink.objects.filter(user__isnull=False, user__role__in=C.LEARNER_ROLES).select_related("user")
+    links = list(
+        LcupStudentLink.objects.filter(user__isnull=False, user__role__in=C.LEARNER_ROLES).select_related("user")
+    )
     if not (debt_freeze_enabled() if enabled is None else enabled):
         # Switched off: let go every centre student this freeze holds. A leaver frozen for debt by
         # the audience stage is a public learner, and stays as that stage left them.
         plan.to_unfreeze = [l for l in links if _debt_frozen(l.user) and l.user.role == C.ROLE_STUDENT]
         return plan
     freezing_days = timezone.localdate(now).day >= debt_freeze_day()
+    # Before the freeze day the new month's fee does not count yet: frozen for an earlier month and paid it = let go.
+    paid_up = set() if freezing_days else carried_debt_paid(
+        [l for l in links if _debt_frozen(l.user) and l.debt_freeze_exempt_at is None], now
+    )
     for link in links:
         user, exempt = link.user, link.debt_freeze_exempt_at is not None
         if _debt_frozen(user):
-            if exempt or (link.balance is not None and link.balance >= 0):
+            if exempt or (link.balance is not None and link.balance >= 0) or link.pk in paid_up:
                 plan.to_unfreeze.append(link)
         elif freezing_days and freezable(link):
             plan.to_freeze.append(link)

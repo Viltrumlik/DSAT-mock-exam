@@ -8,7 +8,7 @@ Every date is fixed: the freeze reads the day of the month, so a test must never
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from io import StringIO
 import json
@@ -32,6 +32,7 @@ from lcup.models import (
     LcupStudentLink,
     LinkStatus,
 )
+from lcup.models_archive import ArchiveEntity, LcupArchiveRecord, LcupArchiveRun, LcupArchiveVersion
 from lcup.sync import API, run_sync
 from lcup.testing import FakeLcupClient
 from lcup.tests_sync import lcup_data
@@ -258,6 +259,105 @@ class FreezeTests(FinanceFixture):
         out = StringIO()
         call_command("lcup_finance_report", stdout=out)
         self.assertIn("would_freeze", json.loads(out.getvalue()))
+
+
+@override_settings(**ON)
+class CarriedDebtTests(FinanceFixture):
+    """2026-12-01: "o'tgan oydan qarzi bo'lsa va bu oy o'tgan oyni qarzini yopsa ... 5gacha ochiq turishi kerak".
+    lc-up writes a month's fee in the month's first night, so a student frozen for November who pays November on
+    1 December still sits below zero. Before the freeze day they are let go; on it, December counts again."""
+
+    def setUp(self):
+        super().setUp()
+        self.freeze(self.aziz)
+        self.pull(at(30, 11, 3), {101: -499000})
+        self.set_balance(self.aziz_link, -999000)  # December's 500 000, written in its first night
+
+    def pull(self, when, balances, *, ok=True, dry_run=False):
+        run = LcupArchiveRun.objects.create(
+            started_at=when, finished_at=when + timedelta(minutes=5), ok=ok, dry_run=dry_run,
+            counts={"student": {"seen": len(balances)}},
+        )
+        for lcup_id, balance in balances.items():
+            record, _ = LcupArchiveRecord.objects.get_or_create(
+                entity=ArchiveEntity.STUDENT, lcup_id=str(lcup_id), defaults={"payload": {}, "payload_hash": "-"}
+            )
+            LcupArchiveVersion.objects.create(
+                record=record, payload={"id": lcup_id, "balance": balance}, payload_hash=f"{balance}", seen_at=when
+            )
+        return run
+
+    def paid(self, amount, when, *, kind="payment"):
+        LcupPayment.objects.create(
+            lcup_payment_id=LcupPayment.objects.count() + 1, lcup_student_id=101, kind=kind, amount=amount,
+            paid_on=when.date(), month="2026-11", created_in_lcup=when, synced_at=when,
+        )
+        self.set_balance(self.aziz_link, self.aziz_link.balance + (amount if kind == "payment" else -abs(amount)))
+
+    def run_on(self, day, month=12):
+        run = FakeRun(at(day, month))
+        finance.apply_freeze(run)
+        return run
+
+    def test_paying_last_months_debt_lets_go_until_the_freeze_day(self):
+        self.paid(500000, at(1, 12, 12))
+        run = self.run_on(2)
+        self.assertEqual(self.state(self.aziz), (False, ""))
+        self.assertEqual(run.counts["debt_unfrozen"], 1)
+        self.run_on(5)
+        self.assertEqual(self.state(self.aziz), (False, ""))
+        self.run_on(6)
+        self.assertEqual(self.state(self.aziz), (True, "lcup_debt"))
+
+    def test_paying_part_of_it_keeps_it(self):
+        self.paid(400000, at(1, 12, 12))
+        self.run_on(2)
+        self.assertEqual(self.state(self.aziz), (True, "lcup_debt"))
+
+    def test_on_the_freeze_day_the_new_month_counts(self):
+        self.paid(500000, at(1, 12, 12))
+        self.run_on(6)
+        self.assertEqual(self.state(self.aziz), (True, "lcup_debt"))
+
+    def test_a_refund_since_counts_against_it(self):
+        self.paid(500000, at(1, 12, 12))
+        self.paid(-100000, at(1, 12, 13), kind="refund")
+        self.run_on(2)
+        self.assertEqual(self.state(self.aziz), (True, "lcup_debt"))
+
+    def test_a_payment_the_pull_already_held_is_not_counted_again(self):
+        LcupPayment.objects.create(
+            lcup_payment_id=99, lcup_student_id=101, kind="payment", amount=499000, paid_on=at(29, 11).date(),
+            created_in_lcup=at(29, 11, 12), synced_at=at(29, 11, 12),
+        )
+        self.run_on(2)
+        self.assertEqual(self.state(self.aziz), (True, "lcup_debt"))
+
+    def test_without_a_pull_after_last_months_fee_nothing_changes(self):
+        LcupArchiveRun.objects.all().delete()
+        self.pull(at(15, 10, 3), {101: 0})  # before November's own fee: says nothing about November
+        self.paid(500000, at(1, 12, 12))
+        self.run_on(2)
+        self.assertEqual(self.state(self.aziz), (True, "lcup_debt"))
+
+    def test_a_failed_or_dry_pull_is_no_reference(self):
+        LcupArchiveRun.objects.update(ok=False)
+        self.pull(at(30, 11, 4), {101: 0}, dry_run=True)
+        self.paid(500000, at(1, 12, 12))
+        self.run_on(2)
+        self.assertEqual(self.state(self.aziz), (True, "lcup_debt"))
+
+    def test_an_unknown_balance_at_the_pull_is_no_reference(self):
+        LcupArchiveVersion.objects.update(payload={"id": 101})
+        self.paid(500000, at(1, 12, 12))
+        self.run_on(2)
+        self.assertEqual(self.state(self.aziz), (True, "lcup_debt"))
+
+    def test_the_report_lists_who_would_be_let_go_and_changes_nothing(self):
+        self.paid(500000, at(1, 12, 12))
+        report = finance.freeze_report(at(2, 12))
+        self.assertEqual([r["username"] for r in report["would_unfreeze"]], ["aziz"])
+        self.assertEqual(self.state(self.aziz), (True, "lcup_debt"))
 
 
 @override_settings(LCUP_ENABLED=True, **ON)
