@@ -25,9 +25,9 @@ describe("Today's tiles", () => {
   });
 
   it("says when the registers still waiting began", () => {
-    expect(notMarkedFrom(day([lesson(1, "14:00", "ended")]))).toBe("from the 14:00 lesson");
-    expect(notMarkedFrom(day([lesson(1, "14:00", "ended"), lesson(2, "14:00", "ended")]))).toBe("from the 14:00 lessons");
-    expect(notMarkedFrom(day([lesson(1, "16:00", "ended"), lesson(2, "14:00", "ended")]))).toBe("from the 14:00 and 16:00 lessons");
+    expect(notMarkedFrom(day([lesson(1, "14:00", "ended")]))).toBe("14:00 darsidan");
+    expect(notMarkedFrom(day([lesson(1, "14:00", "ended"), lesson(2, "14:00", "ended")]))).toBe("14:00 darslaridan");
+    expect(notMarkedFrom(day([lesson(1, "16:00", "ended"), lesson(2, "14:00", "ended")]))).toBe("14:00 va 16:00 darslaridan");
     expect(notMarkedFrom(day([lesson(1, "14:00", "ended", { taken: true, marked: 9 })]))).toBe("");
   });
 

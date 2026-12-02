@@ -5,7 +5,29 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import type { AttentionSource } from "./attention";
 import { buttonClass } from "./ui";
+import { useConsoleLang } from "./ui/lang";
 import { Illustration } from "./graphics/Illustration";
+
+/**
+ * The list's own words. The bell is in the top bar the builder shows too, and Studio home draws this list: the
+ * builder keeps its English (`useConsoleLang`), the admin console reads Uzbek.
+ */
+const WORDS = {
+  uz: {
+    checking: (label: string) => `Tekshirilmoqda: ${label}…`,
+    failed: (label: string) => `Tekshirib bo'lmadi: ${label}.`,
+    retry: "Qayta urinish",
+    caughtUp: "Hammasi joyida",
+    nothing: "Hozir e'tibor talab qiladigan narsa yo'q.",
+  },
+  en: {
+    checking: (label: string) => `Checking ${label}…`,
+    failed: (label: string) => `Couldn’t check ${label}.`,
+    retry: "Retry",
+    caughtUp: "All caught up",
+    nothing: "Nothing needs you right now.",
+  },
+} as const;
 
 const TONE = {
   critical: "bg-ms-critical-soft text-ms-critical-fg",
@@ -28,6 +50,7 @@ export function AttentionList({
   /** On a dashboard card: "All caught up" with the sunrise (Graphics board). Never in the bell's popover. */
   illustrate?: boolean;
 }) {
+  const w = WORDS[useConsoleLang()];
   const items = sources.flatMap((s) => (s.item ? [s.item] : []));
   const loading = sources.filter((s) => s.status === "loading");
   const failed = sources.filter((s) => s.status === "error");
@@ -66,7 +89,7 @@ export function AttentionList({
             <span key={s.id} className="flex items-center gap-3.5">
               <span aria-hidden="true" className="animate-ms-shimmer size-10 shrink-0 rounded-full" />
               <span aria-hidden="true" className="animate-ms-shimmer h-3.5 w-1/2 rounded-[6px]" />
-              <span className="sr-only">Checking {s.label}…</span>
+              <span className="sr-only">{w.checking(s.label)}</span>
             </span>
           ))}
         </div>
@@ -74,17 +97,17 @@ export function AttentionList({
       {failed.map((s) => (
         <div key={s.id} className="flex items-center gap-3 py-2.5 text-[14px]">
           <Icon name="alert" size="sm" className="text-ms-critical-fg" />
-          <span className="flex-1 text-ms-critical-fg">Couldn’t check {s.label}.</span>
+          <span className="flex-1 text-ms-critical-fg">{w.failed(s.label)}</span>
           <button type="button" onClick={s.retry} className="ms-press min-h-9 rounded-[8px] px-2.5 font-semibold text-ms-primary-text hover:bg-ms-surface-2">
-            Retry
+            {w.retry}
           </button>
         </div>
       ))}
       {items.length === 0 && loading.length === 0 && failed.length === 0 && illustrate ? (
         <div className="animate-ms-fade-in flex flex-col items-center gap-1.5 py-4 text-center">
           <Illustration name="sunrise" decorative className="mb-1 w-[180px]" />
-          <b className="text-[16px] font-semibold text-ms-fg">All caught up</b>
-          <p className="text-[14px] text-ms-fg-2">Nothing needs you right now.</p>
+          <b className="text-[16px] font-semibold text-ms-fg">{w.caughtUp}</b>
+          <p className="text-[14px] text-ms-fg-2">{w.nothing}</p>
         </div>
       ) : items.length === 0 && loading.length === 0 && failed.length === 0 ? (
         <p className="flex items-center gap-2.5 py-4 text-[15px] text-ms-fg-2">
@@ -93,7 +116,7 @@ export function AttentionList({
             <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.8" opacity=".3" />
             <path className="animate-ms-check-draw" d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span className="animate-ms-fade-in [animation-delay:160ms]">Nothing needs you right now.</span>
+          <span className="animate-ms-fade-in [animation-delay:160ms]">{w.nothing}</span>
         </p>
       ) : null}
     </div>

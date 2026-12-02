@@ -52,13 +52,13 @@ describe("the not-marked item", () => {
 
   it("names the class when there is one, links to its register, and says when it ended", () => {
     const item = notMarkedItem(today([row("ended")], 1))!;
-    expect(item.title).toBe("Junior J6 · Math attendance not marked");
-    expect(item.detail).toBe("Lesson ended 15:00 · Shohruh");
+    expect(item.title).toBe("Junior J6 · Math: davomat qilinmagan");
+    expect(item.detail).toBe("Dars tugadi: 15:00 · Shohruh");
     expect(item.action.href).toBe("/ops/classrooms/6?tab=attendance");
   });
 
   it("counts several, and says nothing when every register is fine", () => {
-    expect(notMarkedItem(today([row("ended"), row("ended")], 2))!.title).toBe("2 registers not marked");
+    expect(notMarkedItem(today([row("ended"), row("ended")], 2))!.title).toBe("2 ta darsda davomat qilinmagan");
     expect(notMarkedItem(today([row("ended", { taken: true })], 0))).toBeNull();
   });
 });

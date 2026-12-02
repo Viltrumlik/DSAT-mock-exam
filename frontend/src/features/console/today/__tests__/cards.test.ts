@@ -43,7 +43,7 @@ describe("Mark attendance", () => {
 
 describe("Where debt sits", () => {
   it("says how concentrated the debt is — what the bars show and the numbers alone don't", () => {
-    expect(debtFinding([{ group: "Senior S4", debt: 600 }, { group: "M5", debt: 200 }, { group: "F3", debt: 200 }])).toBe("Senior S4 holds 60 % of the debt.");
+    expect(debtFinding([{ group: "Senior S4", debt: 600 }, { group: "M5", debt: 200 }, { group: "F3", debt: 200 }])).toBe("Qarzning 60 % Senior S4 guruhida.");
     expect(
       debtFinding([
         { group: "A", debt: 300 },
@@ -52,7 +52,7 @@ describe("Where debt sits", () => {
         { group: "D", debt: 150 },
         { group: "E", debt: 100 },
       ]),
-    ).toBe("Two groups hold 55 % of the debt.");
+    ).toBe("Qarzning 55 % ikki guruhda.");
     expect(debtFinding([{ group: "A", debt: 100 }])).toBeNull();
   });
 });

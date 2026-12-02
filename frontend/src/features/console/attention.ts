@@ -37,7 +37,7 @@ export type AttentionItem = {
 
 export type AttentionSource = {
   id: string;
-  /** What the source is, for its error line: "SMS", "lc-up groups". */
+  /** What the source is, for its error line: "SMS", "lc-up guruhlari" (the builder's stay English). */
   label: string;
   status: "loading" | "error" | "done";
   item: AttentionItem | null;
@@ -55,9 +55,9 @@ export function smsItem(o: SmsOverview): AttentionItem | null {
       icon: "ms-undelivered",
       tone: "critical",
       count: failed,
-      title: `${plural(failed, "SMS", "SMS")} did not arrive today`,
-      detail: o.eskiz.last_error || (o.forecast.short ? "The balance is too low for the next 24 hours" : undefined),
-      action: { label: "Open SMS", href: "/ops/sms" },
+      title: `Bugun ${failed} ta SMS yetib bormadi`,
+      detail: o.eskiz.last_error || (o.forecast.short ? "Balans keyingi 24 soatga yetmaydi" : undefined),
+      action: { label: "Ochish", href: "/ops/sms" },
     };
   }
   if (o.forecast.short) {
@@ -65,9 +65,9 @@ export function smsItem(o: SmsOverview): AttentionItem | null {
       id: "sms",
       icon: "wallet",
       tone: "attention",
-      title: "SMS balance runs short in the next 24 hours",
-      detail: o.balance !== null ? `${formatSom(o.balance)} left · ${formatSom(o.forecast.total)} needed` : undefined,
-      action: { label: "Open SMS", href: "/ops/sms" },
+      title: "SMS balansi keyingi 24 soatga yetmaydi",
+      detail: o.balance !== null ? `${formatSom(o.balance)} qoldi · ${formatSom(o.forecast.total)} kerak` : undefined,
+      action: { label: "Ochish", href: "/ops/sms" },
     };
   }
   return null;
@@ -81,23 +81,23 @@ export function trialsItem(f: LcupFollowups): AttentionItem | null {
     icon: "ms-trial",
     tone: "attention",
     count: f.pending,
-    title: `${plural(f.pending, "demo student", "demo students")} to call back`,
-    detail: missing ? `${plural(missing, "lc-up member", "lc-up members")} missing from a class list` : undefined,
-    action: { label: "Open demo", href: "/ops/trials" },
+    title: `${f.pending} ta demo talabaga qayta qo'ng'iroq qilish kerak`,
+    detail: missing ? `${missing} ta lc-up a'zosi guruh ro'yxatida yo'q` : undefined,
+    action: { label: "Ochish", href: "/ops/trials" },
   };
 }
 
 export function debtItem(s: FinanceSummary): AttentionItem | null {
   if (!s.debtors) return null;
-  const detail = [s.frozen ? `${s.frozen} frozen for debt` : "", s.exempt ? `${s.exempt} exempt` : ""].filter(Boolean).join(" · ");
+  const detail = [s.frozen ? `${s.frozen} tasi qarz uchun muzlatilgan` : "", s.exempt ? `${s.exempt} tasi istisno` : ""].filter(Boolean).join(" · ");
   return {
     id: "debt",
     icon: "wallet",
     tone: "critical",
     count: s.debtors,
-    title: `${plural(s.debtors, "student owes", "students owe")} ${formatSom(s.total_debt)}`,
+    title: `${s.debtors} ta talaba ${formatSom(s.total_debt)} qarzdor`,
     detail: detail || undefined,
-    action: { label: "Debtors", href: "/ops/finance" },
+    action: { label: "Qarzdorlar", href: "/ops/finance" },
   };
 }
 
@@ -109,8 +109,8 @@ export function pairingItem(s: LcupStatus): AttentionItem | null {
     icon: "ms-sync",
     tone: "attention",
     count: n,
-    title: `${plural(n, "lc-up group", "lc-up groups")} to pair with a class`,
-    action: { label: "Pair", href: "/ops/lcup" },
+    title: `${n} ta lc-up guruhi bog'lanmagan`,
+    action: { label: "Bog'lash", href: "/ops/lcup" },
   };
 }
 
@@ -132,8 +132,8 @@ export function noTeacherItem(page: FacetPage): AttentionItem | null {
     icon: "warn",
     tone: "attention",
     count: n,
-    title: n === 1 ? "1 class has no teacher" : `${n} classes have no teacher`,
-    action: { label: "Assign", href: "/ops/classrooms?status=active" },
+    title: `${n} ta guruhda o'qituvchi yo'q`,
+    action: { label: "Tayinlash", href: "/ops/classrooms?status=active" },
   };
 }
 
@@ -254,12 +254,12 @@ export function useAdminAttention(me: MeLike): AttentionSource[] {
     staleTime: 60_000,
   });
   return [
-    people ? source("lessons", "today's lessons", lessons, notMarkedItem) : null,
+    people ? source("lessons", "bugungi darslar", lessons, notMarkedItem) : null,
     smsOn ? source("sms", "SMS", sms, smsItem) : null,
-    debtOn ? source("debt", "debts", debt, debtItem) : null,
-    trialsOn ? source("trials", "trials", trials, trialsItem) : null,
-    lcupOn ? source("lcup", "lc-up groups", lcup, pairingItem) : null,
-    people ? source("teacher", "classes", teacher, noTeacherItem) : null,
+    debtOn ? source("debt", "qarzlar", debt, debtItem) : null,
+    trialsOn ? source("trials", "demo darslar", trials, trialsItem) : null,
+    lcupOn ? source("lcup", "lc-up guruhlari", lcup, pairingItem) : null,
+    people ? source("teacher", "guruhlar", teacher, noTeacherItem) : null,
   ].filter((s): s is AttentionSource => s !== null);
 }
 
