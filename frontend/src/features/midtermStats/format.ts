@@ -23,6 +23,7 @@ import type {
   Tally,
 } from "./types";
 import { DEFINITION_KEYS } from "./types";
+import { uzCount, uzMonth } from "@/features/console/ui";
 
 /** The one em dash on this page, and it means exactly one thing: no number exists. */
 export const NO_VALUE = "—";
@@ -46,17 +47,17 @@ export function formatRate(rate: number | null | undefined): string {
  */
 export function rateReason(kind: "pass" | "share" | "attendance", roster: number): string {
   if (kind === "share") {
-    return "Nobody passed this month, so there is no first-sitting/retake split to show.";
+    return "Bu oy hech kim o'tmadi, shuning uchun birinchi urinish / qayta topshirish ulushi yo'q.";
   }
   if (roster === 0) {
-    return "No student here was due to sit an exam this month, so there is no rate to work out.";
+    return "Bu oy bu yerda hech bir talaba imtihon topshirishi kerak emas edi, shuning uchun foiz hisoblanmaydi.";
   }
-  return "No rate could be computed for this row.";
+  return "Bu qator uchun foiz hisoblanmadi.";
 }
 
-/** "9 of 10" — the counts a rate is made of, always shown beside it. */
+/** "9 / 10" — the counts a rate is made of, always shown beside it. */
 export function formatShare(numerator: number, denominator: number): string {
-  return `${numerator} of ${denominator}`;
+  return `${numerator} / ${denominator}`;
 }
 
 /**
@@ -74,10 +75,10 @@ export function formatShare(numerator: number, denominator: number): string {
 export function rosterNote(roster: number, distinctStudents: number): string | null {
   if (roster === distinctStudents) return null;
   return (
-    `Two different counts, both correct: ${plural(distinctStudents, "student")} sat under ` +
-    `this row, and ${roster} exams were expected of them. A student in two of these classes ` +
-    `counts in both, and a class that sat two exams counts once per exam — every rate here ` +
-    `is over the ${roster}.`
+    `Ikki xil son, ikkalasi ham to'g'ri: bu qatorda ${plural(distinctStudents, "talaba")} bor ` +
+    `va ulardan ${roster} ta imtihon kutilgan. Shu guruhlarning ikkitasida o'qiydigan talaba ` +
+    `ikkalasida ham hisoblanadi, ikki imtihon topshirgan guruh esa har imtihon uchun bir marta — ` +
+    `bu yerdagi har bir foiz ${roster} ga nisbatan.`
   );
 }
 
@@ -93,30 +94,15 @@ export function groupSubline(row: {
   roster: number;
 }): string {
   const parts = [
-    plural(row.classrooms, "class", "classes"),
-    plural(row.distinct_students, "student"),
+    plural(row.classrooms, "guruh"),
+    plural(row.distinct_students, "talaba"),
   ];
-  if (row.roster !== row.distinct_students) parts.push(`${plural(row.roster, "exam")} expected`);
+  if (row.roster !== row.distinct_students) parts.push(`${plural(row.roster, "imtihon")} kutilgan`);
   return parts.join(" · ");
 }
 
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
 /**
- * `"2026-09"` → `"September 2026"`. An unparseable key is returned untouched.
+ * `"2026-09"` → `"Sentabr 2026"`. An unparseable key is returned untouched.
  *
  * Deliberately not `toLocaleString`: the month key is a plain string the backend computed in
  * the school's timezone, and handing it to `Date` would re-interpret it in the browser's and
@@ -126,8 +112,8 @@ export function monthLabel(month: MonthKey | null | undefined): string {
   if (!month) return "";
   const m = /^(\d{4})-(\d{2})$/.exec(month);
   if (!m) return month;
-  const name = MONTH_NAMES[Number(m[2]) - 1];
-  return name ? `${name} ${m[1]}` : month;
+  const name = uzMonth(Number(m[2]));
+  return name ? `${name[0].toUpperCase()}${name.slice(1)} ${m[1]}` : month;
 }
 
 /* ── a month the school has not reached ─────────────────────────────────────────────── */
@@ -139,7 +125,7 @@ export function monthLabel(month: MonthKey | null | undefined): string {
  * a scheduled month is not that — the roster is known, the papers are booked, and the answer
  * simply does not exist yet. Two different absences of a number, two different words.
  */
-export const SCHEDULED = "Scheduled";
+export const SCHEDULED = "Rejalashtirilgan";
 
 /** Whether `month` is one of the months nobody has sat yet, per the payload's own list. */
 export function isScheduledMonth(
@@ -161,7 +147,7 @@ export function monthOptionLabel(
   futureMonths: readonly MonthKey[] | undefined,
 ): string {
   return isScheduledMonth(month, futureMonths)
-    ? `${monthLabel(month)} (scheduled)`
+    ? `${monthLabel(month)} (rejalashtirilgan)`
     : monthLabel(month);
 }
 
@@ -179,11 +165,11 @@ export function latestSatMonth(
   return (months ?? []).find((m) => !isScheduledMonth(m, futureMonths)) ?? null;
 }
 
-/** "Midterm 12 Retake", "A and B", "A, B and C" — a list of names in a sentence. */
+/** "Midterm 12 Retake", "A va B", "A, B va C" — a list of names in a sentence. */
 export function titleList(titles: readonly string[]): string {
   if (titles.length === 0) return "";
   if (titles.length === 1) return titles[0];
-  return `${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`;
+  return `${titles.slice(0, -1).join(", ")} va ${titles[titles.length - 1]}`;
 }
 
 /**
@@ -194,23 +180,23 @@ export function titleList(titles: readonly string[]): string {
  * it.
  */
 export const MONTH_BASIS_LABEL: Record<MonthBasis, string> = {
-  schedule: "From the timetable",
-  first_sitting: "From the first sitting",
-  published: "From the publication date",
-  created: "From the creation date",
+  schedule: "Dars jadvalidan",
+  first_sitting: "Birinchi topshirishdan",
+  published: "Nashr sanasidan",
+  created: "Yaratilgan sanadan",
 };
 
 //: All four open on the same clause on purpose — the row says WHICH basis, the note says why
 //: — and all four now say "booked" rather than "timetabled", which is the word the rest of
 //: the page uses for the same act.
 export const MONTH_BASIS_NOTE: Record<MonthBasis, string> = {
-  schedule: "This class has a sitting booked for this exam, and its date sets the month.",
+  schedule: "Bu guruhda shu imtihon uchun rejalashtirilgan sana bor, oy shu sanadan olinadi.",
   first_sitting:
-    "This exam was never booked for this class, so the month is when somebody here first sat it.",
+    "Bu imtihon bu guruh uchun hech rejalashtirilmagan, shuning uchun oy — bu yerda kimdir uni birinchi topshirgan oy.",
   published:
-    "This exam was never booked for this class and nobody has finished it, so the month is the date the exam was published.",
+    "Bu imtihon bu guruh uchun hech rejalashtirilmagan va uni hech kim yakunlamagan, shuning uchun oy — imtihon nashr qilingan sana.",
   created:
-    "This exam was never booked for this class, nobody has finished it and it was never published, so the month is the date the exam was created.",
+    "Bu imtihon bu guruh uchun hech rejalashtirilmagan, uni hech kim yakunlamagan va u nashr qilinmagan, shuning uchun oy — imtihon yaratilgan sana.",
 };
 
 /** True when the month was inferred rather than timetabled — worth flagging on the row. */
@@ -221,7 +207,7 @@ export function isInferredMonth(basis: MonthBasis | null | undefined): boolean {
 const MIDTERM_TYPE_LABELS: Record<MidtermType, string> = {
   PRE_MIDTERM: "Pre-midterm",
   MIDTERM: "Midterm",
-  RETAKE: "Retake",
+  RETAKE: "Qayta topshirish",
 };
 
 export function midtermTypeLabel(type: string): string {
@@ -245,7 +231,7 @@ export function midtermSubjectLabel(subject: string | null | undefined): string 
 
 /** "500 / 800" — a pass mark is meaningless without the ceiling it is out of. */
 export function formatPassMark(passMark: number | null, ceiling: number | null): string {
-  if (passMark == null) return "Not graded";
+  if (passMark == null) return "Baholanmaydi";
   return ceiling ? `${passMark} / ${ceiling}` : String(passMark);
 }
 
@@ -263,15 +249,15 @@ export function hasMixedScales(rows: Pick<ClassroomMidtermRow, "score_ceiling">[
 
 /** Headline label for each definition key — the left column of "what these numbers mean". */
 const DEFINITION_LABELS: Record<DefinitionKey, string> = {
-  pass_rate: "Pass rate",
-  absent_counts_as: "An absent student",
-  rollup: "Branch, department and teacher rates",
-  denominator: "The denominator",
-  first_try_share: "First-sitting share",
-  excluded: "Not counted",
-  month: "Which month a paper falls in",
-  empty_denominator: "Nothing to divide by",
-  default_month: "Which month this page opens on",
+  pass_rate: "O'tish foizi",
+  absent_counts_as: "Kelmagan talaba",
+  rollup: "Filial, bo'lim va o'qituvchi foizlari",
+  denominator: "Maxraj",
+  first_try_share: "Birinchi urinish ulushi",
+  excluded: "Hisobga olinmaydi",
+  month: "Imtihon qaysi oyga tushadi",
+  empty_denominator: "Maxraj nol bo'lsa",
+  default_month: "Sahifa qaysi oyda ochiladi",
 };
 
 export type DefinitionEntry = { key: DefinitionKey; label: string; text: string };
@@ -296,12 +282,12 @@ export function definitionEntries(definition: StatsDefinition | undefined): Defi
 export function definitionLine(definition: StatsDefinition | undefined): string {
   const rate =
     definition?.pass_rate ??
-    "students who passed, out of every student who was due to sit the exam";
-  const absent = definition?.absent_counts_as ?? "not passed";
+    "imtihon topshirishi kerak bo'lgan barcha talabalar ichida o'tganlar ulushi";
+  const absent = definition?.absent_counts_as ?? "o'tmagan";
   return (
-    `The pass rate is ${rate}. A student who did not come counts as ${absent}. ` +
-    `A branch, a department or a teacher is their classes added together — ` +
-    `never the average of their percentages, so a class of four cannot outweigh a class of thirty.`
+    `O'tish foizi — ${rate}. Kelmagan talaba: ${absent}. ` +
+    `Filial, bo'lim yoki o'qituvchi natijasi ularning guruhlarini qo'shib hisoblanadi — ` +
+    `foizlarning o'rtachasi emas, shuning uchun 4 kishilik guruh 30 kishilik guruhdan og'ir kelmaydi.`
   );
 }
 
@@ -321,23 +307,34 @@ export function passerSplit(tally: Pick<Tally, "first_try_share" | "retake_share
   };
 }
 
-/** A row's name for a branch or teacher bucket that has none. */
+/**
+ * The server's name for a branch or teacher bucket that has none. It is the payload's word, matched as sent;
+ * {@link shownName} is what the reader sees in its place.
+ */
 export const UNASSIGNED = "Unassigned";
+
+/** What the console calls that bucket on screen. */
+export const UNASSIGNED_LABEL = "Belgilanmagan";
 
 export function isUnassigned(row: { id: number | null; name: string }): boolean {
   return row.id == null || row.name === UNASSIGNED;
 }
 
+/** A row's name as the reader sees it: the server's "Unassigned" becomes "Belgilanmagan". */
+export function shownName(name: string): string {
+  return name === UNASSIGNED ? UNASSIGNED_LABEL : name;
+}
+
 /** What "Unassigned" actually means, per table. A real data gap, never a zero. */
 export const UNASSIGNED_BRANCH_NOTE =
-  "Classrooms with no branch set. A create-form regression left these unset and they were never backfilled — they are a known gap in the record, not a branch that scored nothing.";
+  "Filiali belgilanmagan guruhlar. Yaratish formasidagi xato tufayli ularda filial bo'sh qolgan va keyin to'ldirilmagan — bu yozuvdagi ma'lum bo'shliq, hech narsa to'plamagan filial emas.";
 
 export const UNASSIGNED_TEACHER_NOTE =
-  "Classrooms with no teacher assigned. Their students still count in the learning center total.";
+  "O'qituvchisi biriktirilmagan guruhlar. Ularning talabalari baribir o'quv markaz jamiga kiradi.";
 
-/** "1 paper" / "3 papers", and the same for students and classes. */
-export function plural(count: number, singular: string, pluralForm?: string): string {
-  return `${count} ${count === 1 ? singular : (pluralForm ?? `${singular}s`)}`;
+/** "1 ta imtihon" / "3 ta imtihon": Uzbek puts no plural after a number. */
+export function plural(count: number, noun: string): string {
+  return uzCount(count, noun);
 }
 
 /* ── what the one chart is allowed to plot ──────────────────────────────────────────── */

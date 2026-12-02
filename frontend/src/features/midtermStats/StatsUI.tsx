@@ -242,7 +242,7 @@ export function GapMarker({ note }: { note: string }) {
   return (
     <span title={note} className="inline-flex shrink-0">
       <Badge tone="attention" icon="info">
-        Data gap
+        Ma&apos;lumot bo&apos;shlig&apos;i
         <span className="sr-only"> — {note}</span>
       </Badge>
     </span>
@@ -297,20 +297,20 @@ export function ScheduledBanner({
       <Icon name="cal" size="sm" className="mt-0.5" />
       <div className="min-w-0 flex-1 basis-[18rem]">
         <p className="font-semibold">
-          {monthLabel(month)} is scheduled — nobody has sat these papers yet
+          {monthLabel(month)} rejalashtirilgan — bu imtihonlarni hali hech kim topshirmagan
         </p>
         <p className="mt-0.5">
-          There are no results for a month the learning center has not reached
-          {thisMonth ? `; it is ${monthLabel(thisMonth)} now` : ""}. Every student on these
-          class lists is still counted as not having come, which counts as not passed — so a rate
-          here would come out at zero for work nobody has done. Nothing on this page is a
-          score for {monthLabel(month)}.
+          O&apos;quv markaz hali yetib kelmagan oy uchun natija bo&apos;lmaydi
+          {thisMonth ? `; hozir ${monthLabel(thisMonth)}` : ""}. Bu guruh ro&apos;yxatlaridagi har
+          bir talaba hozircha kelmagan deb hisoblanadi, bu esa o&apos;tmagan degani — shuning uchun
+          bu yerdagi foiz hech kim qilmagan ish uchun nol chiqadi. Bu sahifadagi hech narsa{" "}
+          {monthLabel(month)} natijasi emas.
         </p>
         {detail ? <p className="mt-1 text-[13px] leading-[18px] text-ms-fg-2">{detail}</p> : null}
       </div>
       {onOpenLatest && latestMonth ? (
         <Button variant="secondary" size="sm" onClick={onOpenLatest}>
-          Show {monthLabel(latestMonth)} instead
+          {monthLabel(latestMonth)} natijalarini ko&apos;rsatish
         </Button>
       ) : null}
     </div>
@@ -327,7 +327,7 @@ export function ScheduledFigure({ className }: { className?: string }) {
   return (
     <span className={cn("text-ms-fg-3", className)}>
       {SCHEDULED}
-      <span className="sr-only"> — nobody has sat this yet, so there is no rate</span>
+      <span className="sr-only"> — buni hali hech kim topshirmagan, shuning uchun foiz yo&apos;q</span>
     </span>
   );
 }
@@ -357,14 +357,14 @@ export function OrphanRetakeNote({
       <p className="flex items-start gap-2 font-semibold">
         <Icon name="warn" size="sm" className="mt-0.5" />
         <span>
-          {plural(papers.length, "retake paper")} left out of every figure
-          {month ? ` for ${monthLabel(month)}` : ""}
+          {plural(papers.length, "qayta topshirish imtihoni")} hech bir ko&apos;rsatkichga kirmadi
+          {month ? ` (${monthLabel(month)})` : ""}
         </span>
       </p>
       <p className="mt-1 pl-6">
-        {titleList(papers.map((p) => p.title))} {one ? "has" : "have"} no main exam to belong
-        to, so {one ? "it counts" : "they count"} nowhere. Give {one ? "it" : "each"} a main
-        exam in the builder and {one ? "it joins" : "they join"} that exam&rsquo;s numbers.
+        {titleList(papers.map((p) => p.title))} asosiy imtihonga biriktirilmagan, shuning uchun
+        hech qayerda hisoblanmaydi. Builder&apos;da {one ? "unga" : "har biriga"} asosiy imtihon
+        belgilang — shunda {one ? "u" : "ular"} o&apos;sha imtihon natijalariga qo&apos;shiladi.
       </p>
     </div>
   );
@@ -394,16 +394,16 @@ export function ErrorPanel({
     >
       <Icon name="alert" size="sm" className="mt-0.5" />
       <div className="min-w-0 flex-1 basis-[16rem]">
-        <p className="font-semibold">Could not load these figures</p>
+        <p className="font-semibold">Ko&apos;rsatkichlar yuklanmadi</p>
         <p className="mt-0.5">{message}</p>
         <p className="mt-1 text-[13px] leading-[18px] text-ms-fg-2">
-          Nothing here is empty — it is unknown. Retry before reading anything into a blank
-          table.
+          Bu yerda hech narsa bo&apos;sh emas — noma&apos;lum. Bo&apos;sh jadvaldan xulosa
+          chiqarishdan oldin qayta urinib ko&apos;ring.
         </p>
       </div>
       {onRetry ? (
         <Button variant="secondary" size="sm" icon="refresh" onClick={onRetry}>
-          Try again
+          Qayta urinish
         </Button>
       ) : null}
     </div>

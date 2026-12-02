@@ -204,33 +204,33 @@ describe("MidtermStatsPage — header controls", () => {
   it("draws the two tabs, and Class records opens the records browser without the month's controls", async () => {
     await render();
     const tabs = [...host.querySelectorAll('[role="tab"]')];
-    expect(tabs.map((t) => t.textContent)).toEqual(["Results", "Class records"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Natijalar", "Guruh yozuvlari"]);
     expect(tabs[0].getAttribute("aria-selected")).toBe("true");
-    expect(button("Download PDF")).not.toBeNull();
+    expect(button("PDF yuklab olish")).not.toBeNull();
 
     await click(tabs[1]);
     expect(text()).toContain("records browser");
-    expect(button("Download PDF")).toBeNull();
-    expect(host.querySelector('select[aria-label="Month"]')).toBeNull();
+    expect(button("PDF yuklab olish")).toBeNull();
+    expect(host.querySelector('select[aria-label="Oy"]')).toBeNull();
   });
 
   it("asks for the month picked, and goes back to where that month opens", async () => {
     await render();
     await click(buttonWith("Math"));
-    expect(text()).toContain("Teachers in Math");
+    expect(text()).toContain("Math o'qituvchilari");
 
-    const picker = host.querySelector('select[aria-label="Month"]') as HTMLSelectElement;
-    expect([...picker.options].map((o) => o.textContent)).toEqual(["September 2026", "August 2026"]);
+    const picker = host.querySelector('select[aria-label="Oy"]') as HTMLSelectElement;
+    expect([...picker.options].map((o) => o.textContent)).toEqual(["Sentabr 2026", "Avgust 2026"]);
     monthly.mockResolvedValue(payload({ month: "2026-08" }));
     await choose(picker, "2026-08");
     expect(monthly).toHaveBeenLastCalledWith("2026-08");
-    expect(text()).toContain("Departments in Chilonzor");
+    expect(text()).toContain("Chilonzor bo'limlari");
   });
 
   it("Refresh asks again for the same month", async () => {
     await render();
     const before = monthly.mock.calls.length;
-    await click(button("Refresh"));
+    await click(button("Yangilash"));
     expect(monthly.mock.calls.length).toBe(before + 1);
     expect(monthly).toHaveBeenLastCalledWith(null);
   });
@@ -240,33 +240,33 @@ describe("MidtermStatsPage — header controls", () => {
     downloadBranchPdf.mockImplementationOnce(() => new Promise((r) => (finish = r)));
     await render();
 
-    const download = button("Download PDF") as HTMLButtonElement;
-    expect(download.title).toBe("Download Chilonzor for September 2026 as one PDF — every department, teacher, class and student.");
+    const download = button("PDF yuklab olish") as HTMLButtonElement;
+    expect(download.title).toBe("Chilonzor, Sentabr 2026: barcha bo'lim, o'qituvchi, guruh va talabalar bitta PDF faylda.");
     await click(download);
     expect(downloadBranchPdf).toHaveBeenCalledWith(1, "2026-09", "Chilonzor");
-    expect(buttonWith("Preparing…")).not.toBeNull();
+    expect(buttonWith("Tayyorlanmoqda…")).not.toBeNull();
     // Busy: a second click does not start a second download.
-    await click(buttonWith("Preparing…"));
+    await click(buttonWith("Tayyorlanmoqda…"));
     expect(downloadBranchPdf).toHaveBeenCalledTimes(1);
 
     await act(async () => finish());
     await settle();
-    expect(button("Download PDF")).not.toBeNull();
+    expect(button("PDF yuklab olish")).not.toBeNull();
 
     downloadBranchPdf.mockRejectedValueOnce(new Error("boom"));
-    await click(button("Download PDF"));
-    const alert = [...host.querySelectorAll('[role="alert"]')].find((a) => a.textContent?.includes("Could not build the PDF."));
+    await click(button("PDF yuklab olish"));
+    const alert = [...host.querySelectorAll('[role="alert"]')].find((a) => a.textContent?.includes("Xatolik yuz berdi: PDF tayyorlanmadi."));
     expect(alert).toBeTruthy();
   });
 
   it("shows the month as cards, pictures and the drill-down, with the rules at the foot", async () => {
     await render();
-    for (const words of ["Pass rate", "Passed", "Did not pass", "Students", "What happened this month", "Month by month", "Departments in Chilonzor"]) {
+    for (const words of ["O'tish foizi", "O'tganlar", "O'tmaganlar", "Talabalar", "Bu oy nima bo'ldi", "Oyma-oy", "Chilonzor bo'limlari"]) {
       expect(text()).toContain(words);
     }
     // The legend for every split bar, once.
-    for (const words of ["Failed", "Did not come", "Waiting for a result"]) expect(text()).toContain(words);
-    expect(text()).toContain("What these numbers mean");
+    for (const words of ["Yiqildi", "Kelmadi", "Natija kutilmoqda"]) expect(text()).toContain(words);
+    expect(text()).toContain("Bu raqamlar nimani anglatadi");
   });
 });
 
@@ -281,9 +281,9 @@ describe("ClassroomMonthPanel — inside the page", () => {
   it("asks for the class's month, and its own picker asks for another", async () => {
     await openClass();
     expect(classroom).toHaveBeenLastCalledWith(11, "2026-09");
-    expect(text()).toContain("September 2026 summary");
+    expect(text()).toContain("Sentabr 2026: umumiy natija");
 
-    const picker = host.querySelector('select[aria-label="Month for this class"]') as HTMLSelectElement;
+    const picker = host.querySelector('select[aria-label="Bu guruh uchun oy"]') as HTMLSelectElement;
     classroom.mockResolvedValue(classMonth({ month: "2026-08" }));
     await choose(picker, "2026-08");
     expect(classroom).toHaveBeenLastCalledWith(11, "2026-08");
@@ -297,7 +297,7 @@ describe("ClassroomMonthPanel — inside the page", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(text()).toContain("student evidence");
 
-    await click(buttonWith("Back to September 2026 results"));
-    expect(text()).toContain("Classes taught by Nodir T");
+    await click(buttonWith("Sentabr 2026 natijalariga qaytish"));
+    expect(text()).toContain("Nodir T guruhlari");
   });
 });

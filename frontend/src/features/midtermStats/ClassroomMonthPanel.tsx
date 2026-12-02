@@ -75,7 +75,7 @@ export function ClassroomMonthPanel({
       setOpenPaper(null);
     } catch (e) {
       setData(null);
-      setError(errText(e, "Could not load this class's month."));
+      setError(errText(e, "Xatolik yuz berdi: guruhning oylik natijalari yuklanmadi."));
     } finally {
       setLoading(false);
     }
@@ -121,37 +121,37 @@ export function ClassroomMonthPanel({
         <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
           <div className="min-w-0 flex-1 basis-[18rem]">
             <h2 className="text-[20px] font-bold leading-7 text-ms-fg">
-              {classroom?.name ?? fallbackName ?? "Classroom"}
+              {classroom?.name ?? fallbackName ?? "Guruh"}
             </h2>
             <p className="mt-0.5 text-[14px] text-ms-fg-2">
               {classroom
                 ? [
                     classroom.level_label,
                     classroom.subject_label,
-                    classroom.teacher?.name ?? "No teacher assigned",
+                    classroom.teacher?.name ?? "O'qituvchi biriktirilmagan",
                     classroom.branch
                       ? [classroom.branch.name, classroom.branch.region].filter(Boolean).join(", ")
-                      : "No branch set",
+                      : "Filial belgilanmagan",
                   ]
                     .filter(Boolean)
                     .join(" · ")
-                : "Loading this class…"}
+                : "Guruh yuklanmoqda…"}
             </p>
           </div>
 
           {monthOptions.length > 0 && (
             <label className="flex min-w-0 items-center gap-2 text-[14px] font-medium text-ms-fg-2">
               <Icon name="cal" size="sm" className="text-ms-fg-3" />
-              <span className="sr-only sm:not-sr-only">Month</span>
+              <span className="sr-only sm:not-sr-only">Oy</span>
               {/* Room for the "(scheduled)" marker while the control is closed. */}
               <span className="block w-[min(15rem,60vw)] sm:w-60">
                 <select
                   className={CONTROL}
                   value={shownMonth}
                   onChange={(e) => setMonth(e.target.value || null)}
-                  aria-label="Month for this class"
+                  aria-label="Bu guruh uchun oy"
                 >
-                  {shownMonth ? null : <option value="">No month with results</option>}
+                  {shownMonth ? null : <option value="">Natijali oy yo&apos;q</option>}
                   {monthOptions.map((m) => (
                     <option key={m} value={m}>
                       {monthOptionLabel(m, futureMonths)}
@@ -178,13 +178,13 @@ export function ClassroomMonthPanel({
                  timetabled for it" — was the exact opposite of the truth for this class, and
                  it is the sentence its teacher would be judged by. */
               <EmptyPanel
-                title="No results for this class yet"
-                body={`This class has not sat a midterm. Its first ${plural(futureMonths.length, "paper is", "papers are")} timetabled for ${titleList(futureMonths.map(monthLabel))} — pick that month above, marked "scheduled", to see what is coming.`}
+                title="Bu guruhda hali natija yo'q"
+                body={`Bu guruh hali midterm topshirmagan. Uning imtihonlari ${titleList(futureMonths.map(monthLabel))} uchun rejalashtirilgan — nima kutayotganini ko'rish uchun yuqorida "rejalashtirilgan" deb belgilangan oyni tanlang.`}
               />
             ) : (
               <EmptyPanel
-                title="This class has never sat a midterm"
-                body="No paper has been timetabled for it and none has been granted to it, so there is no month to show."
+                title="Bu guruh hech qachon midterm topshirmagan"
+                body="Unga hech qanday imtihon rejalashtirilmagan va berilmagan, shuning uchun ko'rsatiladigan oy yo'q."
               />
             )}
             <div className="mt-4">
@@ -200,40 +200,40 @@ export function ClassroomMonthPanel({
               thisMonth={data.this_month}
               latestMonth={latestSatMonth(data.months, futureMonths)}
               onOpenLatest={() => setMonth(latestSatMonth(data.months, futureMonths))}
-              detail={`${plural(summary.midterms, "exam")} booked for ${plural(summary.distinct_students, "student")} in this class.`}
+              detail={`Bu guruhdagi ${plural(summary.distinct_students, "talaba")} uchun ${plural(summary.midterms, "imtihon")} rejalashtirilgan.`}
             />
           ) : null}
 
           <SectionCard
             title={
               scheduled
-                ? `Booked for ${monthLabel(data.month)}`
-                : `${monthLabel(data.month)} summary`
+                ? `${monthLabel(data.month)}: rejalashtirilgan`
+                : `${monthLabel(data.month)}: umumiy natija`
             }
-            description={`${plural(summary.midterms, "exam")} · ${plural(summary.distinct_students, "student")}`}
+            description={`${plural(summary.midterms, "imtihon")} · ${plural(summary.distinct_students, "talaba")}`}
           >
             {scheduled ? (
               <div className="grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
                 <Figure
-                  label="Pass rate"
+                  label="O'tish foizi"
                   value={<ScheduledFigure />}
-                  detail="Nobody has sat these papers, so there is no rate — not a rate of zero."
+                  detail="Bu imtihonlarni hech kim topshirmagan, shuning uchun foiz yo'q — bu nol foiz emas."
                 />
                 <Figure
-                  label="Papers booked"
+                  label="Rejalashtirilgan imtihonlar"
                   value={String(summary.midterms)}
-                  detail={`Timetabled for ${monthLabel(data.month)} and not yet sat.`}
+                  detail={`${monthLabel(data.month)} uchun rejalashtirilgan, hali topshirilmagan.`}
                 />
                 <Figure
-                  label="Students"
+                  label="Talabalar"
                   value={String(summary.distinct_students)}
-                  detail={`${plural(summary.roster, "result")} expected from these exams.`}
+                  detail={`Bu imtihonlardan ${plural(summary.roster, "natija")} kutilmoqda.`}
                 />
               </div>
             ) : (
             <div className="grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
               <Figure
-                label="Pass rate"
+                label="O'tish foizi"
                 value={
                   <span className="flex items-center gap-2">
                     <RateFigure
@@ -243,27 +243,27 @@ export function ClassroomMonthPanel({
                     <RateBar rate={summary.pass_rate} />
                   </span>
                 }
-                detail={`${formatShare(summary.passed, summary.roster)} students`}
+                detail={`${formatShare(summary.passed, summary.roster)} talaba`}
               />
               <Figure
-                label="Passed"
+                label="O'tganlar"
                 value={String(summary.passed)}
-                detail={`${summary.passed_first} first sitting · ${summary.passed_retake} on a retake`}
+                detail={`${summary.passed_first} ta birinchi urinishda · ${summary.passed_retake} ta qayta topshirishda`}
               />
               <Figure
-                label="Did not pass"
+                label="O'tmaganlar"
                 value={String(summary.failed + summary.absent)}
                 detail={
                   <>
-                    {summary.failed} failed · {summary.absent} absent
-                    {summary.pending > 0 ? ` · ${summary.pending} awaiting a result` : ""}
+                    {summary.failed} ta yiqildi · {summary.absent} ta kelmadi
+                    {summary.pending > 0 ? ` · ${summary.pending} ta natija kutilmoqda` : ""}
                   </>
                 }
               />
               {/* "SAT THE PAPER" in caps, in an SAT-prep product, reads as "SAT the paper".
                   The figure is an attendance rate; call it that. */}
               <Figure
-                label="Attendance"
+                label="Davomat"
                 value={
                   <span className="flex items-center gap-2">
                     <RateFigure
@@ -272,7 +272,7 @@ export function ClassroomMonthPanel({
                     />
                   </span>
                 }
-                detail={`${formatShare(summary.attended, summary.roster)} · ${summary.retake_taken} sat a retake, ${summary.retake_passed} passed it`}
+                detail={`${formatShare(summary.attended, summary.roster)} · ${summary.retake_taken} ta qayta topshirdi, ${summary.retake_passed} tasi o'tdi`}
               />
             </div>
             )}
@@ -280,9 +280,9 @@ export function ClassroomMonthPanel({
             {!scheduled && summary.roster !== summary.distinct_students && summary.midterms > 1 && (
               <div className="border-t border-ms-line px-5 py-3">
                 <Note>
-                  This class sat {plural(summary.midterms, "exam")} this month, so its{" "}
-                  {summary.distinct_students} students are counted {summary.roster} times —
-                  once for each exam they were due to sit.
+                  Bu guruh bu oy {plural(summary.midterms, "imtihon")} topshirdi, shuning uchun uning{" "}
+                  {summary.distinct_students} ta talabasi {summary.roster} marta hisoblangan —
+                  topshirishi kerak bo&apos;lgan har bir imtihon uchun bir marta.
                 </Note>
               </div>
             )}
@@ -290,8 +290,8 @@ export function ClassroomMonthPanel({
             {!scheduled && hasMixedScales(rows) && (
               <div className="border-t border-ms-line px-5 py-3">
                 <Note>
-                  The papers below are not all scored out of the same total. Their pass rates are
-                  comparable; their scores are not.
+                  Quyidagi imtihonlar bir xil umumiy balldan baholanmagan. Ularning o&apos;tish
+                  foizlarini solishtirish mumkin, ballarini esa yo&apos;q.
                 </Note>
               </div>
             )}
@@ -303,24 +303,24 @@ export function ClassroomMonthPanel({
           <DefinitionNote definition={data.definition} />
 
           <SectionCard
-            title={scheduled ? "Papers booked for this month" : "Papers sat this month"}
+            title={scheduled ? "Bu oyga rejalashtirilgan imtihonlar" : "Bu oy topshirilgan imtihonlar"}
             description={
               scheduled
-                ? "Nothing here has been sat. Open an exam to see who was due to sit it."
-                : "Open a paper to see the students behind its numbers."
+                ? "Bu yerdagilarning hech biri hali topshirilmagan. Kim topshirishi kerakligini ko'rish uchun imtihonni oching."
+                : "Natijalar ortidagi talabalarni ko'rish uchun imtihonni oching."
             }
           >
             {rows.length === 0 ? (
               <div className="px-5">
                 {orphans.length > 0 ? (
                   <EmptyPanel
-                    title="No countable papers in this month"
-                    body={`The only ${orphans.length === 1 ? "paper" : plural(orphans.length, "paper")} dating into this month for this class ${orphans.length === 1 ? "is a retake" : "are retakes"} with no parent midterm — ${titleList(orphans.map((p) => p.title))} — and a parentless retake is never a row of its own.`}
+                    title="Bu oyda hisobga olinadigan imtihon yo'q"
+                    body={`Bu guruh uchun shu oyga tushadigan ${orphans.length === 1 ? "yagona imtihon — asosiy midtermi yo'q qayta topshirish" : `${plural(orphans.length, "imtihon")} — asosiy midtermi yo'q qayta topshirishlar`}: ${titleList(orphans.map((p) => p.title))}. Asosiy imtihoni yo'q qayta topshirish hech qachon alohida qator bo'lmaydi.`}
                   />
                 ) : (
                   <EmptyPanel
-                    title="No countable papers in this month"
-                    body="Pre-midterms and retake papers are not counted as units of their own, so a month that held only those shows nothing here."
+                    title="Bu oyda hisobga olinadigan imtihon yo'q"
+                    body="Pre-midterm va qayta topshirish imtihonlari alohida hisoblanmaydi, shuning uchun faqat shulardan iborat oyda bu yer bo'sh."
                   />
                 )}
               </div>
@@ -403,10 +403,10 @@ function PaperRow({
           <span className="ml-6 mt-0.5 block truncate text-[13px] text-ms-fg-3">
             {[
               midtermSubjectLabel(row.subject),
-              `Pass mark ${formatPassMark(row.pass_mark, row.score_ceiling)}`,
+              `O'tish bali ${formatPassMark(row.pass_mark, row.score_ceiling)}`,
               row.retakes.length > 0
-                ? plural(row.retakes.length, "retake paper")
-                : "No retake paper",
+                ? plural(row.retakes.length, "qayta topshirish imtihoni")
+                : "Qayta topshirish imtihoni yo'q",
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -417,23 +417,23 @@ function PaperRow({
                 reads as a class that failed to turn up for a paper that has not happened. */}
             {scheduled ? (
               <span>
-                {plural(row.roster, "student")} due to sit · not sat yet
+                {plural(row.roster, "talaba")} topshirishi kerak · hali topshirilmagan
               </span>
             ) : (
               <>
                 <span className="font-semibold text-ms-fg">
-                  {row.passed} passed
+                  {row.passed} ta o&apos;tdi
                   <span className="font-normal text-ms-fg-3">
                     {" "}
-                    ({row.passed_first} first · {row.passed_retake} retake)
+                    ({row.passed_first} ta birinchi · {row.passed_retake} ta qayta)
                   </span>
                 </span>
-                <span>{row.failed} failed</span>
-                <span>{row.absent} absent</span>
-                {row.pending > 0 && <span>{row.pending} awaiting a result</span>}
+                <span>{row.failed} ta yiqildi</span>
+                <span>{row.absent} ta kelmadi</span>
+                {row.pending > 0 && <span>{row.pending} ta natija kutilmoqda</span>}
                 {row.retake_taken > 0 && (
                   <span>
-                    {row.retake_taken} sat a retake, {row.retake_passed} passed it
+                    {row.retake_taken} ta qayta topshirdi, {row.retake_passed} tasi o&apos;tdi
                   </span>
                 )}
               </>

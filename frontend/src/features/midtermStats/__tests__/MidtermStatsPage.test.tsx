@@ -205,15 +205,15 @@ describe("MidtermStatsPage", () => {
     monthly.mockResolvedValue(payload());
     const out = await render();
 
-    expect(out).toContain("Midterm results");
+    expect(out).toContain("Midterm natijalari");
     expect(out).toContain("90%");
-    expect(out).toContain("9 of 10 passed in September 2026");
+    expect(out).toContain("Sentabr 2026: 9 / 10 o'tdi");
     // The rule is on the page, not in a handbook.
     expect(out).toContain("passed (first sitting or retake) / all roster students");
-    expect(out).toContain("A student who did not come counts as failed");
+    expect(out).toContain("Kelmagan talaba: failed");
     // ONE level, not four tables: the school has a single region and a single branch, so both
     // are passed through and the page opens where the school actually branches.
-    expect(out).toContain("Departments in Chilonzor");
+    expect(out).toContain("Chilonzor bo'limlari");
     expect(out).toContain("Math");
     expect(out).toContain("English");
     // The levels that were skipped are still in the trail — that is what keeps the structure
@@ -246,17 +246,17 @@ describe("MidtermStatsPage", () => {
     };
 
     await click("Math");
-    expect(container?.textContent).toContain("Teachers in Math");
+    expect(container?.textContent).toContain("Math o'qituvchilari");
     expect(container?.textContent).toContain("Nodir T");
     expect(container?.textContent).not.toContain("Math Senior A");
 
     await click("Nodir T");
-    expect(container?.textContent).toContain("Classes taught by Nodir T");
+    expect(container?.textContent).toContain("Nodir T guruhlari");
     expect(container?.textContent).toContain("Math Senior A");
 
     // Back up two levels in one click, to the branch's own children.
     await click("Chilonzor");
-    expect(container?.textContent).toContain("Departments in Chilonzor");
+    expect(container?.textContent).toContain("Chilonzor bo'limlari");
     expect(container?.textContent).not.toContain("Nodir T");
   });
 
@@ -275,7 +275,7 @@ describe("MidtermStatsPage", () => {
     await step("Nodir T");
     await step("Math Senior A");
     // `ClassroomMonthPanel` takes over; it fetches on its own and offers the way back.
-    expect(container?.textContent).toContain("Back to September 2026 results");
+    expect(container?.textContent).toContain("Sentabr 2026 natijalariga qaytish");
   });
 
   it("keeps the school total in the tiles wherever the reader has drilled to", async () => {
@@ -291,19 +291,19 @@ describe("MidtermStatsPage", () => {
     // The five tiles are the whole school on purpose — a reader inside one department needs
     // the total to compare against — which is why the card below states its own scope.
     expect(container?.querySelector("div.rounded-ms-card")?.textContent).toBe(before);
-    expect(container?.textContent).toContain("Teachers in Math");
+    expect(container?.textContent).toContain("Math o'qituvchilari");
   });
 
   it("renders a failed request as a failure — never as an empty school", async () => {
     monthly.mockRejectedValue(new Error("boom"));
     const out = await render();
 
-    expect(out).toContain("Could not load these figures");
-    expect(out).toContain("Nothing here is empty — it is unknown");
-    expect(out).not.toContain("No midterms in");
+    expect(out).toContain("Ko'rsatkichlar yuklanmadi");
+    expect(out).toContain("Bu yerda hech narsa bo'sh emas — noma'lum");
+    expect(out).not.toContain("Imtihon yo'q (");
     // No table at all, at any level: a blank hierarchy under an error is read as a finding.
-    expect(out).not.toContain("Departments in");
-    expect(out).not.toContain("All regions");
+    expect(out).not.toContain("bo'limlari");
+    expect(out).not.toContain("Barcha hududlar");
   });
 
   it("renders an empty month as an empty month, with the reason", async () => {
@@ -338,9 +338,9 @@ describe("MidtermStatsPage", () => {
     );
     const out = await render();
 
-    expect(out).toContain("No exams in January 2026");
+    expect(out).toContain("Imtihon yo'q (Yanvar 2026)");
     expect(out).toContain("—");
-    expect(out).not.toContain("Could not load");
+    expect(out).not.toContain("yuklanmadi");
   });
 
   it("warns that a month with verdicts outstanding is a floor, not a final figure", async () => {
@@ -351,9 +351,9 @@ describe("MidtermStatsPage", () => {
     // `pending` counts roster places, not students — a student awaiting two verdicts is two
     // of them. Calling them students overstated the headcount, which is the mistake the
     // Students tile used to make one altitude up.
-    expect(out).toContain("4 results in September 2026 are still to come");
-    expect(out).not.toContain("4 students in September 2026");
-    expect(out).toContain("can only go up");
+    expect(out).toContain("Sentabr 2026: 4 ta natija hali kutilmoqda");
+    expect(out).not.toContain("4 ta talaba hali kutilmoqda");
+    expect(out).toContain("faqat oshishi mumkin");
   });
 
   /**
@@ -395,36 +395,36 @@ describe("MidtermStatsPage", () => {
       monthly.mockResolvedValue(scheduled());
       const out = await render();
 
-      expect(out).toContain("October 2026 is scheduled — nobody has sat these papers yet");
-      expect(out).toContain("it is September 2026 now");
-      expect(out).toContain("Scheduled");
+      expect(out).toContain("Oktabr 2026 rejalashtirilgan — bu imtihonlarni hali hech kim topshirmagan");
+      expect(out).toContain("hozir Sentabr 2026");
+      expect(out).toContain("Rejalashtirilgan");
       // The whole point: the 0% the backend computed never reaches the screen.
       expect(out).not.toContain("0%");
-      expect(out).not.toContain("0 of 10 roster places passed");
+      expect(out).not.toContain("0 / 10");
       // Nor the verdict tiles that are only zero because nothing has happened.
-      expect(out).not.toContain("Did not pass");
-      expect(out).toContain("Exams booked");
+      expect(out).not.toContain("O'tmaganlar");
+      expect(out).toContain("Rejalashtirilgan imtihonlar");
     });
 
     it("shows what is booked instead of ranking classes that have sat nothing", async () => {
       monthly.mockResolvedValue(scheduled());
       const out = await render();
 
-      expect(out).toContain("Booked for October 2026");
-      expect(out).toContain("Papers booked");
+      expect(out).toContain("Oktabr 2026 uchun rejalashtirilgan");
+      expect(out).toContain("Rejalashtirilgan imtihonlar");
       expect(out).toContain("Math Senior A");
       // A league table of a plan: the order alone would be read as a finding, and every
       // level of a hierarchy is a comparison — so there is no hierarchy here at all.
-      expect(out).not.toContain("All regions");
-      expect(out).not.toContain("Departments in");
-      expect(out).not.toContain("Pass rate by");
+      expect(out).not.toContain("Barcha hududlar");
+      expect(out).not.toContain("bo'limlari");
+      expect(out).not.toContain("Barcha bo'limlar");
     });
 
     it("offers the newest month actually sat as the way out", async () => {
       monthly.mockResolvedValue(scheduled());
       await render();
       const back = [...(container?.querySelectorAll("button") ?? [])].find((b) =>
-        b.textContent?.includes("Show September 2026 instead"),
+        b.textContent?.includes("Sentabr 2026 natijalarini ko'rsatish"),
       ) as HTMLElement;
       expect(back).toBeTruthy();
 
@@ -439,8 +439,8 @@ describe("MidtermStatsPage", () => {
       monthly.mockResolvedValue(scheduled());
       await render();
       const options = [...(container?.querySelectorAll("option") ?? [])].map((o) => o.textContent);
-      expect(options).toContain("October 2026 (scheduled)");
-      expect(options).toContain("September 2026");
+      expect(options).toContain("Oktabr 2026 (rejalashtirilgan)");
+      expect(options).toContain("Sentabr 2026");
     });
 
     it("says there are no results yet when there is no month to open on", async () => {
@@ -482,14 +482,14 @@ describe("MidtermStatsPage", () => {
       );
       const out = await render();
 
-      expect(out).toContain("No results yet");
-      expect(out).toContain("Every month it has is still ahead: October 2026");
-      expect(out).not.toContain("No midterms in");
-      expect(out).not.toContain("Could not load");
+      expect(out).toContain("Hali natija yo'q");
+      expect(out).toContain("Undagi barcha oylar hali oldinda: Oktabr 2026");
+      expect(out).not.toContain("Imtihon yo'q (");
+      expect(out).not.toContain("yuklanmadi");
       // And the picker does not sit blank with nothing selected.
-      expect(out).toContain("No month with results");
+      expect(out).toContain("Natijali oy yo'q");
       // No month was chosen, so nothing is on screen wearing the word "Passed" over a zero.
-      expect(out).not.toContain("Did not pass");
+      expect(out).not.toContain("O'tmaganlar");
       expect(out).not.toContain("How passers got through");
     });
   });
@@ -501,11 +501,11 @@ describe("MidtermStatsPage", () => {
       monthly.mockResolvedValue(payload({ orphan_retakes: orphans }));
       const out = await render();
 
-      expect(out).toContain("1 retake paper left out of every figure for September 2026");
+      expect(out).toContain("1 ta qayta topshirish imtihoni hech bir ko'rsatkichga kirmadi (Sentabr 2026)");
       expect(out).toContain("Midterm 12 Retake");
-      expect(out).toContain("no main exam to belong to");
+      expect(out).toContain("asosiy imtihonga biriktirilmagan");
       // Still a month with data: the drill-down is untouched.
-      expect(out).toContain("Departments in Chilonzor");
+      expect(out).toContain("Chilonzor bo'limlari");
     });
 
     it("explains an empty month whose only paper was an orphan retake", async () => {
@@ -542,10 +542,10 @@ describe("MidtermStatsPage", () => {
       );
       const out = await render();
 
-      expect(out).toContain("No exams counted in January 2026");
-      expect(out).toContain("is a retake with no parent exam — Midterm 12 Retake");
+      expect(out).toContain("Hisobga olingan imtihon yo'q (Yanvar 2026)");
+      expect(out).toContain("yagona imtihon — asosiy imtihoni yo'q qayta topshirish: Midterm 12 Retake");
       // The generic copy would have left the reader hunting for a paper they can see.
-      expect(out).not.toContain("No class sat a countable paper in this month");
+      expect(out).not.toContain("Hech bir guruh bu oyda hisobga olinadigan imtihon topshirmagan");
     });
   });
 
@@ -558,9 +558,9 @@ describe("MidtermStatsPage", () => {
     );
     const out = await render();
     // The bigger number is disclosed, in words rather than in the reporting dialect.
-    expect(out).toContain("Rates are over 10 and not 5, because 5 students sat more than one exam");
+    expect(out).toContain("Foizlar 10 ta imtihon bo'yicha (5 ta talaba emas), chunki 5 ta talaba bu oy bittadan ko'p imtihon topshirgan");
     // The headline card leads with the 5 human beings, not the 10 exams expected of them.
-    expect(out).toContain("Students51 class · 2 exams");
-    expect(out).not.toContain("Students101 class");
+    expect(out).toContain("Talabalar51 ta guruh · 2 ta imtihon");
+    expect(out).not.toContain("Talabalar101 ta guruh");
   });
 });

@@ -24,6 +24,7 @@ import {
   hasMixedScales,
   isInferredMonth,
   isUnassigned,
+  shownName,
   midtermSubjectLabel,
   midtermTypeLabel,
   monthLabel,
@@ -50,8 +51,8 @@ describe("formatRate", () => {
 
 describe("rateReason", () => {
   it("distinguishes an empty roster from a cohort in which nobody passed", () => {
-    expect(rateReason("pass", 0)).toContain("due to sit an exam");
-    expect(rateReason("share", 12)).toContain("Nobody passed");
+    expect(rateReason("pass", 0)).toContain("imtihon topshirishi kerak emas edi");
+    expect(rateReason("share", 12)).toContain("hech kim o'tmadi");
   });
 });
 
@@ -59,9 +60,9 @@ describe("monthLabel", () => {
   it("reads the month key as a string, never through Date", () => {
     // A Date would re-interpret the key in the browser's timezone and slide a September
     // sitting into August for anyone west of the school.
-    expect(monthLabel("2026-09")).toBe("September 2026");
-    expect(monthLabel("2026-01")).toBe("January 2026");
-    expect(monthLabel("2026-12")).toBe("December 2026");
+    expect(monthLabel("2026-09")).toBe("Sentabr 2026");
+    expect(monthLabel("2026-01")).toBe("Yanvar 2026");
+    expect(monthLabel("2026-12")).toBe("Dekabr 2026");
   });
 
   it("hands back anything it does not recognise instead of inventing a month", () => {
@@ -77,9 +78,9 @@ describe("labels", () => {
     expect(midtermSubjectLabel("READING_WRITING")).toBe("Reading & Writing");
     expect(midtermSubjectLabel("MATH")).toBe("Math");
     expect(midtermTypeLabel("PRE_MIDTERM")).toBe("Pre-midterm");
-    expect(midtermTypeLabel("RETAKE")).toBe("Retake");
-    expect(MONTH_BASIS_LABEL.first_sitting).toBe("From the first sitting");
-    expect(MONTH_BASIS_LABEL.schedule).toBe("From the timetable");
+    expect(midtermTypeLabel("RETAKE")).toBe("Qayta topshirish");
+    expect(MONTH_BASIS_LABEL.first_sitting).toBe("Birinchi topshirishdan");
+    expect(MONTH_BASIS_LABEL.schedule).toBe("Dars jadvalidan");
   });
 
   it("passes an unknown value through rather than showing a blank", () => {
@@ -102,7 +103,7 @@ describe("formatPassMark", () => {
   it("keeps the ceiling attached, because 72 and 640 are not comparable without it", () => {
     expect(formatPassMark(500, 800)).toBe("500 / 800");
     expect(formatPassMark(60, 100)).toBe("60 / 100");
-    expect(formatPassMark(null, 800)).toBe("Not graded");
+    expect(formatPassMark(null, 800)).toBe("Baholanmaydi");
   });
 });
 
@@ -133,14 +134,14 @@ describe("definitionLine", () => {
     };
     const line = definitionLine(definition);
     expect(line).toContain("passed (first sitting or retake) / all roster students");
-    expect(line).toContain("did not come counts as failed");
-    expect(line).toContain("never the average of their percentages");
+    expect(line).toContain("Kelmagan talaba: failed");
+    expect(line).toContain("foizlarning o'rtachasi emas");
   });
 
   it("still states a rule when the backend sent none", () => {
     const line = definitionLine(undefined);
-    expect(line).toContain("every student who was due to sit the exam");
-    expect(line).toContain("counts as not passed");
+    expect(line).toContain("imtihon topshirishi kerak bo'lgan barcha talabalar");
+    expect(line).toContain("Kelmagan talaba: o'tmagan");
   });
 });
 
@@ -148,7 +149,7 @@ describe("definitionEntries", () => {
   it("renders only the keys that arrived, in a fixed order", () => {
     const entries = definitionEntries({ rollup: "pooled", pass_rate: "passed / roster" });
     expect(entries.map((e) => e.key)).toEqual(["pass_rate", "rollup"]);
-    expect(entries[0].label).toBe("Pass rate");
+    expect(entries[0].label).toBe("O'tish foizi");
     expect(definitionEntries(undefined)).toEqual([]);
     expect(definitionEntries({})).toEqual([]);
   });
@@ -162,7 +163,7 @@ describe("definitionEntries", () => {
         "the most recent month the school has actually reached; a month scheduled ahead is offered but never opened on",
     });
     expect(entries.map((e) => e.key)).toEqual(["default_month"]);
-    expect(entries[0].label).toBe("Which month this page opens on");
+    expect(entries[0].label).toBe("Sahifa qaysi oyda ochiladi");
   });
 });
 
@@ -177,15 +178,15 @@ describe("a month nobody has sat", () => {
   });
 
   it("says so in the picker's own option text", () => {
-    expect(monthOptionLabel("2026-10", ["2026-10"])).toBe("October 2026 (scheduled)");
-    expect(monthOptionLabel("2026-09", ["2026-10"])).toBe("September 2026");
+    expect(monthOptionLabel("2026-10", ["2026-10"])).toBe("Oktabr 2026 (rejalashtirilgan)");
+    expect(monthOptionLabel("2026-09", ["2026-10"])).toBe("Sentabr 2026");
   });
 
   it("is not the em dash: the two absences of a number mean different things", () => {
     // NO_VALUE is "there was nothing to divide by"; a scheduled month has a known roster and
     // no answer yet.
     expect(SCHEDULED).not.toBe(NO_VALUE);
-    expect(SCHEDULED).toBe("Scheduled");
+    expect(SCHEDULED).toBe("Rejalashtirilgan");
   });
 
   it("finds the newest month actually sat, to offer somewhere real to go", () => {
@@ -200,26 +201,29 @@ describe("a month nobody has sat", () => {
 describe("titleList", () => {
   it("names papers in a sentence rather than as an array", () => {
     expect(titleList(["A"])).toBe("A");
-    expect(titleList(["A", "B"])).toBe("A and B");
-    expect(titleList(["A", "B", "C"])).toBe("A, B and C");
+    expect(titleList(["A", "B"])).toBe("A va B");
+    expect(titleList(["A", "B", "C"])).toBe("A, B va C");
     expect(titleList([])).toBe("");
   });
 });
 
 describe("small helpers", () => {
   it("shows the counts behind a rate", () => {
-    expect(formatShare(9, 10)).toBe("9 of 10");
+    expect(formatShare(9, 10)).toBe("9 / 10");
   });
 
-  it("pluralises without a library", () => {
-    expect(plural(1, "paper")).toBe("1 paper");
-    expect(plural(3, "paper")).toBe("3 papers");
-    expect(plural(2, "class", "classes")).toBe("2 classes");
+  it("counts with 'ta' and no plural, as Uzbek does", () => {
+    expect(plural(1, "imtihon")).toBe("1 ta imtihon");
+    expect(plural(3, "imtihon")).toBe("3 ta imtihon");
+    expect(plural(2, "guruh")).toBe("2 ta guruh");
   });
 
   it("treats a null id as the Unassigned bucket", () => {
     expect(isUnassigned({ id: null, name: "Unassigned" })).toBe(true);
     expect(isUnassigned({ id: 4, name: "Chilonzor" })).toBe(false);
+    // The server's word stays the match; the reader sees the console's.
+    expect(shownName("Unassigned")).toBe("Belgilanmagan");
+    expect(shownName("Chilonzor")).toBe("Chilonzor");
   });
 });
 
@@ -227,19 +231,19 @@ describe("rosterNote / groupSubline", () => {
   it("says nothing when the headcount and the denominator agree", () => {
     expect(rosterNote(10, 10)).toBeNull();
     expect(groupSubline({ classrooms: 2, distinct_students: 10, roster: 10 })).toBe(
-      "2 classes · 10 students",
+      "2 ta guruh · 10 ta talaba",
     );
   });
 
   it("names the roster count too when a row carries two different denominators", () => {
     // 112 of 226 students hold two active memberships, so roster > headcount is ordinary.
     expect(groupSubline({ classrooms: 12, distinct_students: 180, roster: 210 })).toBe(
-      "12 classes · 180 students · 210 exams expected",
+      "12 ta guruh · 180 ta talaba · 210 ta imtihon kutilgan",
     );
     const note = rosterNote(210, 180);
-    expect(note).toContain("180 students");
-    expect(note).toContain("210 exams were expected");
-    expect(note).toContain("two of these classes");
+    expect(note).toContain("180 ta talaba");
+    expect(note).toContain("210 ta imtihon kutilgan");
+    expect(note).toContain("guruhlarning ikkitasida");
   });
 });
 
@@ -295,8 +299,8 @@ describe("MONTH_BASIS_NOTE", () => {
     // The panel used to print a hardcoded "this paper was never timetabled…" clause AND
     // then this note, which opens with the same clause. The sentence appeared twice.
     for (const basis of ["first_sitting", "published", "created"] as const) {
-      expect(MONTH_BASIS_NOTE[basis]).toContain("never booked for this class");
+      expect(MONTH_BASIS_NOTE[basis]).toContain("bu guruh uchun hech rejalashtirilmagan");
     }
-    expect(MONTH_BASIS_NOTE.schedule).not.toContain("never booked");
+    expect(MONTH_BASIS_NOTE.schedule).not.toContain("hech rejalashtirilmagan");
   });
 });
