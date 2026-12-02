@@ -23,18 +23,18 @@ export const whenIso = (value: WhenValue): string | null => (value.mode === "at"
 export function whenProblem(value: WhenValue, now: Date = new Date()): string | null {
   if (value.mode === "now") return null;
   const iso = fromLocalInput(value.at);
-  if (!iso) return "Pick when it goes out.";
-  return new Date(iso).getTime() < now.getTime() - PAST_GRACE_MS ? "That time has passed — pick a later one." : null;
+  if (!iso) return "Qachon yuborilishini tanlang.";
+  return new Date(iso).getTime() < now.getTime() - PAST_GRACE_MS ? "Bu vaqt o'tib ketgan — keyinroq vaqtni tanlang." : null;
 }
 
 /** "Now", "Today 10:00", "Tomorrow 10:00" or "9 Nov, 15:30", in Tashkent. */
 export function whenLabel(value: WhenValue, now: Date = new Date()): string {
-  if (value.mode === "now") return "Now";
+  if (value.mode === "now") return "Hozir";
   const iso = fromLocalInput(value.at);
-  if (!iso) return "Pick a time";
+  if (!iso) return "Vaqtni tanlang";
   const day = todayInTashkent(new Date(iso));
-  if (day === todayInTashkent(now)) return `Today ${tashkentTime(iso)}`;
-  if (day === todayInTashkent(new Date(now.getTime() + DAY_MS))) return `Tomorrow ${tashkentTime(iso)}`;
+  if (day === todayInTashkent(now)) return `Bugun ${tashkentTime(iso)}`;
+  if (day === todayInTashkent(new Date(now.getTime() + DAY_MS))) return `Ertaga ${tashkentTime(iso)}`;
   return tashkentDateTime(iso);
 }
 
@@ -59,26 +59,26 @@ export function WhenStep({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedControl<WhenValue["mode"]>
-          ariaLabel="When"
+          ariaLabel="Qachon"
           size="sm"
           value={value.mode}
           onChange={(mode) => onChange({ ...value, mode })}
           options={[
-            { value: "now", label: "Now" },
-            { value: "at", label: "At a set time" },
+            { value: "now", label: "Hozir" },
+            { value: "at", label: "Belgilangan vaqtda" },
           ]}
         />
         {tashkentHour(now) < 10 ? (
           <Button size="sm" variant="secondary" onClick={() => onChange(tenOn(todayInTashkent(now)))}>
-            Today 10:00
+            Bugun 10:00
           </Button>
         ) : null}
         <Button size="sm" variant="secondary" onClick={() => onChange(tenOn(todayInTashkent(new Date(now.getTime() + DAY_MS))))}>
-          Tomorrow 10:00
+          Ertaga 10:00
         </Button>
       </div>
       {value.mode === "at" ? (
-        <Field label="Goes out at" htmlFor={`${uid}-at`} hint="Tashkent time.">
+        <Field label="Yuborish vaqti" htmlFor={`${uid}-at`} hint="Toshkent vaqti.">
           <Input
             id={`${uid}-at`}
             type="datetime-local"
@@ -89,10 +89,10 @@ export function WhenStep({
           />
         </Field>
       ) : (
-        <p className="text-[13px] text-ms-fg-3">It goes out as soon as it is confirmed.</p>
+        <p className="text-[13px] text-ms-fg-3">Tasdiqlanishi bilan yuboriladi.</p>
       )}
       {problem && value.at ? <Alert tone="danger">{problem}</Alert> : null}
-      {goesOut && isNightInTashkent(goesOut) ? <Alert tone="warning">Students get this at night.</Alert> : null}
+      {goesOut && isNightInTashkent(goesOut) ? <Alert tone="warning">Talabalar buni tunda oladi.</Alert> : null}
     </div>
   );
 }

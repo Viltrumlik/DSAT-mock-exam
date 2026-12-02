@@ -77,8 +77,8 @@ function dayLabels(freezeDay: number): { before: string; last: string } {
   const last = Math.max(1, freezeDay - 1);
   const before = last - 1;
   return {
-    before: before >= 2 ? `Days 1–${before}` : before === 1 ? "Day 1" : "Earlier days",
-    last: `Day ${last}`,
+    before: before >= 2 ? `1–${before}-kunlar` : before === 1 ? "1-kun" : "Oldingi kunlar",
+    last: `${last}-kun`,
   };
 }
 
@@ -121,8 +121,8 @@ export function TemplateChoice({
     <div className="space-y-2 rounded-[16px] border border-ms-border p-4">
       <Field label={label} htmlFor={`${uid}-template`} hint={hint}>
         <Select id={`${uid}-template`} selectSize="sm" value={value.id === null ? "" : String(value.id)} onChange={(e) => pick(Number(e.target.value))}>
-          {value.id === null ? <option value="">Pick an approved template</option> : null}
-          {chosen || value.id === null ? null : <option value={value.id}>{`#${value.id} · not in the template list — refresh it`}</option>}
+          {value.id === null ? <option value="">Tasdiqlangan shablonni tanlang</option> : null}
+          {chosen || value.id === null ? null : <option value={value.id}>{`#${value.id} · shablonlar ro'yxatida yo'q — ro'yxatni yangilang`}</option>}
           {usable.map((t) => (
             <option key={t.eskiz_id} value={t.eskiz_id}>
               {templateOption(t)}
@@ -131,7 +131,7 @@ export function TemplateChoice({
         </Select>
       </Field>
       {slots.map((slot, i) => (
-        <Field key={i} label={`Slot ${i + 1} — ${slotLabel(slot)}`} htmlFor={`${uid}-role-${i}`}>
+        <Field key={i} label={`${i + 1}-o'zgaruvchi — ${slotLabel(slot)}`} htmlFor={`${uid}-role-${i}`}>
           <Select
             id={`${uid}-role-${i}`}
             selectSize="sm"
@@ -147,9 +147,9 @@ export function TemplateChoice({
         </Field>
       ))}
       <div>
-        <p className={`${CAPTION_TEXT} mb-1`}>Sample</p>
+        <p className={`${CAPTION_TEXT} mb-1`}>Namuna</p>
         <p className="whitespace-pre-wrap rounded-ms-ctl bg-ms-surface-2 px-3 py-2 text-[14px]">{sample}</p>
-        <p className="mt-1 text-[12px] text-ms-fg-3">{plural(parts, "SMS part")} each</p>
+        <p className="mt-1 text-[12px] text-ms-fg-3">Har biri: {plural(parts, "SMS qismi")}</p>
       </div>
     </div>
   );
@@ -181,27 +181,27 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
       patch.last_day_template_id = lastDay.id;
       patch.last_day_slots = lastDay.roles;
     }
-    if (Object.keys(patch).length === 0) return setNotice("Nothing has changed.");
+    if (Object.keys(patch).length === 0) return setNotice("Hech narsa o'zgarmadi.");
     if (
       patch.debt_enabled === false &&
-      !window.confirm("Turn the debt warning off? No warning goes out until it is turned back on.")
+      !window.confirm("Qarz eslatmasi o'chirilsinmi? Qayta yoqilmaguncha hech qanday eslatma ketmaydi.")
     ) {
       return;
     }
     update.mutate(patch, {
-      onSuccess: () => setNotice("Saved."),
-      onError: (e) => setError(errorText(e, "Couldn't save. Try again.")),
+      onSuccess: () => setNotice("Saqlandi."),
+      onError: (e) => setError(errorText(e, "Saqlanmadi. Qayta urinib ko'ring.")),
     });
   };
 
   return (
     <Section
-      title="Settings"
+      title="Sozlamalar"
       actions={
         s.updated_at ? (
           <span className="text-[12px] text-ms-fg-3">
-            Changed {dateTime(s.updated_at)}
-            {s.updated_by_name ? ` by ${s.updated_by_name}` : ""}
+            O&apos;zgartirilgan: {dateTime(s.updated_at)}
+            {s.updated_by_name ? ` · ${s.updated_by_name}` : ""}
           </span>
         ) : null
       }
@@ -209,13 +209,13 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
       <div className="space-y-3 px-3 py-3">
         {!s.env_enabled ? (
           <Alert tone="warning">
-            The server&apos;s master switch (SMS_DEBT_WARNINGS_ENABLED) is off — no warning goes out, whatever is set
-            here. It is turned on in the server&apos;s environment.
+            Serverning asosiy kaliti (SMS_DEBT_WARNINGS_ENABLED) o&apos;chiq — bu yerda nima belgilangan bo&apos;lishidan
+            qat&apos;i nazar, hech qanday eslatma ketmaydi. U server muhitida yoqiladi.
           </Alert>
         ) : null}
         {!s.freeze_enabled ? (
           <Alert tone="info">
-            lc-up&apos;s debt freeze is off, so no warning goes out either: the warning is about the freeze.
+            lc-up&apos;ning qarz uchun muzlatishi o&apos;chiq, shuning uchun eslatma ham ketmaydi: eslatma muzlatish haqida.
           </Alert>
         ) : null}
         {notice ? <Alert tone="success">{notice}</Alert> : null}
@@ -224,12 +224,12 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
         <div className="flex flex-wrap items-end gap-6">
           <Switch
             id={`${uid}-on`}
-            label="Send debt warnings"
+            label="Qarz eslatmalarini yuborish"
             checked={enabled}
             onCheckedChange={setEnabled}
             disabled={!s.env_enabled}
           />
-          <Field label="Send at" htmlFor={`${uid}-hour`} hint="Tashkent time; failures are retried an hour and two hours later.">
+          <Field label="Yuborish vaqti" htmlFor={`${uid}-hour`} hint="Toshkent vaqti; yuborilmaganlari bir va ikki soatdan keyin qayta yuboriladi.">
             <Select id={`${uid}-hour`} selectSize="sm" value={String(hour)} onChange={(e) => setHour(Number(e.target.value))}>
               {DEBT_HOURS.map((h) => (
                 <option key={h} value={h}>
@@ -242,16 +242,16 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <TemplateChoice
-            label={`${days.before} — the warning`}
-            hint={`Before the last day; lc-up freezes debtors on day ${s.freeze_day}.`}
+            label={`${days.before} — eslatma`}
+            hint={`Oxirgi kundan oldin; lc-up qarzdorlarni ${s.freeze_day}-kuni muzlatadi.`}
             value={warning}
             onChange={setWarning}
             usable={usable}
             savedPattern={s.warning_pattern}
           />
           <TemplateChoice
-            label={`${days.last} — the last day`}
-            hint="The day before the freeze."
+            label={`${days.last} — oxirgi kun`}
+            hint="Muzlatishdan oldingi kun."
             value={lastDay}
             onChange={setLastDay}
             usable={usable}
@@ -263,7 +263,7 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
         {maySave ? (
           <div className="flex justify-end">
             <Button size="sm" onClick={save} loading={update.isPending}>
-              Save
+              Saqlash
             </Button>
           </div>
         ) : null}
@@ -297,7 +297,7 @@ function NextDay({
 
   if (preview.isPending) return <Loading />;
   if (preview.isError || !preview.data) {
-    return <LoadError what="next warning day" onRetry={() => void preview.refetch()} />;
+    return <LoadError what="keyingi eslatma kuni" onRetry={() => void preview.refetch()} />;
   }
 
   const p = preview.data;
@@ -308,15 +308,15 @@ function NextDay({
   const allOut = p.to_send === 0 && p.sent_today > 0;
 
   const onSendNow = () => {
-    const at = settings ? ` The ${hourLabel(settings.debt_hour)} run then skips them.` : "";
-    if (!window.confirm(`Send today's debt warning now to ${plural(p.to_send, "student")} (~${money(p.cost)})?${at}`)) {
+    const at = settings ? ` Soat ${hourLabel(settings.debt_hour)} dagi yuborish ularni o'tkazib yuboradi.` : "";
+    if (!window.confirm(`Bugungi qarz eslatmasi hozir ${plural(p.to_send, "talaba")}ga yuborilsinmi (~${money(p.cost)})?${at}`)) {
       return;
     }
     setNotice(null);
     setError(null);
     sendNow.mutate(undefined, {
       onSuccess: () => {
-        setNotice("Queued — the warnings are going out now. The list and the history below follow them as they land.");
+        setNotice("Navbatga qo'yildi — eslatmalar hozir yuborilmoqda. Pastdagi ro'yxat va tarix ular yetib borishi bilan yangilanadi.");
         onSent();
       },
       onError: (e) => setError(paidErrorText(e)),
@@ -325,10 +325,10 @@ function NextDay({
 
   return (
     <Section
-      title={`Next warning day · ${dayLabel(p.day)}${p.is_last_day ? " · the last day" : ""}`}
+      title={`Keyingi eslatma kuni · ${dayLabel(p.day)}${p.is_last_day ? " · oxirgi kun" : ""}`}
       actions={
         !isToday ? null : allOut ? (
-          <span className="text-[13px] font-medium text-ms-fg">Already sent today</span>
+          <span className="text-[13px] font-medium text-ms-fg">Bugun allaqachon yuborilgan</span>
         ) : (
           <Button
             size="sm"
@@ -336,7 +336,7 @@ function NextDay({
             loading={sendNow.isPending}
             disabled={!enabled || Boolean(p.blocked) || p.to_send === 0}
           >
-            {`Send now to ${plural(p.to_send, "student")}`}
+            {`Hozir yuborish: ${plural(p.to_send, "talaba")}`}
           </Button>
         )
       }
@@ -346,31 +346,31 @@ function NextDay({
         {error ? <Alert tone="danger">{error}</Alert> : null}
         {p.blocked ? <Alert tone="warning">{p.blocked}</Alert> : null}
         {isToday && !enabled ? (
-          <p className="text-[13px] text-ms-fg-3">The warning is off, so it can&apos;t be sent now.</p>
+          <p className="text-[13px] text-ms-fg-3">Eslatma o&apos;chiq, shuning uchun hozir yuborib bo&apos;lmaydi.</p>
         ) : null}
         <p className="text-[13px] tabular-nums text-ms-fg">
-          <span className="font-semibold">{plural(p.count, "student")}</span>
-          {isToday || p.sent_today > 0 ? ` · ${p.sent_today} already sent today · ${p.to_send} to send` : ""}
+          <span className="font-semibold">{plural(p.count, "talaba")}</span>
+          {isToday || p.sent_today > 0 ? ` · bugun ${p.sent_today} tasi yuborilgan · ${p.to_send} tasi yuboriladi` : ""}
           {` · ~${money(p.cost)}`}
           {skipped.length > 0 ? (
             <span className="text-ms-fg-3">
               {" "}
-              · Left out: {skipped.map(([reason, n]) => `${skipLabel(reason)}: ${n}`).join(" · ")}
+              · Chiqarib tashlanganlar: {skipped.map(([reason, n]) => `${skipLabel(reason)}: ${n}`).join(" · ")}
             </span>
           ) : null}
         </p>
         {p.warnings.length === 0 ? (
-          <p className="text-[13px] text-ms-fg-3">Nobody would get a warning that day.</p>
+          <p className="text-[13px] text-ms-fg-3">O&apos;sha kuni hech kim eslatma olmaydi.</p>
         ) : (
           <div className={`${BOX} overflow-x-auto`}>
             <table className={TABLE}>
               <thead>
                 <tr>
-                  <th className={TH}>Student</th>
-                  <th className={TH}>Phone</th>
-                  <th className={`${TH} text-right`}>Debt</th>
-                  <th className={TH}>Text</th>
-                  <th className={`${TH} text-right`}>Parts</th>
+                  <th className={TH}>Talaba</th>
+                  <th className={TH}>Telefon</th>
+                  <th className={`${TH} text-right`}>Qarz</th>
+                  <th className={TH}>Matn</th>
+                  <th className={`${TH} text-right`}>Qismlar</th>
                 </tr>
               </thead>
               <tbody>
@@ -399,25 +399,25 @@ function NextDay({
 function History({ pollUntil }: { pollUntil: number }) {
   const runs = useDebtRuns(pollUntil);
   if (runs.isPending) return <Loading />;
-  if (runs.isError) return <LoadError what="history" onRetry={() => void runs.refetch()} />;
+  if (runs.isError) return <LoadError what="tarix" onRetry={() => void runs.refetch()} />;
   const rows = runs.data ?? [];
 
   return (
-    <Section title="History · the last 60 days">
+    <Section title="Tarix · oxirgi 60 kun">
       {rows.length === 0 ? (
-        <p className="px-3 py-3 text-[13px] text-ms-fg-3">No debt warning has gone out yet.</p>
+        <p className="px-3 py-3 text-[13px] text-ms-fg-3">Hali qarz eslatmasi yuborilmagan.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className={TABLE}>
             <thead>
               <tr>
-                <th className={TH}>Day</th>
+                <th className={TH}>Kun</th>
                 <th className={`${TH} text-right`}>SMS</th>
-                <th className={`${TH} text-right`}>Delivered</th>
-                <th className={`${TH} text-right`}>Not delivered</th>
-                <th className={`${TH} text-right`}>Other</th>
-                <th className={`${TH} text-right`}>Parts</th>
-                <th className={`${TH} text-right`}>Cost</th>
+                <th className={`${TH} text-right`}>Yetkazildi</th>
+                <th className={`${TH} text-right`}>Yetkazilmadi</th>
+                <th className={`${TH} text-right`}>Boshqa</th>
+                <th className={`${TH} text-right`}>Qismlar</th>
+                <th className={`${TH} text-right`}>Narx</th>
               </tr>
             </thead>
             <tbody>
@@ -453,11 +453,11 @@ export function DebtPanel() {
 
   return (
     <div className="space-y-4">
-      {templates.isError ? <LoadError what="template list" onRetry={() => void templates.refetch()} /> : null}
+      {templates.isError ? <LoadError what="shablonlar ro'yxati" onRetry={() => void templates.refetch()} /> : null}
       {settings.isPending ? (
         <Loading />
       ) : settings.isError || !settings.data ? (
-        <LoadError what="debt warning settings" onRetry={() => void settings.refetch()} />
+        <LoadError what="qarz eslatmasi sozlamalari" onRetry={() => void settings.refetch()} />
       ) : (
         <SettingsForm settings={settings.data} usable={usable} />
       )}

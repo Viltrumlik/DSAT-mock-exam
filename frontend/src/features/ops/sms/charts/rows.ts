@@ -1,3 +1,5 @@
+import { uzDateShort, uzMonth } from "@/features/console/ui";
+
 import type { SmsStatsCostMonth, SmsStatsDay } from "../smsApi";
 
 /**
@@ -8,10 +10,8 @@ import type { SmsStatsCostMonth, SmsStatsDay } from "../smsApi";
 
 export const MIN_FOR_RATE = 10;
 
-const short = (day: string) => {
-  const [y, m, d] = day.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-};
+/** "1-noyabr": a chart's day, read as written. */
+const short = (day: string) => uzDateShort(day.slice(0, 10)) || day;
 
 export function deliveryRows(days: SmsStatsDay[]) {
   return days.map((d) => {
@@ -31,7 +31,8 @@ export function costRows(months: SmsStatsCostMonth[]) {
   return months.map((m) => {
     const [y, mo] = m.month.split("-").map(Number);
     return {
-      month: new Date(y, mo - 1, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" }),
+      // "Noyabr 2026": the month alone under a bar, so it starts with a capital.
+      month: `${uzMonth(mo).charAt(0).toUpperCase()}${uzMonth(mo).slice(1)} ${y}`,
       debt_warning: thousands(m.debt_warning),
       campaign: thousands(m.campaign),
       automation: thousands(m.automation),

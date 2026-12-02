@@ -64,11 +64,11 @@ function SmsPageInner() {
       <OpsPageHeader
         section="SMS"
         title="SMS"
-        description="The eskiz account: balance, every SMS sent, campaigns, the automatic debt warning, the low-balance and frozen SMS and the approved templates."
+        description="eskiz akkaunti: balans, yuborilgan har bir SMS, kampaniyalar, avtomatik qarz eslatmasi, balans kamligi va muzlatish haqidagi SMS hamda tasdiqlangan shablonlar."
       />
       {forecast ? <BalanceBanner forecast={forecast} /> : null}
       <Tabs<SmsTab>
-        label="SMS sections"
+        label="SMS bo'limlari"
         value={tab}
         onChange={(key) => router.replace(smsTabHref(key), { scroll: false })}
         tree

@@ -16,10 +16,10 @@ export const CAMPAIGN_LIMIT = 300;
 export const MAX_GROUPS = 50;
 
 const KIND_LABEL: Record<AudienceKind, string> = {
-  student: "Students",
-  group: "Groups",
-  filter: "Filter",
-  debtors: "Debtors",
+  student: "Talabalar",
+  group: "Guruhlar",
+  filter: "Filtr",
+  debtors: "Qarzdorlar",
 };
 
 /** What the server is asked about; null until the audience is whole. */
@@ -63,7 +63,7 @@ function StudentPicker({
   const [learned, setLearned] = useState<Record<number, string>>({});
   const students = useAudienceStudents(search);
   const hits = (students.data ?? []).filter((s) => !value.ids.includes(s.id));
-  const nameOf = (id: number) => learned[id] ?? names?.[id] ?? `Student #${id}`;
+  const nameOf = (id: number) => learned[id] ?? names?.[id] ?? `Talaba #${id}`;
   const full = value.ids.length >= CAMPAIGN_LIMIT;
 
   const add = (s: AudienceStudent) => {
@@ -75,9 +75,9 @@ function StudentPicker({
   return (
     <div className="space-y-3">
       <Field
-        label="Find a student"
+        label="Talabani topish"
         htmlFor={`${uid}-search`}
-        hint={`Name, username or lc-up name — ${STUDENT_SEARCH_MIN} letters or more. Up to ${CAMPAIGN_LIMIT}.`}
+        hint={`Ism, login yoki lc-up'dagi ism — kamida ${STUDENT_SEARCH_MIN} ta harf. Ko'pi bilan ${CAMPAIGN_LIMIT} ta.`}
       >
         <Input id={`${uid}-search`} inputSize="sm" value={search} onChange={(e) => setSearch(e.target.value)} />
       </Field>
@@ -88,17 +88,17 @@ function StudentPicker({
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-ms-fg">{s.name}</p>
                 <p className="truncate text-[12px] text-ms-fg-3">
-                  {[s.lcup_name, s.phone || "no phone", s.balance !== null ? money(s.balance) : ""].filter(Boolean).join(" · ")}
+                  {[s.lcup_name, s.phone || "telefon yo'q", s.balance !== null ? money(s.balance) : ""].filter(Boolean).join(" · ")}
                 </p>
               </div>
-              <Button size="sm" variant="secondary" aria-label={`Add ${s.name}`} disabled={full} onClick={() => add(s)}>
-                Add
+              <Button size="sm" variant="secondary" aria-label={`Qo'shish: ${s.name}`} disabled={full} onClick={() => add(s)}>
+                {"Qo'shish"}
               </Button>
             </li>
           ))}
         </ul>
       ) : search.trim().length >= STUDENT_SEARCH_MIN && students.data && !students.isFetching ? (
-        <p className="text-[13px] text-ms-fg-3">No linked student matches.</p>
+        <p className="text-[13px] text-ms-fg-3">Mos bog&apos;langan talaba topilmadi.</p>
       ) : null}
       {value.ids.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5">
@@ -107,7 +107,7 @@ function StudentPicker({
               {nameOf(id)}
               <button
                 type="button"
-                aria-label={`Remove ${nameOf(id)}`}
+                aria-label={`Olib tashlash: ${nameOf(id)}`}
                 onClick={() => onChange({ ...value, ids: value.ids.filter((x) => x !== id) })}
                 className="rounded-sm text-ms-fg-3 hover:text-ms-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ms-ring"
               >
@@ -137,22 +137,22 @@ function GroupPicker({ value, onChange }: { value: AudienceValue; onChange: (nex
     onChange({ ...value, ids: [...value.ids, ...more].slice(0, MAX_GROUPS) });
   };
 
-  if (classrooms.isError) return <LoadError what="class list" onRetry={() => void classrooms.refetch()} />;
+  if (classrooms.isError) return <LoadError what="guruhlar ro'yxati" onRetry={() => void classrooms.refetch()} />;
 
   return (
     <div className="space-y-2">
-      <Field label="Find a class" htmlFor={`${uid}-search`} hint="Their active students; a student in two of them gets one SMS.">
+      <Field label="Guruhni topish" htmlFor={`${uid}-search`} hint="Ularning faol talabalari; ikkita guruhdagi talabaga bitta SMS boradi.">
         <Input id={`${uid}-search`} inputSize="sm" value={search} onChange={(e) => setSearch(e.target.value)} />
       </Field>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={TEXT_BUTTON} disabled={full} onClick={selectShown}>
-          Select all shown
+          Ko&apos;rinayotganlarning barchasini tanlash
         </button>
         <button type="button" className={TEXT_BUTTON} disabled={value.ids.length === 0} onClick={() => onChange({ ...value, ids: [] })}>
-          Clear
+          Tozalash
         </button>
         <span className="text-[12px] text-ms-fg-3">
-          {plural(value.ids.length, "class", "classes")} chosen{full ? ` · At most ${MAX_GROUPS} classes` : ""}
+          {plural(value.ids.length, "guruh")} tanlandi{full ? ` · Ko'pi bilan ${MAX_GROUPS} ta guruh` : ""}
         </span>
       </div>
       <ul className="max-h-64 divide-y divide-ms-line overflow-y-auto border border-ms-border text-[13px]">
@@ -165,7 +165,7 @@ function GroupPicker({ value, onChange }: { value: AudienceValue; onChange: (nex
                 checked={checked}
                 disabled={full && !checked}
                 onChange={() => toggle(c.id)}
-                label={`${c.name} · ${plural(c.students, "student")}, ${c.with_phone} with a phone`}
+                label={`${c.name} · ${plural(c.students, "talaba")}, ${c.with_phone} tasida telefon bor`}
               />
             </li>
           );
@@ -177,7 +177,7 @@ function GroupPicker({ value, onChange }: { value: AudienceValue; onChange: (nex
 
 function FilterPicker({ value, onChange }: { value: AudienceValue; onChange: (next: AudienceValue) => void }) {
   const options = useAudienceOptions();
-  if (options.isError) return <LoadError what="filter options" onRetry={() => void options.refetch()} />;
+  if (options.isError) return <LoadError what="filtr variantlari" onRetry={() => void options.refetch()} />;
 
   const toggle = (key: keyof AudienceFilter, option: string | number) => {
     const chosen = value.filter[key] as (string | number)[];
@@ -205,12 +205,12 @@ function FilterPicker({ value, onChange }: { value: AudienceValue; onChange: (ne
   return (
     <div className="space-y-3">
       <p className="text-[13px] text-ms-fg-3">
-        Students in the active classes that match. The number on each choice is how many classes have it.
+        Mos keladigan faol guruhlardagi talabalar. Har bir variantdagi son — u nechta guruhda borligi.
       </p>
-      {row("subjects", "Subject", options.data?.subjects)}
-      {row("levels", "Level", options.data?.levels)}
-      {row("branches", "Branch", options.data?.branches)}
-      {row("days", "Lesson days", options.data?.days)}
+      {row("subjects", "Fan", options.data?.subjects)}
+      {row("levels", "Daraja", options.data?.levels)}
+      {row("branches", "Filial", options.data?.branches)}
+      {row("days", "Dars kunlari", options.data?.days)}
     </div>
   );
 }
@@ -231,7 +231,7 @@ export function AudienceStep({
   return (
     <div className="space-y-3">
       <SegmentedControl<AudienceKind>
-        ariaLabel="Who gets it"
+        ariaLabel="Kimga yuboriladi"
         size="sm"
         value={value.audience}
         // Another kind starts over: its ids mean something else, and nobody stays taken out unseen.
@@ -243,7 +243,7 @@ export function AudienceStep({
       {value.audience === "filter" ? <FilterPicker value={value} onChange={onChange} /> : null}
       {value.audience === "debtors" ? (
         <p className="text-[13px] text-ms-fg-3">
-          Every lc-up-linked learner who owes, frozen ones included — worked out when it sends.
+          lc-up bilan bog&apos;langan va qarzi bor har bir talaba, muzlatilganlari ham — yuborilayotganda aniqlanadi.
         </p>
       ) : null}
     </div>

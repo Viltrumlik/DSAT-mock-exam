@@ -33,14 +33,14 @@ const { CampaignComposer } = await import("@/features/ops/sms/CampaignComposer")
 const NAMED = template({ alias: "Debt reminder", label: "Debt reminder", used_count: 3 });
 const AUDIENCE = { count: 142, over_limit: false, limit: 300, skipped: {}, recipients: [] };
 const PRICED = { ...AUDIENCE, samples: [{ name: "M", phone: "998", text: "MASTER", parts: 1 }], parts_total: 142, cost: 24140 };
-const SOURCE = campaign({ id: 12, status: "DONE", audience: "debtors", audience_ids: [], audience_label: "Debtors" });
+const SOURCE = campaign({ id: 12, status: "DONE", audience: "debtors", audience_ids: [], audience_label: "Qarzdorlar" });
 
 let container: HTMLDivElement;
 let root: Root;
 let client: QueryClient;
 const text = () => document.body.textContent ?? "";
 const buttons = () => Array.from(document.body.querySelectorAll("button"));
-const send = () => buttons().find((b) => b.textContent?.trim().startsWith("Send"))!;
+const send = () => buttons().find((b) => b.textContent?.trim().toLowerCase().endsWith("yuborish"))!;
 const priced = () => send()?.disabled === false;
 const click = (el: HTMLElement) => act(async () => el.click());
 const pass = (ms: number) => act(async () => void (await new Promise((resolve) => setTimeout(resolve, ms))));
@@ -105,8 +105,8 @@ describe("CampaignComposer on the real hooks", () => {
     await until(() => api.campaign.mock.calls.length > 0 && client.isFetching() === 0);
     await pass(50);
     expect(api.campaign).toHaveBeenCalled();
-    expect(text()).not.toContain("didn't load");
-    expect(text()).toContain("may already have sent");
+    expect(text()).not.toContain("yuklanmadi");
+    expect(text()).toContain("allaqachon yuborgan bo'lishi mumkin");
     expect(send().disabled).toBe(true);
     expect(api.createCampaign).toHaveBeenCalledTimes(1);
   });
@@ -134,6 +134,6 @@ describe("CampaignComposer on the real hooks", () => {
     await act(async () => answerAudience({ ...AUDIENCE, count: 1 }));
     await pass(20);
     expect(send().disabled).toBe(false);
-    expect(send().textContent).toContain("Send 142 SMS");
+    expect(send().textContent).toContain("142 ta SMS yuborish");
   });
 });

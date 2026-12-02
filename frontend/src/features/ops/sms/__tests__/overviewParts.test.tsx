@@ -41,12 +41,12 @@ describe("chart rows", () => {
   it("draws the delivered % only for days with enough SMS to mean something", () => {
     const rows = deliveryRows([day("2026-11-01", 180, 9, 1), day("2026-11-02", 1, 1), day("2026-11-03", 0)]);
     expect(rows.map((r) => r.percent)).toEqual([95, null, null]);
-    expect(rows[0].label).toBe("1 Nov");
+    expect(rows[0].label).toBe("1-noyabr");
   });
 
   it("counts the cost in thousands of so'm, months by name", () => {
     expect(costRows([{ month: "2026-11", debt_warning: 32300, campaign: 0, automation: 0, test: 510, total: 32810 }])).toEqual([
-      { month: "Nov 2026", debt_warning: 32.3, campaign: 0, automation: 0, test: 0.5, total: 32.8 },
+      { month: "Noyabr 2026", debt_warning: 32.3, campaign: 0, automation: 0, test: 0.5, total: 32.8 },
     ]);
   });
 });
@@ -103,7 +103,7 @@ describe("BalanceBanner", () => {
   it("says what the next 24 hours need when the balance is short", async () => {
     await render(<BalanceBanner forecast={forecast} />);
     expect(text()).toContain(
-      `Balance ${money(50)} does not cover the next 24 hours (~${money(2380)}): debt warnings ${money(2040)}, campaigns ${money(340)}, automations ${money(0)}.`,
+      `Balans ${money(50)} keyingi 24 soatga yetmaydi (~${money(2380)}): qarz eslatmalari ${money(2040)}, kampaniyalar ${money(340)}, avtomatik SMS ${money(0)}.`,
     );
   });
 
@@ -125,19 +125,19 @@ describe("UndeliveredList", () => {
     const params = messages.mock.calls[0][0] as { filters: Record<string, string> };
     expect(params.filters).toEqual({ resendable: "1", from: "2026-10-03", to: "2026-11-01" });
     expect(text()).toContain("Malika Karimova");
-    expect(text()).toContain("Operator rejected");
-    expect(text()).toContain("eskiz not reached");
+    expect(text()).toContain("Operator rad etdi");
+    expect(text()).toContain("eskizga ulanib bo'lmadi");
   });
 
   it("confirms the count and the price, then resends once", async () => {
     messages.mockReturnValue({ data: page(), isPending: false, isError: false, refetch: vi.fn() });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     await render(<UndeliveredList filter={{}} pricePerPart={170} />);
-    const all = document.querySelector<HTMLInputElement>("input[aria-label='Select all']")!;
+    const all = document.querySelector<HTMLInputElement>("input[aria-label='Barchasini tanlash']")!;
     await act(async () => all.click());
-    const button = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Resend 2")!;
+    const button = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "2 tasini qayta yuborish")!;
     await act(async () => button.click());
-    expect(confirm).toHaveBeenCalledWith(`Resend 2 SMS, ~${money(510)}?`);
+    expect(confirm).toHaveBeenCalledWith(`2 ta SMS qayta yuborilsinmi, ~${money(510)}?`);
     expect(resend).toHaveBeenCalledTimes(1);
     expect(resend.mock.calls[0][0]).toEqual([11, 12]);
     confirm.mockRestore();
@@ -147,7 +147,7 @@ describe("UndeliveredList", () => {
     messages.mockReturnValue({ data: page(), isPending: false, isError: false, refetch: vi.fn() });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await render(<UndeliveredList filter={{}} pricePerPart={170} />);
-    const one = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Resend")!;
+    const one = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Qayta yuborish")!;
     await act(async () => one.click());
     expect(resend).not.toHaveBeenCalled();
     confirm.mockRestore();
@@ -156,33 +156,33 @@ describe("UndeliveredList", () => {
   it("names each SMS's source, and offers no Resend for one that may not go again now", async () => {
     const stale = message({
       id: 13, status: "UNDELIVERED", eskiz_status: "REJECTED", user: { id: 7, name: "Bekzod Rahimov" }, can_resend: false,
-      kind: "debt_warning", source: { type: "debt_warning", id: null, label: "Debt warning" },
+      kind: "debt_warning", source: { type: "debt_warning", id: null, label: "Qarz eslatmasi" },
     });
     messages.mockReturnValue({ data: page([stale]), isPending: false, isError: false, refetch: vi.fn() });
     await render(<UndeliveredList filter={{}} pricePerPart={170} />);
-    expect(text()).toContain("Debt warning");
-    expect(text()).toContain("Only on its day");
-    expect([...document.querySelectorAll("button")].some((b) => b.textContent === "Resend")).toBe(false);
-    expect(document.querySelector<HTMLInputElement>("input[aria-label='Select Bekzod Rahimov']")?.disabled).toBe(true);
+    expect(text()).toContain("Qarz eslatmasi");
+    expect(text()).toContain("Faqat o'z kunida");
+    expect([...document.querySelectorAll("button")].some((b) => b.textContent === "Qayta yuborish")).toBe(false);
+    expect(document.querySelector<HTMLInputElement>("input[aria-label='Tanlash: Bekzod Rahimov']")?.disabled).toBe(true);
   });
 
   it("says what an empty list means where it is shown", async () => {
     messages.mockReturnValue({ data: page([]), isPending: false, isError: false, refetch: vi.fn() });
-    await render(<UndeliveredList filter={{ campaign: 7 }} pricePerPart={170} emptyText="Nothing undelivered so far." />);
-    expect(text()).toContain("Nothing undelivered so far.");
-    expect(text()).not.toContain("Everything in this range arrived.");
+    await render(<UndeliveredList filter={{ campaign: 7 }} pricePerPart={170} emptyText="Hozircha yetkazilmagan SMS yo'q." />);
+    expect(text()).toContain("Hozircha yetkazilmagan SMS yo'q.");
+    expect(text()).not.toContain("Bu davrdagi hamma SMS yetib bordi.");
   });
 
   it("says when everything arrived", async () => {
     messages.mockReturnValue({ data: page([]), isPending: false, isError: false, refetch: vi.fn() });
     await render(<UndeliveredList filter={{}} pricePerPart={170} />);
-    expect(text()).toContain("Everything in this range arrived.");
+    expect(text()).toContain("Bu davrdagi hamma SMS yetib bordi.");
   });
 
   it("says when the list did not load, not that everything arrived", async () => {
     messages.mockReturnValue({ data: undefined, isPending: false, isError: true, refetch: vi.fn() });
     await render(<UndeliveredList filter={{}} pricePerPart={170} />);
-    expect(text()).not.toContain("Everything in this range arrived.");
-    expect(text()).toContain("didn't load");
+    expect(text()).not.toContain("Bu davrdagi hamma SMS yetib bordi.");
+    expect(text()).toContain("yuklanmadi");
   });
 });

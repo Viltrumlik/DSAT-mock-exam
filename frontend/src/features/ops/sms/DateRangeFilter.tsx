@@ -22,17 +22,17 @@ export function DateRangeFilter({
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
       <button type="button" className={chip} onClick={() => onChange({ from: today, to: today })}>
-        Today
+        Bugun
       </button>
       <button type="button" className={chip} onClick={() => quick("7d")}>
-        7 days
+        7 kun
       </button>
       <button type="button" className={chip} onClick={() => quick("30d")}>
-        30 days
+        30 kun
       </button>
       <input
         type="date"
-        aria-label="From"
+        aria-label="Dan"
         value={from}
         max={to || undefined}
         onChange={(e) => onChange({ from: e.target.value || null, to: to || null })}
@@ -41,7 +41,7 @@ export function DateRangeFilter({
       <span className="text-ms-fg-3">–</span>
       <input
         type="date"
-        aria-label="To"
+        aria-label="Gacha"
         value={to}
         min={from || undefined}
         onChange={(e) => onChange({ from: from || null, to: e.target.value || null })}

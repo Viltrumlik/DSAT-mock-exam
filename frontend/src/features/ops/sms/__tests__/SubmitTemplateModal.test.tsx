@@ -60,25 +60,25 @@ describe("SubmitTemplateModal", () => {
   it("counts characters and parts, and warns about non-Latin letters", async () => {
     await render();
     await type("Salom (STUDENT)!");
-    expect(text()).toContain("16/1000 characters · 1 SMS part");
-    expect(text()).not.toContain("not plain Latin");
+    expect(text()).toContain("16/1000 ta belgi · 1 ta SMS qismi");
+    expect(text()).not.toContain("oddiy lotin emas");
     await type("Oʻquvchi (STUDENT)!");
-    expect(text()).toContain("not plain Latin");
+    expect(text()).toContain("oddiy lotin emas");
   });
 
   it("refuses an empty text", async () => {
     await render();
     await type("   ");
-    await act(async () => button("Send to moderation").click());
-    expect(text()).toContain("Write the text first.");
+    await act(async () => button("Moderatsiyaga yuborish").click());
+    expect(text()).toContain("Avval matnni yozing.");
     expect(submit).not.toHaveBeenCalled();
   });
 
   it("refuses a text over 1000 characters", async () => {
     await render();
     await type("a".repeat(1001));
-    await act(async () => button("Send to moderation").click());
-    expect(text()).toContain("eskiz takes up to 1000 characters; this is 1001.");
+    await act(async () => button("Moderatsiyaga yuborish").click());
+    expect(text()).toContain("eskiz ko'pi bilan 1000 ta belgi qabul qiladi; bu matnda 1001 ta.");
     expect(submit).not.toHaveBeenCalled();
   });
 
@@ -88,9 +88,9 @@ describe("SubmitTemplateModal", () => {
     );
     await render();
     await type("  Salom (STUDENT)!  ");
-    await act(async () => button("Send to moderation").click());
+    await act(async () => button("Moderatsiyaga yuborish").click());
     expect(submit.mock.calls[0][0]).toBe("Salom (STUDENT)!");
-    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "Sent to eskiz moderation." });
+    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "eskiz moderatsiyasiga yuborildi." });
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -100,7 +100,7 @@ describe("SubmitTemplateModal", () => {
     );
     await render();
     await type("Salom (STUDENT)!");
-    await act(async () => button("Send to moderation").click());
+    await act(async () => button("Moderatsiyaga yuborish").click());
     expect(text()).toContain("Shablon allaqachon mavjud");
     expect(onClose).not.toHaveBeenCalled();
   });

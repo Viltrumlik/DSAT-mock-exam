@@ -57,20 +57,20 @@ export function Section({
 export function Loading() {
   return (
     <div role="status" aria-busy className="flex flex-col gap-3">
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">Yuklanmoqda…</span>
       <div className="h-24 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
       <div className="h-48 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
     </div>
   );
 }
 
-/** "The <what> didn't load." and a retry. */
+/** "Xatolik yuz berdi: <what> yuklanmadi." and a retry. `what` is an Uzbek noun in the nominative ("jurnal"). */
 export function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
   return (
     <div role="alert" className="rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-4 py-3 text-[14px]">
-      <span className="font-semibold text-ms-critical-fg">The {what} didn&apos;t load.</span>{" "}
+      <span className="font-semibold text-ms-critical-fg">Xatolik yuz berdi: {what} yuklanmadi.</span>{" "}
       <button type="button" onClick={onRetry} className={TEXT_BUTTON}>
-        Try again
+        Qayta urinish
       </button>
     </div>
   );
@@ -80,7 +80,7 @@ export function LoadError({ what, onRetry }: { what: string; onRetry: () => void
  * The words of an API refusal: the contract's `{detail}`, or `fallback` when the body is anything
  * else — an HTML 502 from the proxy, a bare string, nothing at all.
  */
-export function errorText(e: unknown, fallback = "That didn't work. Try again."): string {
+export function errorText(e: unknown, fallback = "Amal bajarilmadi. Qayta urinib ko'ring."): string {
   const data = (e as { response?: { data?: unknown } })?.response?.data;
   if (data && typeof data === "object" && !Array.isArray(data)) {
     const detail = (data as Record<string, unknown>).detail;
@@ -100,7 +100,7 @@ export function mayHaveBeenSent(e: unknown): boolean {
   return !response || (response.status ?? 0) >= 500;
 }
 
-export const MAYBE_SENT = "The server may already have sent this — check the list before trying again.";
+export const MAYBE_SENT = "Server buni allaqachon yuborgan bo'lishi mumkin — qayta urinishdan oldin ro'yxatni tekshiring.";
 
 /** `errorText` for a POST that costs money: no answer, or a 5xx, is "it may have gone", never "try again". */
 export function paidErrorText(e: unknown, fallback?: string): string {
@@ -110,7 +110,7 @@ export function paidErrorText(e: unknown, fallback?: string): string {
 /** Who a send leaves out, by reason, with their names. Reasons with nobody are left out. */
 export function SkippedList({ skipped }: { skipped: Skipped | undefined }) {
   const rows = Object.entries(skipped ?? {}).filter(([, people]) => (people?.length ?? 0) > 0);
-  if (rows.length === 0) return <p className="text-[13px] text-ms-fg-3">Nobody is skipped.</p>;
+  if (rows.length === 0) return <p className="text-[13px] text-ms-fg-3">Hech kim chiqarib tashlanmaydi.</p>;
   return (
     <ul className="space-y-1.5 text-[13px]">
       {rows.map(([reason, people]) => (

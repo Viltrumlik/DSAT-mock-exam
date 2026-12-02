@@ -68,12 +68,12 @@ export function TestSmsForm({ pricePerPart }: { pricePerPart: number }) {
     setError(null);
     setResult(null);
     const number = normalisePhone(phone);
-    if (!isUzbekMobile(number)) return setError("Enter an Uzbek mobile number: 998 and 9 digits.");
-    if (!template) return setError("Pick a template.");
-    if (roles.some((r, i) => r === "text" && !(typed[i] ?? "").trim())) return setError("Fill in every text slot.");
+    if (!isUzbekMobile(number)) return setError("O'zbekiston mobil raqamini kiriting: 998 va 9 ta raqam.");
+    if (!template) return setError("Shablonni tanlang.");
+    if (roles.some((r, i) => r === "text" && !(typed[i] ?? "").trim())) return setError("Barcha matn o'zgaruvchilarini to'ldiring.");
 
     const cost = parts * pricePerPart;
-    if (!window.confirm(`Send 1 SMS (~${money(cost)}) to ${number} with template #${template.eskiz_id}?`)) return;
+    if (!window.confirm(`${number} raqamiga #${template.eskiz_id} shablon bilan 1 ta SMS yuborilsinmi (~${money(cost)})?`)) return;
     send.mutate(
       {
         phone: number,
@@ -88,25 +88,25 @@ export function TestSmsForm({ pricePerPart }: { pricePerPart: number }) {
     <Section title="Test SMS">
       <div className="space-y-3 px-3 py-3">
         <p className="text-[13px] text-ms-fg-3">
-          A real SMS to any number, billed like any other. The student&apos;s name and the debt are filled with samples.
+          Istalgan raqamga haqiqiy SMS, boshqalari kabi pullik. Talaba ismi va qarz namunalar bilan to&apos;ldiriladi.
         </p>
         {error ? <Alert tone="danger">{error}</Alert> : null}
         {result ? (
           <Alert tone={resultTone(result)}>
-            Test SMS to {result.phone}: {statusBadge(result.status).label}.{result.error ? ` ${result.error}` : ""}
+            {result.phone} raqamiga test SMS: {statusBadge(result.status).label}.{result.error ? ` ${result.error}` : ""}
           </Alert>
         ) : null}
 
         {templates.isError ? (
-          <p className="text-[13px] text-ms-fg-3">The templates didn&apos;t load, so nothing can be sent yet.</p>
+          <p className="text-[13px] text-ms-fg-3">Shablonlar yuklanmadi, shuning uchun hozircha hech narsa yuborib bo&apos;lmaydi.</p>
         ) : !templates.isPending && usable.length === 0 ? (
           <p className="text-[13px] text-ms-fg-3">
-            No usable template yet — refresh the list on the Templates tab.
+            Hali foydalanish mumkin bo&apos;lgan shablon yo&apos;q — Shablonlar bo&apos;limida ro&apos;yxatni yangilang.
           </p>
         ) : null}
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Field label="Phone" htmlFor={`${uid}-phone`} hint="998 and 9 digits.">
+          <Field label="Telefon" htmlFor={`${uid}-phone`} hint="998 va 9 ta raqam.">
             <Input
               id={`${uid}-phone`}
               inputSize="sm"
@@ -116,7 +116,7 @@ export function TestSmsForm({ pricePerPart }: { pricePerPart: number }) {
               placeholder="998901234567"
             />
           </Field>
-          <Field label="Template" htmlFor={`${uid}-template`}>
+          <Field label="Shablon" htmlFor={`${uid}-template`}>
             <Select
               id={`${uid}-template`}
               selectSize="sm"
@@ -136,7 +136,7 @@ export function TestSmsForm({ pricePerPart }: { pricePerPart: number }) {
         {template
           ? roles.map((role, i) =>
               role === "text" ? (
-                <Field key={`${template.eskiz_id}-${i}`} label={`Slot ${i + 1} — ${slotLabel(template.slots[i])}`} htmlFor={`${uid}-slot-${i}`}>
+                <Field key={`${template.eskiz_id}-${i}`} label={`${i + 1}-o'zgaruvchi — ${slotLabel(template.slots[i])}`} htmlFor={`${uid}-slot-${i}`}>
                   <Input
                     id={`${uid}-slot-${i}`}
                     inputSize="sm"
@@ -150,18 +150,18 @@ export function TestSmsForm({ pricePerPart }: { pricePerPart: number }) {
 
         {template ? (
           <div>
-            <p className={`${CAPTION_TEXT} mb-1`}>Sample</p>
+            <p className={`${CAPTION_TEXT} mb-1`}>Namuna</p>
             <p className="whitespace-pre-wrap rounded-ms-ctl bg-ms-surface-2 px-3 py-2 text-[14px]">{sample}</p>
             <p className="mt-1 text-[12px] text-ms-fg-3">
-              {parts} SMS part{parts === 1 ? "" : "s"} · ~{money(parts * pricePerPart)}
-              {isAscii(sample) ? "" : " · not plain Latin: 70 characters a part"}
+              {parts} ta SMS qismi · ~{money(parts * pricePerPart)}
+              {isAscii(sample) ? "" : " · oddiy lotin emas: bir qismda 70 ta belgi"}
             </p>
           </div>
         ) : null}
 
         <div className="flex justify-end">
           <Button size="sm" onClick={submit} loading={send.isPending} disabled={!template}>
-            Send test SMS
+            Test SMS yuborish
           </Button>
         </div>
       </div>
