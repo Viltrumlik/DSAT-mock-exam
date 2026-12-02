@@ -69,11 +69,11 @@ describe("the ticket check", () => {
     useTicket.mockReturnValue({ data: ticket(), isPending: false, isError: false, refetch });
     await render();
     expect(useTicket).toHaveBeenCalledWith("4K297XPD");
-    expect(host.querySelector("h1")!.textContent).toBe("Ticket");
+    expect(host.querySelector("h1")!.textContent).toBe("Chipta");
     expect(host.textContent).toContain("4K29-7XPD");
     expect(host.querySelector("h2")!.textContent).toBe("Ali Valiyev");
     expect(host.textContent).toContain("Open day · Chilonzor");
-    await act(async () => buttonIn(host, "Attended")!.click());
+    await act(async () => buttonIn(host, "Keldi")!.click());
     expect(mark.mock.calls[0][0]).toEqual({ id: 31, attendance: "ATTENDED" });
     expect(refetch).toHaveBeenCalled();
   });
@@ -84,40 +84,40 @@ describe("the ticket check", () => {
       isPending: false, isError: false, refetch,
     });
     await render();
-    expect(host.textContent).toContain("Attended · marked");
-    expect(host.textContent).toContain("by Aziza");
-    expect(buttonIn(host, "Attended")).toBeUndefined();
+    expect(host.textContent).toContain("Keldi · belgilandi:");
+    expect(host.textContent).toContain("(Aziza)");
+    expect(buttonIn(host, "Keldi")).toBeUndefined();
 
     useTicket.mockReturnValue({ data: ticket({ attendance: "MISSED" }), isPending: false, isError: false, refetch });
     await render();
-    expect(host.textContent).toContain("Missed");
-    expect(buttonIn(host, "Attended")).toBeDefined();
+    expect(host.textContent).toContain("Kelmadi");
+    expect(buttonIn(host, "Keldi")).toBeDefined();
   });
 
   it("says why it cannot be marked", async () => {
     useTicket.mockReturnValue({ data: ticket({ can_mark: false, reason: "cancelled" }), isPending: false, isError: false, refetch });
     await render();
-    expect(host.textContent).toContain("This student gave this seat back, so there is nothing to mark.");
+    expect(host.textContent).toContain("Bu talaba o'rnini qaytargan, belgilanadigan narsa yo'q.");
 
     useTicket.mockReturnValue({ data: ticket({ can_mark: false, reason: "event_cancelled" }), isPending: false, isError: false, refetch });
     await render();
-    expect(host.textContent).toContain("This event was called off.");
+    expect(host.textContent).toContain("Bu tadbir bekor qilingan.");
 
     useTicket.mockReturnValue({
       data: ticket({ can_mark: false, reason: "too_early", marking_opens_at: "2026-11-20T09:30:00Z" }),
       isPending: false, isError: false, refetch,
     });
     await render();
-    expect(host.textContent).toContain("You can mark from");
+    expect(host.textContent).toContain("dan belgilash mumkin");
   });
 
   it("says plainly when there is no such ticket, and while it reads one", async () => {
     useTicket.mockReturnValue({ data: undefined, isPending: true, isError: false, refetch });
     await render();
-    expect(host.textContent).toContain("Reading the ticket…");
+    expect(host.textContent).toContain("Chipta o'qilmoqda…");
 
     useTicket.mockReturnValue({ data: undefined, isPending: false, isError: true, refetch });
     await render();
-    expect(host.textContent).toContain("No ticket with that code. Find the student by name in the list instead.");
+    expect(host.textContent).toContain("Bunday kodli chipta yo'q. Talabani ro'yxatdan ismi bo'yicha toping.");
   });
 });

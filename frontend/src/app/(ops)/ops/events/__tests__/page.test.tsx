@@ -114,65 +114,65 @@ afterEach(() => {
 describe("the events list", () => {
   it("shows each event with its state, seats and Telegram run, and the actions its state allows", async () => {
     await render();
-    expect(host.querySelector("h1")!.textContent).toBe("Events");
+    expect(host.querySelector("h1")!.textContent).toBe("Tadbirlar");
     expect(row(1).textContent).toContain("Mock day");
-    expect(row(1).textContent).toContain("Draft");
+    expect(row(1).textContent).toContain("Qoralama");
     expect(row(1).textContent).toContain("12/30");
     expect(row(1).textContent).toContain("Chilonzor, room 3");
-    expect(buttonIn(row(1), "Publish")).toBeDefined();
-    expect(buttonIn(row(1), "Delete")).toBeDefined();
-    expect(buttonIn(row(1), "Who came")).toBeUndefined();
+    expect(buttonIn(row(1), "Nashr qilish")).toBeDefined();
+    expect(buttonIn(row(1), "O'chirish")).toBeDefined();
+    expect(buttonIn(row(1), "Kim keldi")).toBeUndefined();
 
-    expect(row(2).textContent).toContain("Published");
+    expect(row(2).textContent).toContain("Nashr qilingan");
     const link = row(2).querySelector('a[href="/ops/telegram-posts/9"]')!;
-    expect(link.textContent).toBe("Telegram 25/26 · 1 failed");
-    expect(buttonIn(row(2), "Who came")).toBeDefined();
-    expect(buttonIn(row(2), "Call it off")).toBeDefined();
-    expect(buttonIn(row(2), "Publish")).toBeUndefined();
+    expect(link.textContent).toBe("Telegram 25/26 · 1 ta yuborilmadi");
+    expect(buttonIn(row(2), "Kim keldi")).toBeDefined();
+    expect(buttonIn(row(2), "Bekor qilish")).toBeDefined();
+    expect(buttonIn(row(2), "Nashr qilish")).toBeUndefined();
   });
 
   it("says so when there are no events, and offers a retry when the list fails", async () => {
     useAdminEvents.mockReturnValue({ data: [], isPending: false, isError: false, refetch: vi.fn() });
     await render();
-    expect(text()).toContain("No events yet");
-    expect(text()).toContain("Add one, then publish it when it is ready.");
+    expect(text()).toContain("Hali tadbir yo'q");
+    expect(text()).toContain("Tadbir qo'shing, tayyor bo'lgach nashr qiling.");
 
     const refetch = vi.fn();
     useAdminEvents.mockReturnValue({ data: undefined, isPending: false, isError: true, refetch });
     await render();
-    expect(text()).toContain("The events didn't load.");
-    await click(buttonIn(host, "Try again")!);
+    expect(text()).toContain("Xatolik yuz berdi: tadbirlar yuklanmadi.");
+    await click(buttonIn(host, "Qayta urinish")!);
     expect(refetch).toHaveBeenCalled();
   });
 
   it("asks before publishing, naming the Telegram groups, and publishes only on yes", async () => {
     await render();
-    await click(buttonIn(row(1), "Publish")!);
+    await click(buttonIn(row(1), "Nashr qilish")!);
     expect(confirmSpy).toHaveBeenCalledWith(
-      "Publish “Mock day”, email every student and post to 2 Telegram groups? This can't be undone.",
+      "“Mock day” nashr qilinsin, har bir talabaga email yuborilsin va 2 ta Telegram guruhga joylansinmi? Buni ortga qaytarib bo'lmaydi.",
     );
     expect(publish).toHaveBeenCalledWith(1);
 
     publish.mockReset();
     confirmSpy.mockReturnValue(false);
-    await click(buttonIn(row(1), "Publish")!);
+    await click(buttonIn(row(1), "Nashr qilish")!);
     expect(publish).not.toHaveBeenCalled();
   });
 
   it("leaves Telegram out of the question when posting is off", async () => {
     telegram = { ...telegram, enabled: false };
     await render();
-    await click(buttonIn(row(1), "Publish")!);
-    expect(confirmSpy).toHaveBeenCalledWith("Publish “Mock day” and email every student? This can't be undone.");
+    await click(buttonIn(row(1), "Nashr qilish")!);
+    expect(confirmSpy).toHaveBeenCalledWith("“Mock day” nashr qilinsin va har bir talabaga email yuborilsinmi? Buni ortga qaytarib bo'lmaydi.");
   });
 
   it("asks before deleting a draft and calling off a published event", async () => {
     await render();
-    await click(buttonIn(row(1), "Delete")!);
-    expect(confirmSpy).toHaveBeenLastCalledWith("Delete “Mock day”? This cannot be undone.");
+    await click(buttonIn(row(1), "O'chirish")!);
+    expect(confirmSpy).toHaveBeenLastCalledWith("“Mock day” o'chirilsinmi? Buni ortga qaytarib bo'lmaydi.");
     expect(remove).toHaveBeenCalledWith(1);
-    await click(buttonIn(row(2), "Call it off")!);
-    expect(confirmSpy).toHaveBeenLastCalledWith("Call off “Open day”? Everyone who signed up will be emailed.");
+    await click(buttonIn(row(2), "Bekor qilish")!);
+    expect(confirmSpy).toHaveBeenLastCalledWith("“Open day” bekor qilinsinmi? Yozilgan har bir kishiga email yuboriladi.");
     expect(cancel).toHaveBeenCalledWith(2);
   });
 });
@@ -180,24 +180,24 @@ describe("the events list", () => {
 describe("the event form", () => {
   it("refuses an event with no start or end, without asking the server", async () => {
     await render();
-    await click(buttonIn(host, "Add an event")!);
+    await click(buttonIn(host, "Tadbir qo'shish")!);
     const d = dialog()!;
-    expect(d.textContent).toContain("Add an event");
-    await click(buttonIn(d, "Save draft")!);
-    expect(text()).toContain("An event needs a start and an end.");
+    expect(d.textContent).toContain("Tadbir qo'shish");
+    await click(buttonIn(d, "Qoralamani saqlash")!);
+    expect(text()).toContain("Tadbirga boshlanish va tugash vaqti kerak.");
     expect(save).not.toHaveBeenCalled();
   });
 
   it("saves a new event with the same fields, and the Telegram choice it shows", async () => {
     await render();
-    await click(buttonIn(host, "Add an event")!);
+    await click(buttonIn(host, "Tadbir qo'shish")!);
     await type(document.querySelector<HTMLInputElement>("#event-title")!, "Mock day");
     await type(document.querySelector<HTMLTextAreaElement>("#event-description")!, "Bring a pencil");
     await type(document.querySelector<HTMLInputElement>("#event-starts")!, "2026-11-20T10:00");
     await type(document.querySelector<HTMLInputElement>("#event-ends")!, "2026-11-20T13:00");
     await type(document.querySelector<HTMLInputElement>("#event-location")!, "Chilonzor");
-    expect(text()).toContain("Goes to 2 Telegram groups.");
-    await click(buttonIn(dialog()!, "Save draft")!);
+    expect(text()).toContain("2 ta Telegram guruhga boradi.");
+    await click(buttonIn(dialog()!, "Qoralamani saqlash")!);
     expect(save).toHaveBeenCalledTimes(1);
     const { id, body } = save.mock.calls[0][0];
     expect(id).toBeUndefined();
@@ -216,13 +216,13 @@ describe("the event form", () => {
 
   it("sends the unticked Telegram choice, and hides the audience", async () => {
     await render();
-    await click(buttonIn(host, "Add an event")!);
+    await click(buttonIn(host, "Tadbir qo'shish")!);
     await type(document.querySelector<HTMLInputElement>("#event-starts")!, "2026-11-20T10:00");
     await type(document.querySelector<HTMLInputElement>("#event-ends")!, "2026-11-20T13:00");
-    const box = document.querySelector<HTMLInputElement>('input[aria-label="Post to Telegram groups"]')!;
+    const box = document.querySelector<HTMLInputElement>('input[aria-label="Telegram guruhlarga joylash"]')!;
     await click(box);
-    expect(text()).not.toContain("Goes to");
-    await click(buttonIn(dialog()!, "Save draft")!);
+    expect(text()).not.toContain("guruhga boradi");
+    await click(buttonIn(dialog()!, "Qoralamani saqlash")!);
     expect(save.mock.calls[0][0].body).toMatchObject({ telegram_post: false });
   });
 
@@ -231,10 +231,10 @@ describe("the event form", () => {
       opts.onError({ response: { data: { seats: ["Ensure this value is greater than or equal to 1."] } } }),
     );
     await render();
-    await click(buttonIn(row(1), "Edit")!);
-    expect(dialog()!.textContent).toContain("Edit event");
+    await click(buttonIn(row(1), "Tahrirlash")!);
+    expect(dialog()!.textContent).toContain("Tadbirni tahrirlash");
     expect(document.querySelector<HTMLInputElement>("#event-title")!.value).toBe("Mock day");
-    await click(buttonIn(dialog()!, "Save draft")!);
+    await click(buttonIn(dialog()!, "Qoralamani saqlash")!);
     expect(save.mock.calls[0][0].id).toBe(1);
     expect(dialog()!.textContent).toContain("Ensure this value is greater than or equal to 1.");
   });
@@ -256,15 +256,15 @@ describe("who came", () => {
       refetch: vi.fn(),
     });
     await render();
-    await click(buttonIn(row(2), "Who came")!);
+    await click(buttonIn(row(2), "Kim keldi")!);
     const d = dialog()!;
-    expect(d.textContent).toContain("Who signed up, and who came");
-    expect(d.textContent).toContain("Registered 2 · Attended 1 · Missed 0 · Not marked 1");
+    expect(d.textContent).toContain("Kim yozildi va kim keldi");
+    expect(d.textContent).toContain("Yozilgan 2 · Keldi 1 · Kelmadi 0 · Belgilanmagan 1");
     expect(d.textContent).toContain("Ali Valiyev");
     expect(d.textContent).toContain("4K29-7XPD");
-    expect(d.textContent).toContain("No phone · cancelled");
-    expect(d.textContent).toContain("Gave the seat back");
-    await click(buttonIn(d, "Attended")!);
+    expect(d.textContent).toContain("Telefon yo'q · bekor qilingan");
+    expect(d.textContent).toContain("O'rnini qaytardi");
+    await click(buttonIn(d, "Keldi")!);
     expect(mark).toHaveBeenCalledWith({ id: 31, attendance: "ATTENDED" });
   });
 
@@ -276,8 +276,8 @@ describe("who came", () => {
       refetch: vi.fn(),
     });
     await render();
-    await click(buttonIn(row(2), "Who came")!);
-    expect(dialog()!.textContent).toContain("You can mark arrivals from");
-    expect(dialog()!.textContent).toContain("Nobody has signed up yet.");
+    await click(buttonIn(row(2), "Kim keldi")!);
+    expect(dialog()!.textContent).toContain("Kelganlarni");
+    expect(dialog()!.textContent).toContain("Hali hech kim yozilmagan.");
   });
 });
