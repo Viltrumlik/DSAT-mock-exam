@@ -144,22 +144,22 @@ afterEach(() => {
 describe("the page", () => {
   it("opens on Grant access under the console header, and the tabs switch in place", async () => {
     await render();
-    expect(host.querySelector("h1")!.textContent).toBe("Access management");
-    expect(host.textContent).toContain("Admin console · Access");
+    expect(host.querySelector("h1")!.textContent).toBe("Ruxsatlar");
+    expect(host.textContent).toContain("Admin console · Ruxsatlar");
     expect(host.textContent).toContain(
-      "Grant and manage access to past papers, mock exams, practice tests, and assessments — by student, by resource, in bulk, or per classroom.",
+      "Past paper, Mock imtihon, amaliy test va topshiriqlarga ruxsat berish va ularni boshqarish: talaba bo'yicha, test bo'yicha, bir nechta talabaga birdan yoki butun guruhga.",
     );
     expect(Array.from(host.querySelectorAll('[role="tab"]')).map((t) => t.textContent)).toEqual([
-      "Grant access",
-      "By user",
-      "By resource",
-      "Manage grants",
+      "Ruxsat berish",
+      "Foydalanuvchi bo'yicha",
+      "Test bo'yicha",
+      "Berilgan ruxsatlar",
     ]);
-    expect(tab("Grant access").getAttribute("aria-selected")).toBe("true");
+    expect(tab("Ruxsat berish").getAttribute("aria-selected")).toBe("true");
     expect(panel().textContent).toContain("Tests → students");
 
-    await click(tab("Manage grants"));
-    expect(tab("Manage grants").getAttribute("aria-selected")).toBe("true");
+    await click(tab("Berilgan ruxsatlar"));
+    expect(tab("Berilgan ruxsatlar").getAttribute("aria-selected")).toBe("true");
     expect(access.listGrants).toHaveBeenCalledWith({ status: "ACTIVE" });
     expect(panel().textContent).toContain("grant(s) total");
     // The open tab stays in the page: the address is not touched.
@@ -170,7 +170,7 @@ describe("the page", () => {
 describe("By user", () => {
   it("lists the users, narrows them by the search, and opens one's grants", async () => {
     await render();
-    await click(tab("By user"));
+    await click(tab("Foydalanuvchi bo'yicha"));
     expect(get).toHaveBeenCalledWith("/users/");
     expect(panel().textContent).toContain("Ali Valiyev");
     expect(panel().textContent).toContain("teacher");
@@ -206,7 +206,7 @@ describe("By user", () => {
     access.revoke.mockResolvedValue(grant(1, { status: "REVOKED" }));
     access.extend.mockResolvedValue(grant(1));
     await render();
-    await click(tab("By user"));
+    await click(tab("Foydalanuvchi bo'yicha"));
     await click(userRow("Ali Valiyev"));
 
     await click(action(rowOf("ACTIVE"), "Revoke")!);
@@ -220,7 +220,7 @@ describe("By user", () => {
 
   it("grants to the chosen user from the embedded form", async () => {
     await render();
-    await click(tab("By user"));
+    await click(tab("Foydalanuvchi bo'yicha"));
     await click(userRow("Ali Valiyev"));
     await click(buttonIn(panel(), "Grant access"));
     expect(panel().textContent).toContain("1 student selected");
@@ -230,7 +230,7 @@ describe("By user", () => {
   it("shows the empty state, and the server's refusal in its own words", async () => {
     access.listGrants.mockResolvedValueOnce(list([]));
     await render();
-    await click(tab("By user"));
+    await click(tab("Foydalanuvchi bo'yicha"));
     await click(userRow("Ali Valiyev"));
     expect(panel().textContent).toContain("No access grants yet. Use “Grant access” to add some.");
 
@@ -246,7 +246,7 @@ describe("By resource", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     access.revoke.mockResolvedValue(grant(1, { status: "REVOKED" }));
     await render();
-    await click(tab("By resource"));
+    await click(tab("Test bo'yicha"));
     expect(panel().textContent).toContain("Pick a test / resource");
     // A single pick: no type tabs.
     expect(panel().textContent).not.toContain("Tests / resources");
@@ -280,7 +280,7 @@ describe("By resource", () => {
   it("shows the empty state, and falls back to its own words on a refusal without any", async () => {
     access.listGrants.mockResolvedValueOnce(list([]));
     await render();
-    await click(tab("By resource"));
+    await click(tab("Test bo'yicha"));
     await searchDebounce();
     await click(buttonIn(panel(), "SAT Mock 1"));
     expect(panel().textContent).toContain("0 users with active access");
