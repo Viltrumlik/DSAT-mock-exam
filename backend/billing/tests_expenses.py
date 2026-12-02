@@ -24,6 +24,9 @@ class Fixture(TestCase):
         self.accountant = User.objects.create_user(None, password=None, username="acc", role="accountant", first_name="Dilnoza")
         self.desk = User.objects.create_user(None, password=None, username="desk", role="admin", first_name="Desk")
         self.student = User.objects.create_user(None, password=None, username="s", role="student")
+        # Migration 0007 seeds six categories ("Rent" among them); CI (merge full) builds the test database with
+        # migrations, a local run without. Start from none either way.
+        ExpenseCategory.objects.all().delete()
         self.rent = ExpenseCategory.objects.create(name="Rent")
         self.salary = ExpenseCategory.objects.create(name="Salary")
         patcher = mock.patch("billing.views_expenses.timezone.localdate", return_value=TODAY)
@@ -122,7 +125,8 @@ class WhoMayTests(Fixture):
         self.assertFalse(meta["can_manage"])
 
     def test_the_owner_ticks_it_on_for_one_admin(self):
-        permission = Permission.objects.create(codename="manage_expenses", name="Manage expenses")
+        # get_or_create: a migration seeds the CRM permissions when the test database is built with migrations.
+        permission = Permission.objects.get_or_create(codename="manage_expenses", defaults={"name": "Manage expenses"})[0]
         UserPermission.objects.create(user=self.desk, permission=permission, granted=True)
         self.assertEqual(self.add(self.desk).status_code, 201)
 
