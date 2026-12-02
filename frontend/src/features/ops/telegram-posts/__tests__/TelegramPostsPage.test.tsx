@@ -58,10 +58,10 @@ describe("TelegramPostsPage", () => {
   it("lists each post with its state, schedule, audience and last run", async () => {
     await render();
     expect(text()).toContain("Ertaga yakshanba soat 10:00 da mock!");
-    expect(text()).toContain("Some failed");
-    expect(text()).toContain("Every Sat at 18:00");
+    expect(text()).toContain("Ba'zilari yuborilmadi");
+    expect(text()).toContain("Har hafta: Sh, 18:00");
     expect(text()).toContain("All groups");
-    expect(text()).toContain("Sent 25/26 · 1 failed");
+    expect(text()).toContain("Yuborildi 25/26 · 1 ta yuborilmadi");
     expect(document.querySelector('a[href="/ops/telegram-posts/7"]')).not.toBeNull();
   });
 
@@ -69,14 +69,14 @@ describe("TelegramPostsPage", () => {
     useTelegramPosts.mockReturnValue({ data: { enabled: false, posts: [] }, isPending: false, isError: false, refetch: vi.fn() });
     await render();
     expect(text()).toContain(
-      "Posting is switched off on this server — Now posts are refused; scheduled posts go out at their time once it is on.",
+      "Bu serverda post joylash o'chirilgan — “Hozir” postlari rad etiladi; rejalashtirilgan postlar yoqilgach o'z vaqtida chiqadi.",
     );
-    expect(text()).toContain("No posts yet");
+    expect(text()).toContain("Hali post yo'q");
   });
 
   it("offers a retry when the list fails", async () => {
     useTelegramPosts.mockReturnValue({ data: undefined, isPending: false, isError: true, refetch: vi.fn() });
     await render();
-    expect(text()).toContain("The posts didn't load.");
+    expect(text()).toContain("Xatolik yuz berdi: postlar yuklanmadi.");
   });
 });

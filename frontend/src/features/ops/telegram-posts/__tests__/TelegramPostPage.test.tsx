@@ -92,20 +92,20 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    expect(text()).toContain("Now · All groups");
+    expect(text()).toContain("Hozir · All groups");
     expect(text()).not.toContain("·  ·");
   });
 
   it("retries only when something failed", async () => {
     await render();
-    await act(async () => button("Retry failed")!.click());
+    await act(async () => button("Yuborilmaganlarni qayta yuborish")!.click());
     expect(act_.mock.calls[0][0]).toBe("retry");
     useTelegramPost.mockReturnValue({
       data: detail({ last_run: run(2, 0), state: "scheduled" }),
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await act(async () => root.render(<TelegramPostPage id={7} />));
-    expect(button("Retry failed")).toBeUndefined();
+    expect(button("Yuborilmaganlarni qayta yuborish")).toBeUndefined();
   });
 
   it("asks before retrying, naming how many groups failed — and sends nothing if declined", async () => {
@@ -114,13 +114,13 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => button("Retry failed")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("Send this post again to 2 Telegram groups?");
+    await act(async () => button("Yuborilmaganlarni qayta yuborish")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("Bu post 2 ta Telegram guruhga qayta yuborilsinmi?");
     expect(act_.mock.calls[0][0]).toBe("retry");
 
     act_.mockClear();
     confirmSpy.mockReturnValue(false);
-    await act(async () => button("Retry failed")!.click());
+    await act(async () => button("Yuborilmaganlarni qayta yuborish")!.click());
     expect(act_).not.toHaveBeenCalled();
   });
 
@@ -131,9 +131,9 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => button("Retry failed")!.click());
+    await act(async () => button("Yuborilmaganlarni qayta yuborish")!.click());
     expect(String(confirmSpy.mock.calls[0][0])).toBe(
-      "Send this post again to 2 Telegram groups? 1 may already be in their group and are not resent — check them by hand.",
+      "Bu post 2 ta Telegram guruhga qayta yuborilsinmi? 1 tasida post allaqachon bo'lishi mumkin, ularga qayta yuborilmaydi — qo'lda tekshiring.",
     );
     expect(act_.mock.calls[0][0]).toBe("retry");
   });
@@ -144,8 +144,8 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => button("Retry failed")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toBe("Send this post again to 2 Telegram groups?");
+    await act(async () => button("Yuborilmaganlarni qayta yuborish")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toBe("Bu post 2 ta Telegram guruhga qayta yuborilsinmi?");
   });
 
   it("does nothing, and says why, when every failure may already be in its group", async () => {
@@ -154,10 +154,10 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => button("Retry failed")!.click());
+    await act(async () => button("Yuborilmaganlarni qayta yuborish")!.click());
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(act_).not.toHaveBeenCalled();
-    expect(text()).toContain("Nothing to resend — the failed groups may already have the post. Check them by hand.");
+    expect(text()).toContain("Qayta yuboriladigan narsa yo'q — yuborilmagan guruhlarda post allaqachon bo'lishi mumkin. Ularni qo'lda tekshiring.");
   });
 
   it("reports the failures a retry left alone", async () => {
@@ -169,9 +169,9 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => button("Retry failed")!.click());
-    expect(text()).toContain("Sending again to 2 groups.");
-    expect(text()).toContain("1 may already be in their group and were not resent — check them by hand.");
+    await act(async () => button("Yuborilmaganlarni qayta yuborish")!.click());
+    expect(text()).toContain("2 ta guruhga qayta yuborilmoqda.");
+    expect(text()).toContain("1 tasida post allaqachon bo'lishi mumkin, ularga qayta yuborilmadi — qo'lda tekshiring.");
   });
 
   it("asks before sending the missed ones, naming how many groups missed — and sends nothing if declined", async () => {
@@ -180,13 +180,13 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => button("Send missed now")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("Send this post now to 3 Telegram groups that missed it?");
+    await act(async () => button("O'tkazib yuborilganlarni hozir yuborish")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("Bu post uni o'tkazib yuborgan 3 ta Telegram guruhga hozir yuborilsinmi?");
     expect(act_.mock.calls[0][0]).toBe("send-missed");
 
     act_.mockClear();
     confirmSpy.mockReturnValue(false);
-    await act(async () => button("Send missed now")!.click());
+    await act(async () => button("O'tkazib yuborilganlarni hozir yuborish")!.click());
     expect(act_).not.toHaveBeenCalled();
   });
 
@@ -195,13 +195,13 @@ describe("TelegramPostPage", () => {
       opts.onSuccess({ result: { deleted: 1, too_old: 1, failed: 0, in_flight: 0 }, post: detail() }),
     );
     await render();
-    await act(async () => button("Delete from groups")!.click());
+    await act(async () => button("Guruhlardan o'chirish")!.click());
     const question = String(confirmSpy.mock.calls[0][0]);
-    expect(question).toContain("Delete this post from 1 Telegram group and stop it for good?");
-    expect(question).toContain("Messages older than 48 hours can't be deleted by the bot.");
+    expect(question).toContain("Bu post 1 ta Telegram guruhdan o'chirilsin va butunlay to'xtatilsinmi?");
+    expect(question).toContain("Bot 48 soatdan eski xabarlarni o'chira olmaydi.");
     expect(act_.mock.calls[0][0]).toBe("delete-from-groups");
-    expect(text()).toContain("1 too old — remove it by hand.");
-    expect(text()).not.toContain("still sending");
+    expect(text()).toContain("1 tasi juda eski — qo'lda o'chiring.");
+    expect(text()).not.toContain("hali yuborilmoqda");
   });
 
   it("says how many groups may still hold the post after a delete", async () => {
@@ -209,9 +209,9 @@ describe("TelegramPostPage", () => {
       opts.onSuccess({ result: { deleted: 1, too_old: 0, failed: 0, in_flight: 0, unknown: 2 }, post: detail() }),
     );
     await render();
-    await act(async () => button("Delete from groups")!.click());
-    expect(text()).toContain("Deleted from 1 group.");
-    expect(text()).toContain("2 may still be in their group — check by hand.");
+    await act(async () => button("Guruhlardan o'chirish")!.click());
+    expect(text()).toContain("1 ta guruhdan o'chirildi.");
+    expect(text()).toContain("2 tasi guruhida qolgan bo'lishi mumkin — qo'lda tekshiring.");
   });
 
   it("does not mention groups that may still hold the post when there are none", async () => {
@@ -219,8 +219,8 @@ describe("TelegramPostPage", () => {
       opts.onSuccess({ result: { deleted: 1, too_old: 0, failed: 0, in_flight: 0, unknown: 0 }, post: detail() }),
     );
     await render();
-    await act(async () => button("Delete from groups")!.click());
-    expect(text()).not.toContain("may still be in their group");
+    await act(async () => button("Guruhlardan o'chirish")!.click());
+    expect(text()).not.toContain("guruhida qolgan bo'lishi mumkin");
   });
 
   it("counts the groups to delete from the sends of the last 48 hours, not from the last run", async () => {
@@ -244,8 +244,8 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => button("Delete from groups")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("Delete this post from 2 Telegram groups and stop it for good?");
+    await act(async () => button("Guruhlardan o'chirish")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("Bu post 2 ta Telegram guruhdan o'chirilsin va butunlay to'xtatilsinmi?");
   });
 
   it("still says the post stops for good when every send is older than 48 hours", async () => {
@@ -263,10 +263,10 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => button("Delete from groups")!.click());
+    await act(async () => button("Guruhlardan o'chirish")!.click());
     const question = String(confirmSpy.mock.calls[0][0]);
-    expect(question).toContain("Delete this post from 0 Telegram groups and stop it for good?");
-    expect(question).toContain("Messages older than 48 hours can't be deleted by the bot.");
+    expect(question).toContain("Bu post 0 ta Telegram guruhdan o'chirilsin va butunlay to'xtatilsinmi?");
+    expect(question).toContain("Bot 48 soatdan eski xabarlarni o'chira olmaydi.");
     expect(act_.mock.calls[0][0]).toBe("delete-from-groups");
   });
 
@@ -276,9 +276,9 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => button("Delete from groups")!.click());
+    await act(async () => button("Guruhlardan o'chirish")!.click());
     expect(String(confirmSpy.mock.calls[0][0])).toContain(
-      "Stop this post for good? It hasn't been sent to any group yet.",
+      "Bu post butunlay to'xtatilsinmi? U hali hech bir guruhga yuborilmagan.",
     );
     expect(act_.mock.calls[0][0]).toBe("delete-from-groups");
   });
@@ -288,15 +288,15 @@ describe("TelegramPostPage", () => {
       opts.onSuccess({ result: { deleted: 1, too_old: 0, failed: 0, in_flight: 2 }, post: detail() }),
     );
     await render();
-    await act(async () => button("Delete from groups")!.click());
-    expect(text()).toContain("Deleted from 1 group.");
-    expect(text()).toContain("2 still sending — removed as they land.");
+    await act(async () => button("Guruhlardan o'chirish")!.click());
+    expect(text()).toContain("1 ta guruhdan o'chirildi.");
+    expect(text()).toContain("2 tasi hali yuborilmoqda — yetib borishi bilan o'chiriladi.");
   });
 
   it("does nothing when the delete is declined", async () => {
     confirmSpy.mockReturnValue(false);
     await render();
-    await act(async () => button("Delete from groups")!.click());
+    await act(async () => button("Guruhlardan o'chirish")!.click());
     expect(act_).not.toHaveBeenCalled();
   });
 
@@ -305,14 +305,14 @@ describe("TelegramPostPage", () => {
       opts.onError({ response: { data: { code: "deleted", detail: "This post was deleted from the groups." } } }),
     );
     await render();
-    await act(async () => button("Pause")!.click());
+    await act(async () => button("To'xtatish")!.click());
     expect(text()).toContain("This post was deleted from the groups.");
 
     act_.mockImplementationOnce((_action: string, opts: { onError: (e: unknown) => void }) =>
       opts.onError({ response: { data: "<html><body>413 Request Entity Too Large</body></html>" } }),
     );
-    await act(async () => button("Pause")!.click());
-    expect(text()).toContain("That didn't work. Try again.");
+    await act(async () => button("To'xtatish")!.click());
+    expect(text()).toContain("Bo'lmadi. Qayta urinib ko'ring.");
     expect(text()).not.toContain("<html>");
     expect(text()).not.toContain("This post was deleted from the groups.");
   });
@@ -320,7 +320,7 @@ describe("TelegramPostPage", () => {
   it("disables the action buttons while an action is in flight", async () => {
     actionPending = true;
     await render();
-    for (const label of ["Pause", "Retry failed", "Delete from groups"]) {
+    for (const label of ["To'xtatish", "Yuborilmaganlarni qayta yuborish", "Guruhlardan o'chirish"]) {
       expect((button(label) as HTMLButtonElement).disabled).toBe(true);
     }
   });
@@ -329,8 +329,8 @@ describe("TelegramPostPage", () => {
     // A disabled v5 query reports "pending" forever — which is what a NaN id gives.
     useTelegramPost.mockReturnValue({ data: undefined, isPending: true, isError: false, refetch: vi.fn() });
     await render(Number.NaN);
-    expect(text()).toContain("That post doesn't exist.");
-    expect(text()).not.toContain("Loading…");
+    expect(text()).toContain("Bunday post yo'q.");
+    expect(text()).not.toContain("Yuklanmoqda…");
     expect(document.querySelector('a[href="/ops/telegram-posts"]')).not.toBeNull();
   });
 
@@ -341,9 +341,9 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    expect(button("Resume")).toBeDefined();
-    expect(button("Pause")).toBeUndefined();
-    await act(async () => button("Resume")!.click());
+    expect(button("Davom ettirish")).toBeDefined();
+    expect(button("To'xtatish")).toBeUndefined();
+    await act(async () => button("Davom ettirish")!.click());
     expect(act_.mock.calls[0][0]).toBe("resume");
   });
 
@@ -353,8 +353,8 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    expect(button("Pause")).toBeUndefined();
-    expect(button("Resume")).toBeUndefined();
+    expect(button("To'xtatish")).toBeUndefined();
+    expect(button("Davom ettirish")).toBeUndefined();
   });
 
   it("offers no Resume on a deleted post", async () => {
@@ -363,7 +363,7 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    expect(button("Resume")).toBeUndefined();
+    expect(button("Davom ettirish")).toBeUndefined();
   });
 
   it("keeps Delete from groups while a message from the last 48 hours is still up, even on a deleted post", async () => {
@@ -382,9 +382,9 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    expect(button("Delete from groups")).toBeDefined();
-    await act(async () => button("Delete from groups")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("Delete this post from 1 Telegram group");
+    expect(button("Guruhlardan o'chirish")).toBeDefined();
+    await act(async () => button("Guruhlardan o'chirish")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("Bu post 1 ta Telegram guruhdan o'chirilsin");
     expect(act_.mock.calls[0][0]).toBe("delete-from-groups");
   });
 
@@ -403,7 +403,7 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    expect(button("Delete from groups")).toBeUndefined();
+    expect(button("Guruhlardan o'chirish")).toBeUndefined();
   });
 
   it("sends an event's post back to its event for edits", async () => {
@@ -412,9 +412,9 @@ describe("TelegramPostPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    expect(button("Edit")).toBeUndefined();
+    expect(button("Tahrirlash")).toBeUndefined();
     expect(text()).toContain("Admission Workshop");
-    expect(button("Pause")).toBeDefined();
+    expect(button("To'xtatish")).toBeDefined();
   });
 });
 
@@ -449,7 +449,7 @@ describe("TelegramPostPage on a device outside Tashkent", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    expect(text()).toMatch(/Next: [\d/.]+,? (18:00|0?6:00(:00)?\sPM)/);
+    expect(text()).toMatch(/Keyingisi: 14-noyabr, 2026, 18:00/);
   });
 
   it("says when each group got it by the school's clock", async () => {

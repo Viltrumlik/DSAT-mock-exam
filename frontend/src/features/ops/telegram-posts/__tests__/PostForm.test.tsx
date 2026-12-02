@@ -92,16 +92,16 @@ describe("PostForm", () => {
   it("counts against 4096, and against 1024 once a picture is chosen", async () => {
     await render();
     await typeMessage("Ertaga mock!");
-    expect(text()).toContain("12/4096 characters");
+    expect(text()).toContain("12/4096 belgi");
     await choosePicture();
-    expect(text()).toContain("12/1024 characters");
+    expect(text()).toContain("12/1024 belgi");
   });
 
   it("asks first, naming how many groups — one per chat", async () => {
     await render();
     await typeMessage("Ertaga mock!");
-    await act(async () => button("Post now").click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("Post this to 3 Telegram groups now?");
+    await act(async () => button("Hozir joylash").click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("Bu post hozir 3 ta Telegram guruhga joylansinmi?");
     const body = save.mock.calls[0][0].body;
     expect(body).toMatchObject({ text: "Ertaga mock!", when: "NOW", subjects: [], levels: [], classroom_ids: [] });
   });
@@ -110,16 +110,16 @@ describe("PostForm", () => {
     confirmSpy.mockReturnValue(false);
     await render();
     await typeMessage("Ertaga mock!");
-    await act(async () => button("Post now").click());
+    await act(async () => button("Hozir joylash").click());
     expect(save).not.toHaveBeenCalled();
   });
 
   it("will not schedule a weekly post with no day", async () => {
     await render();
     await typeMessage("Ertaga mock!");
-    await act(async () => radio("Every week").click());
-    await act(async () => button("Schedule").click());
-    expect(text()).toContain("Pick at least one day.");
+    await act(async () => radio("Har hafta").click());
+    await act(async () => button("Rejalashtirish").click());
+    expect(text()).toContain("Kamida bitta kunni tanlang.");
     expect(confirmSpy).not.toHaveBeenCalled();
   });
 
@@ -127,7 +127,7 @@ describe("PostForm", () => {
     await render();
     await typeMessage("Ertaga mock!");
     const file = await choosePicture();
-    await act(async () => button("Post now").click());
+    await act(async () => button("Hozir joylash").click());
     const body = save.mock.calls[0][0].body as FormData;
     expect(body).toBeInstanceOf(FormData);
     expect(body.get("subjects")).toBe("[]");
@@ -136,14 +136,14 @@ describe("PostForm", () => {
 
   it("warns when posting is switched off on the server, and not otherwise", async () => {
     await render();
-    expect(text()).not.toContain("Posting is switched off");
+    expect(text()).not.toContain("post joylash o'chirilgan");
     await act(async () => root.unmount());
     container.remove();
 
     groupsEnabled = false;
     await render();
     expect(text()).toContain(
-      "Posting is switched off on this server — Now posts are refused; scheduled posts go out at their time once it is on.",
+      "Bu serverda post joylash o'chirilgan — “Hozir” postlari rad etiladi; rejalashtirilgan postlar yoqilgach o'z vaqtida chiqadi.",
     );
   });
 
@@ -153,7 +153,7 @@ describe("PostForm", () => {
     );
     await render();
     await typeMessage("Ertaga mock!");
-    await act(async () => button("Post now").click());
+    await act(async () => button("Hozir joylash").click());
     expect(text()).toContain("This post has already run — its timing can't change.");
   });
 
@@ -163,7 +163,7 @@ describe("PostForm", () => {
     );
     await render();
     await typeMessage("Ertaga mock!");
-    await act(async () => button("Post now").click());
+    await act(async () => button("Hozir joylash").click());
     expect(text()).toContain("Enter a valid URL. Too long.");
   });
 
@@ -173,47 +173,47 @@ describe("PostForm", () => {
     );
     await render();
     await typeMessage("Ertaga mock!");
-    await act(async () => button("Post now").click());
-    expect(text()).toContain("Couldn't save that. Try again.");
+    await act(async () => button("Hozir joylash").click());
+    expect(text()).toContain("Saqlanmadi. Qayta urinib ko'ring.");
     expect(text()).not.toContain("< h t m l >");
     expect(text()).not.toContain("413");
   });
 
   it("binds each label to the control it names", async () => {
     await render();
-    expect(controlOf("Message")).toBe(document.body.querySelector("textarea"));
-    expect(controlOf("Picture")).toBe(document.body.querySelector('input[type="file"]'));
-    expect(controlOf("Button label")?.tagName).toBe("INPUT");
-    expect(controlOf("Button link")?.tagName).toBe("INPUT");
-    expect(controlOf("Button label")).not.toBe(controlOf("Button link"));
-    await act(async () => radio("Once, at a set time").click());
-    expect(controlOf("Goes out at")).toBe(document.body.querySelector('input[type="datetime-local"]'));
+    expect(controlOf("Xabar")).toBe(document.body.querySelector("textarea"));
+    expect(controlOf("Rasm")).toBe(document.body.querySelector('input[type="file"]'));
+    expect(controlOf("Tugma matni")?.tagName).toBe("INPUT");
+    expect(controlOf("Tugma havolasi")?.tagName).toBe("INPUT");
+    expect(controlOf("Tugma matni")).not.toBe(controlOf("Tugma havolasi"));
+    await act(async () => radio("Bir marta, belgilangan vaqtda").click());
+    expect(controlOf("Chiqish vaqti")).toBe(document.body.querySelector('input[type="datetime-local"]'));
   });
 
   it("says the send time is read on Tashkent's clock", async () => {
     await render();
-    expect(text()).not.toContain("Tashkent time.");
-    await act(async () => radio("Once, at a set time").click());
-    expect(text()).toContain("Tashkent time.");
+    expect(text()).not.toContain("Toshkent vaqti.");
+    await act(async () => radio("Bir marta, belgilangan vaqtda").click());
+    expect(text()).toContain("Toshkent vaqti.");
     expect(text()).not.toContain("Your device's time.");
   });
 
   it("lets a post that has not run change its timing", async () => {
     await render(weeklyPost());
-    expect(radio("Now").disabled).toBe(false);
-    expect(radio("Once, at a set time").disabled).toBe(false);
-    expect(radio("Every week").disabled).toBe(false);
-    expect(text()).not.toContain("This post has already run");
+    expect(radio("Hozir").disabled).toBe(false);
+    expect(radio("Bir marta, belgilangan vaqtda").disabled).toBe(false);
+    expect(radio("Har hafta").disabled).toBe(false);
+    expect(text()).not.toContain("Bu post allaqachon ishlagan");
   });
 
   it("locks the timing of a post that has already run, but not the rest", async () => {
     await render(
       weeklyPost({ last_run: { run_on: "2026-10-17", total: 26, sent: 26, failed: 0, missed: 0, pending: 0, deleted: 0, uncertain: 0 } }),
     );
-    expect(text()).toContain("This post has already run — its timing can't change.");
-    expect(radio("Now").disabled).toBe(true);
-    expect(radio("Once, at a set time").disabled).toBe(true);
-    expect(radio("Every week").disabled).toBe(true);
+    expect(text()).toContain("Bu post allaqachon ishlagan — vaqtini o'zgartirib bo'lmaydi.");
+    expect(radio("Hozir").disabled).toBe(true);
+    expect(radio("Bir marta, belgilangan vaqtda").disabled).toBe(true);
+    expect(radio("Har hafta").disabled).toBe(true);
     // Which days and what time a weekly post goes out stays editable; only the kind of timing is fixed.
     const days = Array.from(document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
     expect(days.length).toBeGreaterThan(0);
@@ -226,8 +226,8 @@ describe("PostForm", () => {
     await render(
       weeklyPost({ last_run: { run_on: "2026-10-17", total: 26, sent: 26, failed: 0, missed: 0, pending: 0, deleted: 0, uncertain: 0 } }),
     );
-    await act(async () => button("Schedule").click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("Schedule this for 3 Telegram groups?");
+    await act(async () => button("Rejalashtirish").click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("Bu post 3 ta Telegram guruh uchun rejalashtirilsinmi?");
     expect(save.mock.calls[0][0]).toMatchObject({ id: 7, body: { when: "WEEKLY", weekdays: [5] } });
   });
 });
@@ -257,10 +257,10 @@ describe("PostForm on a device outside Tashkent", () => {
 
   it("edits a 16:00 post as 16:00 and saves it untouched as 16:00", async () => {
     await render(weeklyPost({ when: "ONCE", send_at: FOUR_PM, weekdays: [], time_of_day: null }));
-    const field = controlOf("Goes out at") as HTMLInputElement;
+    const field = controlOf("Chiqish vaqti") as HTMLInputElement;
     expect(field.value).toBe("2026-11-09T16:00");
 
-    await act(async () => button("Schedule").click());
+    await act(async () => button("Rejalashtirish").click());
     expect(save.mock.calls[0][0]).toMatchObject({
       id: 7, body: { when: "ONCE", send_at: "2026-11-09T11:00:00.000Z" },
     });

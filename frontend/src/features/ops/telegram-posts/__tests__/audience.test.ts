@@ -28,10 +28,10 @@ describe("targetChats", () => {
 
 describe("labels", () => {
   it("reads a post's kind and schedule", () => {
-    expect(kindLabel({ kind: "MANUAL", when: "WEEKLY" })).toBe("Weekly");
-    expect(kindLabel({ kind: "EVENT_REMINDER", when: "EVENT" })).toBe("Event reminder");
-    expect(scheduleLabel({ when: "WEEKLY", weekdays: [5], time_of_day: "18:00:00", send_at: null })).toBe("Every Sat at 18:00");
-    expect(scheduleLabel({ when: "EVENT", weekdays: [], time_of_day: null, send_at: null })).toBe("The evening before, 18:00");
+    expect(kindLabel({ kind: "MANUAL", when: "WEEKLY" })).toBe("Har hafta");
+    expect(kindLabel({ kind: "EVENT_REMINDER", when: "EVENT" })).toBe("Tadbir eslatmasi");
+    expect(scheduleLabel({ when: "WEEKLY", weekdays: [5], time_of_day: "18:00:00", send_at: null })).toBe("Har hafta: Sh, 18:00");
+    expect(scheduleLabel({ when: "EVENT", weekdays: [], time_of_day: null, send_at: null })).toBe("Bir kun oldin kechqurun, 18:00");
   });
 
   it("shows the first line as plain text", () => {
@@ -41,7 +41,7 @@ describe("labels", () => {
   it("sums up the last run", () => {
     expect(
       sentLabel({ last_run: { run_on: "2026-10-24", total: 26, sent: 24, failed: 2, missed: 0, pending: 0, deleted: 0, uncertain: 0 } }),
-    ).toBe("Sent 24/26 · 2 failed");
+    ).toBe("Yuborildi 24/26 · 2 ta yuborilmadi");
     expect(sentLabel({ last_run: null })).toBe("");
   });
 });
