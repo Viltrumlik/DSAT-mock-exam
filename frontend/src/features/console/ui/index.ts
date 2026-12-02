@@ -47,3 +47,16 @@ export { Sheet } from "./Sheet";
 export { EmptyState, ErrorState } from "./States";
 export { TabPanel, Tabs, useTabParam, type TabItem } from "./Tabs";
 export { Tooltip } from "./Tooltip";
+export { ConsoleLangProvider, useConsoleLang, type ConsoleLang } from "./lang";
+export {
+  UZ_MONTHS,
+  UZ_WEEKDAYS,
+  UZ_WEEKDAYS_SHORT,
+  uzCount,
+  uzDate,
+  uzDateShort,
+  uzMoney,
+  uzMonth,
+  uzNumber,
+  uzWeekday,
+} from "./uz";
