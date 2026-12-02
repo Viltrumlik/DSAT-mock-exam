@@ -18,6 +18,9 @@ import type { MidtermReport } from "./types";
  * `visibilityState: "hidden"`, which pauses React Query's retries indefinitely and leaves a
  * failed fetch spinning forever; every ops surface fetches this way for that reason.
  */
+/** What the panel says when the paper's results did not load. */
+const NOT_LOADED = "Xatolik yuz berdi: bu imtihonning talabalar bo'yicha natijalari yuklanmadi.";
+
 export function MidtermEvidence({
   classroomId,
   midtermId,
@@ -44,7 +47,7 @@ export function MidtermEvidence({
       setReport(await midtermReportsApi.midterm(classroomId, midtermId));
     } catch (e) {
       setReport(null);
-      setError(errText(e, "Could not load the per-student results for this paper."));
+      setError(errText(e, NOT_LOADED));
     } finally {
       setLoading(false);
     }
@@ -60,7 +63,7 @@ export function MidtermEvidence({
     try {
       await midtermReportsApi.downloadPdf(classroomId, midtermId);
     } catch (e) {
-      setPdfError(errText(e, "Could not generate the PDF."));
+      setPdfError(errText(e, "Xatolik yuz berdi: PDF yaratilmadi."));
     } finally {
       setPdfBusy(false);
     }
@@ -84,11 +87,11 @@ export function MidtermEvidence({
         role="alert"
         action={
           <Button variant="secondary" size="sm" icon="refresh" onClick={() => void load()}>
-            Try again
+            Qayta urinish
           </Button>
         }
       >
-        <p className="font-semibold">{error ?? "Could not load the per-student results for this paper."}</p>
+        <p className="font-semibold">{error ?? NOT_LOADED}</p>
       </Notice>
     );
   }
@@ -107,18 +110,18 @@ export function MidtermEvidence({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 basis-[16rem] text-[13px] leading-[19px] text-ms-fg-2">
-          Every student on the roster, as the record stood when they were scored. Nothing here
-          re-grades anyone.
+          Ro&apos;yxatdagi har bir talaba, baholangan paytdagi yozuv bo&apos;yicha. Bu yerda hech kim
+          qayta baholanmaydi.
         </p>
         <Button
           variant="secondary"
           size="sm"
           icon="download"
           state={pdfBusy ? "busy" : "idle"}
-          busyLabel="Preparing…"
+          busyLabel="Tayyorlanmoqda…"
           onClick={() => void exportPdf()}
         >
-          Export PDF
+          PDF yuklab olish
         </Button>
       </div>
 
@@ -139,11 +142,12 @@ export function MidtermEvidence({
           different paper than the one the column is titled after. */}
       {retakes > 1 ? (
         <Notice tone="attention">
-          This paper has {retakes} retakes{report.retake ? `, headed below by ${report.retake.title}` : ""}.
-          A student&rsquo;s retake score is whichever of the {retakes} decided their result, and
-          the outcome counts a pass on any of them.
+          Bu imtihonning {retakes} ta qayta topshirishi bor
+          {report.retake ? `, quyidagi ustun ${report.retake.title} nomi bilan` : ""}. Talabaning qayta
+          topshirish bali — {retakes} tasidan uning natijasini hal qilgani; ulardan istalganida o&apos;tish
+          o&apos;tgan deb hisoblanadi.
           {mixedRetakeScales
-            ? " Those papers are not all scored out of the same total, so read a retake score against its own pass mark rather than against the column header."
+            ? " Bu imtihonlar bir xil umumiy balldan baholanmagan, shuning uchun qayta topshirish balini ustun sarlavhasiga emas, o'z o'tish baliga solishtiring."
             : ""}
         </Notice>
       ) : null}

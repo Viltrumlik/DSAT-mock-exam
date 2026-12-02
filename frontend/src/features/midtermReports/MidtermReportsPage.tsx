@@ -15,7 +15,7 @@ import type { ClassroomDetail, ClassroomListRow, ClassroomMidtermRow } from "./t
 const TYPE_LABELS: Record<string, string> = {
   PRE_MIDTERM: "Pre-midterm",
   MIDTERM: "Midterm",
-  RETAKE: "Retake",
+  RETAKE: "Qayta topshirish",
 };
 
 /**
@@ -54,7 +54,7 @@ export default function MidtermRecordsBrowser() {
       // 500 from the list endpoint used to print it as a fact under the red banner. `null`
       // is the honest value: we do not know, so nothing states otherwise.
       setClassrooms(null);
-      setListError(errText(e, "Could not load classrooms (administrators only)."));
+      setListError(errText(e, "Xatolik yuz berdi: guruhlar yuklanmadi (faqat administratorlar uchun)."));
     }
   }, []);
 
@@ -69,7 +69,7 @@ export default function MidtermRecordsBrowser() {
       setDetail(await midtermReportsApi.classroom(classroomId));
     } catch (e) {
       setDetail(null);
-      setDetailError(errText(e, "Could not load this classroom's midterms."));
+      setDetailError(errText(e, "Xatolik yuz berdi: guruhning midtermlari yuklanmadi."));
     } finally {
       setDetailLoading(false);
     }
@@ -107,11 +107,11 @@ export default function MidtermRecordsBrowser() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="min-w-0 max-w-2xl flex-1 basis-[18rem] text-[14px] leading-5 text-ms-fg-2">
-          Every classroom that has ever been given a midterm, whichever month it was sat in.
-          Pass/fail results come from the record frozen when each student was scored.
+          Midterm berilgan har bir guruh, qaysi oyda topshirilganidan qat&apos;i nazar. O&apos;tdi/yiqildi
+          natijalari har bir talaba baholangan paytda qotirilgan yozuvdan olinadi.
         </p>
         <Button variant="secondary" size="sm" icon="refresh" onClick={refreshAll}>
-          Refresh
+          Yangilash
         </Button>
       </div>
 
@@ -126,8 +126,8 @@ export default function MidtermRecordsBrowser() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search classrooms"
-              aria-label="Search classrooms"
+              placeholder="Guruhlarni qidirish"
+              aria-label="Guruhlarni qidirish"
               className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ms-fg-3"
             />
           </label>
@@ -140,9 +140,9 @@ export default function MidtermRecordsBrowser() {
               <span className="mb-1 grid size-10 place-items-center rounded-full bg-ms-critical-soft text-ms-critical-fg">
                 <Icon name="alert" />
               </span>
-              <p className="text-[14px] font-semibold text-ms-fg">Classroom list unavailable</p>
+              <p className="text-[14px] font-semibold text-ms-fg">Guruhlar ro&apos;yxati mavjud emas</p>
               <p className="text-[13px] leading-[18px] text-ms-fg-3">
-                This is not an empty school — the list could not be loaded. Retry above.
+                Bu bo&apos;sh markaz emas — ro&apos;yxat yuklanmadi. Yuqorida qayta urinib ko&apos;ring.
               </p>
             </div>
           ) : classrooms == null ? (
@@ -157,16 +157,16 @@ export default function MidtermRecordsBrowser() {
                 <Icon name={classrooms.length === 0 ? "ms-room" : "search"} />
               </span>
               <p className="text-[14px] font-semibold text-ms-fg">
-                {classrooms.length === 0 ? "No midterm activity" : "No match"}
+                {classrooms.length === 0 ? "Midterm faoliyati yo'q" : "Ma'lumot topilmadi"}
               </p>
               <p className="text-[13px] leading-[18px] text-ms-fg-3">
                 {classrooms.length === 0
-                  ? "Classrooms appear here once a midterm is assigned or scheduled for them."
-                  : "No classroom matches that search."}
+                  ? "Guruhga midterm berilishi yoki rejalashtirilishi bilan u shu yerda paydo bo'ladi."
+                  : "Bu qidiruvga mos guruh yo'q."}
               </p>
             </div>
           ) : (
-            <nav className="flex flex-col gap-0.5" aria-label="Classrooms">
+            <nav className="flex flex-col gap-0.5" aria-label="Guruhlar">
               {filteredClassrooms.map((c) => {
                 const active = c.id === selectedId;
                 return (
@@ -189,9 +189,8 @@ export default function MidtermRecordsBrowser() {
                       {c.name}
                     </p>
                     <p className="mt-0.5 truncate text-[12px] text-ms-fg-3">
-                      {c.teacher_name || "No teacher assigned"} · {c.student_count} student
-                      {c.student_count === 1 ? "" : "s"} · {c.midterm_count} midterm
-                      {c.midterm_count === 1 ? "" : "s"}
+                      {c.teacher_name || "O'qituvchi biriktirilmagan"} · {c.student_count} ta talaba ·{" "}
+                      {c.midterm_count} ta midterm
                     </p>
                   </button>
                 );
@@ -213,18 +212,18 @@ export default function MidtermRecordsBrowser() {
             listError ? (
               <div className="animate-ms-fade-in flex flex-col items-center gap-1 rounded-ms-card border border-ms-critical-line bg-ms-critical-soft px-5 py-10 text-center text-ms-critical-fg">
                 <Icon name="alert" size="lg" className="mb-2" />
-                <p className="font-semibold">Nothing could be listed</p>
+                <p className="font-semibold">Hech narsa ro&apos;yxatga olinmadi</p>
                 <p className="max-w-md text-[14px] leading-5">
-                  The classroom list failed to load, so there is nothing to pick. Nothing here
-                  says this school has no midterms — retry above.
+                  Guruhlar ro&apos;yxati yuklanmadi, shuning uchun tanlaydigan narsa yo&apos;q. Bu
+                  markazda midterm yo&apos;q degani emas — yuqorida qayta urinib ko&apos;ring.
                 </p>
               </div>
             ) : (
               <div className="animate-ms-card-in rounded-ms-card bg-ms-card shadow-ms-1">
                 <EmptyState
                   icon="file"
-                  title="Pick a classroom"
-                  detail="Select a classroom on the left to see its midterms."
+                  title="Guruhni tanlang"
+                  detail="Midtermlarini ko'rish uchun chapdan guruhni tanlang."
                 />
               </div>
             )
@@ -236,7 +235,7 @@ export default function MidtermRecordsBrowser() {
                 </h3>
                 <p className="mt-0.5 text-[14px] text-ms-fg-2">
                   {[
-                    detail.classroom.teacher_name || "No teacher assigned",
+                    detail.classroom.teacher_name || "O'qituvchi biriktirilmagan",
                     // Never the raw enum: the API sends ENGLISH / MATH here.
                     classroomSubjectLabel(detail.classroom.subject),
                     levelLabel(detail.classroom.level),
@@ -250,8 +249,8 @@ export default function MidtermRecordsBrowser() {
                 <div className="animate-ms-card-in rounded-ms-card bg-ms-card shadow-ms-1">
                   <EmptyState
                     icon="timer"
-                    title="No midterms in this classroom"
-                    detail={`Nothing has been scheduled or assigned to ${detail.classroom.name} yet.`}
+                    title="Bu guruhda midterm yo'q"
+                    detail={`${detail.classroom.name} guruhiga hali hech narsa rejalashtirilmagan yoki berilmagan.`}
                   />
                 </div>
               ) : (
@@ -319,10 +318,10 @@ function MidtermCard({
           {midterm.subject_label} · {formatWhen(midterm.scheduled_at)}
           {retakes == null
             ? midterm.retake
-              ? " · has a retake"
+              ? " · qayta topshirish bor"
               : ""
             : retakes > 0
-              ? ` · ${retakes} retake paper${retakes === 1 ? "" : "s"}`
+              ? ` · ${retakes} ta qayta topshirish imtihoni`
               : ""}
         </span>
         {/* The tally is the point of the collapsed row: what needs attention must be
@@ -330,29 +329,29 @@ function MidtermCard({
         <span className="ml-6 mt-2 flex flex-wrap items-center gap-1.5">
           {graded ? (
             <>
-              <CountChip tone="pass" count={counts.passed} label="passed" />
-              <CountChip tone="fail" count={counts.failed} label="failed" />
+              <CountChip tone="pass" count={counts.passed} label="ta o'tdi" />
+              <CountChip tone="fail" count={counts.failed} label="ta yiqildi" />
             </>
           ) : (
             <>
               <Badge tone="neutral" icon="circle">
-                Not graded
+                Baholanmaydi
               </Badge>
-              {scored != null && <CountChip tone="ungraded" count={scored} label="scored" />}
+              {scored != null && <CountChip tone="ungraded" count={scored} label="ta baholandi" />}
             </>
           )}
           <CountChip
             tone="absent"
             count={counts.absent}
-            label="absent"
-            title="On the roster and never sat it. Counts as not passed."
+            label="ta kelmadi"
+            title="Ro'yxatda bor va topshirmagan. O'tmagan deb hisoblanadi."
           />
           {counts.pending > 0 && (
             <CountChip
               tone="waiting"
               count={counts.pending}
-              label="awaiting a result"
-              title="Sat, or still sitting, with no verdict recorded yet."
+              label="ta natija kutilmoqda"
+              title="Topshirgan yoki hali topshirmoqda, natija hali yozilmagan."
             />
           )}
         </span>
@@ -381,13 +380,13 @@ function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void 
       action={
         onRetry ? (
           <Button variant="secondary" size="sm" icon="refresh" onClick={onRetry}>
-            Try again
+            Qayta urinish
           </Button>
         ) : null
       }
     >
       <span className="font-semibold">{message}</span>
-      <span className="mt-0.5 block text-ms-fg-2">Nothing below is empty — it is unknown.</span>
+      <span className="mt-0.5 block text-ms-fg-2">Quyida hech narsa bo&apos;sh emas — noma&apos;lum.</span>
     </Notice>
   );
 }

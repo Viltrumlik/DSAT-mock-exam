@@ -18,6 +18,7 @@
  *    carries the finer state as a subtitle, and every label on screen is explained by
  *    {@link legendFor} under the table it appears in.
  */
+import { uzDate } from "@/features/console/ui";
 import { SCHOOL_TIME_ZONE } from "@/lib/schoolTime";
 
 import type { FinalStatus, MidtermBrief, MidtermState, ReportRow } from "./types";
@@ -55,13 +56,13 @@ export function isGraded(midterm: Pick<MidtermBrief, "pass_mark">): boolean {
  * student read as if nothing had come back at all.
  */
 const STATE_DETAIL: Record<MidtermState, string> = {
-  ABSENT: "never opened",
-  NOT_STARTED: "not started",
-  ACTIVE: "in progress",
-  MODULE_2_ACTIVE: "in progress, on module 2",
-  SCORING: "being scored",
-  COMPLETED: "sat, no verdict recorded",
-  ABANDONED: "abandoned mid-sitting",
+  ABSENT: "hech ochilmagan",
+  NOT_STARTED: "boshlanmagan",
+  ACTIVE: "topshirilmoqda",
+  MODULE_2_ACTIVE: "topshirilmoqda, 2-modulda",
+  SCORING: "baholanmoqda",
+  COMPLETED: "topshirilgan, natija yozilmagan",
+  ABANDONED: "topshirish o'rtasida tashlab ketilgan",
 };
 
 /**
@@ -78,7 +79,7 @@ export function stateDetail(state: MidtermState | string | null | undefined): st
   const known = STATE_DETAIL[state as MidtermState];
   if (known) return known;
   const words = String(state).toLowerCase().replace(/_/g, " ").trim();
-  return words ? `state “${words}”, which this page has no name for yet` : undefined;
+  return words ? `holat “${words}” — bu sahifada uning nomi hali yo'q` : undefined;
 }
 
 /** True when the student is still sitting the paper, on whichever module. */
@@ -88,38 +89,38 @@ export function isInProgress(state: MidtermState | string | null | undefined): b
 
 const PASSED: Outcome = {
   tone: "pass",
-  label: "Passed",
-  meaning: "Scored at or above the pass mark at the first sitting.",
+  label: "O'tdi",
+  meaning: "Birinchi topshirishda o'tish baliga yetdi yoki undan oshdi.",
 };
 
 const PASSED_ON_RETAKE: Outcome = {
   tone: "pass",
-  label: "Passed on retake",
-  meaning: "Did not reach the pass mark first time, and passed the retake. Counts as a pass.",
+  label: "Qayta topshirishda o'tdi",
+  meaning: "Birinchi marta o'tish baliga yetmadi, qayta topshirishda o'tdi. O'tgan deb hisoblanadi.",
 };
 
 const FAILED: Outcome = {
   tone: "fail",
-  label: "Failed",
-  meaning: "Sat the paper (and any retake offered) without reaching the pass mark.",
+  label: "Yiqildi",
+  meaning: "Imtihonni (va berilgan qayta topshirishni) topshirdi, lekin o'tish baliga yetmadi.",
 };
 
 const ABSENT: Outcome = {
   tone: "absent",
-  label: "Absent",
-  meaning: "On the roster but never sat the paper. Counts as not passed in every rate.",
+  label: "Kelmadi",
+  meaning: "Ro'yxatda bor, lekin imtihonni topshirmagan. Har bir foizda o'tmagan deb hisoblanadi.",
 };
 
 const NOT_GRADED: Outcome = {
   tone: "ungraded",
-  label: "Not graded",
-  meaning: "A pre-midterm: scored, but never pass/fail judged, so nobody can pass or fail it.",
+  label: "Baholanmaydi",
+  meaning: "Pre-midterm: ball qo'yiladi, lekin o'tdi/yiqildi deb baholanmaydi, shuning uchun undan hech kim o'tmaydi ham, yiqilmaydi ham.",
 };
 
 const AWAITING = (detail?: string): Outcome => ({
   tone: "waiting",
-  label: "Awaiting result",
-  meaning: "No verdict yet — still sitting, or sat and not yet given one. Not a failure.",
+  label: "Natija kutilmoqda",
+  meaning: "Hali natija yo'q — hali topshirmoqda yoki topshirgan, lekin natija berilmagan. Bu yiqilish emas.",
   detail,
 });
 
@@ -194,17 +195,17 @@ export function scoreText(
   state: MidtermState | null,
 ): string {
   if (score != null) return formatScore(score, ceiling);
-  if (state === "ABSENT" || state == null) return "Not sat";
-  if (state === "NOT_STARTED") return "Not started";
+  if (state === "ABSENT" || state == null) return "Topshirmagan";
+  if (state === "NOT_STARTED") return "Boshlanmagan";
   // Both halves of a two-module paper are "still sitting it". MODULE_2_ACTIVE used to fall
   // past every branch here and land on "No score recorded", which reads as "handed in,
   // nothing came back" — the opposite of what is happening.
-  if (isInProgress(state)) return "In progress";
-  if (state === "ABANDONED") return "Abandoned";
-  if (state === "SCORING" || state === "COMPLETED") return "No score recorded";
+  if (isInProgress(state)) return "Topshirilmoqda";
+  if (state === "ABANDONED") return "Tashlab ketilgan";
+  if (state === "SCORING" || state === "COMPLETED") return "Ball yozilmagan";
   // A state this build has never heard of is not evidence that a sitting came back empty.
   // "No score yet" claims only what is actually known.
-  return "No score yet";
+  return "Hali ball yo'q";
 }
 
 /**
@@ -228,10 +229,10 @@ export function retakeCountOf(row: {
 }
 
 /** Why a retake cell is empty for a student who was never offered one. */
-export const NOT_OFFERED = "Not offered";
+export const NOT_OFFERED = "Berilmagan";
 
 export const NOT_OFFERED_REASON =
-  "Only a student who failed the midterm is given its retake — this student either passed it or has no verdict on it yet.";
+  "Qayta topshirish faqat midtermdan yiqilgan talabaga beriladi — bu talaba undan o'tgan yoki hali natijasi yo'q.";
 
 /** True when this row is one an admin has to act on. Drives the table's own filter. */
 export function isFailed(row: ReportRow): boolean {
@@ -247,14 +248,8 @@ export function formatWhen(iso: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: SCHOOL_TIME_ZONE,
-  });
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: SCHOOL_TIME_ZONE });
+  return `${uzDate(d)}, ${time}`;
 }
 
 /** `Classroom.subject` → English. Never render the raw enum. */
@@ -263,6 +258,6 @@ export function classroomSubjectLabel(subject: string | null | undefined): strin
   const key = subject.toUpperCase();
   if (key === "ENGLISH") return "English";
   if (key === "MATH") return "Math";
-  if (key === "BOTH") return "English and Math";
+  if (key === "BOTH") return "English va Math";
   return subject;
 }

@@ -40,11 +40,11 @@ describe("isGraded", () => {
 describe("outcomeFor", () => {
   it("gives one verdict per wire status", () => {
     const expected: [FinalStatus, string][] = [
-      ["PASSED", "Passed"],
-      ["PASSED_ON_RETAKE", "Passed on retake"],
-      ["FAILED", "Failed"],
-      ["ABSENT", "Absent"],
-      ["NOT_GRADED", "Not graded"],
+      ["PASSED", "O'tdi"],
+      ["PASSED_ON_RETAKE", "Qayta topshirishda o'tdi"],
+      ["FAILED", "Yiqildi"],
+      ["ABSENT", "Kelmadi"],
+      ["NOT_GRADED", "Baholanmaydi"],
     ];
     for (const [status, label] of expected) {
       expect(outcomeFor(row({ final_status: status }), true).label).toBe(label);
@@ -54,26 +54,26 @@ describe("outcomeFor", () => {
   it("never says Failed for an ungraded (pre-)midterm, whatever the wire says", () => {
     for (const status of ["PENDING", "FAILED", "PASSED"] as FinalStatus[]) {
       const outcome = outcomeFor(row({ final_status: status, midterm_score: 430 }), false);
-      expect(outcome).toMatchObject({ tone: "ungraded", label: "Not graded" });
+      expect(outcome).toMatchObject({ tone: "ungraded", label: "Baholanmaydi" });
     }
   });
 
   it("collapses every no-verdict-yet state into one label with the detail underneath", () => {
     const cases: [MidtermState, string][] = [
-      ["NOT_STARTED", "not started"],
-      ["ACTIVE", "in progress"],
+      ["NOT_STARTED", "boshlanmagan"],
+      ["ACTIVE", "topshirilmoqda"],
       // A two-module paper spends its whole second half here. This endpoint sends the RAW
       // DB state (WIRE_STATE is not applied by `admin_report.sitting_for`), and the value
       // was missing from both the type and this map — so the lookup returned `undefined`
       // and a student halfway through module 2 had no detail at all.
-      ["MODULE_2_ACTIVE", "in progress, on module 2"],
-      ["SCORING", "being scored"],
-      ["ABANDONED", "abandoned mid-sitting"],
-      ["COMPLETED", "sat, no verdict recorded"],
+      ["MODULE_2_ACTIVE", "topshirilmoqda, 2-modulda"],
+      ["SCORING", "baholanmoqda"],
+      ["ABANDONED", "topshirish o'rtasida tashlab ketilgan"],
+      ["COMPLETED", "topshirilgan, natija yozilmagan"],
     ];
     for (const [state, detail] of cases) {
       const outcome = outcomeFor(row({ final_status: "PENDING", midterm_state: state }), true);
-      expect(outcome.label).toBe("Awaiting result");
+      expect(outcome.label).toBe("Natija kutilmoqda");
       expect(outcome.tone).toBe("waiting");
       expect(outcome.detail).toBe(detail);
     }
@@ -110,13 +110,13 @@ describe("outcomeFor", () => {
       row({ final_status: "PENDING", midterm_state: "PROCTOR_HOLD" as MidtermState }),
       true,
     );
-    expect(outcome.label).toBe("Awaiting result");
+    expect(outcome.label).toBe("Natija kutilmoqda");
     expect(outcome.detail).toContain("proctor hold");
   });
 
   it("separates an absent student from one whose verdict has not arrived", () => {
     expect(outcomeFor(row({ final_status: "PENDING", midterm_state: "ABSENT" }), true).label).toBe(
-      "Absent",
+      "Kelmadi",
     );
   });
 
@@ -145,14 +145,14 @@ describe("legendFor", () => {
       outcomeFor(row({ final_status: "PENDING", midterm_state: "SCORING" }), true),
     ];
     const legend = legendFor(outcomes);
-    expect(legend.map((o) => o.label)).toEqual(["Passed", "Failed", "Awaiting result"]);
+    expect(legend.map((o) => o.label)).toEqual(["O'tdi", "Yiqildi", "Natija kutilmoqda"]);
     expect(legend.every((o) => o.detail === undefined)).toBe(true);
   });
 
   it("explains only what is on screen", () => {
     expect(legendFor([])).toEqual([]);
     expect(legendFor([outcomeFor(row({ final_status: "ABSENT" }), true)]).map((o) => o.label)).toEqual(
-      ["Absent"],
+      ["Kelmadi"],
     );
   });
 });
@@ -169,26 +169,26 @@ describe("formatScore", () => {
 describe("scoreText", () => {
   it("says in words what an empty score cell means, instead of one dash for three causes", () => {
     expect(scoreText(440, 800, "COMPLETED")).toBe("440 / 800");
-    expect(scoreText(null, 800, "ABSENT")).toBe("Not sat");
-    expect(scoreText(null, 800, null)).toBe("Not sat");
-    expect(scoreText(null, 800, "NOT_STARTED")).toBe("Not started");
-    expect(scoreText(null, 800, "ACTIVE")).toBe("In progress");
-    expect(scoreText(null, 800, "ABANDONED")).toBe("Abandoned");
-    expect(scoreText(null, 800, "COMPLETED")).toBe("No score recorded");
+    expect(scoreText(null, 800, "ABSENT")).toBe("Topshirmagan");
+    expect(scoreText(null, 800, null)).toBe("Topshirmagan");
+    expect(scoreText(null, 800, "NOT_STARTED")).toBe("Boshlanmagan");
+    expect(scoreText(null, 800, "ACTIVE")).toBe("Topshirilmoqda");
+    expect(scoreText(null, 800, "ABANDONED")).toBe("Tashlab ketilgan");
+    expect(scoreText(null, 800, "COMPLETED")).toBe("Ball yozilmagan");
   });
 
   it("does not tell an admin a student mid-module-2 came back with nothing", () => {
     // MODULE_2_ACTIVE fell past every branch and landed on "No score recorded", which reads
     // as "handed in, and nothing came back" — the opposite of what is happening. A student
     // sitting module 2 right now is in progress, on both halves of a two-module paper.
-    expect(scoreText(null, 800, "MODULE_2_ACTIVE")).toBe("In progress");
+    expect(scoreText(null, 800, "MODULE_2_ACTIVE")).toBe("Topshirilmoqda");
     expect(isInProgress("MODULE_2_ACTIVE")).toBe(true);
     expect(isInProgress("ACTIVE")).toBe(true);
     expect(isInProgress("COMPLETED")).toBe(false);
   });
 
   it("claims nothing it cannot know about a state it has never heard of", () => {
-    expect(scoreText(null, 800, "PROCTOR_HOLD" as MidtermState)).toBe("No score yet");
+    expect(scoreText(null, 800, "PROCTOR_HOLD" as MidtermState)).toBe("Hali ball yo'q");
   });
 });
 
@@ -220,7 +220,7 @@ describe("classroomSubjectLabel", () => {
   it("never lets a raw DB enum reach the screen", () => {
     expect(classroomSubjectLabel("ENGLISH")).toBe("English");
     expect(classroomSubjectLabel("MATH")).toBe("Math");
-    expect(classroomSubjectLabel("both")).toBe("English and Math");
+    expect(classroomSubjectLabel("both")).toBe("English va Math");
     expect(classroomSubjectLabel(null)).toBe("");
   });
 });
