@@ -89,7 +89,7 @@ describe("the graphics", () => {
     const svg = host.querySelector("svg")!;
     expect(svg.getAttribute("aria-label")).toContain("runs out in about 8 days");
     expect(host.querySelector("polyline")).toBeNull(); // no history given → only the dashed forecast
-    expect(text()).toContain("≈ 19 Nov");
+    expect(text()).toContain("≈ 19-noyabr");
   });
 
   it("opens each bar's day, with its values in the tooltip and the table", () => {
@@ -161,11 +161,11 @@ describe("data display", () => {
       />,
     );
     const chips = [...host.querySelectorAll("button[aria-pressed]")];
-    expect(chips.map((c) => c.textContent)).toEqual(["All2", "Money1", "Seat0"]);
+    expect(chips.map((c) => c.textContent)).toEqual(["Barchasi2", "Money1", "Seat0"]);
     click(chips[1]);
     expect(host.querySelectorAll("li").length).toBe(1);
     click(chips[2]);
-    expect(text()).toContain("Nothing of this kind yet.");
+    expect(text()).toContain("Bu turda hozircha hech narsa yo'q.");
   });
 });
 

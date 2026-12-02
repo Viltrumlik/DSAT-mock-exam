@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { RollNumber } from "../RollNumber";
 import { buttonClass } from "./Button";
 import { chipClass, ChipCount } from "./Chip";
+import { useConsoleLang } from "./lang";
 
 /**
  * Data display (design handoff v0.3, DataDisplay board): the stat tile, the header card and the timeline.
@@ -55,7 +56,7 @@ export function StatTile({
   tone,
   icon,
   state = "ready",
-  error = "Couldn’t load it.",
+  error,
   onRetry,
   delay = 0,
   className,
@@ -75,6 +76,8 @@ export function StatTile({
   delay?: number;
   className?: string;
 }) {
+  // The builder shows these tiles too and keeps its English (`useConsoleLang`); the admin console reads Uzbek.
+  const en = useConsoleLang() === "en";
   const frozen = tone === "frozen";
   const body = (
     <>
@@ -91,7 +94,7 @@ export function StatTile({
         <span role="alert" className="flex flex-col items-start gap-1.5">
           <span className="flex items-center gap-1.5 text-[14px] font-medium text-ms-critical-fg">
             <Icon name="alert" size="sm" />
-            {error}
+            {error ?? (en ? "Couldn’t load it." : "Yuklanmadi.")}
           </span>
           {onRetry ? (
             <button
@@ -102,7 +105,7 @@ export function StatTile({
               }}
               className={buttonClass({ variant: "ghost", size: "sm", className: "-ml-2 text-ms-primary-text" })}
             >
-              Retry
+              {en ? "Retry" : "Qayta urinish"}
             </button>
           ) : null}
         </span>
@@ -261,8 +264,8 @@ export type TimelineEvent = {
 export function Timeline({
   events,
   filters = [],
-  label = "History",
-  empty = "Nothing has happened yet.",
+  label = "Tarix",
+  empty = "Hozircha hech narsa bo'lmagan.",
 }: {
   events: TimelineEvent[];
   filters?: { id: string; label: string }[];
@@ -274,8 +277,8 @@ export function Timeline({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {filters.length ? (
-        <div role="group" aria-label={`Filter ${label.toLowerCase()}`} className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
-          {[{ id: "all", label: "All" }, ...filters].map((f) => {
+        <div role="group" aria-label={`Filtr: ${label.toLowerCase()}`} className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+          {[{ id: "all", label: "Barchasi" }, ...filters].map((f) => {
             const n = f.id === "all" ? events.length : events.filter((e) => e.kind === f.id).length;
             return (
               <button key={f.id} type="button" aria-pressed={kind === f.id} onClick={() => setKind(f.id)} className={chipClass(kind === f.id, n === 0)}>
@@ -287,7 +290,7 @@ export function Timeline({
         </div>
       ) : null}
       {shown.length === 0 ? (
-        <p className="py-3 text-[14px] text-ms-fg-2">{kind === "all" ? empty : "Nothing of this kind yet."}</p>
+        <p className="py-3 text-[14px] text-ms-fg-2">{kind === "all" ? empty : "Bu turda hozircha hech narsa yo'q."}</p>
       ) : (
         <ol aria-label={label} className="flex flex-col">
           {shown.map((e, i) => (

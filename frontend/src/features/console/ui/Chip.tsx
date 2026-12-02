@@ -2,6 +2,7 @@
 
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
+import { uzNumber } from "./uz";
 
 /**
  * A quick filter in the chip bar (Controls board): filled grey, the chosen one inverted. A choice
@@ -20,12 +21,12 @@ export function chipClass(on: boolean, zero = false): string {
 
 /** The number on a chip or a filter choice. */
 export function ChipCount({ n, on = false }: { n: number; on?: boolean }) {
-  return <span className={cn("text-[13px] tabular-nums", on ? "opacity-75" : "text-ms-fg-3")}>{n.toLocaleString("en-US")}</span>;
+  return <span className={cn("text-[13px] tabular-nums", on ? "opacity-75" : "text-ms-fg-3")}>{uzNumber(n)}</span>;
 }
 
 /**
- * A filter in force, "Branch: Chilonzor", with its own ×. The value after ": " is bold. Keeps the
- * `data-filter-chip` hook and the "Remove <label>" name the SMS journal's tests know it by.
+ * A filter in force, "Filial: Chilonzor", with its own ×. The value after ": " is bold. Keeps the
+ * `data-filter-chip` hook; its × is named "Olib tashlash: <label>".
  */
 export function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   const colon = label.indexOf(": ");
@@ -44,7 +45,7 @@ export function FilterChip({ label, onRemove }: { label: string; onRemove: () =>
       )}
       <button
         type="button"
-        aria-label={`Remove ${label}`}
+        aria-label={`Olib tashlash: ${label}`}
         onClick={onRemove}
         className="ms-press grid size-[26px] place-items-center rounded-full hover:bg-ms-primary-soft-2"
       >

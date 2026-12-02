@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { usePublishTabs } from "../pageOutline";
@@ -12,10 +13,15 @@ import { usePublishTabs } from "../pageOutline";
  * only when it is worth knowing before opening ("Groups 3", "Attendance 72 %"). ← → Home End move between
  * tabs (WAI-ARIA tabs, automatic activation); on a phone the row scrolls sideways and keeps the open tab
  * in view.
+ *
+ * In the admin console it is lc-up's tab bar (owner 2026-12-02): a white bar, an icon before each tab that has one
+ * (`icon`, lucide), the open tab's words in #5272be over a 3 px #5272be underline. The builder keeps its own look.
  */
 export type TabItem<T extends string> = {
   id: T;
   label: ReactNode;
+  /** lc-up's icon before the name (lucide), e.g. `Wallet` before "Xarajatlar". Decorative: the name says it. */
+  icon?: LucideIcon;
   /** After the name: a count (3) or a verdict ("72 %"). */
   count?: number | string;
   /** The count's tone when it is a warning: "critical" for 2 unpaid, "attention" for 1 late. */
@@ -89,10 +95,15 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn("flex gap-1 overflow-x-auto border-b border-ms-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", className)}
+      className={cn(
+        "flex gap-1 overflow-x-auto border-b border-ms-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "[[data-ms-temp=admin]_&]:gap-2 [[data-ms-temp=admin]_&]:bg-ms-card [[data-ms-temp=admin]_&]:px-1.5",
+        className,
+      )}
     >
       {tabs.map((t) => {
         const on = t.id === value;
+        const Glyph = t.icon;
         return (
           <button
             key={t.id}
@@ -108,8 +119,13 @@ export function Tabs<T extends string>({
               "group relative -mb-px inline-flex h-12 shrink-0 items-center gap-2 whitespace-nowrap px-3.5 text-[15px] leading-none",
               "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ms-ring disabled:cursor-not-allowed",
               on ? "font-bold text-ms-fg" : t.disabled ? "font-medium text-ms-fg-disabled" : "font-medium text-ms-fg-3 hover:text-ms-fg",
+              // lc-up: the open tab in primary, regular weight; the others in the page's ink.
+              on
+                ? "[[data-ms-temp=admin]_&]:font-medium [[data-ms-temp=admin]_&]:text-ms-primary"
+                : !t.disabled && "[[data-ms-temp=admin]_&]:text-ms-fg [[data-ms-temp=admin]_&]:hover:text-ms-primary",
             )}
           >
+            {Glyph ? <Glyph aria-hidden size={18} strokeWidth={1.9} data-tab-icon className="shrink-0" /> : null}
             {t.label}
             {t.count !== undefined && t.count !== null && t.count !== "" ? (
               <span data-tab-count className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[12px] font-semibold tabular-nums", COUNT_TONE[t.tone ?? "neutral"])}>
@@ -119,7 +135,7 @@ export function Tabs<T extends string>({
             <span
               aria-hidden="true"
               className={cn(
-                "absolute inset-x-3.5 bottom-0 h-[3px] rounded-t-[3px] transition-colors duration-150",
+                "absolute inset-x-3.5 bottom-0 h-[3px] rounded-t-[3px] transition-colors duration-150 [[data-ms-temp=admin]_&]:inset-x-0 [[data-ms-temp=admin]_&]:rounded-none",
                 on ? "bg-ms-primary" : t.disabled ? "bg-transparent" : "bg-transparent group-hover:bg-ms-border-strong",
               )}
             />

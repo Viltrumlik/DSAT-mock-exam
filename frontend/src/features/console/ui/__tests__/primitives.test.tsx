@@ -8,7 +8,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Badge, BulkBar, Button, Checkbox, DemoBadge, EmptyState, ErrorState, FilterChip, Pagination, buttonClass } from "..";
+import { Badge, BulkBar, Button, Checkbox, DemoBadge, EmptyState, ErrorState, FilterChip, LoadingState, Pagination, buttonClass } from "..";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -96,11 +96,11 @@ describe("Checkbox", () => {
 describe("FilterChip", () => {
   it("names the filter with its value in bold, and drops it with its own ×", () => {
     const onRemove = vi.fn();
-    render(<FilterChip label="Branch: Chilonzor" onRemove={onRemove} />);
+    render(<FilterChip label="Filial: Chilonzor" onRemove={onRemove} />);
     const chip = host.querySelector("[data-filter-chip]")!;
-    expect(chip.textContent).toBe("Branch: Chilonzor");
+    expect(chip.textContent).toBe("Filial: Chilonzor");
     expect(chip.querySelector("b")?.textContent).toBe("Chilonzor");
-    act(() => host.querySelector<HTMLButtonElement>('button[aria-label="Remove Branch: Chilonzor"]')!.click());
+    act(() => host.querySelector<HTMLButtonElement>('button[aria-label="Olib tashlash: Filial: Chilonzor"]')!.click());
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 });
@@ -111,24 +111,35 @@ describe("Pagination", () => {
     count: 219,
     pageSize: 25,
     pageSizes: [25, 50, 100],
-    noun: { singular: "student", plural: "students" },
+    noun: { singular: "talaba", plural: "talabalar" },
     hrefFor: (p: number) => `/ops/students?p=${p}`,
     onPageSize: vi.fn(),
   };
 
-  it("says which rows are shown and of how many", () => {
+  it("says which rows are shown and of how many, as lc-up does: '26–50 / 219 ta talaba', '25 tadan'", () => {
     render(<Pagination {...props} page={2} onPage={vi.fn()} />);
-    expect(host.textContent).toContain("26–50 of 219 students");
-    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe("2");
+    expect(host.textContent).toContain("26–50 / 219 ta talaba");
+    expect([...host.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["25 tadan", "50 tadan", "100 tadan"]);
+    expect(host.querySelector("nav")?.getAttribute("aria-label")).toBe("Sahifalar");
+    // The open page is filled, as lc-up's is.
+    const open = host.querySelector('[aria-current="page"]')!;
+    expect(open.textContent).toBe("2");
+    expect(open.className).toContain("bg-ms-primary");
+    expect(host.querySelector('a[aria-label="3-sahifa"]')).not.toBeNull();
+  });
+
+  it("groups big counts by spaces", () => {
+    render(<Pagination {...props} count={12500} pages={500} page={1} onPage={vi.fn()} />);
+    expect(host.textContent).toContain("1–25 / 12 500 ta talaba");
   });
 
   it("cannot step before the first page, and steps by a real link otherwise", () => {
     const onPage = vi.fn();
     render(<Pagination {...props} page={1} onPage={onPage} />);
-    const prev = host.querySelector<HTMLButtonElement>('[aria-label="Previous page"]')!;
+    const prev = host.querySelector<HTMLButtonElement>('[aria-label="Oldingi sahifa"]')!;
     expect(prev.tagName).toBe("BUTTON");
     expect(prev.disabled).toBe(true);
-    const next = host.querySelector<HTMLAnchorElement>('a[aria-label="Next page"]')!;
+    const next = host.querySelector<HTMLAnchorElement>('a[aria-label="Keyingi sahifa"]')!;
     expect(next.getAttribute("href")).toBe("/ops/students?p=2");
     act(() => next.click());
     expect(onPage).toHaveBeenCalledWith(2);
@@ -143,20 +154,39 @@ describe("BulkBar", () => {
         <button type="button">Freeze</button>
       </BulkBar>,
     );
-    const bar = host.querySelector('[role="toolbar"][aria-label="Bulk actions"]')!;
-    expect(bar.textContent).toContain("2 selected");
-    act(() => bar.querySelector<HTMLButtonElement>('button[aria-label="Clear selection"]')!.click());
+    const bar = host.querySelector('[role="toolbar"][aria-label="Ommaviy amallar"]')!;
+    expect(bar.textContent).toContain("2 ta tanlandi");
+    act(() => bar.querySelector<HTMLButtonElement>('button[aria-label="Tanlovni bekor qilish"]')!.click());
     expect(onClear).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("states", () => {
-  it("an error names what failed and offers Retry; it is never an empty state", () => {
+  it("an error names what failed and offers Qayta urinish; it is never an empty state", () => {
     const onRetry = vi.fn();
-    render(<ErrorState what="students" onRetry={onRetry} />);
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Couldn’t load students. This is not zero.");
+    render(<ErrorState what="talabalar ro'yxati" onRetry={onRetry} />);
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Xatolik yuz berdi: talabalar ro'yxati yuklanmadi.");
+    expect(host.querySelector("button")?.textContent).toBe("Qayta urinish");
     act(() => host.querySelector("button")!.click());
     expect(onRetry).toHaveBeenCalledTimes(1);
+    act(() => root.render(<ErrorState onRetry={onRetry} />));
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Xatolik yuz berdi.");
+  });
+
+  it("says lc-up's 'Ma'lumot topilmadi' when an empty list names nothing else, red only in the admin console", () => {
+    render(<EmptyState />);
+    const title = host.querySelector("[data-empty] b")!;
+    expect(title.textContent).toBe("Ma'lumot topilmadi");
+    expect(title.className).toContain("[[data-ms-temp=admin]_&]:text-ms-critical");
+    // The builder's look (no admin scope) keeps its icon and dark title.
+    expect(title.className).toContain("text-ms-fg");
+  });
+
+  it("says it is still loading in words, politely", () => {
+    render(<LoadingState />);
+    const status = host.querySelector('[role="status"]')!;
+    expect(status.textContent).toBe("Yuklanmoqda…");
+    expect(status.getAttribute("aria-live")).toBe("polite");
   });
 
   it("an empty state says why and offers the next step", () => {

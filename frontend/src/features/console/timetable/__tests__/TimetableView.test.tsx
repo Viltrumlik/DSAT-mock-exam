@@ -184,7 +184,7 @@ describe("TimetableView", () => {
   it("says a failure failed — never an empty day", async () => {
     get.mockRejectedValue(new Error("down"));
     await renderView();
-    expect(host.textContent).toContain("Couldn’t load the lessons of Wednesday, 18 November. This is not zero.");
+    expect(host.textContent).toContain("Xatolik yuz berdi: the lessons of Wednesday, 18 November yuklanmadi.");
     expect(host.textContent).not.toContain("No lessons");
   });
 });

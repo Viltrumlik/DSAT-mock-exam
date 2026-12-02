@@ -98,13 +98,13 @@ describe("Field", () => {
     expect(host.textContent).toContain("+998");
   });
 
-  it("says (optional) and shows a counter beside the help", () => {
+  it("says (ixtiyoriy) and shows a counter beside the help", () => {
     render(
       <Field label="SMS text" optional help="Use {STUDENT}, {AMOUNT}, {DATE}." counter="118 / 160 · 1 SMS each">
         <TextInput defaultValue="x" />
       </Field>,
     );
-    expect(host.querySelector("label")!.textContent).toBe("SMS text (optional)");
+    expect(host.querySelector("label")!.textContent).toBe("SMS text (ixtiyoriy)");
     expect(host.textContent).toContain("118 / 160 · 1 SMS each");
   });
 });
@@ -181,11 +181,12 @@ describe("Combobox", () => {
     expect(filterOptions(CLASSES, "MID").map((o) => o.value)).toEqual(["m3", "m7", "m5"]);
     expect(filterOptions(CLASSES, "lc-up").map((o) => o.value)).toEqual(["m7"]);
     const created: string[] = [];
-    render(<Combobox aria-label="Add to class" noun="class" options={CLASSES} value={null} onChange={() => {}} onCreate={(t) => created.push(t)} />);
+    render(<Combobox aria-label="Guruhga qo'shish" noun="guruh" options={CLASSES} value={null} onChange={() => {}} onCreate={(t) => created.push(t)} />);
     const input = host.querySelector("input")!;
     act(() => input.focus());
     type(input, "xyz");
-    expect(host.textContent).toContain("No class matches “xyz”.");
+    expect(host.textContent).toContain("“xyz” bo'yicha guruh topilmadi.");
+    expect(host.textContent).toContain("Yangi guruh yaratish: “xyz”");
     key(input, "Enter");
     expect(created).toEqual(["xyz"]);
   });
@@ -197,7 +198,7 @@ describe("Combobox", () => {
         <Combobox
           multiple
           aria-label="Send to"
-          noun="class"
+          noun="guruh"
           options={CLASSES}
           value={v}
           onChange={setV}
@@ -216,7 +217,7 @@ describe("Combobox", () => {
     expect(host.textContent).toContain("2 classes");
     key(input, "Backspace");
     expect(host.textContent).not.toContain("2 classes");
-    expect(host.querySelector('[aria-label="Remove Junior J6 · Math"]')).toBeTruthy();
+    expect(host.querySelector('[aria-label="Olib tashlash: Junior J6 · Math"]')).toBeTruthy();
   });
 });
 
@@ -232,7 +233,7 @@ describe("Date and time", () => {
   it("moves months without losing the day's end, and writes days as people read them", () => {
     expect(addMonthsIso("2026-01-31", 1)).toBe("2026-02-28");
     expect(addMonthsIso("2026-12-15", 1)).toBe("2027-01-15");
-    expect(formatDay("2026-11-12")).toBe("12 Nov 2026");
+    expect(formatDay("2026-11-12")).toBe("12-noyabr, 2026");
   });
 
   it("reads 24-hour times and refuses what is not one", () => {
@@ -250,17 +251,22 @@ describe("Date and time", () => {
 
   it("opens on the chosen day, arrows move it, a click picks", () => {
     const picked: string[] = [];
-    render(<DateField aria-label="Lesson date" value="2026-11-12" today="2026-11-11" onChange={(d) => picked.push(d)} />);
+    render(<DateField aria-label="Dars sanasi" value="2026-11-12" today="2026-11-11" onChange={(d) => picked.push(d)} />);
     const button = host.querySelector("button")!;
-    expect(button.textContent).toContain("12 Nov 2026");
+    expect(button.textContent).toContain("12-noyabr, 2026");
+    expect(button.getAttribute("aria-label")).toBe("Dars sanasi, 12-noyabr, 2026");
     click(button);
     const grid = host.querySelector('[role="grid"]')!;
-    expect(grid.getAttribute("aria-label")).toBe("November 2026");
+    expect(grid.getAttribute("aria-label")).toBe("Noyabr 2026");
+    // lc-up's weekday letters, Monday first; a day is named in full for a screen reader.
+    expect([...host.querySelectorAll('[role="columnheader"]')].map((h) => h.textContent)).toEqual(["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"]);
+    expect(host.querySelector('[data-day="2026-11-12"]')!.getAttribute("aria-label")).toBe("Payshanba, 12-noyabr, 2026");
     expect(host.querySelector('[aria-current="date"]')!.getAttribute("data-day")).toBe("2026-11-11");
     expect(document.activeElement?.getAttribute("data-day")).toBe("2026-11-12");
     key(document.activeElement!, "ArrowDown");
     expect(document.activeElement?.getAttribute("data-day")).toBe("2026-11-19");
-    expect(host.textContent).toContain("Asia/Tashkent");
+    expect(host.textContent).toContain("Toshkent vaqti");
+    expect(host.textContent).toContain("Bugun");
     click(document.activeElement!);
     expect(picked).toEqual(["2026-11-19"]);
   });
@@ -282,8 +288,8 @@ describe("a bounded date", () => {
     expect(document.activeElement?.getAttribute("data-day")).toBe("2026-11-10");
     key(document.activeElement!, "ArrowLeft");
     expect(document.activeElement?.getAttribute("data-day")).toBe("2026-11-09");
-    expect((host.querySelector('[aria-label="Next month"]') as HTMLButtonElement).disabled).toBe(true);
-    expect((host.querySelector('[aria-label="Previous month"]') as HTMLButtonElement).disabled).toBe(false);
+    expect((host.querySelector('[aria-label="Keyingi oy"]') as HTMLButtonElement).disabled).toBe(true);
+    expect((host.querySelector('[aria-label="Oldingi oy"]') as HTMLButtonElement).disabled).toBe(false);
   });
 });
 
@@ -393,7 +399,7 @@ describe("Avatar and keys", () => {
 
   it("names a frozen learner as frozen", () => {
     render(<Avatar name="Bekzod Jo'rayev" frozen />);
-    expect(host.querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Bekzod Jo'rayev (frozen)");
+    expect(host.querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Bekzod Jo'rayev (muzlatilgan)");
   });
 
   it("knows a Mac", () => {

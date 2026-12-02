@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 import { Button } from "./Button";
+import { useConsoleLang } from "./lang";
 import { usePresence } from "./presence";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -131,6 +132,8 @@ export function ConfirmDialog({
   afterError?: ReactNode;
 }) {
   const id = useId();
+  // The builder confirms in English (`useConsoleLang`); the admin console in Uzbek.
+  const en = useConsoleLang() === "en";
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [shake, setShake] = useState(0);
@@ -161,7 +164,7 @@ export function ConfirmDialog({
       timer.current = window.setTimeout(onClose, 650);
     } catch (e) {
       setPhase("idle");
-      setError(e instanceof Error && e.message ? e.message : "That didn’t go through. Try again.");
+      setError(e instanceof Error && e.message ? e.message : en ? "That didn’t go through. Try again." : "Bajarilmadi. Qayta urinib ko'ring.");
       setShake((n) => n + 1);
     }
   };
@@ -187,7 +190,7 @@ export function ConfirmDialog({
         <div className="flex flex-col gap-2 text-[15px] leading-[23px] text-ms-fg-2">{children}</div>
         {typeToConfirm ? (
           <label className="flex flex-col gap-1.5">
-            <span className="text-[14px] font-semibold text-ms-fg">Type {typeToConfirm} to confirm</span>
+            <span className="text-[14px] font-semibold text-ms-fg">{en ? `Type ${typeToConfirm} to confirm` : `Tasdiqlash uchun ${typeToConfirm} deb yozing`}</span>
             <input
               data-autofocus
               value={typed}
@@ -211,7 +214,7 @@ export function ConfirmDialog({
       </div>
       <div className="mt-3 flex items-center justify-end gap-2 border-t border-ms-border bg-ms-surface px-5 py-3.5">
         <Button variant="ghost" onClick={onClose} disabled={phase !== "idle"} data-autofocus={typeToConfirm ? undefined : true}>
-          Cancel
+          {en ? "Cancel" : "Bekor qilish"}
         </Button>
         <Button
           variant={danger ? "danger" : "primary"}

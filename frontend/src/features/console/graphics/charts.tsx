@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 import { addDaysIso, formatDay } from "../ui/DateField";
+import { uzDateShort } from "../ui/uz";
 import { attendanceFinding, niceMax, runwayFinding, scoreFinding, type Mark, type WeekdayRow } from "./findings";
 
 /**
@@ -296,7 +297,7 @@ export function BalanceRunway({
   const endBalance = Math.max(0, balance - perDay * ahead);
   const ex = x(known.length - 1 + Math.max(ahead, 1));
   const runsOutIn = Number.isFinite(days) && days <= horizon;
-  const endLabel = !Number.isFinite(days) ? "no spend" : runsOutIn ? (days <= 0 ? "today" : `≈ ${formatDay(addDaysIso(today, days)).replace(/ \d{4}$/, "")}`) : `${horizon}+ days`;
+  const endLabel = !Number.isFinite(days) ? "no spend" : runsOutIn ? (days <= 0 ? "today" : `≈ ${uzDateShort(addDaysIso(today, days))}`) : `${horizon}+ days`;
   const svg = (
     <svg viewBox="0 0 360 110" role="img" aria-label={`Balance ${format(balance)}, ${runwayFinding(balance, perDay, horizon).toLowerCase()}`} className="h-[110px] w-full font-ms-sans">
       <path d="M8 92H352" className="stroke-ms-border-strong" strokeWidth={1} />

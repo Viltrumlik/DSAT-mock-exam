@@ -102,7 +102,7 @@ export function Select<T extends string>({
   value,
   onChange,
   options,
-  placeholder = "Choose…",
+  placeholder = "Tanlang…",
   disabled = false,
   "aria-label": ariaLabel,
   className,

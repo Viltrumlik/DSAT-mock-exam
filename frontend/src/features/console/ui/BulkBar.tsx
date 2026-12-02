@@ -18,15 +18,15 @@ export function BulkBar({ count, onClear, children, closing = false }: { count: 
   return (
     <div
       role="toolbar"
-      aria-label="Bulk actions"
+      aria-label="Ommaviy amallar"
       className={cn(closing ? "animate-ms-sink-out pointer-events-none" : "animate-ms-rise-in pointer-events-auto", "flex min-h-14 max-w-full flex-wrap items-center gap-1 rounded-[28px] bg-ms-inverse-bg py-2 pl-5 pr-2 text-ms-inverse-fg shadow-ms-2")}
     >
       <b aria-live="polite" className="text-[15px] tabular-nums">
-        {count} selected
+        {count} ta tanlandi
       </b>
       <span aria-hidden="true" className="mx-1.5 h-6 w-px bg-[rgba(127,127,127,.4)]" />
       {children}
-      <button type="button" aria-label="Clear selection" onClick={onClear} className={cn(bulkButtonClass, "w-9 justify-center px-0")}>
+      <button type="button" aria-label="Tanlovni bekor qilish" onClick={onClear} className={cn(bulkButtonClass, "w-9 justify-center px-0")}>
         <Icon name="x" size="sm" />
       </button>
     </div>

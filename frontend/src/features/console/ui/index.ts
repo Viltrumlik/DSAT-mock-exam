@@ -27,6 +27,7 @@ export { ConfirmDialog, Dialog } from "./Dialog";
 export { Field, MoneyInput, TextArea, TextInput, caretAfterDigits, groupDigits, inputShell, useFieldControl, type TextInputProps } from "./Field";
 export { follow } from "./follow";
 export { Kbd, Shortcut, isMacLike, useModKey } from "./Kbd";
+export { FilterRow, TotalLine } from "./ListBars";
 export { Menu, type MenuItem } from "./Menu";
 export { Pagination, pageWindow } from "./Pagination";
 export {
@@ -44,7 +45,7 @@ export { EXIT_MS, prefersReducedMotion, usePresence } from "./presence";
 export { SearchField } from "./SearchField";
 export { OptionRow, Select, nextEnabled, typeAhead, type ListOption } from "./Select";
 export { Sheet } from "./Sheet";
-export { EmptyState, ErrorState } from "./States";
+export { EmptyState, ErrorState, LoadingState } from "./States";
 export { TabPanel, Tabs, useTabParam, type TabItem } from "./Tabs";
 export { Tooltip } from "./Tooltip";
 export { ConsoleLangProvider, useConsoleLang, type ConsoleLang } from "./lang";
