@@ -63,7 +63,7 @@ afterEach(async () => {
 describe("SmsPage", () => {
   it("opens on the Overview, under the SMS header", async () => {
     await render();
-    expect(text()).toContain("Admin console · SMS");
+    expect(text()).toContain("Admin panel · SMS");
     expect(text()).toContain("overview-panel");
     expect(text()).not.toContain("journal-panel");
     const labels = Array.from(document.body.querySelectorAll('[role="tab"]')).map((t) => t.textContent?.trim());

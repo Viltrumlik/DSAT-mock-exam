@@ -51,7 +51,7 @@ describe("SmsSection", () => {
     expect(studentSms).toHaveBeenCalledWith(5);
     expect(text()).toContain("1 ta yetkazildi");
     expect(text()).toContain("1 ta yetkazilmadi");
-    expect(text()).toContain("Operator rejected");
+    expect(text()).toContain("Operator rad etdi");
     expect(text()).toContain("Debt warning");
     expect(text()).toContain("MASTER SAT'dan yozyabmiz");
   });

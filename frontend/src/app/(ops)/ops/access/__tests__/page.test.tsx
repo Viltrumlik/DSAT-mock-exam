@@ -145,7 +145,7 @@ describe("the page", () => {
   it("opens on Grant access under the console header, and the tabs switch in place", async () => {
     await render();
     expect(host.querySelector("h1")!.textContent).toBe("Ruxsatlar");
-    expect(host.textContent).toContain("Admin console · Ruxsatlar");
+    expect(host.textContent).toContain("Admin panel · Ruxsatlar");
     expect(host.textContent).toContain(
       "Past paper, Mock imtihon, amaliy test va topshiriqlarga ruxsat berish va ularni boshqarish: talaba bo'yicha, test bo'yicha, bir nechta talabaga birdan yoki butun guruhga.",
     );

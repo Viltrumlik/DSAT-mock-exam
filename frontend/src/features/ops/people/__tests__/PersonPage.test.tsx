@@ -700,11 +700,11 @@ describe("a staff person's permissions and access (the owner's)", () => {
     route(accountant(), permissions);
     post.mockResolvedValue({ data: { active: false, revoked: 2 } });
     await renderPage("staff");
-    const boxes = [...host.querySelectorAll<HTMLInputElement>('ul[aria-label="Permissions"] input')];
+    const boxes = [...host.querySelectorAll<HTMLInputElement>('ul[aria-label="Ruxsatlar"] input')];
     expect(boxes.map((b) => b.checked)).toEqual([true, false]);
-    await act(async () => button(host, "Turn off access")!.click());
+    await act(async () => button(host, "Kirishni o'chirish")!.click());
     await settle();
-    const confirm = [...document.body.querySelectorAll("button")].filter((b) => b.textContent === "Turn off access").pop()!;
+    const confirm = [...document.body.querySelectorAll("button")].filter((b) => b.textContent === "Kirishni o'chirish").pop()!;
     await act(async () => confirm.click());
     await settle();
     expect(post).toHaveBeenCalledWith("/users/admin/people/7/access/", { active: false });
@@ -713,7 +713,7 @@ describe("a staff person's permissions and access (the owner's)", () => {
   it("shows an administrator neither, since staff are the owner's", async () => {
     route(accountant(), permissions);
     await renderPage("staff");
-    expect(host.querySelector('ul[aria-label="Permissions"]')).toBeNull();
-    expect(button(host, "Turn off access")).toBeUndefined();
+    expect(host.querySelector('ul[aria-label="Ruxsatlar"]')).toBeNull();
+    expect(button(host, "Kirishni o'chirish")).toBeUndefined();
   });
 });

@@ -153,7 +153,7 @@ describe("JournalPanel", () => {
     const clear = container.querySelector<HTMLButtonElement>("button[aria-label='Olib tashlash: Operator: Ucell']")!;
     await act(async () => clear.click());
     expect(replace).toHaveBeenLastCalledWith("/ops/sms?tab=journal&from=2026-11-01", { scroll: false });
-    const all = [...container.querySelectorAll("button")].find((b) => b.textContent === "Clear all")!;
+    const all = [...container.querySelectorAll("button")].find((b) => b.textContent === "Tozalash")!;
     await act(async () => all.click());
     expect(replace).toHaveBeenLastCalledWith("/ops/sms?tab=journal", { scroll: false });
   });
