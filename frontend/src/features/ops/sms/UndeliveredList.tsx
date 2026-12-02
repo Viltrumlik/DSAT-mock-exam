@@ -21,7 +21,7 @@ export type UndeliveredFilter = { from?: string; to?: string; campaign?: number;
 
 const PAGE = { q: "", o: "", page: 1, pageSize: 50 };
 /** Why a debt warning that did not arrive has no Resend: its text names its day. */
-const NOT_NOW = "A debt warning goes again only on its own day, while the warning is switched on: its text names the day, and the student may have paid since.";
+const NOT_NOW = "Qarz eslatmasi faqat o'z kunida va eslatma yoqilgan bo'lsa qayta yuboriladi: matnda kun ko'rsatilgan, talaba esa o'shandan beri to'lagan bo'lishi mumkin.";
 
 /**
  * Resend with the panel's one rule for paid sends: ask first with the count and the price, never
@@ -34,7 +34,7 @@ export function useConfirmedResend(pricePerPart: number) {
     // Never a paid send without its price in the question.
     if (!targets.length || resend.isPending || pricePerPart <= 0) return;
     const cost = targets.reduce((sum, m) => sum + m.parts * pricePerPart, 0);
-    if (!window.confirm(`Resend ${targets.length} SMS, ~${money(cost)}?`)) return;
+    if (!window.confirm(`${targets.length} ta SMS qayta yuborilsinmi, ~${money(cost)}?`)) return;
     resend.mutate(
       targets.map((m) => m.id),
       {
@@ -42,11 +42,11 @@ export function useConfirmedResend(pricePerPart: number) {
           onDone?.();
           toast({
             tone: "success",
-            title: `${result.queued.length} SMS going again`,
-            description: result.not_resendable.length ? `${result.not_resendable.length} had already changed.` : undefined,
+            title: `${result.queued.length} ta SMS qayta yuborilmoqda`,
+            description: result.not_resendable.length ? `${result.not_resendable.length} tasining holati allaqachon o'zgargan.` : undefined,
           });
         },
-        onError: (e) => toast({ tone: "danger", title: "Resend didn't go through", description: paidErrorText(e) }),
+        onError: (e) => toast({ tone: "danger", title: "Qayta yuborilmadi", description: paidErrorText(e) }),
       },
     );
   };
@@ -56,7 +56,7 @@ export function useConfirmedResend(pricePerPart: number) {
 export function UndeliveredList({
   filter,
   pricePerPart,
-  emptyText = "Everything in this range arrived.",
+  emptyText = "Bu davrdagi hamma SMS yetib bordi.",
 }: {
   filter: UndeliveredFilter;
   pricePerPart: number;
@@ -92,7 +92,7 @@ export function UndeliveredList({
   if (list.isPending) {
     body = <div className="px-3 py-3"><Loading /></div>;
   } else if (list.isError || !list.data) {
-    body = <div className="p-2"><LoadError what="list of what did not arrive" onRetry={() => void list.refetch()} /></div>;
+    body = <div className="p-2"><LoadError what="yetib bormaganlar ro'yxati" onRetry={() => void list.refetch()} /></div>;
   } else if (!rows.length) {
     body = <p className="px-3 py-3 text-[13px] text-ms-fg-3">{emptyText}</p>;
   } else {
@@ -104,17 +104,17 @@ export function UndeliveredList({
               <th className={`${TH} w-8`}>
                 <input
                   type="checkbox"
-                  aria-label="Select all"
+                  aria-label="Barchasini tanlash"
                   disabled={!open.length}
                   checked={open.length > 0 && chosen.length === open.length}
                   onChange={() => setPicked(chosen.length === open.length ? new Set() : new Set(open.map((m) => m.id)))}
                 />
               </th>
-              <th className={TH}>Student</th>
-              <th className={TH}>From</th>
-              <th className={TH}>Phone</th>
-              <th className={TH}>Why</th>
-              <th className={TH}>Sent</th>
+              <th className={TH}>Talaba</th>
+              <th className={TH}>Manba</th>
+              <th className={TH}>Telefon</th>
+              <th className={TH}>Sabab</th>
+              <th className={TH}>Yuborilgan</th>
               <th className={TH} />
             </tr>
           </thead>
@@ -124,7 +124,7 @@ export function UndeliveredList({
                 <td className={TD}>
                   <input
                     type="checkbox"
-                    aria-label={`Select ${m.user?.name || m.phone}`}
+                    aria-label={`Tanlash: ${m.user?.name || m.phone}`}
                     disabled={!canResend(m)}
                     checked={picked.has(m.id)}
                     onChange={() => toggle(m.id)}
@@ -143,11 +143,11 @@ export function UndeliveredList({
                 <td className={`${TD} text-right`}>
                   {canResend(m) ? (
                     <button type="button" className={TEXT_BUTTON} disabled={resend.isPending} onClick={() => send([m])}>
-                      Resend
+                      Qayta yuborish
                     </button>
                   ) : (
                     <span className="text-[12px] text-ms-fg-3" title={NOT_NOW}>
-                      Only on its day
+                      Faqat o&apos;z kunida
                     </span>
                   )}
                 </td>
@@ -160,7 +160,7 @@ export function UndeliveredList({
             <li key={m.id} className="flex items-start gap-2 px-3 py-2 text-[13px]">
               <input
                 type="checkbox"
-                aria-label={`Select ${m.user?.name || m.phone} on a phone`}
+                aria-label={`Tanlash: ${m.user?.name || m.phone} (telefonda)`}
                 className="mt-1"
                 disabled={!canResend(m)}
                 checked={picked.has(m.id)}
@@ -183,11 +183,11 @@ export function UndeliveredList({
 
   return (
     <Section
-      title={`Did not arrive${list.data ? ` (${list.data.count})` : ""}`}
+      title={`Yetib bormadi${list.data ? ` (${list.data.count})` : ""}`}
       actions={
         chosen.length ? (
           <button type="button" className={TEXT_BUTTON} disabled={resend.isPending} onClick={() => send(chosen)}>
-            {`Resend ${chosen.length}`}
+            {`${chosen.length} tasini qayta yuborish`}
           </button>
         ) : null
       }

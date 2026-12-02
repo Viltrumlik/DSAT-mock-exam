@@ -98,48 +98,48 @@ describe("the session editor", () => {
     await render();
     expect(api.get).toHaveBeenCalledWith(3);
     expect(api.lesson).toHaveBeenCalledWith(3, 12);
-    expect(host.querySelector("h1")!.textContent).toBe("Session 2· Math Junior");
+    expect(host.querySelector("h1")!.textContent).toBe("2-dars· Math Junior");
     const back = host.querySelector<HTMLAnchorElement>('a[href="/ops/journals/3"]')!;
-    expect(back.textContent).toContain("Back to Math Junior");
-    expect(tab("Homework").textContent).toBe("HomeworkReady");
-    expect(tab("Classwork").textContent).toBe("ClassworkTodo");
-    expect(tab("Roadmap").textContent).toBe("RoadmapOptional");
-    expect(tab("Homework").getAttribute("aria-selected")).toBe("true");
+    expect(back.textContent).toContain("Orqaga: Math Junior");
+    expect(tab("Uy vazifasi").textContent).toBe("Uy vazifasiTayyor");
+    expect(tab("Sinf ishi").textContent).toBe("Sinf ishiTo'ldirilmagan");
+    expect(tab("Yo'l xaritasi").textContent).toBe("Yo'l xaritasiIxtiyoriy");
+    expect(tab("Uy vazifasi").getAttribute("aria-selected")).toBe("true");
     expect(editor()).toBe("homework");
     expect(host.querySelector('[role="tabpanel"]')!.textContent).toBe("homework 3/12");
   });
 
   it("opens each side's editor", async () => {
     await render();
-    await click(tab("Classwork"));
+    await click(tab("Sinf ishi"));
     expect(editor()).toBe("classwork");
-    expect(tab("Classwork").getAttribute("aria-selected")).toBe("true");
-    await click(tab("Roadmap"));
+    expect(tab("Sinf ishi").getAttribute("aria-selected")).toBe("true");
+    await click(tab("Yo'l xaritasi"));
     expect(editor()).toBe("roadmap");
-    await click(tab("Homework"));
+    await click(tab("Uy vazifasi"));
     expect(editor()).toBe("homework");
   });
 
   it("calls a filled roadmap Ready", async () => {
     api.lesson.mockResolvedValue(lesson({ has_roadmap: true, classwork_ready: true }));
     await render();
-    expect(tab("Classwork").textContent).toBe("ClassworkReady");
-    expect(tab("Roadmap").textContent).toBe("RoadmapReady");
+    expect(tab("Sinf ishi").textContent).toBe("Sinf ishiTayyor");
+    expect(tab("Yo'l xaritasi").textContent).toBe("Yo'l xaritasiTayyor");
   });
 
   it("shows a midterm session's panel instead of the tabs", async () => {
     api.lesson.mockResolvedValue(lesson({ lesson_type: "MIDTERM", midterm: { exam_id: 7, title: "Midterm 1", access_days_before: 2 } }));
     await render();
     expect(host.querySelector('[role="tab"]')).toBeNull();
-    expect(host.textContent).toContain("Midterm session");
-    expect(host.textContent).toContain("Runs “Midterm 1”.");
-    expect(host.textContent).toContain("The class is given access 2 days before this");
-    expect(host.textContent).toContain("Midterm sessions carry no homework or classwork.");
+    expect(host.textContent).toContain("Midterm darsi");
+    expect(host.textContent).toContain("“Midterm 1” o'tkaziladi.");
+    expect(host.textContent).toContain("Guruhga bu darsdan 2 kun oldin, dars vaqtida");
+    expect(host.textContent).toContain("Midterm darslarida uy vazifasi va sinf ishi bo'lmaydi.");
   });
 
   it("says when the session could not load", async () => {
     api.lesson.mockRejectedValue(new Error("down"));
     await render();
-    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Could not load this session.");
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Xatolik yuz berdi: dars yuklanmadi.");
   });
 });

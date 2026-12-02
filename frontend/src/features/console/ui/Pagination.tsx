@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { buttonClass } from "./Button";
 import { follow } from "./follow";
+import { useConsoleLang } from "./lang";
+import { uzNumber } from "./uz";
 
 /** "1 2 3 … 9": the ends, and the current page with one either side. */
 export function pageWindow(page: number, pages: number): Array<number | "…"> {
@@ -20,11 +22,13 @@ export function pageWindow(page: number, pages: number): Array<number | "…"> {
   return out;
 }
 
-const fmt = (n: number) => n.toLocaleString("en-US");
+const fmt = uzNumber;
 
 /**
- * Pages under a list (DataDisplay board): "1–25 of 219 students" on the left; per page, ‹ 1 2 … 9 ›
- * on the right. Page links are real links (a new tab works); a plain click goes through `onPage`.
+ * Pages under a list, as lc-up draws them: "1–20 / 588 ta talaba" and "20 tadan" on the left; ‹ 1 2 … 30 › on the
+ * right, the open page filled. (The builder, in English, keeps "20 tadan" beside the pages.) Uzbek has no plural after a number, so `noun.singular` is the one used ("talaba");
+ * `plural` stays for the page's own heading. Page links are real links (a new tab works); a plain click goes through
+ * `onPage`.
  */
 export function Pagination({
   page,
@@ -49,6 +53,7 @@ export function Pagination({
 }) {
   const from = count === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(count, page * pageSize);
+  const admin = useConsoleLang() === "uz";
   const square = buttonClass({ variant: "ghost", size: "sm", square: true, className: "tabular-nums" });
   const step = (p: number, icon: "left" | "right", label: string): ReactNode =>
     p >= 1 && p <= pages ? (
@@ -61,46 +66,57 @@ export function Pagination({
       </button>
     );
 
+  const sizes = (
+    <label className="flex items-center gap-2 text-ms-fg-2">
+      <span className="sr-only">Sahifadagi qatorlar</span>
+      <select
+        value={pageSize}
+        onChange={(e) => onPageSize(Number(e.target.value))}
+        className={
+          admin
+            ? "ms-transition h-8 rounded-ms-ctl border border-ms-border-input bg-ms-card pl-2.5 pr-1 text-[14px] tabular-nums text-ms-fg focus-visible:border-ms-primary"
+            : "ms-transition h-9 rounded-ms-ctl border border-ms-border-input bg-ms-card pl-2.5 pr-2 text-[14px] tabular-nums text-ms-fg focus-visible:border-ms-primary"
+        }
+      >
+        {pageSizes.map((n) => (
+          <option key={n} value={n}>
+            {n} tadan
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
   return (
-    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5 text-[14px]">
-      <span className="tabular-nums text-ms-fg-2">
-        {count > 0 ? `${fmt(from)}–${fmt(to)} of ` : ""}
-        {fmt(count)} {count === 1 ? noun.singular : noun.plural}
-      </span>
+    <nav aria-label="Sahifalar" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5 text-[14px]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="tabular-nums text-ms-fg-2">
+          {count > 0 ? `${fmt(from)}–${fmt(to)} / ` : ""}
+          {fmt(count)} ta {noun.singular}
+        </span>
+        {admin ? sizes : null}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-ms-fg-2">
-          Per page
-          <select
-            value={pageSize}
-            onChange={(e) => onPageSize(Number(e.target.value))}
-            className="ms-transition h-9 rounded-ms-ctl border border-ms-border-input bg-ms-card pl-2.5 pr-2 text-[14px] tabular-nums text-ms-fg focus-visible:border-ms-primary"
-          >
-            {pageSizes.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+        {admin ? null : sizes}
         {pages > 1 ? (
           <div className="flex items-center gap-1">
-            {step(page - 1, "left", "Previous page")}
+            {step(page - 1, "left", "Oldingi sahifa")}
             {pageWindow(page, pages).map((n, i) =>
               n === "…" ? (
                 <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-ms-fg-3">
                   …
                 </span>
               ) : n === page ? (
-                <span key={n} aria-current="page" className={buttonClass({ variant: "subtle", size: "sm", square: true, className: "tabular-nums" })}>
+                <span key={n} aria-current="page" className={buttonClass({ variant: "primary", size: "sm", square: true, className: "tabular-nums" })}>
                   {n}
                 </span>
               ) : (
-                <a key={n} href={hrefFor(n)} aria-label={`Page ${n}`} onClick={(e) => follow(e, () => onPage(n))} className={square}>
+                <a key={n} href={hrefFor(n)} aria-label={`${n}-sahifa`} onClick={(e) => follow(e, () => onPage(n))} className={square}>
                   {n}
                 </a>
               ),
             )}
-            {step(page + 1, "right", "Next page")}
+            {step(page + 1, "right", "Keyingi sahifa")}
           </div>
         ) : null}
       </div>

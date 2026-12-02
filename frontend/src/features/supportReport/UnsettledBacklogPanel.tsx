@@ -50,30 +50,27 @@ export function UnsettledBacklogPanel({
         <Icon name="warn" className="mt-0.5" />
         <div className="min-w-0 flex-1 basis-[18rem]">
           <p className="text-ms-h">
-            {plural(backlog.unsettled, "support session")} {one ? "has" : "have"} never been
-            settled
+            {plural(backlog.unsettled, "support mashg'uloti")} hech qachon belgilanmagan
           </p>
 
           <p className="mt-1 font-medium">
-            {one ? "This hour" : "These hours"} already happened and nobody marked who came, so{" "}
-            {one ? "it paid" : "they paid"} nobody — not the student, not anyone. Points are
-            awarded only when a session is marked as held, and{" "}
-            {one ? "an unsettled session is" : "unsettled sessions are"} counted nowhere in the
-            figures below: not as attended, not as missed.{" "}
-            {one ? "It stays" : "They stay"} that way until the support teacher marks who
-            turned up.
+            {one ? "Bu soat" : "Bu soatlar"} allaqachon o&apos;tgan va kim kelgani belgilanmagan,
+            shuning uchun hech kimga ball berilmagan — na talabaga, na boshqa birovga. Ball faqat
+            mashg&apos;ulot o&apos;tkazildi deb belgilanganda beriladi, belgilanmagan mashg&apos;ulotlar esa
+            quyidagi ko&apos;rsatkichlarning hech biriga kirmaydi: na kelgan, na kelmagan sifatida.
+            Yordamchi o&apos;qituvchi kim kelganini belgilamaguncha shunday qoladi.
           </p>
 
           {backlog.oldest ? (
             <p className="mt-1.5 text-[13px] leading-[18px] text-ms-fg-2">
-              The oldest has been waiting since {formatDay(backlog.oldest)}
+              Eng eskisi {formatDay(backlog.oldest)} dan beri kutmoqda
               {days != null ? ` — ${ageLabel(days)}` : ""}.
             </p>
           ) : null}
 
           {owners.length > 0 ? (
             <div className="mt-3">
-              <p className="text-ms-over">Whose they are</p>
+              <p className="text-ms-over">Kimniki</p>
               <ul className="mt-1.5 flex flex-wrap gap-2">
                 {owners.map((row) => {
                   const name = personName(row.support_teacher);
@@ -82,7 +79,7 @@ export function UnsettledBacklogPanel({
                       <span className="font-semibold">{name}</span>
                       <span className="tabular-nums font-semibold text-ms-attention-fg">{row.unsettled}</span>
                       {row.oldest ? (
-                        <span className="text-[12px] text-ms-fg-3">since {formatDay(row.oldest)}</span>
+                        <span className="text-[12px] text-ms-fg-3">{formatDay(row.oldest)} dan beri</span>
                       ) : null}
                     </>
                   );
@@ -95,7 +92,7 @@ export function UnsettledBacklogPanel({
                           type="button"
                           onClick={() => onShowUnsettled(row.support_teacher_id)}
                           className={`ms-press ${className} text-left hover:bg-ms-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ms-ring`}
-                          title={`Show ${name}'s ${plural(row.unsettled, "unsettled session")} in the history below`}
+                          title={`Quyidagi tarixda ko'rsatish: ${name}, ${plural(row.unsettled, "belgilanmagan mashg'ulot")}`}
                         >
                           {body}
                         </button>
@@ -109,21 +106,21 @@ export function UnsettledBacklogPanel({
               {/* Named in prose too: the pill row is scannable, but a screen reader and a
                   reader who screenshots the banner both want the sentence. */}
               <p className="sr-only">
-                The unsettled sessions belong to{" "}
+                Belgilanmagan mashg&apos;ulotlar egalari:{" "}
                 {nameList(owners.map((row) => personName(row.support_teacher)))}.
               </p>
             </div>
           ) : null}
 
           <p className="mt-3 text-[13px] leading-[18px] text-ms-fg-2">
-            A support teacher settles these from their own diary, on the session itself — this
-            console reports them, it does not close them.
+            Yordamchi o&apos;qituvchi ularni o&apos;z kundaligida, mashg&apos;ulotning o&apos;zida belgilaydi —
+            bu konsol ular haqida xabar beradi, ularni yopmaydi.
           </p>
         </div>
 
         {onShowUnsettled ? (
           <Button variant="secondary" size="sm" icon="down" onClick={() => onShowUnsettled(null)}>
-            Show me which
+            Qaysilarini ko&apos;rsatish
           </Button>
         ) : null}
       </div>

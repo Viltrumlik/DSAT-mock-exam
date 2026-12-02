@@ -38,27 +38,27 @@ export function SmsSection({ id }: { id: number }) {
 
   let body;
   if (query.isPending) {
-    body = <p className="py-2 text-ms-fg-3">Loading…</p>;
+    body = <p className="py-2 text-ms-fg-3">Yuklanmoqda…</p>;
   } else if (query.isError || !query.data) {
     body = forbidden(query.error) ? (
-      <p className="py-2 text-ms-fg-3">Only admins can see SMS.</p>
+      <p className="py-2 text-ms-fg-3">SMS&apos;larni faqat adminlar ko&apos;ra oladi.</p>
     ) : (
       <p role="alert" className="rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-3 py-2.5 text-ms-critical-fg">
-        Could not load.{" "}
+        Xatolik yuz berdi: SMS&apos;lar yuklanmadi.{" "}
         <button type="button" className="font-semibold underline-offset-2 hover:underline" onClick={() => void query.refetch()}>
-          Retry
+          Qayta urinish
         </button>
       </p>
     );
   } else if (!query.data.results.length) {
-    body = <p className="py-2 text-ms-fg-3">No SMS sent to this student yet.</p>;
+    body = <p className="py-2 text-ms-fg-3">Bu talabaga hali SMS yuborilmagan.</p>;
   } else {
     const total = Object.values(query.data.summary).reduce((sum, n) => sum + (n ?? 0), 0);
     const counts = splitCounts(total, query.data.summary);
     body = (
       <>
         <p className="mb-2 text-[13px] text-ms-fg-3">
-          {`${total} SMS · ${counts.delivered} delivered · ${counts.notDelivered} not delivered`}
+          {`${total} ta SMS · ${counts.delivered} ta yetkazildi · ${counts.notDelivered} ta yetkazilmadi`}
         </p>
         <ol className="ml-1.5 border-l border-ms-border">
           {query.data.results.map((m) => (
@@ -66,18 +66,18 @@ export function SmsSection({ id }: { id: number }) {
           ))}
         </ol>
         {total > query.data.results.length ? (
-          <p className="mt-3 text-xs text-ms-fg-3">{`Showing the latest ${query.data.results.length}.`}</p>
+          <p className="mt-3 text-xs text-ms-fg-3">{`Oxirgi ${query.data.results.length} tasi ko'rsatilgan.`}</p>
         ) : null}
       </>
     );
   }
 
   return (
-    <Fieldset title="SMS" icon={MessageSquare} tone="neutral" description="Every SMS sent to this student's lc-up phone.">
+    <Fieldset title="SMS" icon={MessageSquare} tone="neutral" description="Talabaning lc-up'dagi telefoniga yuborilgan barcha SMS'lar.">
       {query.data ? (
         <Link href={`${NEW_CAMPAIGN_PATH}?student=${id}`} className={buttonClass({ size: "sm", className: "mb-3" })}>
           <Send className="h-4 w-4" aria-hidden />
-          Send SMS
+          SMS yuborish
         </Link>
       ) : null}
       {body}

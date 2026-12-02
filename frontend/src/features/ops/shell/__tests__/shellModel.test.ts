@@ -1,6 +1,6 @@
 /**
  * The shell's numbers and the phone's tabs (lc-up structure canvas, 22 Nov 2026): "Needs you" counts only the items
- * that are there to act on; the phone keeps the four daily places as tabs and everything else under More.
+ * that are there to act on; the phone keeps the four daily places as tabs and everything else under Yana (More).
  */
 import { describe, expect, it } from "vitest";
 
@@ -24,9 +24,9 @@ describe("attentionItems", () => {
 describe("phoneTabs", () => {
   it("makes the four daily places tabs, everything else More's", () => {
     const { shown, more } = phoneTabs(visibleCategories(OPS_CATEGORIES, { role: "super_admin", permissions: ["*"] }));
-    expect(shown.map((i) => i.label)).toEqual(["Today", "Students", "Groups", "Finance"]);
-    expect(more.map((c) => c.label)).toEqual(["Daily work", "Teaching", "Centre", "Content", "People & system"]);
-    // Archive is in More; Timetable is never listed.
+    expect(shown.map((i) => i.href)).toEqual(["/ops", "/ops/students", "/ops/classrooms", "/ops/finance"]);
+    expect(more.map((c) => c.label)).toEqual(["Talabalar", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
+    // Arxiv is in More; Dars jadvali is never listed.
     const moreHrefs = more.flatMap((c) => c.groups.flatMap((g) => g.items.map((i) => i.href)));
     expect(moreHrefs).toContain("/ops/archive");
     expect(moreHrefs).not.toContain("/ops/timetable");

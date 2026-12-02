@@ -8,13 +8,13 @@ export type LcupTab = "status" | "groups" | "students" | "teachers" | "accounts"
 export const LCUP_TAB_IDS: readonly LcupTab[] = ["status", "groups", "students", "teachers", "accounts", "attendance", "archive"];
 
 export const LCUP_TAB_LABEL: Record<LcupTab, string> = {
-  status: "Status",
-  groups: "Groups",
-  students: "Students",
-  teachers: "Teachers",
-  accounts: "Accounts",
-  attendance: "Attendance",
-  archive: "Archive",
+  status: "Holat",
+  groups: "Guruhlar",
+  students: "Talabalar",
+  teachers: "O'qituvchilar",
+  accounts: "Akkauntlar",
+  attendance: "Davomat",
+  archive: "Arxiv",
 };
 
 export type TrialsTab = "trials" | "missing";
@@ -22,6 +22,6 @@ export type TrialsTab = "trials" | "missing";
 export const TRIALS_TAB_IDS: readonly TrialsTab[] = ["trials", "missing"];
 
 export const TRIALS_TAB_LABEL: Record<TrialsTab, string> = {
-  trials: "Demo students",
-  missing: "Not on class list",
+  trials: "Demo talabalar",
+  missing: "Ro'yxatda yo'q",
 };

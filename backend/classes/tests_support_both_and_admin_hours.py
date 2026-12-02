@@ -246,7 +246,7 @@ class SupportAssignmentTests(TestCase):
         response = self._assign(self.math_only)
 
         self.assertEqual(response.status_code, 400)
-        self.assertIn("Subject mismatch", response.json()["detail"])
+        self.assertIn("Fan mos emas", response.json()["detail"])
 
 
 class AdminSetsHoursTests(TestCase):

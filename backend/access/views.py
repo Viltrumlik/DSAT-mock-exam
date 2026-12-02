@@ -238,7 +238,7 @@ def _targets_within_actor_scope(actor, targets):
         return True, None
     for rt_key, rid in targets:
         if not _domains_within(_target_domain_subjects(rt_key, rid), allowed):
-            return False, "You may only grant resources within your subject."
+            return False, "Faqat o'z faningizdagi resurslarga ruxsat bera olasiz."
     return True, None
 
 
@@ -349,28 +349,28 @@ def _merge_targets_from_payload(data):
             try:
                 rid = int(r.get("resource_id"))
             except (TypeError, ValueError):
-                return None, "Each resource needs a numeric resource_id."
+                return None, "Har bir resursda raqamli resource_id bo'lsin."
             entries.append((rt, rid, r.get("subject_scope")))
     else:
         rt = str(data.get("resource_type") or "").strip()
         try:
             rid = int(data.get("resource_id"))
         except (TypeError, ValueError):
-            return None, "resource_id is required."
+            return None, "resource_id majburiy."
         entries.append((rt, rid, data.get("subject_scope")))
 
     targets: list[tuple[str, int]] = []
     seen: set[tuple[str, int]] = set()
     for rt, rid, scope in entries:
         if not resources.is_registered(rt):
-            return None, f"Unknown resource_type {rt!r}."
+            return None, f"Noma'lum resource_type: {rt!r}."
         for t in resources.expand_subject_targets(rt, rid, scope):
             key = (t[0], t[1])
             if key not in seen:
                 seen.add(key)
                 targets.append(t)
     if not targets:
-        return None, "No matching sections for the chosen subject."
+        return None, "Tanlangan fan uchun mos bo'limlar yo'q."
     return targets, None
 
 
@@ -384,12 +384,12 @@ class EngineGrantSubjectView(APIView):
         user_ids = _int_list(data.get("user_ids")) or _int_list([data.get("user_id")])
         subject = str(data.get("subject") or "").strip().lower()
         if not user_ids:
-            return Response({"detail": "user_ids is required."}, status=400)
+            return Response({"detail": "user_ids majburiy."}, status=400)
         if subject not in C.ALL_DOMAIN_SUBJECTS:
-            return Response({"detail": "Invalid subject (math/english)."}, status=400)
+            return Response({"detail": "Fan noto'g'ri (math/english)."}, status=400)
         allowed = _actor_allowed_domains(request.user)
         if allowed is not None and subject not in allowed:
-            return Response({"detail": "You may only grant your own subject."}, status=403)
+            return Response({"detail": "Faqat o'z faningizga ruxsat bera olasiz."}, status=403)
         users = _centre_targets(User.objects.filter(pk__in=user_ids))
         try:
             result = AssignmentService.bulk_assign_subject(
@@ -411,14 +411,14 @@ class EngineGrantResourceView(APIView):
         data = request.data or {}
         user_ids = _int_list(data.get("user_ids")) or _int_list([data.get("user_id")])
         if not user_ids:
-            return Response({"detail": "user_ids is required."}, status=400)
+            return Response({"detail": "user_ids majburiy."}, status=400)
         # Accepts one resource (legacy) OR a `resources` array → many tests × many students.
         targets, err = _merge_targets_from_payload(data)
         if err:
             return Response({"detail": err}, status=400)
         if any(not resources.is_admin_grantable(t[0]) for t in targets):
             return Response(
-                {"detail": "Midterm access is managed from the teacher panel, not the admin console."},
+                {"detail": "Midterm ruxsatlari admin panelda emas, o'qituvchi panelida boshqariladi."},
                 status=403,
             )
         ok, serr = _targets_within_actor_scope(request.user, targets)
@@ -448,14 +448,14 @@ class EngineGrantClassroomView(APIView):
         try:
             classroom_id = int(data.get("classroom_id"))
         except (TypeError, ValueError):
-            return Response({"detail": "classroom_id is required."}, status=400)
+            return Response({"detail": "classroom_id majburiy."}, status=400)
         # Accepts one resource (legacy) OR a `resources` array → many tests to a whole class.
         targets, err = _merge_targets_from_payload(data)
         if err:
             return Response({"detail": err}, status=400)
         if any(not resources.is_admin_grantable(t[0]) for t in targets):
             return Response(
-                {"detail": "Midterm access is managed from the teacher panel, not the admin console."},
+                {"detail": "Midterm ruxsatlari admin panelda emas, o'qituvchi panelida boshqariladi."},
                 status=403,
             )
         ok, serr = _targets_within_actor_scope(request.user, targets)
@@ -463,7 +463,7 @@ class EngineGrantClassroomView(APIView):
             return Response({"detail": serr}, status=403)
         classroom = Classroom.objects.filter(pk=classroom_id).first()
         if not classroom:
-            return Response({"detail": "Classroom not found."}, status=404)
+            return Response({"detail": "Guruh topilmadi."}, status=404)
         try:
             result = ClassroomAccessService.assign_targets_to_classroom(
                 classroom, targets, actor=request.user,
@@ -483,7 +483,7 @@ class EngineGrantRevokeView(APIView):
         grant = ResourceAccessGrant.objects.filter(pk=grant_id).first()
         # Treat out-of-scope grants as not found (no cross-subject IDOR / enumeration).
         if not grant or not _actor_may_act_on_grant(request.user, grant):
-            return Response({"detail": "Grant not found."}, status=404)
+            return Response({"detail": "Ruxsat topilmadi."}, status=404)
         AccessService.revoke(grant, actor=request.user, note=str(request.data.get("note") or ""))
         grant.refresh_from_db()
         return Response(ResourceAccessGrantSerializer(grant).data, status=200)
@@ -498,7 +498,7 @@ class EngineGrantExtendView(APIView):
         grant = ResourceAccessGrant.objects.filter(pk=grant_id).first()
         # Treat out-of-scope grants as not found (no cross-subject IDOR / enumeration).
         if not grant or not _actor_may_act_on_grant(request.user, grant):
-            return Response({"detail": "Grant not found."}, status=404)
+            return Response({"detail": "Ruxsat topilmadi."}, status=404)
         AccessService.extend(
             grant, expires_at=request.data.get("expires_at") or None,
             actor=request.user, note=str(request.data.get("note") or ""),
@@ -516,7 +516,7 @@ class EngineResourceSearchView(APIView):
         rt_key = str(request.query_params.get("type") or "").strip()
         rt = resources.get(rt_key)
         if rt is None or not resources.is_admin_grantable(rt_key):
-            return Response({"detail": "Unknown or missing ?type."}, status=400)
+            return Response({"detail": "?type noma'lum yoki berilmagan."}, status=400)
         q = (request.query_params.get("q") or "").strip()
         try:
             limit = min(int(request.query_params.get("limit", 30)), 100)

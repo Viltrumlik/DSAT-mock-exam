@@ -47,7 +47,7 @@ export function entityScope(console: "admin" | "builder", me: MeLike): EntityKin
 
 /** "1 250 000 so'm" — money grouped by spaces, unit after (design handoff v0.3). */
 export function formatSom(amount: number): string {
-  return `${Math.round(amount).toLocaleString("en-US").replace(/,/g, " ")} so'm`;
+  return `${Math.round(amount).toLocaleString("en-US")} so'm`;
 }
 
 function text(v: unknown): string {
@@ -81,6 +81,10 @@ const QUESTION_STATUS: Record<string, HitBadge> = {
 
 const MAX = 5;
 
+/**
+ * One kind's hits. Students and groups are the admin console's, so their words are Uzbek (console-uz glossary);
+ * questions are the builder's and keep its English.
+ */
 async function search(kind: EntityKind, q: string, signal: AbortSignal): Promise<EntityHit[]> {
   if (kind === "Students") {
     const { data } = await api.get<{ results: StudentRow[] }>("/users/admin/people/", {
@@ -91,15 +95,15 @@ async function search(kind: EntityKind, q: string, signal: AbortSignal): Promise
       const balance = r.lcup?.balance ?? null;
       const badge: HitBadge | undefined =
         r.status === "frozen_debt"
-          ? { tone: "frozen", text: "Frozen for debt" }
+          ? { tone: "frozen", text: "Qarz uchun muzlatilgan" }
           : balance !== null && balance < 0
-            ? { tone: "critical", text: `Owes ${formatSom(-balance)}` }
+            ? { tone: "critical", text: `Qarzi: ${formatSom(-balance)}` }
             : r.status === "frozen_admin"
-              ? { tone: "frozen", text: "Frozen" }
+              ? { tone: "frozen", text: "Muzlatilgan" }
               : undefined;
       return {
         id: `student:${r.id}`,
-        label: text(r.name) || text(r.username) || `Student ${r.id}`,
+        label: text(r.name) || text(r.username) || `Talaba ${r.id}`,
         hint: [text(r.phone) || text(r.username), r.groups?.[0]?.name].filter(Boolean).join(" · ") || undefined,
         badge,
         href: `/ops/students/${r.id}`,
@@ -112,12 +116,12 @@ async function search(kind: EntityKind, q: string, signal: AbortSignal): Promise
     return data.results.slice(0, MAX).map((r) => ({
       id: `class:${r.id}`,
       label: r.name,
-      hint: [r.teacher?.name, typeof r.students === "number" ? `${r.students} students` : ""].filter(Boolean).join(" · ") || undefined,
+      hint: [r.teacher?.name, typeof r.students === "number" ? `${r.students} ta talaba` : ""].filter(Boolean).join(" · ") || undefined,
       badge:
         r.is_active === false
-          ? { tone: "neutral", text: "Archived" }
+          ? { tone: "neutral", text: "Arxivlangan" }
           : !r.teacher
-            ? { tone: "attention", text: "No teacher" }
+            ? { tone: "attention", text: "O'qituvchi yo'q" }
             : undefined,
       href: `/ops/classrooms/${r.id}`,
       icon: "cap",

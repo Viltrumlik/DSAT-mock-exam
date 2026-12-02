@@ -109,7 +109,7 @@ class SyncView(_AdminView):
             tasks.dry_run.delay()
             return Response({"queued": True, "dry_run": True}, status=status.HTTP_202_ACCEPTED)
         if not lcup_enabled():
-            return _bad("The lc-up integration is off (LCUP_ENABLED). A dry run previews it.", status.HTTP_409_CONFLICT)
+            return _bad("lc-up integratsiyasi o'chirilgan (LCUP_ENABLED). Sinov rejimida oldindan ko'rish mumkin.", status.HTTP_409_CONFLICT)
         tasks.sync.delay()
         return Response({"queued": True, "dry_run": False}, status=status.HTTP_202_ACCEPTED)
 
@@ -118,7 +118,7 @@ class ReviewDoneView(_AdminView):
     def post(self, request):
         pending = LcupStudentLink.objects.filter(pk__in=live_student_ids(), status=LinkStatus.NEEDS_REVIEW).count()
         if pending:
-            return _bad(f"{pending} lc-up students still need review.")
+            return _bad(f"{pending} ta lc-up talabasi hali ko'rib chiqilishi kerak.")
         state = LcupState.get()
         state.initial_review_done_at = timezone.now()
         state.initial_review_done_by = request.user
@@ -145,9 +145,9 @@ class GroupConfirmView(_AdminView):
         classroom_id = _int(request.data.get("classroom_id")) or link.suggestion_id
         room = Classroom.objects.filter(pk=classroom_id, is_active=True).first() if classroom_id else None
         if room is None:
-            return _bad("Choose an active class to pair this lc-up group with.")
+            return _bad("Bu lc-up guruhiga bog'lash uchun faol guruhni tanlang.")
         if LcupGroupLink.objects.filter(classroom=room).exclude(pk=link.pk).exists():
-            return _bad("That class is already paired with another lc-up group.")
+            return _bad("Bu guruh allaqachon boshqa lc-up guruhiga bog'langan.")
         link.classroom = room
         link.status = GroupLinkStatus.CONFIRMED
         link.save(update_fields=["classroom", "status"])
@@ -158,12 +158,12 @@ class GroupCreateClassView(_AdminView):
     def post(self, request, pk):
         link = get_object_or_404(LcupGroupLink, pk=pk)
         if link.classroom_id:
-            return _bad("This lc-up group already has a class.")
+            return _bad("Bu lc-up guruhining allaqachon guruhi bor.")
         snapshot = link.snapshot or {}
         teachers = teachers_for(snapshot)
         supporters = [] if teachers else supporters_for(snapshot)
         if not teachers and not supporters:
-            return _bad("Link this group's lc-up teacher to one of our teachers first.")
+            return _bad("Avval bu guruhning lc-up o'qituvchisini bizdagi o'qituvchilardan biriga bog'lang.")
         try:
             create_classroom_for(link, teacher_users=teachers or supporters, branch=branch_for(snapshot))
         except ValueError as exc:
@@ -214,9 +214,9 @@ class StudentLinkView(_AdminView):
         # audience stage makes it a learning-center one again.
         user = User.objects.filter(pk=_int(request.data.get("user_id")), role__in=acc_const.LEARNER_ROLES).first()
         if user is None:
-            return _bad("Choose a student account.")
+            return _bad("Talaba akkauntini tanlang.")
         if LcupStudentLink.objects.filter(user=user).exclude(pk=link.pk).exists():
-            return _bad("That account is already linked to another lc-up student.")
+            return _bad("Bu akkaunt allaqachon boshqa lc-up talabasiga bog'langan.")
         moved = link.user_id != user.pk
         with transaction.atomic():
             link.user = user
@@ -235,10 +235,10 @@ class StudentCreateAccountView(_AdminView):
     def post(self, request, pk):
         link = get_object_or_404(LcupStudentLink, pk=pk)
         if link.user_id:
-            return _bad("This lc-up student already has an account.")
+            return _bad("Bu lc-up talabasining allaqachon akkaunti bor.")
         phone = (request.data.get("phone") or "").strip() or None
         if create_account_for(link, now=timezone.now(), phone_override=phone) is None:
-            return _bad(link.match_reason or "The account could not be created.")
+            return _bad(link.match_reason or "Akkaunt yaratilmadi.")
         return Response(person_row(link, lcup_id=link.lcup_student_id), status=status.HTTP_201_CREATED)
 
 
@@ -265,9 +265,9 @@ class TeacherLinkView(_AdminView):
             pk=_int(request.data.get("user_id")), role__in=acc_const.TEACHER_PORTAL_ROLES
         ).first()
         if user is None:
-            return _bad("Choose a teacher account.")
+            return _bad("O'qituvchi akkauntini tanlang.")
         if LcupTeacherLink.objects.filter(user=user).exclude(pk=link.pk).exists():
-            return _bad("That account is already linked to another lc-up teacher.")
+            return _bad("Bu akkaunt allaqachon boshqa lc-up o'qituvchisiga bog'langan.")
         link.user = user
         # A support teacher stays one: the admin names their account, the sync still never
         # makes them a group teacher.
@@ -321,7 +321,7 @@ class AccountReissueView(_AdminView):
     def post(self, request, user_id):
         claim = get_object_or_404(AccountClaim.objects.select_related("user"), user_id=user_id)
         if claim.password_set_at:
-            return _bad("This account has been claimed already.")
+            return _bad("Bu akkauntga allaqachon kirilgan.")
         now = timezone.now()
         reissue_claim(claim, now=now)
         return Response(claim_row(claim, now))
@@ -419,7 +419,7 @@ class FinanceExemptView(APIView):
         link = get_object_or_404(LcupStudentLink.objects.select_related("user"), pk=pk)
         exempt = request.data.get("exempt")
         if not isinstance(exempt, bool):
-            return _bad("Send exempt: true or false.")
+            return _bad("exempt true yoki false bo'lsin.")
         finance.set_exempt(link, exempt, by=request.user, now=timezone.now())
         return Response({"link_id": link.pk, "exempt": exempt})
 

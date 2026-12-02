@@ -277,7 +277,7 @@ class User(AbstractUser):
                 # the only place that says so.
                 raise ValidationError({
                     "subject": (
-                        f"A {role} account requires subject: " + " or ".join(allowed) + "."
+                        f"{role} akkauntiga fan kerak: " + " yoki ".join(allowed) + "."
                     )
                 })
         elif role in (
@@ -287,16 +287,16 @@ class User(AbstractUser):
         ):
             if subj is not None:
                 raise ValidationError(
-                    {"subject": "Admin, test_admin, and test_auditor accounts must not have a subject set."}
+                    {"subject": "admin, test_admin va test_auditor akkauntlarida fan bo'lmaydi."}
                 )
         elif role == auth_const.ROLE_SUPER_ADMIN:
             if subj is not None:
-                raise ValidationError({"subject": "super_admin accounts must not have a subject set."})
+                raise ValidationError({"subject": "super_admin akkauntida fan bo'lmaydi."})
         elif role in (auth_const.ROLE_STUDENT, auth_const.ROLE_PUBLIC_STUDENT):
             if subj is not None:
-                raise ValidationError({"subject": "Student accounts must not have a subject set."})
+                raise ValidationError({"subject": "Talaba akkauntida fan bo'lmaydi."})
         elif subj is not None:
-            raise ValidationError({"subject": "Subject is not valid for this role."})
+            raise ValidationError({"subject": "Bu lavozim uchun fan noto'g'ri."})
 
     @property
     def is_student(self):

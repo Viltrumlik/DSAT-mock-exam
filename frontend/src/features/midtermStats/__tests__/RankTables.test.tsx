@@ -88,14 +88,14 @@ describe("ScheduledClassroomTable", () => {
 
   it("shows what is booked and no rate at all — a plan is not a result", () => {
     const out = render(<ScheduledClassroomTable rows={[classroom()]} onSelect={() => {}} />);
-    expect(out).toContain("Papers booked");
-    expect(out).not.toContain("Pass rate");
+    expect(out).toContain("Rejalashtirilgan imtihonlar");
+    expect(out).not.toContain("O'tish foizi");
     expect(out).not.toContain("90%");
   });
 
   it("says nothing is booked rather than showing a bare table", () => {
     const out = render(<ScheduledClassroomTable rows={[]} onSelect={() => {}} />);
-    expect(out).toContain("Nothing is booked in this month");
+    expect(out).toContain("Bu oyda hech narsa rejalashtirilmagan");
   });
 });
 
@@ -119,13 +119,13 @@ describe("SummaryCards", () => {
   it("leads with the rate, and shows the fraction it came from", () => {
     const out = render(<SummaryCards stats={stats()} />);
     expect(out).toContain("90%");
-    expect(out).toContain("9 of 10 passed in September 2026");
+    expect(out).toContain("Sentabr 2026: 9 / 10 o'tdi");
   });
 
   it("splits the passers between first time and retake", () => {
     const out = render(<SummaryCards stats={stats()} />);
-    expect(out).toContain("8 passed first time");
-    expect(out).toContain("1 after a retake");
+    expect(out).toContain("8 ta birinchi urinishda o'tdi");
+    expect(out).toContain("1 ta qayta topshirishda");
   });
 
   it("says nobody passed rather than dressing a zero up as a result", () => {
@@ -142,12 +142,12 @@ describe("SummaryCards", () => {
         })}
       />,
     );
-    expect(out).toContain("Nobody passed this month");
+    expect(out).toContain("Bu oy hech kim o'tmadi");
   });
 
   it("flags the results that have not landed yet", () => {
     const out = render(<SummaryCards stats={stats({ pending: 3 })} />);
-    expect(out).toContain("3 still waiting for a result");
+    expect(out).toContain("3 ta natija hali kutilmoqda");
   });
 
   it("puts the HEADCOUNT under the word Students, not the exams-expected total", () => {
@@ -158,20 +158,20 @@ describe("SummaryCards", () => {
       <SummaryCards stats={stats({ roster: 117, distinct_students: 99, classrooms: 6, midterms: 7 })} />,
     );
     const card = [...(container?.querySelectorAll("div.rounded-ms-card") ?? [])].find((d) =>
-      d.textContent?.startsWith("Students"),
+      d.textContent?.startsWith("Talabalar"),
     );
     expect(card?.textContent).toContain("99");
-    expect(card?.textContent).toContain("6 classes · 7 exams");
-    expect(out).not.toContain("Students117");
+    expect(card?.textContent).toContain("6 ta guruh · 7 ta imtihon");
+    expect(out).not.toContain("Talabalar117");
   });
 
   it("explains the bigger denominator in plain words, and only when it differs", () => {
     const out = render(
       <SummaryCards stats={stats({ roster: 117, distinct_students: 99, classrooms: 6, midterms: 7 })} />,
     );
-    expect(out).toContain("117 and not 99, because 18 students sat more than one exam");
+    expect(out).toContain("117 ta imtihon bo'yicha (99 ta talaba emas), chunki 18 ta talaba bu oy bittadan ko'p imtihon topshirgan");
     const same = render(<SummaryCards stats={stats({ roster: 10, distinct_students: 10 })} />);
-    expect(same).not.toContain("Rates are over");
+    expect(same).not.toContain("Foizlar");
   });
 
   it("brings the four cards in one after another, not all at once", () => {
@@ -186,12 +186,12 @@ describe("SummaryCards", () => {
 
   it("never prints a rate for a month nobody has sat", () => {
     const out = render(<SummaryCards stats={{ ...stats(), is_future: true }} />);
-    expect(out).toContain("Nobody has sat");
+    expect(out).toContain("hali hech kim topshirmagan");
     expect(out).not.toContain("90%");
   });
 
   it("names what happened to everyone who did not pass", () => {
     const out = render(<SummaryCards stats={stats({ failed: 3, absent: 2, passed: 5, pass_rate: 50 })} />);
-    expect(out).toContain("3 failed the exam · 2 did not come");
+    expect(out).toContain("3 ta yiqildi · 2 ta kelmadi");
   });
 });

@@ -48,21 +48,21 @@ describe("CampaignsPanel", () => {
       data: [
         campaign(),
         campaign({
-          id: 8, status: "DONE", audience: "debtors", audience_ids: [], audience_label: "Debtors",
+          id: 8, status: "DONE", audience: "debtors", audience_ids: [], audience_label: "Qarzdorlar",
           result: { sent: 12, failed: 1, rejected: 0, uncertain: 0, delivered: 10, undelivered: 1, errors: 0, skipped: {} },
         }),
       ],
     });
     const [scheduled, done] = [...container.querySelectorAll("li")];
-    expect(scheduled.textContent).toContain("Scheduled");
+    expect(scheduled.textContent).toContain("Rejalashtirilgan");
     expect(scheduled.textContent).toContain("MASTER SAT'dan yozyabmiz. (STUDENT), sizda");
     expect(scheduled.textContent).toContain("Group: Junior G21 | Math");
-    expect(scheduled.textContent).toContain("20 Oct 2026");
+    expect(scheduled.textContent).toContain("20-oktabr, 2026");
     expect(scheduled.textContent).toContain("Admin Aliyev");
     expect(scheduled.querySelector('a[href="/ops/sms/campaigns/7"]')).not.toBeNull();
-    expect(done.textContent).toContain("Done");
-    expect(done.textContent).toContain("Debtors");
-    expect(done.textContent).toContain("12 sent · 10 delivered · 1 failed");
+    expect(done.textContent).toContain("Tayyor");
+    expect(done.textContent).toContain("Qarzdorlar");
+    expect(done.textContent).toContain("12 ta yuborildi · 10 ta yetkazildi · 1 ta yuborilmadi");
   });
 
   it("rings a campaign with what was delivered of what went out", async () => {
@@ -72,37 +72,37 @@ describe("CampaignsPanel", () => {
       ],
     });
     expect(container.querySelector("li svg text")?.textContent).toBe("128/142");
-    expect(container.querySelector('li [role="img"]')?.getAttribute("aria-label")).toBe("128 of 142 delivered");
+    expect(container.querySelector('li [role="img"]')?.getAttribute("aria-label")).toBe("142 tadan 128 tasi yetkazildi");
   });
 
   it("counts what has gone so far while it is sending", () => {
-    expect(resultLabel({ result: { delivered: 41, undelivered: 2 } })).toBe("43 sent · 41 delivered");
+    expect(resultLabel({ result: { delivered: 41, undelivered: 2 } })).toBe("43 ta yuborildi · 41 ta yetkazildi");
   });
 
   it("has no ring before anything goes out, and a live dot only while sending", async () => {
     await render({ data: [campaign(), campaign({ id: 8, status: "SENDING", result: { delivered: 3, undelivered: 1 } })] });
     const [scheduled, sending] = [...container.querySelectorAll("li")];
     expect(scheduled.querySelector("svg text")).toBeNull();
-    expect(scheduled.querySelector('[aria-label="Sending now"]')).toBeNull();
+    expect(scheduled.querySelector('[aria-label="Hozir yuborilmoqda"]')).toBeNull();
     expect(sending.querySelector("svg text")?.textContent).toBe("3/4");
-    expect(sending.querySelector('[aria-label="Sending now"]')).not.toBeNull();
+    expect(sending.querySelector('[aria-label="Hozir yuborilmoqda"]')).not.toBeNull();
   });
 
   it("New campaign goes to the composer's page", async () => {
     await render({ data: [] });
-    const link = Array.from(document.body.querySelectorAll("a")).find((a) => a.textContent?.trim() === "New campaign")!;
+    const link = Array.from(document.body.querySelectorAll("a")).find((a) => a.textContent?.trim() === "Yangi kampaniya")!;
     expect(link.getAttribute("href")).toBe("/ops/sms/campaigns/new");
   });
 
   it("says there are none yet, and offers a retry when the list did not load", async () => {
     await render({ data: [] });
-    expect(text()).toContain("No campaigns yet");
+    expect(text()).toContain("Hali kampaniya yo'q");
     await act(async () => root.unmount());
     container.remove();
 
     await render({ isError: true, data: undefined });
-    expect(text()).toContain("The campaigns didn't load.");
-    await act(async () => button("Try again").click());
+    expect(text()).toContain("Xatolik yuz berdi: kampaniyalar yuklanmadi.");
+    await act(async () => button("Qayta urinish").click());
     expect(refetch).toHaveBeenCalled();
   });
 });

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
+import { useConsoleLang } from "./ui/lang";
 import { usePresence } from "./ui/presence";
 
 /**
@@ -59,6 +60,7 @@ export function useToast(): Shown | null {
 
 /** The one toast on screen. Mounted once, in the console shell. */
 export function Toaster() {
+  const en = useConsoleLang() === "en";
   const live = useToast();
   // The toast keeps drawing while it sinks out after it was dismissed.
   const [last, setLast] = useState<Shown | null>(live);
@@ -141,7 +143,7 @@ export function Toaster() {
                 transform="rotate(-90 11 11)"
               />
             </svg>
-            Undo
+            {en ? "Undo" : "Ortga qaytarish"}
           </button>
         ) : null}
         {shown.action ? (
@@ -162,7 +164,7 @@ export function Toaster() {
         ) : null}
         <button
           type="button"
-          aria-label="Dismiss"
+          aria-label={en ? "Dismiss" : "Yopish"}
           onClick={() => toast.dismiss(shown.id)}
           className="ms-press grid size-9 shrink-0 place-items-center rounded-[8px] opacity-70 hover:opacity-100"
         >

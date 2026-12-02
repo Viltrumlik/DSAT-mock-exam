@@ -29,34 +29,36 @@ afterEach(() => {
 });
 
 const BEKZOD: WeekdayRow[] = [
-  { day: "Mon", marks: ["present", "present", "present", "late", "present", "present", "present", "present", "present"] },
-  { day: "Wed", marks: ["present", "present", "excused", "present", "present", "late", "present", "present", "coming"] },
-  { day: "Fri", marks: ["present", "absent", "present", "absent", "absent", "present", "absent", "absent", "coming"] },
+  { day: "Du", marks: ["present", "present", "present", "late", "present", "present", "present", "present", "present"] },
+  { day: "Ch", marks: ["present", "present", "excused", "present", "present", "late", "present", "present", "coming"] },
+  { day: "Ju", marks: ["present", "absent", "present", "absent", "absent", "present", "absent", "absent", "coming"] },
 ];
 
 describe("the one line under each graphic", () => {
   it("finds the weekday that keeps being missed, out of the lessons already held", () => {
     expect(attendanceFinding(BEKZOD)).toEqual({
-      line: "5 of 8 Fridays missed.",
-      note: "Mondays and Wednesdays are fine — worth asking the parent about Fridays.",
+      line: "8 ta jumadan 5 tasida kelmagan.",
+      note: "Dushanba va chorshanba kunlari muammo yo'q — juma kunlari haqida ota-onadan so'rab ko'ring.",
     });
-    expect(attendanceFinding([{ day: "Mon", marks: ["present", "late"] }]).line).toBe("No lesson missed.");
-    expect(attendanceFinding([{ day: "Mon", marks: ["present", "absent", "present", "present"] }]).line).toBe("No weekday stands out.");
+    expect(attendanceFinding([{ day: "Du", marks: ["present", "late"] }]).line).toBe("Qoldirilgan dars yo'q.");
+    expect(attendanceFinding([{ day: "Du", marks: ["present", "absent", "present", "present"] }]).line).toBe("Hech bir kun ajralib turmaydi.");
+    // A row still named the old way ("Fri") reads the same.
+    expect(attendanceFinding([{ day: "Fri", marks: ["absent", "absent", "present"] }]).line).toBe("3 ta jumadan 2 tasida kelmagan.");
   });
 
   it("says how far the score moved and how far is left", () => {
-    expect(scoreFinding([1050, 1120, 1100, 1190, 1240, 1290], 1450)).toBe("+240 in 6 mocks, 160 to go.");
-    expect(scoreFinding([1300, 1460], 1450)).toBe("+160 in 2 mocks — target reached.");
-    expect(scoreFinding([1200, 1170], 1450)).toBe("−30 in 2 mocks, 280 to go.");
-    expect(scoreFinding([1200], null)).toBe("1 mock so far.");
-    expect(scoreFinding([], 1450)).toBe("No mock yet.");
+    expect(scoreFinding([1050, 1120, 1100, 1190, 1240, 1290], 1450)).toBe("6 ta mockda +240, maqsadgacha 160.");
+    expect(scoreFinding([1300, 1460], 1450)).toBe("2 ta mockda +160 — maqsadga erishildi.");
+    expect(scoreFinding([1200, 1170], 1450)).toBe("2 ta mockda −30, maqsadgacha 280.");
+    expect(scoreFinding([1200], null)).toBe("Hozircha 1 ta mock.");
+    expect(scoreFinding([], 1450)).toBe("Hali mock yo'q.");
   });
 
   it("says when a balance runs out at the spend given", () => {
-    expect(runwayFinding(182400, 22800)).toBe("Runs out in about 8 days");
-    expect(runwayFinding(1000, 5000)).toBe("Runs out today");
-    expect(runwayFinding(1_000_000, 1000)).toBe("Lasts more than 30 days");
-    expect(runwayFinding(1000, 0)).toBe("Nothing was spent lately.");
+    expect(runwayFinding(182400, 22800)).toBe("Taxminan 8 kunda tugaydi");
+    expect(runwayFinding(1000, 5000)).toBe("Bugun tugaydi");
+    expect(runwayFinding(1_000_000, 1000)).toBe("30 kundan ko'proqqa yetadi");
+    expect(runwayFinding(1000, 0)).toBe("Oxirgi paytda sarf bo'lmagan.");
   });
 
   it("rounds a chart's top to a friendly number", () => {
@@ -66,30 +68,41 @@ describe("the one line under each graphic", () => {
 
 describe("the graphics", () => {
   it("draws the attendance pattern with its finding, and the table says each mark in words", () => {
-    render(<AttendancePattern title="Bekzod" weeks={["15 Sep", "22 Sep", "29 Sep", "6 Oct", "13 Oct", "20 Oct", "27 Oct", "3 Nov", "10 Nov"]} rows={BEKZOD} />);
-    expect(text()).toContain("5 of 8 Fridays missed.");
-    expect(host.querySelector('[title="Fri, 22 Sep: Absent"]')?.textContent).toBe("✕");
+    render(
+      <AttendancePattern
+        title="Bekzod"
+        weeks={["15-sentabr", "22-sentabr", "29-sentabr", "6-oktabr", "13-oktabr", "20-oktabr", "27-oktabr", "3-noyabr", "10-noyabr"]}
+        rows={BEKZOD}
+      />,
+    );
+    expect(text()).toContain("8 ta jumadan 5 tasida kelmagan.");
+    expect(host.querySelector('[title="Ju, 22-sentabr: Kelmadi"]')?.textContent).toBe("✕");
     const toggle = host.querySelector("button[aria-pressed]")!;
     click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     const cells = [...host.querySelectorAll("tbody tr")][1].textContent;
-    expect(cells).toBe("22 SepPresentPresentAbsent");
+    expect([...host.querySelectorAll("thead th")].map((h) => h.textContent)).toEqual(["Hafta", "Du", "Ch", "Ju"]);
+    expect(cells).toBe("22-sentabrKeldiKeldiKelmadi");
   });
 
   it("puts the mock totals in a table on request", () => {
-    render(<ScoreTrend title="Mock scores" target={1450} points={[{ label: "Oct", total: 1240 }, { label: "Nov", total: 1290 }]} />);
-    expect(text()).toContain("Target 1450");
-    expect(text()).toContain("+50 in 2 mocks, 160 to go.");
-    click(host.querySelector("button[aria-pressed]")!);
-    expect([...host.querySelectorAll("tbody tr")].map((r) => r.textContent)).toEqual(["Oct1240", "Nov1290"]);
+    render(<ScoreTrend title="Mock natijalari" target={1450} points={[{ label: "oktabr", total: 1240 }, { label: "noyabr", total: 1290 }]} />);
+    expect(text()).toContain("Maqsad 1450");
+    expect(text()).toContain("2 ta mockda +50, maqsadgacha 160.");
+    const toggle = host.querySelector("button[aria-pressed]")!;
+    expect(toggle.textContent).toBe("Jadval");
+    click(toggle);
+    expect(toggle.textContent).toBe("Grafik");
+    expect([...host.querySelectorAll("thead th")].map((h) => h.textContent)).toEqual(["Mock", "Jami"]);
+    expect([...host.querySelectorAll("tbody tr")].map((r) => r.textContent)).toEqual(["oktabr1240", "noyabr1290"]);
   });
 
   it("forecasts a balance without inventing its history", () => {
     render(<BalanceRunway framed={false} balance={182400} perDay={22800} today="2026-11-11" />);
     const svg = host.querySelector("svg")!;
-    expect(svg.getAttribute("aria-label")).toContain("runs out in about 8 days");
+    expect(svg.getAttribute("aria-label")).toContain("taxminan 8 kunda tugaydi");
     expect(host.querySelector("polyline")).toBeNull(); // no history given → only the dashed forecast
-    expect(text()).toContain("≈ 19 Nov");
+    expect(text()).toContain("≈ 19-noyabr");
   });
 
   it("opens each bar's day, with its values in the tooltip and the table", () => {
@@ -112,8 +125,8 @@ describe("the graphics", () => {
 
   it("shows where a total sits, the rest as one bar", () => {
     render(<ShareBars rows={[5, 4, 3, 2, 1, 1].map((v, i) => ({ label: `G${i}`, value: v }))} />);
-    expect(text()).toContain("2 more groups");
-    expect(text()).toMatch(/2 more groups.*2$/);
+    expect(text()).toContain("yana 2 ta guruh");
+    expect(text()).toMatch(/yana 2 ta guruh.*2$/);
   });
 });
 
@@ -161,11 +174,11 @@ describe("data display", () => {
       />,
     );
     const chips = [...host.querySelectorAll("button[aria-pressed]")];
-    expect(chips.map((c) => c.textContent)).toEqual(["All2", "Money1", "Seat0"]);
+    expect(chips.map((c) => c.textContent)).toEqual(["Barchasi2", "Money1", "Seat0"]);
     click(chips[1]);
     expect(host.querySelectorAll("li").length).toBe(1);
     click(chips[2]);
-    expect(text()).toContain("Nothing of this kind yet.");
+    expect(text()).toContain("Bu turda hozircha hech narsa yo'q.");
   });
 });
 
@@ -180,10 +193,10 @@ describe("spot illustrations", () => {
   it("a dashboard's Needs you says All caught up with the sunrise; the bell keeps the plain line", () => {
     const done = [{ id: "x", label: "x", status: "done" as const, item: null, retry: () => {} }];
     render(<AttentionList sources={done} illustrate />);
-    expect(text()).toContain("All caught up");
+    expect(text()).toContain("Hammasi joyida");
     expect(host.querySelector('svg[viewBox="0 0 240 160"]')).toBeTruthy();
     render(<AttentionList sources={done} />);
-    expect(text()).toContain("Nothing needs you right now.");
+    expect(text()).toContain("Hozir e'tibor talab qiladigan narsa yo'q.");
     expect(host.querySelector('svg[viewBox="0 0 240 160"]')).toBeNull();
   });
 });

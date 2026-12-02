@@ -2,9 +2,9 @@
 
 import type { ReactNode } from "react";
 
-import { ROLE_LABELS } from "@/lib/roles";
+import { roleLabelUz } from "@/features/console/person";
 import { formatDate, formatLastSeen } from "@/features/ops/users/peopleColumns";
-import { Avatar, Badge, Button, DemoBadge, HeaderCard, Menu, groupDigits, type GlanceFact } from "@/features/console/ui";
+import { Avatar, Badge, Button, DemoBadge, HeaderCard, Menu, uzNumber, type GlanceFact } from "@/features/console/ui";
 import type { Tone as VerdictTone } from "@/features/console/ui";
 import type { Tone } from "./Fieldset";
 import { formatPhone } from "./format";
@@ -41,24 +41,24 @@ export function rateVerdict(rate: number | null | undefined): VerdictTone | unde
 }
 
 const MARK: Record<string, { word: string; tone: VerdictTone }> = {
-  PRESENT: { word: "Came", tone: "positive" },
-  LATE: { word: "Late", tone: "attention" },
-  ABSENT: { word: "Absent", tone: "critical" },
-  EXCUSED: { word: "Excused", tone: "neutral" },
+  PRESENT: { word: "Keldi", tone: "positive" },
+  LATE: { word: "Kechikdi", tone: "attention" },
+  ABSENT: { word: "Kelmadi", tone: "critical" },
+  EXCUSED: { word: "Sababli", tone: "neutral" },
 };
 
 /** "Did he come today?" — the first class meeting today, and how many more. */
 export function todayFact(person: PersonCore): GlanceFact {
   const today = person.glance?.today ?? [];
-  if (!today.length) return { label: "Today", value: "No lesson", sub: person.groups.length ? "none of their classes meets today" : "in no class" };
+  if (!today.length) return { label: "Bugun", value: "Dars yo'q", sub: person.groups.length ? "bugun guruhlarida dars yo'q" : "guruhda emas" };
   const first = today[0];
   const mark = first.status ? MARK[first.status] : null;
-  const where = [first.class_name, first.lesson_time ? `lesson ${first.lesson_time}` : ""].filter(Boolean).join(" · ");
+  const where = [first.class_name, first.lesson_time ? `dars ${first.lesson_time}` : ""].filter(Boolean).join(" · ");
   return {
-    label: "Today",
-    value: mark ? mark.word : "Not marked yet",
+    label: "Bugun",
+    value: mark ? mark.word : "Hali belgilanmagan",
     tone: mark?.tone,
-    sub: today.length > 1 ? `${where} · +${today.length - 1} more` : where,
+    sub: today.length > 1 ? `${where} · yana ${today.length - 1} ta` : where,
   };
 }
 
@@ -76,38 +76,38 @@ export function lcupLinked(person: PersonCore): boolean {
 /** What lifts a debt freeze: lc-up recording the payment while lc-up keeps the money, a payment here after it. */
 export function debtFreezeLift(person: PersonCore): string {
   return person.lcup && !ledgerIsOurs(person)
-    ? "The freeze lifts when lc-up records the payment."
-    : "The freeze lifts once a payment clears the debt.";
+    ? "lc-up to'lovni yozganda muzlatish ochiladi."
+    : "To'lov qarzni yopganda muzlatish ochiladi.";
 }
 
 /** "Does he owe?" — the balance, lc-up's or the ledger's once it holds the money: a debt in so'm, or paid up. */
 export function moneyFact(person: PersonCore): GlanceFact {
-  if (!person.lcup) return { label: "Balance", value: "—", sub: "Not linked to lc-up" };
-  const source = ledgerIsOurs(person) ? "ledger balance" : "lc-up balance";
+  if (!person.lcup) return { label: "Balans", value: "—", sub: "lc-up'ga bog'lanmagan" };
+  const source = ledgerIsOurs(person) ? "kassa balansi" : "lc-up balansi";
   const balance = person.lcup.balance;
   if (balance !== null && balance < 0) {
-    return { label: "Owes", value: groupDigits(String(Math.round(-balance))), unit: "so'm", tone: "critical", sub: person.lcup.exempt ? `${source} · never frozen for debt` : source };
+    return { label: "Qarzi bor", value: uzNumber(Math.round(-balance)), unit: "so'm", tone: "critical", sub: person.lcup.exempt ? `${source} · qarz uchun muzlatilmaydi` : source };
   }
-  return { label: "Balance", value: balance === null ? "—" : "Paid up", tone: balance === null ? undefined : "positive", sub: source };
+  return { label: "Balans", value: balance === null ? "—" : "To'langan", tone: balance === null ? undefined : "positive", sub: source };
 }
 
 function facts(person: PersonCore): GlanceFact[] {
-  const seen: GlanceFact = { label: "Last seen", value: formatLastSeen(person.last_seen), sub: `Joined ${formatDate(person.date_joined)}` };
+  const seen: GlanceFact = { label: "Oxirgi faollik", value: formatLastSeen(person.last_seen), sub: `Qo'shilgan: ${formatDate(person.date_joined)}` };
   const g = person.glance;
   if (person.staff) {
     const w = person.staff.workload;
     return [
-      { label: "Classes", value: w.classes },
-      { label: "Students", value: w.students },
-      { label: "To review", value: w.to_review, tone: w.to_review > 0 ? "attention" : "positive", sub: w.to_review > 0 ? "submissions waiting" : "all reviewed" },
+      { label: "Guruhlar", value: w.classes },
+      { label: "Talabalar", value: w.students },
+      { label: "Tekshirish kerak", value: w.to_review, tone: w.to_review > 0 ? "attention" : "positive", sub: w.to_review > 0 ? "topshiriqlar kutmoqda" : "hammasi tekshirilgan" },
       seen,
     ];
   }
   if (person.section === "public") {
     return [
-      { label: "Mock exams", value: g?.mocks_taken ?? 0, sub: "completed" },
-      { label: "Last mock", value: g?.last_mock_total != null ? g.last_mock_total.toLocaleString("en-US") : "—", sub: g?.last_mock_total ? "total score" : "none yet" },
-      person.lcup ? moneyFact(person) : { label: "Joined", value: formatDate(person.date_joined) },
+      { label: "Mock imtihonlar", value: g?.mocks_taken ?? 0, sub: "topshirilgan" },
+      { label: "Oxirgi mock", value: g?.last_mock_total != null ? uzNumber(g.last_mock_total) : "—", sub: g?.last_mock_total ? "umumiy ball" : "hali yo'q" },
+      person.lcup ? moneyFact(person) : { label: "Qo'shilgan", value: formatDate(person.date_joined) },
       { ...seen, sub: person.lcup ? seen.sub : undefined },
     ];
   }
@@ -116,10 +116,10 @@ function facts(person: PersonCore): GlanceFact[] {
     todayFact(person),
     moneyFact(person),
     {
-      label: "Attendance",
+      label: "Davomat",
       value: rate == null ? "—" : `${Math.round(rate)} %`,
       tone: rateVerdict(rate),
-      sub: rate == null ? "nothing marked yet" : `in ${person.groups.length} class${person.groups.length === 1 ? "" : "es"}`,
+      sub: rate == null ? "hali belgilanmagan" : `${person.groups.length} ta guruhda`,
     },
     seen,
   ];
@@ -130,12 +130,12 @@ function notice(person: PersonCore) {
     return {
       tone: "frozen" as const,
       icon: "ms-freeze" as const,
-      title: "Frozen for debt.",
-      body: `They can still come to lessons but can’t open homework or mocks. ${debtFreezeLift(person)}`,
+      title: "Qarz uchun muzlatilgan.",
+      body: `Darsga kela oladi, lekin uy vazifasi va mocklarni ocha olmaydi. ${debtFreezeLift(person)}`,
     };
   }
   if (person.is_frozen) {
-    return { tone: "frozen" as const, icon: "ms-freeze" as const, title: "Frozen by an admin.", body: "Their access stays closed until an admin unfreezes the account." };
+    return { tone: "frozen" as const, icon: "ms-freeze" as const, title: "Admin tomonidan muzlatilgan.", body: "Admin akkauntni muzdan chiqarmaguncha kirish yopiq qoladi." };
   }
   return undefined;
 }
@@ -143,25 +143,25 @@ function notice(person: PersonCore) {
 function badges(person: PersonCore): ReactNode {
   const otp = person.one_time_password;
   const role =
-    person.section === "students" ? "Student" : person.section === "public" ? "Public user" : (ROLE_LABELS[person.role as keyof typeof ROLE_LABELS] ?? person.role);
+    person.section === "students" ? "Talaba" : person.section === "public" ? "Ommaviy foydalanuvchi" : roleLabelUz({ role: person.role }) || person.role;
   return (
     <>
       <Badge tone={person.section === "public" ? "info" : "neutral"} icon="user">{role}</Badge>
       {person.is_demo_only ? <DemoBadge /> : null}
       {person.frozen_reason === "debt" ? (
-        <Badge tone="frozen" icon="snow">Frozen for debt</Badge>
+        <Badge tone="frozen" icon="snow">Qarz uchun muzlatilgan</Badge>
       ) : person.is_frozen ? (
-        <Badge tone="frozen" icon="snow">Frozen by an admin</Badge>
+        <Badge tone="frozen" icon="snow">Admin tomonidan muzlatilgan</Badge>
       ) : (
-        <Badge tone="positive" dot>Active</Badge>
+        <Badge tone="positive" dot>Faol</Badge>
       )}
-      {lcupLinked(person) ? <Badge tone="line" icon="link">lc-up linked</Badge> : null}
+      {lcupLinked(person) ? <Badge tone="line" icon="link">lc-up bog&apos;langan</Badge> : null}
       {otp ? (
         <Badge tone={otp.locked ? "critical" : "attention"} icon="key">
-          {otp.locked ? "One-time password locked" : `One-time password · until ${formatDate(otp.expires_at)}`}
+          {otp.locked ? "Bir martalik parol bloklangan" : `Bir martalik parol · ${formatDate(otp.expires_at)} gacha`}
         </Badge>
       ) : null}
-      {person.last_seen ? null : <Badge tone="neutral">Never signed in</Badge>}
+      {person.last_seen ? null : <Badge tone="neutral">Hech qachon kirmagan</Badge>}
     </>
   );
 }
@@ -182,7 +182,7 @@ function meta(person: PersonCore): ReactNode[] {
     );
   }
   if (person.parent?.name || person.parent?.phone) {
-    out.push(`Parent: ${[person.parent.name, person.parent.phone ? formatPhone(person.parent.phone) : ""].filter(Boolean).join(" · ")}`);
+    out.push(`Ota-ona: ${[person.parent.name, person.parent.phone ? formatPhone(person.parent.phone) : ""].filter(Boolean).join(" · ")}`);
   }
   return out;
 }
@@ -219,19 +219,19 @@ export function PersonHeader({
         !mayChange ? undefined : (
           <>
             {canOtp ? (
-              <Button icon="key" disabled={busy || !person.phone} title={person.phone ? undefined : "Add a phone number first"} onClick={onOneTimePassword}>
-                One-time password
+              <Button icon="key" disabled={busy || !person.phone} title={person.phone ? undefined : "Avval telefon raqamini qo'shing"} onClick={onOneTimePassword}>
+                Bir martalik parol
               </Button>
             ) : null}
             <Button variant={person.is_frozen ? "primary" : "secondary"} icon="snow" disabled={busy} onClick={onToggleFreeze}>
-              {person.is_frozen ? "Unfreeze" : "Freeze"}
+              {person.is_frozen ? "Muzdan chiqarish" : "Muzlatish"}
             </Button>
             <Menu
-              label="More actions"
+              label="Boshqa amallar"
               disabled={busy}
               items={[
-                { label: "Log out everywhere", icon: "logout", onSelect: onRevoke },
-                { label: "Delete account", icon: "trash", danger: true, onSelect: onDelete },
+                { label: "Hamma qurilmalardan chiqarish", icon: "logout", onSelect: onRevoke },
+                { label: "Akkauntni o'chirish", icon: "trash", danger: true, onSelect: onDelete },
               ]}
             />
           </>

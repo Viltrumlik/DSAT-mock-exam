@@ -3,15 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
-import { accessApi, resourceTypeLabel, HIDDEN_PICKER_TYPES, type ResourcePickerItem } from "@/lib/accessApi";
+import { accessApi, HIDDEN_PICKER_TYPES, type ResourcePickerItem } from "@/lib/accessApi";
 import { cn } from "@/lib/cn";
-import { EMPTY_BOX, EYEBROW, FilterPill, PickMark, RemovableChip, ROW, ROW_OFF, ROW_ON, SearchInput, TEXT_ACTION } from "./accessConsole";
+import { EMPTY_BOX, EYEBROW, FilterPill, PickMark, RemovableChip, ROW, ROW_OFF, ROW_ON, SearchInput, TEXT_ACTION, accessTypeLabel } from "./accessConsole";
 
 export type SelectedResource = { resource_type: string; resource_id: number; label: string };
 
 // Domain subjects come back on each item as "math" / "english".
 const SUBJECT_FILTERS: { key: "all" | "math" | "english"; label: string }[] = [
-  { key: "all", label: "All subjects" },
+  { key: "all", label: "Barcha fanlar" },
   { key: "math", label: "Math" },
   { key: "english", label: "English" },
 ];
@@ -91,7 +91,7 @@ export function ResourcePicker({
     if (type !== "practice_test") return null;
     const groups = new Map<string, ResourcePickerItem[]>();
     for (const it of visible) {
-      const g = (it.group || "").trim() || "Ungrouped";
+      const g = (it.group || "").trim() || "To'plamsiz";
       const arr = groups.get(g) ?? [];
       arr.push(it);
       groups.set(g, arr);
@@ -111,7 +111,7 @@ export function ResourcePicker({
     const checked = selectedKeys.has(`${it.resource_type}:${it.resource_id}`);
     const subtitle = [
       (it.subjects ?? []).join(" · "),
-      it.published ? "" : "draft",
+      it.published ? "" : "qoralama",
     ].filter(Boolean).join(" · ");
     return (
       <button
@@ -141,11 +141,11 @@ export function ResourcePicker({
       {/* Resource-type tabs */}
       {!single && types.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className={EYEBROW}>Tests / resources</span>
+          <span className={EYEBROW}>Testlar</span>
           <div className="flex flex-wrap gap-2">
             {types.map((t) => (
               <FilterPill key={t} active={type === t} onClick={() => setType(t)}>
-                {resourceTypeLabel(t)}
+                {accessTypeLabel(t)}
               </FilterPill>
             ))}
           </div>
@@ -154,14 +154,14 @@ export function ResourcePicker({
 
       {/* Subject filter pills + search */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className={EYEBROW}>Subject</span>
+        <span className={EYEBROW}>Fan</span>
         {SUBJECT_FILTERS.map((s) => (
           <FilterPill key={s.key} active={subject === s.key} onClick={() => setSubject(s.key)}>
             {s.label}
           </FilterPill>
         ))}
       </div>
-      <SearchInput value={search} onChange={setSearch} placeholder="Search by title or id…" />
+      <SearchInput value={search} onChange={setSearch} placeholder="Nomi yoki ID bo'yicha qidirish…" />
 
       {/* Selected tests (chips) */}
       {value.length > 0 && (
@@ -176,7 +176,7 @@ export function ResourcePicker({
             />
           ))}
           <button type="button" onClick={() => onChange([])} className={TEXT_ACTION}>
-            Clear all
+            Hammasini tozalash
           </button>
         </div>
       )}
@@ -185,10 +185,10 @@ export function ResourcePicker({
       <div className="flex max-h-[360px] flex-col gap-2 overflow-y-auto pr-1">
         {loading ? (
           <div role="status" className="flex items-center gap-2 p-4 text-[14px] text-ms-fg-3">
-            <Icon name="loader" size="sm" className="animate-ms-spin" /> Searching…
+            <Icon name="loader" size="sm" className="animate-ms-spin" /> Qidirilmoqda…
           </div>
         ) : visible.length === 0 ? (
-          <p className={EMPTY_BOX}>No resources found.</p>
+          <p className={EMPTY_BOX}>Test topilmadi.</p>
         ) : grouped ? (
           grouped.map(([group, rows]) => (
             <div key={group} className="flex flex-col gap-2">

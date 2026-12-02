@@ -17,25 +17,25 @@ import {
 } from "./surveysApi";
 
 export const TYPE_LABELS: Record<SurveyQuestionType, string> = {
-  SHORT_TEXT: "Short answer",
-  LONG_TEXT: "Paragraph",
-  SINGLE_CHOICE: "Multiple choice — pick one",
-  MULTI_CHOICE: "Checkboxes — pick any",
-  SCALE: "Linear scale (buttons)",
-  RATING: "Recommendation slider",
-  DATE: "Date",
+  SHORT_TEXT: "Qisqa javob",
+  LONG_TEXT: "Xatboshi",
+  SINGLE_CHOICE: "Variantlar — bittasini tanlash",
+  MULTI_CHOICE: "Katakchalar — istalgancha",
+  SCALE: "Chiziqli shkala (tugmalar)",
+  RATING: "Tavsiya slayderi",
+  DATE: "Sana",
 };
 
 /** What each type is FOR, in the author's language. The type name alone does not say when
  *  to reach for a slider over a scale, and the two look identical in a dropdown. */
 const TYPE_HINTS: Record<SurveyQuestionType, string> = {
-  SHORT_TEXT: "One line — a name, a topic, a number.",
-  LONG_TEXT: "A paragraph. Use it when you want their own words.",
-  SINGLE_CHOICE: "Radio buttons. One answer out of the list.",
-  MULTI_CHOICE: "Tick boxes. As many as apply.",
-  SCALE: "A short row of numbers to tap. Best up to about 1–5.",
-  RATING: "A dragged slider with a sentence at each end. Best for 0–10.",
-  DATE: "A calendar date.",
+  SHORT_TEXT: "Bir qator — ism, mavzu, son.",
+  LONG_TEXT: "Xatboshi. Talabaning o'z so'zlari kerak bo'lganda ishlating.",
+  SINGLE_CHOICE: "Radio tugmalar. Ro'yxatdan bitta javob.",
+  MULTI_CHOICE: "Katakchalar. Mos kelganlarning hammasi.",
+  SCALE: "Bosiladigan qisqa sonlar qatori. Taxminan 1–5 gacha qulay.",
+  RATING: "Har ikki uchida jumla bo'lgan surma slayder. 0–10 uchun qulay.",
+  DATE: "Kalendar sanasi.",
 };
 
 /** The defaults each type wants the first time it is chosen. */
@@ -155,28 +155,28 @@ export function patchFrom(draft: QuestionDraft): QuestionPatch {
 /** Why this draft cannot be saved yet, in the author's words. Empty means it can. */
 export function draftProblems(draft: QuestionDraft): string[] {
   const problems: string[] = [];
-  if (!draft.prompt.trim()) problems.push("The question needs something to ask.");
+  if (!draft.prompt.trim()) problems.push("Savolda so'raladigan narsa bo'lishi kerak.");
   const options = draft.options.map((o) => o.trim()).filter(Boolean);
   if (isChoiceType(draft.question_type)) {
-    if (options.length < 1) problems.push("Add at least one option to choose from.");
+    if (options.length < 1) problems.push("Tanlash uchun kamida bitta variant qo'shing.");
     if (new Set(options).size !== options.length) {
-      problems.push("Two options have the same text — the results could not tell them apart.");
+      problems.push("Ikki variantning matni bir xil — natijalarda ularni ajratib bo'lmaydi.");
     }
   }
   if (draft.question_type === "MULTI_CHOICE" && draft.max_selections > options.length) {
     problems.push(
-      `You can only pick from ${options.length} option${options.length === 1 ? "" : "s"}, so a limit of ${draft.max_selections} does nothing.`,
+      `Faqat ${options.length} ta variantdan tanlash mumkin, shuning uchun ${draft.max_selections} chegarasi hech narsa qilmaydi.`,
     );
   }
   if (isNumericType(draft.question_type)) {
     if (draft.scale_max <= draft.scale_min) {
-      problems.push("The top of the scale has to be above the bottom.");
+      problems.push("Shkalaning yuqori qiymati pastkisidan katta bo'lishi kerak.");
     } else if (
       draft.follow_up_threshold != null &&
       !(draft.follow_up_threshold > draft.scale_min && draft.follow_up_threshold <= draft.scale_max)
     ) {
       problems.push(
-        `The satisfactory score has to sit inside the scale — more than ${draft.scale_min} and at most ${draft.scale_max}.`,
+        `Qoniqarli ball shkala ichida bo'lishi kerak — ${draft.scale_min} dan katta va ko'pi bilan ${draft.scale_max}.`,
       );
     }
   }
@@ -252,21 +252,21 @@ export function QuestionEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      <Field label="Question" htmlFor={`${idPrefix}-prompt`} required>
+      <Field label="Savol" htmlFor={`${idPrefix}-prompt`} required>
         <input
           id={`${idPrefix}-prompt`}
           value={draft.prompt}
           maxLength={500}
           onChange={(e) => set("prompt", e.target.value)}
-          placeholder="What do you want to ask?"
+          placeholder="Nimani so'ramoqchisiz?"
           className={CONTROL}
         />
       </Field>
 
       <Field
-        label="Hint under the question"
+        label="Savol ostidagi izoh"
         htmlFor={`${idPrefix}-help`}
-        hint="Optional. A line of context the student reads before answering."
+        hint="Ixtiyoriy. Talaba javob berishdan oldin o'qiydigan bir qator izoh."
       >
         <input
           id={`${idPrefix}-help`}
@@ -279,7 +279,7 @@ export function QuestionEditor({
 
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
         <Field
-          label="Answer type"
+          label="Javob turi"
           htmlFor={`${idPrefix}-type`}
           hint={TYPE_HINTS[draft.question_type]}
         >
@@ -303,15 +303,15 @@ export function QuestionEditor({
           </select>
         </Field>
         <div className="flex items-center px-1 sm:mt-[26px] sm:h-[var(--ms-h-ctl)]">
-          <CheckRow label="Required" checked={draft.is_required} onChange={(on) => set("is_required", on)} />
+          <CheckRow label="Majburiy" checked={draft.is_required} onChange={(on) => set("is_required", on)} />
         </div>
       </div>
 
       {/* ── Options, each with its own "opens a follow-up" tick ─────────────── */}
       {choice && (
         <Field
-          label="Options"
-          hint="Tick “asks for more” on an option like “I have a suggestion” to open a text box under it."
+          label="Variantlar"
+          hint="“Taklifim bor” kabi variantga “batafsil so'raydi” belgisini qo'ysangiz, uning ostida matn maydoni ochiladi."
         >
           <div className="flex flex-col gap-2">
             {draft.options.map((opt, i) => {
@@ -322,14 +322,14 @@ export function QuestionEditor({
                     <input
                       value={opt}
                       onChange={(e) => setOption(i, e.target.value)}
-                      placeholder={`Option ${i + 1}`}
-                      aria-label={`Option ${i + 1}`}
+                      placeholder={`${i + 1}-variant`}
+                      aria-label={`${i + 1}-variant`}
                       className={CONTROL}
                     />
                   </div>
                   <div className="flex items-center gap-1">
                     <CheckRow
-                      label="asks for more"
+                      label="batafsil so'raydi"
                       checked={Boolean(trimmed) && draft.follow_up_options.includes(trimmed)}
                       disabled={!trimmed}
                       onChange={(on) => toggleTrigger(trimmed, on)}
@@ -340,7 +340,7 @@ export function QuestionEditor({
                       icon="x"
                       disabled={draft.options.length <= 1}
                       onClick={() => removeOption(i)}
-                      aria-label={`Remove option ${i + 1}`}
+                      aria-label={`${i + 1}-variantni olib tashlash`}
                     />
                   </div>
                 </div>
@@ -353,7 +353,7 @@ export function QuestionEditor({
                 icon="plus"
                 onClick={() => set("options", [...draft.options, ""])}
               >
-                Add option
+                Variant qo&apos;shish
               </Button>
             </div>
           </div>
@@ -362,12 +362,12 @@ export function QuestionEditor({
 
       {draft.question_type === "MULTI_CHOICE" && (
         <Field
-          label="Most they can pick"
+          label="Ko'pi bilan nechtasini tanlash mumkin"
           htmlFor={`${idPrefix}-cap`}
           hint={
             draft.max_selections
-              ? `They can tick at most ${draft.max_selections}. Leave 0 for no limit.`
-              : "0 means they can tick as many as they like."
+              ? `Ko'pi bilan ${draft.max_selections} tasini belgilash mumkin. Cheklov bo'lmasligi uchun 0 qoldiring.`
+              : "0 — istalgancha belgilash mumkin degani."
           }
         >
           <div className="max-w-[10rem]">
@@ -387,7 +387,7 @@ export function QuestionEditor({
       {/* ── The numeric range, and the slider's two written ends ────────────── */}
       {numeric && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Lowest number" htmlFor={`${idPrefix}-min`}>
+          <Field label="Eng kichik son" htmlFor={`${idPrefix}-min`}>
             <input
               id={`${idPrefix}-min`}
               type="number"
@@ -398,7 +398,7 @@ export function QuestionEditor({
               className={CONTROL}
             />
           </Field>
-          <Field label="Highest number" htmlFor={`${idPrefix}-max`}>
+          <Field label="Eng katta son" htmlFor={`${idPrefix}-max`}>
             <input
               id={`${idPrefix}-max`}
               type="number"
@@ -415,26 +415,26 @@ export function QuestionEditor({
       {draft.question_type === "RATING" && (
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
-            label="Label at the low end"
+            label="Past uchidagi yozuv"
             htmlFor={`${idPrefix}-low`}
-            hint="Write whatever the question is really about."
+            hint="Savol aslida nima haqida bo'lsa, shuni yozing."
           >
             <input
               id={`${idPrefix}-low`}
               value={draft.scale_low_label}
               maxLength={80}
               onChange={(e) => set("scale_low_label", e.target.value)}
-              placeholder="Would not recommend"
+              placeholder="Tavsiya qilmayman"
               className={CONTROL}
             />
           </Field>
-          <Field label="Label at the high end" htmlFor={`${idPrefix}-high`}>
+          <Field label="Yuqori uchidagi yozuv" htmlFor={`${idPrefix}-high`}>
             <input
               id={`${idPrefix}-high`}
               value={draft.scale_high_label}
               maxLength={80}
               onChange={(e) => set("scale_high_label", e.target.value)}
-              placeholder="Would recommend"
+              placeholder="Tavsiya qilaman"
               className={CONTROL}
             />
           </Field>
@@ -444,12 +444,12 @@ export function QuestionEditor({
       {/* ── The satisfactory bar ────────────────────────────────────────────── */}
       {numeric && (
         <Field
-          label="Satisfactory score"
+          label="Qoniqarli ball"
           htmlFor={`${idPrefix}-threshold`}
           hint={
             draft.follow_up_threshold == null
-              ? "Leave empty to never ask for a reason."
-              : `Anything below ${draft.follow_up_threshold} is asked why. ${draft.follow_up_threshold} and above is not.`
+              ? "Hech qachon sabab so'ralmasligi uchun bo'sh qoldiring."
+              : `${draft.follow_up_threshold} dan past har qanday javobda sababi so'raladi. ${draft.follow_up_threshold} va undan yuqorida so'ralmaydi.`
           }
         >
           <div className="max-w-[10rem]">
@@ -462,7 +462,7 @@ export function QuestionEditor({
               onChange={(e) =>
                 set("follow_up_threshold", e.target.value === "" ? null : Number(e.target.value))
               }
-              placeholder="e.g. 8"
+              placeholder="Masalan: 8"
               className={CONTROL}
             />
           </div>
@@ -472,23 +472,23 @@ export function QuestionEditor({
       {/* ── What the follow-up box says and whether it is compulsory ────────── */}
       {hasTrigger && (
         <div className={cn(INSET, "flex flex-col gap-3 p-3.5")}>
-          <p className="text-[14px] font-semibold text-ms-fg">The follow-up box</p>
+          <p className="text-[14px] font-semibold text-ms-fg">Qo&apos;shimcha javob maydoni</p>
           <Field
-            label="What the empty box says"
+            label="Bo'sh maydonda nima yozilgan bo'ladi"
             htmlFor={`${idPrefix}-placeholder`}
-            hint="It disappears as soon as the student starts typing."
+            hint="Talaba yozishni boshlashi bilan yo'qoladi."
           >
             <input
               id={`${idPrefix}-placeholder`}
               value={draft.follow_up_placeholder}
               maxLength={200}
               onChange={(e) => set("follow_up_placeholder", e.target.value)}
-              placeholder="Why did you give this score?"
+              placeholder="Nega bu ballni qo'ydingiz?"
               className={CONTROL}
             />
           </Field>
           <CheckRow
-            label="They must fill it in"
+            label="To'ldirish majburiy"
             checked={draft.follow_up_required}
             onChange={(on) => set("follow_up_required", on)}
           />
@@ -496,8 +496,8 @@ export function QuestionEditor({
             <p className="flex items-start gap-1.5 text-[13px] font-medium leading-[18px] text-ms-attention-fg">
               <Icon name="warn" size="sm" className="mt-px size-3.5" />
               <span>
-                A student who cannot think of anything to write can only get past this by
-                changing their answer. Leave it optional unless you really need the note.
+                Yozishga hech narsa topa olmagan talaba bu yerdan faqat javobini o&apos;zgartirib o&apos;ta
+                oladi. Izoh juda zarur bo&apos;lmasa, ixtiyoriy qoldiring.
               </span>
             </p>
           )}
@@ -508,7 +508,7 @@ export function QuestionEditor({
       <ConditionEditor draft={draft} onChange={onChange} earlier={earlierQuestions} idPrefix={idPrefix} />
 
       {/* ── Picture ─────────────────────────────────────────────────────────── */}
-      <Field label="Picture" hint="Optional. Shown above the answer control.">
+      <Field label="Rasm" hint="Ixtiyoriy. Javob maydoni ustida ko'rinadi.">
         <div className="flex flex-col gap-2">
           {shownImage && (
             <div className="relative w-full max-w-sm overflow-hidden rounded-ms-ctl border border-ms-border bg-ms-surface">
@@ -525,7 +525,7 @@ export function QuestionEditor({
           <div className="flex flex-wrap items-center gap-2">
             <label className={buttonClass({ variant: "secondary", size: "sm", className: "cursor-pointer" })}>
               <Icon name="image" size="sm" />
-              {shownImage ? "Replace picture" : "Add a picture"}
+              {shownImage ? "Rasmni almashtirish" : "Rasm qo'shish"}
               <input
                 type="file"
                 accept="image/*"
@@ -535,7 +535,7 @@ export function QuestionEditor({
             </label>
             {image && (
               <Button size="sm" variant="ghost" icon="trash" onClick={() => onImageChange(null)}>
-                Undo
+                Ortga qaytarish
               </Button>
             )}
           </div>
@@ -568,31 +568,31 @@ export function QuestionEditor({
 type ConditionMode = "ALWAYS" | "HIGH" | "LOW" | "PICKED" | "NOT_PICKED" | "ANSWERED";
 
 const MODES: { value: ConditionMode; label: string; hint: string }[] = [
-  { value: "ALWAYS", label: "Everyone sees it", hint: "The normal case." },
+  { value: "ALWAYS", label: "Hamma ko'radi", hint: "Odatdagi holat." },
   {
     value: "HIGH",
-    label: "Only students who gave a HIGH score",
-    hint: "e.g. ask happy students what they liked.",
+    label: "Faqat YUQORI ball qo'ygan talabalar",
+    hint: "Masalan: mamnun talabalardan nima yoqqanini so'rash.",
   },
   {
     value: "LOW",
-    label: "Only students who gave a LOW score",
-    hint: "e.g. ask unhappy students what went wrong.",
+    label: "Faqat PAST ball qo'ygan talabalar",
+    hint: "Masalan: norozi talabalardan nima noto'g'ri bo'lganini so'rash.",
   },
   {
     value: "PICKED",
-    label: "Only students who chose certain answers",
-    hint: "e.g. only those who ticked “I have a suggestion”.",
+    label: "Faqat ma'lum javoblarni tanlagan talabalar",
+    hint: "Masalan: faqat “Taklifim bor” ni belgilaganlar.",
   },
   {
     value: "NOT_PICKED",
-    label: "Only students who did NOT choose certain answers",
-    hint: "The opposite of the one above.",
+    label: "Faqat ma'lum javoblarni TANLAMAGAN talabalar",
+    hint: "Yuqoridagining teskarisi.",
   },
   {
     value: "ANSWERED",
-    label: "Only students who answered an earlier question",
-    hint: "Whatever they said, as long as they said something.",
+    label: "Faqat oldingi savolga javob bergan talabalar",
+    hint: "Nima deganidan qat'i nazar, biror narsa desa bo'ldi.",
   },
 ];
 
@@ -682,19 +682,19 @@ function ConditionEditor({
     const picked = Array.isArray(draft.condition_value) ? draft.condition_value : [];
     switch (mode) {
       case "HIGH":
-        return `Shown only to students who scored ${draft.condition_value} or more on ${q}.`;
+        return `Faqat ${q} savoliga ${draft.condition_value} yoki undan yuqori ball qo'ygan talabalarga ko'rsatiladi.`;
       case "LOW":
-        return `Shown only to students who scored less than ${draft.condition_value} on ${q}.`;
+        return `Faqat ${q} savoliga ${draft.condition_value} dan past ball qo'ygan talabalarga ko'rsatiladi.`;
       case "PICKED":
         return picked.length
-          ? `Shown only to students who picked ${picked.map((p) => `“${p}”`).join(" or ")} on ${q}.`
-          : `Choose which answers on ${q} should show it.`;
+          ? `Faqat ${q} savolida ${picked.map((p) => `“${p}”`).join(" yoki ")} javobini tanlagan talabalarga ko'rsatiladi.`
+          : `${q} savolidagi qaysi javoblar uni ko'rsatishini tanlang.`;
       case "NOT_PICKED":
         return picked.length
-          ? `Shown only to students who did NOT pick ${picked.map((p) => `“${p}”`).join(" or ")} on ${q}.`
-          : `Choose which answers on ${q} should hide it.`;
+          ? `Faqat ${q} savolida ${picked.map((p) => `“${p}”`).join(" yoki ")} javobini TANLAMAGAN talabalarga ko'rsatiladi.`
+          : `${q} savolidagi qaysi javoblar uni yashirishini tanlang.`;
       case "ANSWERED":
-        return `Shown only to students who answered ${q}.`;
+        return `Faqat ${q} savoliga javob bergan talabalarga ko'rsatiladi.`;
       default:
         return null;
     }
@@ -703,16 +703,16 @@ function ConditionEditor({
   if (earlier.length === 0) {
     return (
       <Field
-        label="When to show this"
-        hint="The first question is always shown — a rule can only look at a question above it."
+        label="Qachon ko'rsatiladi"
+        hint="Birinchi savol har doim ko'rsatiladi — qoida faqat o'zidan yuqoridagi savolga qaray oladi."
       >
-        <p className="text-[14px] text-ms-fg-3">Nothing above this one to depend on yet.</p>
+        <p className="text-[14px] text-ms-fg-3">Bu savoldan yuqorida hali bog&apos;lanadigan savol yo&apos;q.</p>
       </Field>
     );
   }
 
   return (
-    <Field label="When should students see this question?">
+    <Field label="Talabalar bu savolni qachon ko'rsin?">
       <div className={cn(INSET, "flex flex-col gap-3 p-3.5")}>
         <div className="flex flex-col gap-1.5">
           {MODES.map((m) => {
@@ -740,8 +740,8 @@ function ConditionEditor({
                     {usable
                       ? m.hint
                       : m.value === "HIGH" || m.value === "LOW"
-                        ? "No scale or slider question above this one."
-                        : "No choice question above this one."}
+                        ? "Bu savoldan yuqorida shkala yoki slayder savoli yo'q."
+                        : "Bu savoldan yuqorida tanlov savoli yo'q."}
                   </span>
                 </span>
               </label>
@@ -751,7 +751,7 @@ function ConditionEditor({
 
         {mode !== "ALWAYS" && (
           <div className="flex flex-col gap-3 border-t border-ms-line pt-3">
-            <Field label="Based on their answer to" htmlFor={`${idPrefix}-cond-q`}>
+            <Field label="Qaysi savolga bergan javobiga qarab" htmlFor={`${idPrefix}-cond-q`}>
               <select
                 id={`${idPrefix}-cond-q`}
                 value={draft.condition_question == null ? "" : String(draft.condition_question)}
@@ -775,12 +775,12 @@ function ConditionEditor({
 
             {(mode === "HIGH" || mode === "LOW") && source && (
               <Field
-                label={mode === "HIGH" ? "A high score means" : "A low score means"}
+                label={mode === "HIGH" ? "Yuqori ball —" : "Past ball —"}
                 htmlFor={`${idPrefix}-cond-n`}
                 hint={
                   mode === "HIGH"
-                    ? `${draft.condition_value} or more, out of ${source.scale_max}.`
-                    : `Less than ${draft.condition_value}, out of ${source.scale_max}.`
+                    ? `${draft.condition_value} yoki undan yuqori (${source.scale_max} dan).`
+                    : `${draft.condition_value} dan past (${source.scale_max} dan).`
                 }
               >
                 <div className="max-w-[10rem]">
@@ -803,14 +803,15 @@ function ConditionEditor({
             )}
 
             {(mode === "PICKED" || mode === "NOT_PICKED") && source && (
-              <Field label={mode === "PICKED" ? "Which answers" : "Which answers to exclude"}>
+              <Field label={mode === "PICKED" ? "Qaysi javoblar" : "Qaysi javoblar chiqarib tashlansin"}>
                 <div className="flex flex-col">
                   {hasDuplicateOptions && (
                     <p className="mb-1 flex items-start gap-1.5 text-[13px] font-medium leading-[18px] text-ms-attention-fg">
                       <Icon name="warn" size="sm" className="mt-px size-3.5" />
                       <span>
-                        “{source.prompt.slice(0, 30)}” has more than one option with the same
-                        name, so a rule cannot tell them apart. Rename them on that question.
+                        “{source.prompt.slice(0, 30)}” savolida bir xil nomli bir nechta variant bor,
+                        shuning uchun qoida ularni ajrata olmaydi. O&apos;sha savolda ularning nomini
+                        o&apos;zgartiring.
                       </span>
                     </p>
                   )}
@@ -850,8 +851,8 @@ function ConditionEditor({
               </p>
             )}
             <p className="text-[13px] leading-[18px] text-ms-fg-3">
-              Students who don’t match never see this question, and anything they had already
-              put in it is discarded.
+              Mos kelmagan talabalar bu savolni hech qachon ko&apos;rmaydi, unga yozgan narsalari esa
+              o&apos;chirib tashlanadi.
             </p>
           </div>
         )}

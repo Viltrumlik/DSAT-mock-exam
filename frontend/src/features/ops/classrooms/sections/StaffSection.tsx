@@ -78,32 +78,33 @@ export function StaffSection({ room, onChanged, canManage }: { room: ClassroomCo
     }
   };
 
-  const nameOf = (id: string) => (staff.data ?? []).find((s) => String(s.id) === id)?.name ?? "them";
+  const nameOf = (id: string) => (staff.data ?? []).find((s) => String(s.id) === id)?.name ?? "U";
 
   return (
-    <Fieldset title="Staff" icon={UserCog} description="Who teaches the class, and who helps">
-      <SubHeading>Teacher</SubHeading>
+    <Fieldset title="Xodimlar" icon={UserCog} description="Guruhda kim dars beradi va kim yordam beradi">
+      <SubHeading>{"O'qituvchi"}</SubHeading>
       {room.teacher ? (
         // The same grid as the support teachers, so the two kinds of card are one size.
         <ul className="grid gap-3 sm:grid-cols-2">
-          <PersonCard id={room.teacher.id} name={room.teacher.name} badge={<Pill tone="info">Teacher</Pill>}>
+          <PersonCard id={room.teacher.id} name={room.teacher.name} badge={<Pill tone="info">{"O'qituvchi"}</Pill>}>
             {managed ? (
               <span className="inline-flex shrink-0 items-center gap-1.5 text-[13px] text-ms-fg-3">
                 <Lock aria-hidden className="h-3.5 w-3.5" />
-                Set in lc-up
+                {"lc-up'da belgilanadi"}
               </span>
             ) : null}
           </PersonCard>
         </ul>
       ) : (
         <p className="rounded-ms-ctl border border-ms-attention-line bg-ms-attention-soft px-4 py-3 text-[14px] font-medium text-ms-attention-fg">
-          No teacher{managed ? " — Set in lc-up" : ""}
+          {"O'qituvchi yo'q"}
+          {managed ? " — lc-up'da belgilanadi" : ""}
         </p>
       )}
       {managed || !canManage ? null : (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[16px] border border-dashed border-ms-border-strong p-3">
           <label htmlFor={`teacher-${room.id}`} className="text-[14px] text-ms-fg-2">
-            Change teacher
+            {"O'qituvchini almashtirish"}
           </label>
           <select
             id={`teacher-${room.id}`}
@@ -111,7 +112,7 @@ export function StaffSection({ room, onChanged, canManage }: { room: ClassroomCo
             onChange={(e) => setTeacherPick(e.target.value)}
             className={SELECT}
           >
-            <option value="">— choose —</option>
+            <option value="">— tanlang —</option>
             {teachers.map((t) => (
               <option key={t.id} value={String(t.id)}>
                 {t.name || t.username}
@@ -124,13 +125,13 @@ export function StaffSection({ room, onChanged, canManage }: { room: ClassroomCo
             onClick={() =>
               void act(
                 () => classesApi.assignTeacher(room.id, Number(teacherPick)),
-                `${nameOf(teacherPick)} now teaches ${room.name}.`,
-                "Could not assign the teacher.",
+                `${nameOf(teacherPick)} endi ${room.name} guruhiga dars beradi.`,
+                "O'qituvchi biriktirilmadi.",
               )
             }
             className={PICK_BUTTON}
           >
-            Make teacher
+            {"O'qituvchi qilish"}
           </button>
           <button
             type="button"
@@ -138,24 +139,24 @@ export function StaffSection({ room, onChanged, canManage }: { room: ClassroomCo
             onClick={() =>
               void act(
                 () => classesApi.transferOwnership(room.id, Number(teacherPick)),
-                `${room.name} now belongs to ${nameOf(teacherPick)}.`,
-                "Could not transfer the class.",
+                `${room.name} guruhining egasi endi: ${nameOf(teacherPick)}.`,
+                "Guruh topshirilmadi.",
               )
             }
             className={PICK_BUTTON}
           >
-            Transfer ownership
+            Egalikni topshirish
           </button>
         </div>
       )}
 
-      <SubHeading>Support teachers</SubHeading>
+      <SubHeading>{"Yordamchi o'qituvchilar"}</SubHeading>
       {room.tas.length === 0 ? (
-        <p className="rounded-ms-ctl bg-ms-surface px-4 py-3 text-[14px] text-ms-fg-2">None yet.</p>
+        <p className="rounded-ms-ctl bg-ms-surface px-4 py-3 text-[14px] text-ms-fg-2">{"Hozircha yo'q."}</p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {room.tas.map((t) => (
-            <PersonCard key={t.id} id={t.id} name={t.name} badge={<Pill>Support teacher</Pill>}>
+            <PersonCard key={t.id} id={t.id} name={t.name} badge={<Pill>{"Yordamchi o'qituvchi"}</Pill>}>
               {canManage ? (
                 <button
                   type="button"
@@ -163,13 +164,13 @@ export function StaffSection({ room, onChanged, canManage }: { room: ClassroomCo
                   onClick={() =>
                     void act(
                       () => classesApi.removeSupportTeacher(room.id, t.id),
-                      `Removed ${t.name} from ${room.name}.`,
-                      "Could not remove the support teacher.",
+                      `${t.name} ${room.name} guruhidan olib tashlandi.`,
+                      "Yordamchi o'qituvchi olib tashlanmadi.",
                     )
                   }
                   className={SMALL_BUTTON}
                 >
-                  Remove
+                  Olib tashlash
                 </button>
               ) : null}
             </PersonCard>
@@ -180,7 +181,7 @@ export function StaffSection({ room, onChanged, canManage }: { room: ClassroomCo
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[16px] border border-dashed border-ms-border-strong p-3">
           <label htmlFor={`support-${room.id}`} className="inline-flex items-center gap-2 text-[14px] text-ms-fg-2">
             <UserPlus aria-hidden className="h-4 w-4 text-ms-primary-text" />
-            Add support teacher
+            {"Yordamchi o'qituvchi qo'shish"}
           </label>
           <select
             id={`support-${room.id}`}
@@ -188,7 +189,7 @@ export function StaffSection({ room, onChanged, canManage }: { room: ClassroomCo
             onChange={(e) => setSupportPick(e.target.value)}
             className={SELECT}
           >
-            <option value="">— choose —</option>
+            <option value="">— tanlang —</option>
             {supports.map((s) => (
               <option key={s.id} value={String(s.id)}>
                 {s.name || s.username}
@@ -201,13 +202,13 @@ export function StaffSection({ room, onChanged, canManage }: { room: ClassroomCo
             onClick={() =>
               void act(
                 () => classesApi.assignSupportTeacher(room.id, Number(supportPick)),
-                `${nameOf(supportPick)} supports ${room.name} now.`,
-                "Could not assign the support teacher.",
+                `${nameOf(supportPick)} endi ${room.name} guruhida yordamchi o'qituvchi.`,
+                "Yordamchi o'qituvchi biriktirilmadi.",
               )
             }
             className={PICK_BUTTON}
           >
-            Add
+            {"Qo'shish"}
           </button>
         </div>
       ) : null}

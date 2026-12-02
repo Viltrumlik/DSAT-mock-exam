@@ -58,7 +58,7 @@ const PAGE: SmsMessagePage = {
     message({
       id: 4, created_at: "2026-11-02T10:00:00+05:00", kind: "debt_warning", status: "UNDELIVERED", eskiz_status: "REJECTED",
       user: null, phone: "998935550000", campaign_id: null, created_by_name: "", operator: "Ucell", groups: [],
-      source: { type: "debt_warning", id: null, label: "Debt warning" }, request_id: "", can_resend: true,
+      source: { type: "debt_warning", id: null, label: "Qarz eslatmasi" }, request_id: "", can_resend: true,
     }),
     message({ id: 5, created_at: "2026-10-30T10:00:00+05:00" }),
   ],
@@ -113,22 +113,22 @@ describe("JournalPanel", () => {
     await render();
     const openers = container.querySelectorAll<HTMLButtonElement>("tbody tr td:first-child button");
     await act(async () => openers[1].click());
-    const button = [...dialog()!.querySelectorAll("button")].find((b) => b.textContent === "Resend")!;
+    const button = [...dialog()!.querySelectorAll("button")].find((b) => b.textContent === "Qayta yuborish")!;
     expect(button.disabled).toBe(true);
   });
 
   it("lists each SMS under its day: time, who and their class, phone, source, status in words, text", async () => {
     await render();
     const heads = [...container.querySelectorAll("thead th")].map((th) => th.textContent?.trim());
-    expect(heads).toEqual(["Time", "Recipient", "Phone", "Source", "Status", "Text"]);
+    expect(heads).toEqual(["Vaqt", "Qabul qiluvchi", "Telefon", "Manba", "Holat", "Matn"]);
     const headers = [...container.querySelectorAll("table [data-group-header]")].map((el) => el.textContent);
-    expect(headers).toEqual(["Today", "Yesterday", "30 Oct 2026"]);
+    expect(headers).toEqual(["Bugun", "Kecha", "30-oktabr, 2026"]);
     const rows = [...container.querySelectorAll("tbody tr")].filter((tr) => !tr.querySelector("[data-group-header]"));
     expect(rows[0].textContent).toContain("Malika Karimova");
     expect(rows[0].textContent).toContain("Junior G21 | Math");
-    expect(rows[0].textContent).toContain("Delivered 09:05");
-    expect(rows[1].textContent).toContain("Debt warning");
-    expect(rows[1].textContent).toContain("Operator rejected");
+    expect(rows[0].textContent).toContain("Yetkazildi 09:05");
+    expect(rows[1].textContent).toContain("Qarz eslatmasi");
+    expect(rows[1].textContent).toContain("Operator rad etdi");
     expect(rows[1].querySelector("[aria-label='Ucell']")).not.toBeNull();
   });
 
@@ -149,25 +149,25 @@ describe("JournalPanel", () => {
   it("shows the chosen filters as chips that clear one by one, or all at once", async () => {
     await render("tab=journal&operator=Ucell&from=2026-11-01");
     const chips = [...container.querySelectorAll("[data-filter-chip]")].map((c) => c.textContent);
-    expect(chips).toEqual(["Operator: Ucell", "From 1 Nov 2026"]);
-    const clear = container.querySelector<HTMLButtonElement>("button[aria-label='Remove Operator: Ucell']")!;
+    expect(chips).toEqual(["Operator: Ucell", "Dan: 1-noyabr, 2026"]);
+    const clear = container.querySelector<HTMLButtonElement>("button[aria-label='Olib tashlash: Operator: Ucell']")!;
     await act(async () => clear.click());
     expect(replace).toHaveBeenLastCalledWith("/ops/sms?tab=journal&from=2026-11-01", { scroll: false });
-    const all = [...container.querySelectorAll("button")].find((b) => b.textContent === "Clear all")!;
+    const all = [...container.querySelectorAll("button")].find((b) => b.textContent === "Tozalash")!;
     await act(async () => all.click());
     expect(replace).toHaveBeenLastCalledWith("/ops/sms?tab=journal", { scroll: false });
   });
 
   it("sets the dates from the quick buttons", async () => {
     await render();
-    const week = [...container.querySelectorAll("button")].find((b) => b.textContent === "7 days")!;
+    const week = [...container.querySelectorAll("button")].find((b) => b.textContent === "7 kun")!;
     await act(async () => week.click());
     expect(replace).toHaveBeenLastCalledWith("/ops/sms?tab=journal&from=2026-10-28&to=2026-11-03", { scroll: false });
   });
 
   it("exports the filtered list as a CSV", async () => {
     await render("tab=journal&operator=Ucell");
-    const button = [...container.querySelectorAll("button")].find((b) => b.textContent === "Export")!;
+    const button = [...container.querySelectorAll("button")].find((b) => b.textContent === "Eksport qilish")!;
     await act(async () => button.click());
     expect(exportMessages.mock.calls[0][0]).toMatchObject({ filters: { operator: "Ucell" } });
     expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), "sms-journal-2026-11-03.csv");
@@ -177,19 +177,19 @@ describe("JournalPanel", () => {
     await render();
     const openers = container.querySelectorAll<HTMLButtonElement>("tbody tr td:first-child button");
     await act(async () => openers[0].click());
-    expect(dialog()!.textContent).toContain("Created");
-    expect(dialog()!.textContent).toContain("Sent to eskiz");
-    expect(dialog()!.textContent).toContain("Delivered");
+    expect(dialog()!.textContent).toContain("Yaratildi");
+    expect(dialog()!.textContent).toContain("eskizga yuborildi");
+    expect(dialog()!.textContent).toContain("Yetkazildi");
     expect(dialog()!.textContent).toContain("5f1c2a9e");
-    expect([...dialog()!.querySelectorAll("button")].some((b) => b.textContent === "Resend")).toBe(false);
+    expect([...dialog()!.querySelectorAll("button")].some((b) => b.textContent === "Qayta yuborish")).toBe(false);
 
-    await act(async () => (dialog()!.querySelector('button[aria-label="Close"]') as HTMLButtonElement).click());
+    await act(async () => (dialog()!.querySelector('button[aria-label="Yopish"]') as HTMLButtonElement).click());
     await act(async () => openers[1].click());
-    expect(dialog()!.textContent).toContain("Not delivered");
+    expect(dialog()!.textContent).toContain("Yetkazilmadi");
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    const button = [...dialog()!.querySelectorAll("button")].find((b) => b.textContent === "Resend")!;
+    const button = [...dialog()!.querySelectorAll("button")].find((b) => b.textContent === "Qayta yuborish")!;
     await act(async () => button.click());
-    expect(confirm).toHaveBeenCalledWith(`Resend 1 SMS, ~${money(170)}?`);
+    expect(confirm).toHaveBeenCalledWith(`1 ta SMS qayta yuborilsinmi, ~${money(170)}?`);
     expect(resend.mock.calls[0][0]).toEqual([4]);
     confirm.mockRestore();
   });

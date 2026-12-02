@@ -74,17 +74,17 @@ describe("the class's own form", () => {
   it("shows the price and saves a new one", async () => {
     classes.governanceUpdate.mockResolvedValue({});
     act(() => root.render(<ClassroomForm room={ROOM} onSaved={() => {}} />));
-    expect(labelled("Monthly price").value).toBe("500000");
-    typeInto(labelled("Monthly price"), "600000");
-    await act(async () => button("Save").click());
+    expect(labelled("Oylik narx").value).toBe("500000");
+    typeInto(labelled("Oylik narx"), "600000");
+    await act(async () => button("Saqlash").click());
     expect(classes.governanceUpdate.mock.calls[0][1]).toMatchObject({ monthly_price: 600_000 });
   });
 
   it("sends an empty price as none", async () => {
     classes.governanceUpdate.mockResolvedValue({});
     act(() => root.render(<ClassroomForm room={ROOM} onSaved={() => {}} />));
-    typeInto(labelled("Monthly price"), "");
-    await act(async () => button("Save").click());
+    typeInto(labelled("Oylik narx"), "");
+    await act(async () => button("Saqlash").click());
     expect(classes.governanceUpdate.mock.calls[0][1]).toMatchObject({ monthly_price: null });
   });
 
@@ -92,8 +92,8 @@ describe("the class's own form", () => {
     classes.governanceUpdate.mockResolvedValue({});
     const managed = { ...ROOM, lcup: { managed: true, group_name: "G1", status: "confirmed", locked_fields: ["monthly_price"] } };
     act(() => root.render(<ClassroomForm room={managed} onSaved={() => {}} />));
-    expect(labelled("Monthly price").disabled).toBe(true);
-    await act(async () => button("Save").click());
+    expect(labelled("Oylik narx").disabled).toBe(true);
+    await act(async () => button("Saqlash").click());
     expect(classes.governanceUpdate.mock.calls[0][1]).not.toHaveProperty("monthly_price");
   });
 });
@@ -103,14 +103,14 @@ describe("the create form", () => {
     classes.create.mockResolvedValue({ id: 1 });
     act(() => root.render(<CreateClassroomModal onClose={() => {}} onCreated={() => {}} />));
     await settle();
-    typeInto(labelled("Class name"), "New");
-    const level = labelled("Level") as unknown as HTMLSelectElement;
+    typeInto(labelled("Guruh nomi"), "New");
+    const level = labelled("Daraja") as unknown as HTMLSelectElement;
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(level, "junior");
       level.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    typeInto(labelled("Monthly price"), "450000");
-    await act(async () => button("Create classroom").click());
+    typeInto(labelled("Oylik narx"), "450000");
+    await act(async () => button("Guruh yaratish").click());
     expect(classes.create.mock.calls[0][0]).toMatchObject({ monthly_price: 450_000 });
   });
 
@@ -118,13 +118,13 @@ describe("the create form", () => {
     classes.create.mockResolvedValue({ id: 1 });
     act(() => root.render(<CreateClassroomModal onClose={() => {}} onCreated={() => {}} />));
     await settle();
-    typeInto(labelled("Class name"), "New");
-    const level = labelled("Level") as unknown as HTMLSelectElement;
+    typeInto(labelled("Guruh nomi"), "New");
+    const level = labelled("Daraja") as unknown as HTMLSelectElement;
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(level, "junior");
       level.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    await act(async () => button("Create classroom").click());
+    await act(async () => button("Guruh yaratish").click());
     expect(classes.create.mock.calls[0][0].monthly_price).toBeUndefined();
   });
 });

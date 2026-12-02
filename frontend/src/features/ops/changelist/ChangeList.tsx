@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -13,6 +13,7 @@ import {
   Button,
   Checkbox,
   ChipCount,
+  EmptyRow,
   EmptyState,
   ErrorState,
   FilterChip,
@@ -25,8 +26,11 @@ import {
   follow,
   pageWindow,
   usePresence,
+  uzCount,
+  uzNumber,
   type Verdict,
 } from "@/features/console/ui";
+import { useConsoleLang, type ConsoleLang } from "@/features/console/ui/lang";
 import { cn } from "@/lib/cn";
 import { PAGE_SIZES, useChangeListParams, type ChangeListPatch } from "./useChangeListParams";
 
@@ -161,6 +165,101 @@ export type ChangeListProps<R extends { id: number }> = {
   filterChips?: { key: string; label: string }[];
   /** lc-up's list shape instead of the one-card changelist (the Students and Groups lists). */
   board?: ChangeListBoard;
+  /** The first column is a person's name: in the admin console it is a link in the primary blue, as lc-up draws it. */
+  personLinks?: boolean;
+};
+
+type Noun = { singular: string; plural: string };
+type Words = {
+  number: (n: number) => string;
+  count: (n: number, noun: Noun) => string;
+  selectAll: string;
+  selectRow: (label: string) => string;
+  noneMatch: (noun: Noun) => string;
+  tryAnother: string;
+  clearFilters: string;
+  clearAll: string;
+  cleared: (n: number) => string;
+  perPage: string;
+  filters: string;
+  fewerFilters: string;
+  moreFilters: string;
+  serverSilent: string;
+  retry: string;
+  pagination: string;
+  range: (from: string, to: string, count: number, noun: Noun) => string;
+  previous: string;
+  next: string;
+  page: (n: number) => string;
+  search: (noun: Noun) => string;
+  quick: (label: string) => string;
+  all: string;
+  errorWhat: (noun: Noun) => string;
+  loading: string;
+  showMore: (n: number) => string;
+};
+
+/**
+ * The frame's own words. The admin console reads Uzbek; the builder's question bank draws this same frame and keeps
+ * its English (`useConsoleLang`). The words a page passes in (title, noun, columns, filters) are the page's own.
+ */
+const WORDS: Record<ConsoleLang, Words> = {
+  uz: {
+    number: (n: number) => uzNumber(n),
+    count: (n, noun) => uzCount(n, noun.singular),
+    selectAll: "Sahifadagi barchasini tanlash",
+    selectRow: (label: string) => `Tanlash: ${label}`,
+    noneMatch: () => "Ma'lumot topilmadi",
+    tryAnother: "Boshqa so'z bilan qidiring yoki filtrlarni tozalang.",
+    clearFilters: "Tozalash",
+    clearAll: "Tozalash",
+    cleared: (n: number) => `${n} ta filtr tozalandi`,
+    perPage: "tadan",
+    filters: "Filtrlar",
+    fewerFilters: "Kamroq filtr",
+    moreFilters: "Ko'proq filtr",
+    serverSilent: "Server javob bermadi. Filtrlaringiz saqlanib qoldi.",
+    retry: "Qayta urinish",
+    pagination: "Sahifalar",
+    range: (from, to, count, noun) => `${from}–${to} / ${uzCount(count, noun.singular)}`,
+    previous: "Oldingi sahifa",
+    next: "Keyingi sahifa",
+    page: (n: number) => `${n}-sahifa`,
+    search: () => "Qidirish…",
+    quick: (label: string) => `Tezkor filtr: ${label}`,
+    all: "Barchasi",
+    errorWhat: (noun) => `${noun.plural} ro'yxati`,
+    loading: "Yuklanmoqda…",
+    showMore: (n: number) => `Yana ${n} tasini ko'rsatish`,
+  },
+  en: {
+    number: (n: number) => n.toLocaleString("en-US"),
+    count: (n, noun) => `${n.toLocaleString("en-US")} ${n === 1 ? noun.singular : noun.plural}`,
+    selectAll: "Select all on this page",
+    selectRow: (label: string) => `Select ${label}`,
+    noneMatch: (noun) => `No ${noun.plural} match`,
+    tryAnother: "Try another search, or clear the filters.",
+    clearFilters: "Clear filters",
+    clearAll: "Clear all",
+    cleared: (n: number) => `Cleared ${n} ${n === 1 ? "filter" : "filters"}`,
+    perPage: "per page",
+    filters: "Filters",
+    fewerFilters: "Fewer filters",
+    moreFilters: "More filters",
+    serverSilent: "The server did not answer. Your filters are kept.",
+    retry: "Retry",
+    pagination: "Pagination",
+    range: (from, to, count) => `${from}–${to} of ${count.toLocaleString("en-US")}`,
+    previous: "Previous page",
+    next: "Next page",
+    page: (n: number) => `Page ${n}`,
+    search: (noun) => `Search ${noun.plural}`,
+    quick: (label: string) => `Quick filter: ${label}`,
+    all: "All",
+    errorWhat: (noun) => noun.plural,
+    loading: "Loading…",
+    showMore: (n: number) => `Show ${n} more`,
+  },
 };
 
 function sortKeysOf<R>(col: ChangeListColumn<R>): { asc?: string; desc?: string } | null {
@@ -200,9 +299,15 @@ export function ChangeList<R extends { id: number }>({
   mobileCard,
   filterChips,
   board,
+  personLinks = false,
 }: ChangeListProps<R>) {
   const router = useRouter();
   const pathname = usePathname();
+  const lang = useConsoleLang();
+  const w = WORDS[lang];
+  // The admin console (Uzbek) draws lc-up's list: strips, the empty list as its head and one red row. The builder's
+  // question bank draws this same frame in English and keeps its look.
+  const admin = lang === "uz";
   const { params, queryString, hrefFor, update } = useChangeListParams(filterKeys);
   const rows = data?.results;
   const filters = data?.filters ?? [];
@@ -246,8 +351,9 @@ export function ChangeList<R extends { id: number }>({
 
   // ── Filters sheet (below 1600 px, where the column does not fit) ──
   const [sheetOpen, setSheetOpen] = useState(false);
-  // The board's further filters, folded away on a phone until asked for.
-  const [moreOpen, setMoreOpen] = useState(false);
+  // The board's further filters, folded behind "Filtrlar" until asked for (open from the start while one is set).
+  const [moreOpen, setMoreOpen] = useState(() => Boolean(board?.moreActive));
+  const moreId = useId();
 
   // ── The bulk bar sinks out after the last tick is cleared, still saying how many it held ──
   const barOpen = hasActions && selectedIds.length > 0;
@@ -276,7 +382,7 @@ export function ChangeList<R extends { id: number }>({
   const pageSize = data?.page_size || params.pageSize;
   /** The "#" of the page's first row: lc-up numbers down the whole list, not each page. */
   const firstNumber = (page - 1) * pageSize + 1;
-  const countText = `${count.toLocaleString("en-US")} ${count === 1 ? noun.singular : noun.plural}`;
+  const countText = w.count(count, noun);
 
   // The filters in force, as chips; "Clear all" clears exactly these.
   const chips =
@@ -293,7 +399,7 @@ export function ChangeList<R extends { id: number }>({
     const before: ChangeListPatch = Object.fromEntries(chips.map((c) => [c.key, active[c.key] ?? null]));
     const n = chips.length;
     go(clearChips);
-    toast.show({ icon: "filter", message: `Cleared ${n} ${n === 1 ? "filter" : "filters"}`, undo: () => go(before) });
+    toast.show({ icon: "filter", message: w.cleared(n), undo: () => go(before) });
   };
   const quick = filters[0] && filters[0].options.length <= QUICK_MAX ? filters[0] : null;
   const narrowed = Boolean(params.q) || chips.length > 0;
@@ -304,6 +410,7 @@ export function ChangeList<R extends { id: number }>({
       active={active}
       hrefFor={hrefFor}
       trailing={trailing}
+      words={w}
       onPick={(patch) => {
         go(patch);
         onPicked?.();
@@ -314,7 +421,8 @@ export function ChangeList<R extends { id: number }>({
   const table = (
     <table
       className={cn(
-        "w-full text-(length:--ms-fs-row)",
+        // `ms-strips`: lc-up's row strips in the admin console (globals.css); nothing outside it reads the class.
+        "ms-strips w-full text-(length:--ms-fs-row)",
         board ? board.minWidthClass : "border-separate border-spacing-0",
       )}
     >
@@ -323,7 +431,7 @@ export function ChangeList<R extends { id: number }>({
           {hasActions ? (
             <th scope="col" className={cn(board ? "" : "sticky top-0 z-10", "w-px border-b border-ms-border bg-ms-card pl-5 pr-1 text-left")}>
               <Checkbox
-                label="Select all on this page"
+                label={w.selectAll}
                 checked={allSelected}
                 indeterminate={someSelected}
                 onChange={toggleAll}
@@ -387,17 +495,30 @@ export function ChangeList<R extends { id: number }>({
               ))}
             </tr>
           ))
+        ) : (!rows || rows.length === 0) && admin ? (
+          <EmptyRow
+            colSpan={colSpan}
+            title={w.noneMatch(noun)}
+            detail={board ? board.emptyDetail : narrowed ? w.tryAnother : undefined}
+            action={
+              board?.narrowed || chips.length ? (
+                <Button size="sm" variant="ghost" onClick={board ? board.onClear : clearAll}>
+                  {w.clearFilters}
+                </Button>
+              ) : undefined
+            }
+          />
         ) : !rows || rows.length === 0 ? (
           <tr>
             <td colSpan={colSpan}>
               <EmptyState
-                title={`No ${noun.plural} match`}
+                title={w.noneMatch(noun)}
                 art={narrowed ? "magnifier" : undefined}
-                detail={narrowed ? "Try another search, or clear the filters." : undefined}
+                detail={narrowed ? w.tryAnother : undefined}
                 action={
                   chips.length ? (
                     <Button size="sm" onClick={clearAll}>
-                      Clear filters
+                      {w.clearFilters}
                     </Button>
                   ) : undefined
                 }
@@ -448,7 +569,7 @@ export function ChangeList<R extends { id: number }>({
                   {hasActions ? (
                     <td className={cn(cell, "w-px pl-5 pr-1")} onClick={(e) => e.stopPropagation()}>
                       <Checkbox
-                        label={`Select ${rowLabel ? rowLabel(row) : row.id}`}
+                        label={w.selectRow(String(rowLabel ? rowLabel(row) : row.id))}
                         checked={isSelected}
                         onChange={() => toggleOne(row.id)}
                       />
@@ -486,6 +607,7 @@ export function ChangeList<R extends { id: number }>({
                               e.stopPropagation();
                               markReturn(pathname, row.id);
                             }}
+                            data-name-link={personLinks || undefined}
                             className="rounded-[6px] font-semibold text-ms-fg hover:text-ms-primary-text hover:underline"
                           >
                             {children}
@@ -500,6 +622,7 @@ export function ChangeList<R extends { id: number }>({
                             e.stopPropagation();
                             markReturn(pathname, row.id);
                           }}
+                          data-name-link={personLinks || undefined}
                           className="block max-w-full truncate rounded-[6px] text-left font-semibold text-ms-fg hover:text-ms-primary-text hover:underline"
                         >
                           {col.render(row)}
@@ -551,10 +674,11 @@ export function ChangeList<R extends { id: number }>({
   ) : null;
 
   if (board) {
-    const empty = !loading && !error && Boolean(rows) && rows!.length === 0;
+    // The admin console keeps the table on an empty list (its head and one red row); the empty card is the builder's.
+    const empty = !admin && !loading && !error && Boolean(rows) && rows!.length === 0;
     const from = count === 0 ? 0 : firstNumber;
     const to = Math.min(count, page * pageSize);
-    const fmt = (n: number) => n.toLocaleString("en-US");
+    const fmt = w.number;
     const pageLink = (p: number, content: ReactNode, label: string) => (
       <a
         key={label}
@@ -585,23 +709,9 @@ export function ChangeList<R extends { id: number }>({
               title={countText}
               className="inline-flex h-7 items-center rounded-ms-badge bg-ms-surface-2 px-2.5 text-[14px] font-semibold tabular-nums text-ms-fg-2"
             >
-              <RollNumber value={count.toLocaleString("en-US")} />
+              <RollNumber value={w.number(count)} />
             </span>
           ) : null}
-          <label className="inline-flex items-center gap-2 text-[14px] text-ms-fg-2">
-            <select
-              value={pageSize}
-              onChange={(e) => go({ ps: Number(e.target.value) })}
-              className="ms-transition h-[30px] rounded-ms-ctl border border-ms-border-input bg-ms-card pl-2 pr-1 text-[14px] tabular-nums text-ms-fg focus-visible:border-ms-primary"
-            >
-              {PAGE_SIZES.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-            per page
-          </label>
           {headerAction ? <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">{headerAction}</div> : null}
         </header>
 
@@ -610,31 +720,39 @@ export function ChangeList<R extends { id: number }>({
         {board.filters ? (
           <div
             role="group"
-            aria-label="Filters"
-            // Fields are 40 px here, as on the board (lc-up's compact filter row).
-            className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] items-center gap-2 rounded-ms-card border border-ms-border bg-ms-card p-4 [--ms-h-ctl:40px]"
+            aria-label={w.filters}
+            // lc-up's filter card: one row of fields (36 px) with "Filtrlar" after them, which opens the list's other
+            // filters in a second row; "Tozalash" ends the row.
+            className="flex min-w-0 flex-col gap-2 rounded-ms-card border border-ms-border bg-ms-card p-4 [--ms-h-ctl:36px]"
           >
-            {board.filters}
-            {board.moreFilters ? (
-              <>
-                <div data-more-filters className={cn("contents", !moreOpen && "max-md:hidden")}>
-                  {board.moreFilters}
-                </div>
+            <div className="flex min-w-0 flex-wrap items-center gap-2 [&>*:not([data-filter-button])]:min-w-[150px] [&>*:not([data-filter-button])]:flex-[1_1_150px]">
+              {board.filters}
+              {board.moreFilters ? (
                 <Button
-                  variant="ghost"
-                  size="sm"
+                  data-filter-button
                   icon="sliders"
                   aria-expanded={moreOpen}
+                  aria-controls={moreId}
                   onClick={() => setMoreOpen((v) => !v)}
-                  className="justify-self-start md:hidden"
+                  className="shrink-0"
                 >
-                  {moreOpen ? "Fewer filters" : `More filters${board.moreActive ? ` (${board.moreActive})` : ""}`}
+                  {`${w.filters}${board.moreActive ? ` (${board.moreActive})` : ""}`}
                 </Button>
-              </>
+              ) : null}
+              <Button data-filter-button variant="ghost" onClick={board.onClear} disabled={!board.narrowed} className="shrink-0">
+                {w.clearFilters}
+              </Button>
+            </div>
+            {board.moreFilters ? (
+              <div
+                id={moreId}
+                data-more-filters
+                hidden={!moreOpen}
+                className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))] items-center gap-2 border-t border-ms-border pt-3"
+              >
+                {board.moreFilters}
+              </div>
             ) : null}
-            <Button variant="ghost" size="sm" onClick={board.onClear} disabled={!board.narrowed} className="justify-self-start">
-              Clear filters
-            </Button>
           </div>
         ) : null}
 
@@ -645,10 +763,10 @@ export function ChangeList<R extends { id: number }>({
           >
             <Icon name="alert" className="shrink-0" />
             <p className="min-w-0 flex-1">
-              <b className="font-semibold">{board.errorTitle}</b> The server did not answer. Your filters are kept.
+              <b className="font-semibold">{board.errorTitle}</b> {w.serverSilent}
             </p>
             <Button size="sm" icon="refresh" onClick={onRetry}>
-              Retry
+              {w.retry}
             </Button>
           </div>
         ) : empty ? (
@@ -660,23 +778,38 @@ export function ChangeList<R extends { id: number }>({
               action={
                 board.narrowed ? (
                   <Button size="sm" onClick={board.onClear}>
-                    Clear filters
+                    {w.clearFilters}
                   </Button>
                 ) : undefined
               }
             />
           </div>
         ) : (
-          <section className="min-w-0 rounded-ms-card border border-ms-border bg-ms-card">
+          <section className="ms-list-frame min-w-0 rounded-ms-card border border-ms-border bg-ms-card">
             <BoardScroll fetching={fetching} busy={loading || fetching}>
               {table}
             </BoardScroll>
             {data ? (
-              <nav aria-label="Pagination" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ms-border px-4 py-3 text-[14px]">
-                <span className="tabular-nums text-ms-fg-2">{count > 0 ? `${fmt(from)}–${fmt(to)} of ${fmt(count)}` : `0 ${noun.plural}`}</span>
+              <nav aria-label={w.pagination} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ms-border px-4 py-3 text-[14px]">
+                <span className="tabular-nums text-ms-fg-2">{count > 0 ? w.range(fmt(from), fmt(to), count, noun) : w.count(0, noun)}</span>
+                {/* "20 tadan" at the foot beside the pages, where lc-up has it. */}
+                <label className="inline-flex items-center gap-2 text-[14px] text-ms-fg-2">
+                  <span className="sr-only">Sahifadagi qatorlar</span>
+                  <select
+                    value={pageSize}
+                    onChange={(e) => go({ ps: Number(e.target.value) })}
+                    className="ms-transition h-8 rounded-ms-ctl border border-ms-border-input bg-ms-card pl-2.5 pr-1 text-[14px] tabular-nums text-ms-fg focus-visible:border-ms-primary"
+                  >
+                    {PAGE_SIZES.map((n) => (
+                      <option key={n} value={n}>
+                        {n} {w.perPage}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 {pages > 1 ? (
                   <div className="ml-auto flex flex-wrap items-center gap-1">
-                    {step(page - 1, "left", "Previous page")}
+                    {step(page - 1, "left", w.previous)}
                     {pageWindow(page, pages).map((n, i) =>
                       n === "…" ? (
                         <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-ms-fg-3">
@@ -691,10 +824,10 @@ export function ChangeList<R extends { id: number }>({
                           {n}
                         </span>
                       ) : (
-                        pageLink(n, n, `Page ${n}`)
+                        pageLink(n, n, w.page(n))
                       ),
                     )}
-                    {step(page + 1, "right", "Next page")}
+                    {step(page + 1, "right", w.next)}
                   </div>
                 ) : null}
               </nav>
@@ -709,28 +842,30 @@ export function ChangeList<R extends { id: number }>({
 
   return (
     <div className="flex flex-col">
-      <section className="animate-ms-card-in overflow-hidden rounded-ms-card bg-ms-card shadow-ms-1">
+      <section className="ms-list-frame animate-ms-card-in overflow-hidden rounded-ms-card bg-ms-card shadow-ms-1">
         {/* ── toolbar ── */}
-        <header className="flex flex-wrap items-center gap-3 border-b border-ms-border px-5 py-4">
+        {/* In the admin console the frame is the page (lc-up): its title and chips line up with the row strips. */}
+        <header className={cn("flex flex-wrap items-center gap-3 border-b border-ms-border py-4", admin ? "px-0" : "px-5")}>
           <h1 className="text-ms-title text-ms-fg">
             {title}
             {data ? (
               <>
                 {" "}
-                <RollNumber value={count.toLocaleString("en-US")} className="font-medium text-ms-fg-3" />
+                <RollNumber value={w.number(count)} className="font-medium text-ms-fg-3" />
               </>
             ) : null}
           </h1>
           <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
             <SearchField
               value={params.q}
-              placeholder={searchPlaceholder ?? `Search ${noun.plural}`}
+              placeholder={searchPlaceholder ?? w.search(noun)}
               onSearch={(q) => go({ q })}
               className="sm:w-[340px]"
             />
             {filters.length > 0 ? (
               <Button icon="sliders" onClick={() => setSheetOpen(true)} aria-expanded={sheetOpen} className="min-[1600px]:hidden">
-                Filters{chips.length ? ` (${chips.length})` : ""}
+                {w.filters}
+                {chips.length ? ` (${chips.length})` : ""}
               </Button>
             ) : null}
             {headerAction}
@@ -739,10 +874,10 @@ export function ChangeList<R extends { id: number }>({
 
         {/* ── chip bar: quick filters, the filters in force, how many ── */}
         {quick || chips.length || data ? (
-          <div className="flex flex-wrap items-center gap-2 border-b border-ms-border px-5 py-3">
+          <div className={cn("flex flex-wrap items-center gap-2 border-b border-ms-border py-3", admin ? "px-0" : "px-5")}>
             {quick ? (
-              <div role="group" aria-label={`Quick filter: ${quick.label}`} className="flex flex-wrap items-center gap-2">
-                {[{ value: null as string | null, label: "All", count: undefined as number | undefined }, ...quick.options].map((item) => {
+              <div role="group" aria-label={w.quick(quick.label)} className="flex flex-wrap items-center gap-2">
+                {[{ value: null as string | null, label: w.all, count: undefined as number | undefined }, ...quick.options].map((item) => {
                   const on = item.value === (active[quick.key] ?? null);
                   const patch = { [quick.key]: item.value };
                   return (
@@ -767,7 +902,7 @@ export function ChangeList<R extends { id: number }>({
                   <FilterChip key={c.key} label={c.label} onRemove={() => go({ [c.key]: null })} />
                 ))}
                 <Button variant="ghost" size="sm" onClick={clearAll}>
-                  Clear all
+                  {w.clearAll}
                 </Button>
               </>
             ) : null}
@@ -779,7 +914,7 @@ export function ChangeList<R extends { id: number }>({
             the same filters open in a side sheet, and the chip bar keeps the quick ones in view. */}
         <div className={cn("grid", filters.length > 0 && "min-[1600px]:grid-cols-[264px_minmax(0,1fr)]")}>
           {filters.length > 0 ? (
-            <aside aria-label="Filters" className="relative hidden min-h-[28rem] border-r border-ms-border bg-ms-surface min-[1600px]:block">
+            <aside aria-label={w.filters} className="relative hidden min-h-[28rem] border-r border-ms-border bg-ms-surface min-[1600px]:block">
               {/* Scrolls within the table's height rather than stretching the card past it. */}
               <div className="absolute inset-0 overflow-y-auto px-4 pb-5 pt-1">{filterColumn()}</div>
             </aside>
@@ -788,7 +923,7 @@ export function ChangeList<R extends { id: number }>({
           <div className="min-w-0">
             {error ? (
               <div className="p-5">
-                <ErrorState what={noun.plural} onRetry={onRetry} />
+                <ErrorState what={w.errorWhat(noun)} onRetry={onRetry} />
               </div>
             ) : (
               <div
@@ -807,7 +942,7 @@ export function ChangeList<R extends { id: number }>({
 
             {mobileCard && !error && (!rows || rows.length === 0) ? (
               <p data-mobile-state className="px-5 py-8 text-center text-[15px] text-ms-fg-2 sm:hidden">
-                {loading && !rows ? "Loading…" : `No ${noun.plural} match.`}
+                {loading && !rows ? w.loading : `${w.noneMatch(noun)}.`}
               </p>
             ) : null}
             {mobileCard && rows && rows.length > 0 && !error ? (
@@ -838,7 +973,7 @@ export function ChangeList<R extends { id: number }>({
             ) : null}
 
             {data && !error ? (
-              <div className="border-t border-ms-border">
+              <div className={cn(!admin && "border-t border-ms-border")}>
                 <Pagination
                   page={page}
                   pages={pages}
@@ -861,7 +996,7 @@ export function ChangeList<R extends { id: number }>({
       {bulkBar}
 
       {/* ── filters as a side sheet below 1600 px (in a portal: a transformed ancestor would trap `fixed`) ── */}
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Filters" className="min-[1600px]:hidden">
+      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={w.filters} className="min-[1600px]:hidden">
         {filterColumn(() => setSheetOpen(false))}
       </Sheet>
     </div>
@@ -915,6 +1050,7 @@ function FilterColumn({
   hrefFor,
   onPick,
   trailing,
+  words: w,
 }: {
   filters: ChangeListFilter[];
   active: Record<string, string>;
@@ -922,17 +1058,18 @@ function FilterColumn({
   onPick: (patch: ChangeListPatch) => void;
   /** The sheet's heading and close button. */
   trailing?: ReactNode;
+  words: Words;
 }) {
   return (
     <div className="text-[14px]">
       {trailing ? (
         <div className="flex items-center justify-between border-b border-ms-border px-2 pb-3">
-          <h2 className="text-[17px] font-semibold text-ms-fg">Filters</h2>
+          <h2 className="text-[17px] font-semibold text-ms-fg">{w.filters}</h2>
           {trailing}
         </div>
       ) : null}
       {filters.map((f) => (
-        <FilterGroup key={f.key} filter={f} current={active[f.key] ?? null} hrefFor={hrefFor} onPick={onPick} />
+        <FilterGroup key={f.key} filter={f} current={active[f.key] ?? null} hrefFor={hrefFor} onPick={onPick} words={w} />
       ))}
     </div>
   );
@@ -943,14 +1080,16 @@ function FilterGroup({
   current,
   hrefFor,
   onPick,
+  words: w,
 }: {
   filter: ChangeListFilter;
   current: string | null;
   hrefFor: (patch: ChangeListPatch) => string;
   onPick: (patch: ChangeListPatch) => void;
+  words: Words;
 }) {
   const [open, setOpen] = useState(false);
-  const items: Array<{ value: string | null; label: string; count?: number }> = [{ value: null, label: "All" }, ...f.options];
+  const items: Array<{ value: string | null; label: string; count?: number }> = [{ value: null, label: w.all }, ...f.options];
   const shown = open || items.length <= GROUP_SHOWN + 1 ? items : items.filter((it, i) => i < GROUP_SHOWN || it.value === current);
   const hidden = items.length - shown.length;
 
@@ -981,7 +1120,7 @@ function FilterGroup({
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 {item.count !== undefined ? (
                   <span className={cn("shrink-0 text-[13px] font-medium tabular-nums", on ? "text-ms-primary-text" : zero ? "text-ms-fg-disabled" : "text-ms-fg-3")}>
-                    {item.count.toLocaleString("en-US")}
+                    {w.number(item.count)}
                   </span>
                 ) : null}
               </a>
@@ -995,7 +1134,7 @@ function FilterGroup({
           onClick={() => setOpen(true)}
           className="ms-press mt-px flex min-h-9 w-full items-center rounded-[8px] px-2 text-left font-semibold text-ms-primary-text hover:bg-ms-surface-2"
         >
-          Show {hidden} more
+          {w.showMore(hidden)}
         </button>
       ) : null}
     </section>

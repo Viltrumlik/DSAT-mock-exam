@@ -97,48 +97,48 @@ afterEach(async () => {
 describe("TestSmsForm", () => {
   it("offers only the usable templates", async () => {
     await render();
-    const options = Array.from(controlOf("Template").querySelectorAll("option")).map((o) => o.value);
+    const options = Array.from(controlOf("Shablon").querySelectorAll("option")).map((o) => o.value);
     expect(options).toEqual(["64942", "70001"]);
   });
 
   it("refuses a number that is not an Uzbek mobile, before asking anything", async () => {
     await render();
-    await setValue(controlOf("Phone") as HTMLInputElement, "12345");
-    await act(async () => button("Send test SMS").click());
-    expect(text()).toContain("Enter an Uzbek mobile number: 998 and 9 digits.");
+    await setValue(controlOf("Telefon") as HTMLInputElement, "12345");
+    await act(async () => button("Test SMS yuborish").click());
+    expect(text()).toContain("O'zbekiston mobil raqamini kiriting: 998 va 9 ta raqam.");
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(mutate).not.toHaveBeenCalled();
   });
 
   it("asks with the number and the price, then posts the contract's body", async () => {
     await render();
-    await setValue(controlOf("Phone") as HTMLInputElement, "+998 88 003-25-08");
+    await setValue(controlOf("Telefon") as HTMLInputElement, "+998 88 003-25-08");
     expect(text()).toContain("MASTER SAT'dan yozyabmiz. Test Testov, sizda");
-    await act(async () => button("Send test SMS").click());
-    expect(confirmSpy).toHaveBeenCalledWith(`Send 1 SMS (~${money(170)}) to 998880032508 with template #64942?`);
+    await act(async () => button("Test SMS yuborish").click());
+    expect(confirmSpy).toHaveBeenCalledWith(`998880032508 raqamiga #64942 shablon bilan 1 ta SMS yuborilsinmi (~${money(170)})?`);
     expect(mutate.mock.calls[0][0]).toEqual({ phone: "998880032508", template_id: 64942, slot_texts: [""] });
   });
 
   it("sends nothing when the question is declined", async () => {
     confirmSpy.mockReturnValue(false);
     await render();
-    await setValue(controlOf("Phone") as HTMLInputElement, "998880032508");
-    await act(async () => button("Send test SMS").click());
+    await setValue(controlOf("Telefon") as HTMLInputElement, "998880032508");
+    await act(async () => button("Test SMS yuborish").click());
     expect(mutate).not.toHaveBeenCalled();
   });
 
   it("asks for each text slot, refuses an empty one, and sends the typed words", async () => {
     await render();
-    await setValue(controlOf("Template") as HTMLSelectElement, "70001");
-    await setValue(controlOf("Phone") as HTMLInputElement, "901234567");
-    await act(async () => button("Send test SMS").click());
-    expect(text()).toContain("Fill in every text slot.");
+    await setValue(controlOf("Shablon") as HTMLSelectElement, "70001");
+    await setValue(controlOf("Telefon") as HTMLInputElement, "901234567");
+    await act(async () => button("Test SMS yuborish").click());
+    expect(text()).toContain("Barcha matn o'zgaruvchilarini to'ldiring.");
     expect(mutate).not.toHaveBeenCalled();
 
-    await setValue(controlOf("Slot 1") as HTMLInputElement, "Mock imtihon");
-    await setValue(controlOf("Slot 2") as HTMLInputElement, "10");
+    await setValue(controlOf("1-o'zgaruvchi") as HTMLInputElement, "Mock imtihon");
+    await setValue(controlOf("2-o'zgaruvchi") as HTMLInputElement, "10");
     expect(text()).toContain("Ertaga Mock imtihon soat 10 da.");
-    await act(async () => button("Send test SMS").click());
+    await act(async () => button("Test SMS yuborish").click());
     expect(mutate.mock.calls[0][0]).toEqual({
       phone: "998901234567",
       template_id: 70001,
@@ -151,9 +151,9 @@ describe("TestSmsForm", () => {
       opts.onSuccess({ id: 3, phone: "998880032508", status: "SENT", error: "" }),
     );
     await render();
-    await setValue(controlOf("Phone") as HTMLInputElement, "998880032508");
-    await act(async () => button("Send test SMS").click());
-    expect(text()).toContain("Test SMS to 998880032508: Sent.");
+    await setValue(controlOf("Telefon") as HTMLInputElement, "998880032508");
+    await act(async () => button("Test SMS yuborish").click());
+    expect(text()).toContain("998880032508 raqamiga test SMS: Yuborildi.");
   });
 
   it("shows the server's reason when it refuses", async () => {
@@ -161,8 +161,8 @@ describe("TestSmsForm", () => {
       opts.onError({ response: { data: { code: "not_configured", detail: "eskiz is not configured." } } }),
     );
     await render();
-    await setValue(controlOf("Phone") as HTMLInputElement, "998880032508");
-    await act(async () => button("Send test SMS").click());
+    await setValue(controlOf("Telefon") as HTMLInputElement, "998880032508");
+    await act(async () => button("Test SMS yuborish").click());
     expect(text()).toContain("eskiz is not configured.");
   });
 
@@ -171,9 +171,9 @@ describe("TestSmsForm", () => {
       opts.onError(new Error("Network Error")),
     );
     await render();
-    await setValue(controlOf("Phone") as HTMLInputElement, "998880032508");
-    await act(async () => button("Send test SMS").click());
-    expect(text()).toContain("The server may already have sent this — check the list before trying again.");
+    await setValue(controlOf("Telefon") as HTMLInputElement, "998880032508");
+    await act(async () => button("Test SMS yuborish").click());
+    expect(text()).toContain("Server buni allaqachon yuborgan bo'lishi mumkin — qayta urinishdan oldin ro'yxatni tekshiring.");
   });
 
   it("names a double click for what it is", async () => {
@@ -181,8 +181,8 @@ describe("TestSmsForm", () => {
       opts.onError({ response: { status: 400, data: { code: "duplicate", detail: "This test SMS was just sent: check the journal before sending it again." } } }),
     );
     await render();
-    await setValue(controlOf("Phone") as HTMLInputElement, "998880032508");
-    await act(async () => button("Send test SMS").click());
+    await setValue(controlOf("Telefon") as HTMLInputElement, "998880032508");
+    await act(async () => button("Test SMS yuborish").click());
     expect(text()).toContain("This test SMS was just sent");
   });
 });

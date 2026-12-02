@@ -93,7 +93,7 @@ const value = (over = {}) => ({ audience: "group" as AudienceKind, ids: [], filt
 describe("AudienceStep", () => {
   it("offers only the kinds it is allowed", async () => {
     await render(<AudienceStep value={value()} onChange={vi.fn()} allowed={["group", "debtors"]} />);
-    expect(radios().map((r) => r.textContent?.trim())).toEqual(["Groups", "Debtors"]);
+    expect(radios().map((r) => r.textContent?.trim())).toEqual(["Guruhlar", "Qarzdorlar"]);
   });
 
   it("picks many groups, finds them by name and selects what it shows", async () => {
@@ -101,11 +101,11 @@ describe("AudienceStep", () => {
     await render(<AudienceStep value={value({ ids: [61] })} onChange={onChange} allowed={KINDS} />);
     await click(control("Senior S1"));
     expect(onChange.mock.calls.at(-1)![0].ids).toEqual([61, 62]);
-    await setValue(control("Find a class"), "math");
+    await setValue(control("Guruhni topish"), "math");
     expect(text()).not.toContain("Senior S1");
-    await click(button("Select all shown")!);
+    await click(button("Ko'rinayotganlarning barchasini tanlash")!);
     expect(onChange.mock.calls.at(-1)![0].ids).toEqual([61, 63]);
-    await click(button("Clear")!);
+    await click(button("Tozalash")!);
     expect(onChange.mock.calls.at(-1)![0].ids).toEqual([]);
   });
 
@@ -114,8 +114,8 @@ describe("AudienceStep", () => {
     const full = Array.from({ length: 50 }, (_, i) => 1000 + i);
     await render(<AudienceStep value={value({ ids: full })} onChange={onChange} allowed={KINDS} />);
     expect((control("Senior S1") as HTMLInputElement).disabled).toBe(true);
-    expect(text()).toContain("At most 50 classes");
-    await click(button("Select all shown")!);
+    expect(text()).toContain("Ko'pi bilan 50 ta guruh");
+    await click(button("Ko'rinayotganlarning barchasini tanlash")!);
     expect(onChange.mock.calls.at(-1)?.[0].ids.length ?? 50).toBe(50);
   });
 
@@ -141,7 +141,7 @@ describe("AudienceStep", () => {
   it("clears the picks and the people taken out when the kind changes", async () => {
     const onChange = vi.fn();
     await render(<AudienceStep value={value({ ids: [61], excluded: [5] })} onChange={onChange} allowed={KINDS} />);
-    await click(radios().find((r) => r.textContent?.trim() === "Debtors")!);
+    await click(radios().find((r) => r.textContent?.trim() === "Qarzdorlar")!);
     expect(onChange.mock.calls.at(-1)![0]).toMatchObject({ audience: "debtors", ids: [], excluded: [] });
   });
 
@@ -150,7 +150,7 @@ describe("AudienceStep", () => {
       <AudienceStep value={value({ audience: "student", ids: [5, 9] })} onChange={vi.fn()} allowed={KINDS} names={{ 5: "Malika Karimova" }} />,
     );
     expect(text()).toContain("Malika Karimova");
-    expect(text()).toContain("Student #9");
+    expect(text()).toContain("Talaba #9");
   });
 
   it("finds a student and adds them", async () => {
@@ -162,8 +162,8 @@ describe("AudienceStep", () => {
       isFetching: false,
     });
     await render(<AudienceStep value={value({ audience: "student" })} onChange={onChange} allowed={KINDS} />);
-    await setValue(control("Find a student"), "aziza");
-    await click(buttons().find((b) => b.getAttribute("aria-label") === "Add Aziza Karimova")!);
+    await setValue(control("Talabani topish"), "aziza");
+    await click(buttons().find((b) => b.getAttribute("aria-label") === "Qo'shish: Aziza Karimova")!);
     expect(onChange.mock.calls.at(-1)![0].ids).toEqual([7]);
   });
 });
@@ -191,14 +191,14 @@ describe("MessageStep", () => {
   it("lists only usable templates under their names, with how often they went out", async () => {
     await render(<MessageStep {...props} onChange={vi.fn()} />);
     expect(text()).toContain("Debt reminder");
-    expect(text()).toContain("Used 3 times");
+    expect(text()).toContain("3 marta ishlatilgan");
     expect(text()).toContain("#70001");
     expect(text()).not.toContain("#50000");
   });
 
   it("finds a template by its name or its words", async () => {
     await render(<MessageStep {...props} onChange={vi.fn()} />);
-    await setValue(control("Find a template"), "ertaga");
+    await setValue(control("Shablonni topish"), "ertaga");
     expect(text()).not.toContain("Debt reminder");
     expect(text()).toContain("#70001");
   });
@@ -214,15 +214,15 @@ describe("MessageStep", () => {
   it("fills a text slot and changes a role", async () => {
     const onChange = vi.fn();
     await render(<MessageStep templateId={70001} roles={["text", "text"]} texts={["", ""]} roleChoices={rolesFor} onChange={onChange} />);
-    await setValue(control("Text for slot 1"), "Mock");
+    await setValue(control("1-o'zgaruvchi matni"), "Mock");
     expect(onChange.mock.calls.at(-1)![0].texts).toEqual(["Mock", ""]);
-    await setValue(control("Slot 2"), "debt");
+    await setValue(control("2-o'zgaruvchi"), "debt");
     expect(onChange.mock.calls.at(-1)![0].roles).toEqual(["text", "debt"]);
   });
 
   it("says when the template can no longer be used", async () => {
     await render(<MessageStep templateId={50000} roles={["text"]} texts={[""]} roleChoices={rolesFor} onChange={vi.fn()} />);
-    expect(text()).toContain("can no longer be used");
+    expect(text()).toContain("endi foydalanib bo'lmaydi");
   });
 });
 
@@ -232,50 +232,50 @@ describe("WhenStep", () => {
 
   it("warns at 22:00 and not at 10:00", async () => {
     await render(<WhenStep value={at("2026-11-03T22:00:00+05:00")} onChange={vi.fn()} now={now} />);
-    expect(text()).toContain("Students get this at night.");
+    expect(text()).toContain("Talabalar buni tunda oladi.");
     await render(<WhenStep value={at("2026-11-03T10:00:00+05:00")} onChange={vi.fn()} now={now} />);
-    expect(text()).not.toContain("Students get this at night.");
+    expect(text()).not.toContain("Talabalar buni tunda oladi.");
   });
 
   it("counts 21:00 to 09:00 as the night", async () => {
     for (const [hour, night] of [["20:59", false], ["21:00", true], ["08:59", true], ["09:00", false]] as const) {
       await render(<WhenStep value={at(`2026-11-04T${hour}:00+05:00`)} onChange={vi.fn()} now={now} />);
-      expect(text().includes("at night"), hour).toBe(night);
+      expect(text().includes("tunda"), hour).toBe(night);
     }
   });
 
   it("warns for Now, too, when it is night now", async () => {
     await render(<WhenStep value={{ mode: "now", at: "" }} onChange={vi.fn()} now={new Date("2026-11-03T23:00:00+05:00")} />);
-    expect(text()).toContain("Students get this at night.");
+    expect(text()).toContain("Talabalar buni tunda oladi.");
   });
 
   it("offers Today 10:00 only before 10:00", async () => {
     const onChange = vi.fn();
     await render(<WhenStep value={{ mode: "now", at: "" }} onChange={onChange} now={now} />);
-    await click(button("Today 10:00")!);
+    await click(button("Bugun 10:00")!);
     expect(onChange).toHaveBeenCalledWith(at("2026-11-03T10:00:00+05:00"));
-    await click(button("Tomorrow 10:00")!);
+    await click(button("Ertaga 10:00")!);
     expect(onChange).toHaveBeenLastCalledWith(at("2026-11-04T10:00:00+05:00"));
     await render(<WhenStep value={{ mode: "now", at: "" }} onChange={onChange} now={new Date("2026-11-03T10:30:00+05:00")} />);
-    expect(button("Today 10:00")).toBeUndefined();
-    expect(button("Tomorrow 10:00")).toBeDefined();
+    expect(button("Bugun 10:00")).toBeUndefined();
+    expect(button("Ertaga 10:00")).toBeDefined();
   });
 
   it("cannot pick the past", async () => {
     await render(<WhenStep value={{ mode: "at", at: "" }} onChange={vi.fn()} now={now} />);
-    expect((control("Goes out at") as HTMLInputElement).min).toBe(toLocalInput(now.toISOString()));
-    expect(whenProblem(at("2026-11-03T07:00:00+05:00"), now)).toContain("passed");
-    expect(whenProblem({ mode: "at", at: "" }, now)).toContain("Pick when");
+    expect((control("Yuborish vaqti") as HTMLInputElement).min).toBe(toLocalInput(now.toISOString()));
+    expect(whenProblem(at("2026-11-03T07:00:00+05:00"), now)).toContain("o'tib ketgan");
+    expect(whenProblem({ mode: "at", at: "" }, now)).toContain("Qachon yuborilishini");
     expect(whenProblem(at("2026-11-03T09:00:00+05:00"), now)).toBeNull();
     expect(whenProblem({ mode: "now", at: "" }, now)).toBeNull();
   });
 
   it("reads back as a short label", () => {
-    expect(whenLabel({ mode: "now", at: "" }, now)).toBe("Now");
-    expect(whenLabel(at("2026-11-03T10:00:00+05:00"), now)).toBe("Today 10:00");
-    expect(whenLabel(at("2026-11-04T10:00:00+05:00"), now)).toBe("Tomorrow 10:00");
-    expect(whenLabel(at("2026-11-09T15:30:00+05:00"), now)).toBe("9 Nov, 15:30");
-    expect(whenLabel({ mode: "at", at: "" }, now)).toBe("Pick a time");
+    expect(whenLabel({ mode: "now", at: "" }, now)).toBe("Hozir");
+    expect(whenLabel(at("2026-11-03T10:00:00+05:00"), now)).toBe("Bugun 10:00");
+    expect(whenLabel(at("2026-11-04T10:00:00+05:00"), now)).toBe("Ertaga 10:00");
+    expect(whenLabel(at("2026-11-09T15:30:00+05:00"), now)).toBe("9-noyabr, 15:30");
+    expect(whenLabel({ mode: "at", at: "" }, now)).toBe("Vaqtni tanlang");
   });
 });
 
@@ -283,18 +283,18 @@ describe("PhonePreview", () => {
   it("shows the text and its parts", async () => {
     await render(<PhonePreview text="Salom" parts={2} ascii />);
     expect(text()).toContain("Salom");
-    expect(text()).toContain("2 SMS parts");
-    expect(text()).not.toContain("70 characters");
+    expect(text()).toContain("2 ta SMS qismi");
+    expect(text()).not.toContain("70 ta belgi");
   });
 
   it("says why a text with non-Latin letters costs more", async () => {
     await render(<PhonePreview text="Salomʻ" parts={1} ascii={false} />);
-    expect(text()).toContain("70 characters");
+    expect(text()).toContain("70 ta belgi");
   });
 
   it("waits for a message", async () => {
     await render(<PhonePreview text="" parts={0} ascii />);
-    expect(text()).toContain("Pick a message");
+    expect(text()).toContain("xabarni tanlang");
   });
 });
 
@@ -315,16 +315,16 @@ describe("RecipientsDrawer", () => {
   it("removing a person adds them to excluded", async () => {
     const onChange = vi.fn();
     await render(<RecipientsDrawer {...base} excluded={[1]} onChange={onChange} />);
-    await click(buttons().find((b) => b.getAttribute("aria-label") === "Remove Bekzod Aliyev")!);
+    await click(buttons().find((b) => b.getAttribute("aria-label") === "Olib tashlash: Bekzod Aliyev")!);
     expect(onChange).toHaveBeenCalledWith([1, 9]);
   });
 
   it("hides a removed person at once and can put them back", async () => {
     const onChange = vi.fn();
     await render(<RecipientsDrawer {...base} excluded={[9]} onChange={onChange} />);
-    expect(buttons().some((b) => b.getAttribute("aria-label") === "Remove Bekzod Aliyev")).toBe(false);
-    expect(text()).toContain("Taken out · 1");
-    await click(buttons().find((b) => b.getAttribute("aria-label") === "Put back Bekzod Aliyev")!);
+    expect(buttons().some((b) => b.getAttribute("aria-label") === "Olib tashlash: Bekzod Aliyev")).toBe(false);
+    expect(text()).toContain("Chiqarib tashlangan · 1");
+    await click(buttons().find((b) => b.getAttribute("aria-label") === "Qaytarish: Bekzod Aliyev")!);
     expect(onChange).toHaveBeenCalledWith([]);
   });
 
@@ -335,17 +335,17 @@ describe("RecipientsDrawer", () => {
 
   it("finds a person by name", async () => {
     await render(<RecipientsDrawer {...base} excluded={[]} onChange={vi.fn()} />);
-    await setValue(control("Find a person"), "bek");
+    await setValue(control("Odamni topish"), "bek");
     expect(text()).not.toContain("Malika Karimova");
     expect(text()).toContain("Bekzod Aliyev");
   });
 });
 
 /**
- * The send time is Tashkent's: the night warning, the "Today 10:00" buttons and the label all
+ * The send time is Tashkent's: the night warning, the "Bugun 10:00" buttons and the label all
  * read it there already. The field itself used to read on the device's clock, so on a device
  * three hours behind (Europe/Kyiv in November) a typed 16:00 went out at 19:00 Tashkent, and
- * "Tomorrow 10:00" filled the field with 08:00.
+ * "Ertaga 10:00" filled the field with 08:00.
  */
 describe("WhenStep on a device outside Tashkent", () => {
   /** 08:00 on the 3rd in Tashkent — 05:00 on the device. */
@@ -369,23 +369,23 @@ describe("WhenStep on a device outside Tashkent", () => {
   it("sends a typed 16:00 at 16:00 Tashkent, and labels it so", () => {
     const typed = { mode: "at" as const, at: "2026-11-03T16:00" };
     expect(whenIso(typed)).toBe("2026-11-03T11:00:00.000Z");
-    expect(whenLabel(typed, now)).toBe("Today 16:00");
+    expect(whenLabel(typed, now)).toBe("Bugun 16:00");
     expect(whenProblem(typed, now)).toBeNull();
   });
 
   it("fills the field with 10:00 from the Today and Tomorrow buttons", async () => {
     const onChange = vi.fn();
     await render(<WhenStep value={{ mode: "now", at: "" }} onChange={onChange} now={now} />);
-    await click(button("Today 10:00")!);
+    await click(button("Bugun 10:00")!);
     expect(onChange).toHaveBeenLastCalledWith({ mode: "at", at: "2026-11-03T10:00" });
-    await click(button("Tomorrow 10:00")!);
+    await click(button("Ertaga 10:00")!);
     expect(onChange).toHaveBeenLastCalledWith({ mode: "at", at: "2026-11-04T10:00" });
   });
 
   it("starts the field at Tashkent's now and says whose clock it is", async () => {
     await render(<WhenStep value={{ mode: "at", at: "" }} onChange={vi.fn()} now={now} />);
-    expect((control("Goes out at") as HTMLInputElement).min).toBe("2026-11-03T08:00");
-    expect(text()).toContain("Tashkent time.");
+    expect((control("Yuborish vaqti") as HTMLInputElement).min).toBe("2026-11-03T08:00");
+    expect(text()).toContain("Toshkent vaqti.");
     expect(text()).not.toContain("Your device's time.");
   });
 });

@@ -5,8 +5,8 @@ import { courseOf, daysText, groupLabel, lessonsProgress, percentText, priceText
 
 describe("the lists' words", () => {
   it("names a group the way lc-up does", () => {
-    expect(groupLabel("Foundation G13 | Math | Muhlisa", "MATH", "Toshmatov")).toBe("Foundation G13 · Math · Muhlisa");
-    expect(groupLabel("G7", "MATH", "Aliyev")).toBe("G7 · Math · Aliyev");
+    expect(groupLabel("Foundation G13 | Math | Muhlisa", "MATH", "Toshmatov")).toBe("Foundation G13 | Math | Muhlisa");
+    expect(groupLabel("G7", "MATH", "Aliyev")).toBe("G7 | Math | Aliyev");
     expect(groupLabel("Junior G21 Math", "MATH", "")).toBe("Junior G21 Math");
   });
 
@@ -17,23 +17,23 @@ describe("the lists' words", () => {
   });
 
   it("writes days, times, dates and prices", () => {
-    expect(daysText("ODD")).toBe("Mon Wed Fri");
-    expect(daysText("EVEN")).toBe("Tue Thu Sat");
+    expect(daysText("ODD")).toBe("Du Ch Ju");
+    expect(daysText("EVEN")).toBe("Se Pa Sh");
     expect(daysText("")).toBe("");
     expect(timeRange("14:00", 2)).toBe("14:00–16:00");
     expect(timeRange("9:30", null)).toBe("09:30");
     expect(timeRange("", 2)).toBe("");
-    expect(shortDay("2026-09-02")).toBe("2 Sep 2026");
+    expect(shortDay("2026-09-02")).toBe("2-sentabr, 2026");
     expect(shortDay(null)).toBe("");
-    expect(priceText(500000)).toBe("500 000 so’m a month");
+    expect(priceText(500000)).toBe("oyiga 500,000 so'm");
   });
 
   it("colours a course's progress as lc-up does and flags its end", () => {
     expect(lessonsProgress(6, 40)).toMatchObject({ tone: "early", flag: "" });
     expect(lessonsProgress(7, 14)).toMatchObject({ tone: "half", flag: "" });
-    expect(lessonsProgress(12, 14)).toMatchObject({ tone: "late", flag: "Ends in 2" });
-    expect(lessonsProgress(14, 14)).toMatchObject({ tone: "late", flag: "Last lesson" });
-    expect(lessonsProgress(33, 26)).toMatchObject({ tone: "past", flag: "Past plan by 7" });
+    expect(lessonsProgress(12, 14)).toMatchObject({ tone: "late", flag: "2 ta dars qoldi" });
+    expect(lessonsProgress(14, 14)).toMatchObject({ tone: "late", flag: "Oxirgi dars" });
+    expect(lessonsProgress(33, 26)).toMatchObject({ tone: "past", flag: "Rejadan 7 ta ortiq" });
     expect(percentText(50)).toBe("50%");
     expect(percentText((12 / 14) * 100)).toBe("85.7%");
   });

@@ -85,7 +85,7 @@ export function FormsSection() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Group title="Text fields" note="Label above, help below, the error says how to fix it.">
+      <Group title="Matn maydonlari" note="Nomi tepada, yordam pastda, xato qanday tuzatishni aytadi.">
         <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
           <Field label="First name" help="As on their passport.">
             <TextInput placeholder="e.g. Shohruh" />
@@ -121,7 +121,7 @@ export function FormsSection() {
         </div>
       </Group>
 
-      <Group title="Select · combobox · date and time" note="Pick from a list, type to narrow it. Days are Tashkent days.">
+      <Group title="Tanlash · combobox · sana va vaqt" note="Ro'yxatdan tanlang yoki yozib toraytiring. Kunlar Toshkent vaqti bo'yicha.">
         <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
           <Field label="Role">
             <Select value={role} onChange={setRole} options={ROLES} />
@@ -170,7 +170,7 @@ export function FormsSection() {
         </div>
       </Group>
 
-      <Group title="Choice" note="Radio, switch, segmented. A switch takes effect at once.">
+      <Group title="Variantlar" note="Radio, kalit, segment. Kalit darhol kuchga kiradi.">
         <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
           <RadioGroup
             legend="Status"
@@ -195,7 +195,7 @@ export function FormsSection() {
         </div>
       </Group>
 
-      <Group title="Tabs" note="Kept in the address as ?tab= on real pages. A count only when it carries a verdict or a number worth knowing.">
+      <Group title="Tablar" note="Haqiqiy sahifalarda manzilda ?tab= bo'lib turadi. Son faqat holat yoki bilishga arziydigan raqam bo'lsa ko'rsatiladi.">
         <Tabs
           label="Student sections"
           value={tab}
@@ -215,7 +215,7 @@ export function FormsSection() {
         />
       </Group>
 
-      <Group title="Avatars · keys" note="Initials from first + last name (Uzbek oʻ, gʻ kept), colour from the name — never from status.">
+      <Group title="Avatarlar · tugmalar" note="Bosh harflar ism va familiyadan (oʻ, gʻ saqlanadi), rang ismdan olinadi — hech qachon holatdan emas.">
         <div className="flex flex-wrap items-center gap-3">
           {["Sardor Qodirov", "Gulnoza Mirzayeva", "Bekzod Jo'rayev", "Shohruh Jo'rayev", "Nodira Ergasheva", "Dilnoza Karimova", "Muxlisa Rahimova", "Oʻtkir Gʻaniyev"].map((n) => (
             <Avatar key={n} name={n} />

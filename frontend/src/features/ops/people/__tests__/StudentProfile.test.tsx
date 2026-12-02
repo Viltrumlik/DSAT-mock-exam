@@ -206,7 +206,7 @@ const tabLabels = () => [...host.querySelectorAll('[role="tab"]')].map(tabName);
 const tab = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((t) => tabName(t) === label);
 const button = (scope: ParentNode, text: string) =>
   [...scope.querySelectorAll("button")].find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
-const card = () => host.querySelector('aside[aria-label="Student"]') as HTMLElement;
+const card = () => host.querySelector('aside[aria-label="Talaba"]') as HTMLElement;
 const sheet = () => [...document.body.querySelectorAll('[role="dialog"]')].pop() as HTMLElement | undefined;
 
 async function click(el: Element | null | undefined) {
@@ -268,22 +268,22 @@ describe("the tabs", () => {
     route(core());
     await renderPage();
     expect(tabLabels()).toEqual([
-      "Groups", "Payments", "Notes", "Discounts", "Exams", "History", "Purchases", "SMS", "Exercises", "Coins & crystals", "Attendance", "Security",
+      "Guruhlar", "To'lovlar", "Eslatma", "Chegirma", "Imtihonlar", "Tarix", "Xaridlar", "SMS", "Mashqlar", "Tanga/Kristal", "Davomat", "Xavfsizlik",
     ]);
-    expect(tab("Groups")?.getAttribute("aria-selected")).toBe("true");
+    expect(tab("Guruhlar")?.getAttribute("aria-selected")).toBe("true");
   });
 
   it("keep money and SMS to the viewers who hold them", async () => {
     session.me = { role: "teacher", permissions: ["view_people"] };
     route(core());
     await renderPage();
-    expect(tabLabels()).not.toContain("Payments");
-    expect(tabLabels()).not.toContain("Discounts");
+    expect(tabLabels()).not.toContain("To'lovlar");
+    expect(tabLabels()).not.toContain("Chegirma");
     expect(tabLabels()).not.toContain("SMS");
-    expect(card().textContent).not.toContain("Balance");
-    expect(button(card(), "Take payment")).toBeUndefined();
+    expect(card().textContent).not.toContain("Balans");
+    expect(button(card(), "To'lov qabul qilish")).toBeUndefined();
     // No account actions: only what the old Groups tab offered everyone (the add picker).
-    expect(await menuItems("More actions")).toEqual(["Add to group"]);
+    expect(await menuItems("Boshqa amallar")).toEqual(["Guruhga qo'shish"]);
   });
 
   it("fetch no part until a tab needs one", async () => {
@@ -298,9 +298,9 @@ describe("the tabs", () => {
   it("open in the address, keep the list it came from, and leave Groups out", async () => {
     route(core());
     await renderPage("_changelist_filters=status%3Dfrozen_debt");
-    act(() => tab("Attendance")!.click());
+    act(() => tab("Davomat")!.click());
     expect(replace).toHaveBeenCalledWith("/ops/students/7?_changelist_filters=status%3Dfrozen_debt&tab=attendance", { scroll: false });
-    act(() => tab("Groups")!.click());
+    act(() => tab("Guruhlar")!.click());
     expect(replace).toHaveBeenLastCalledWith("/ops/students/7?_changelist_filters=status%3Dfrozen_debt", { scroll: false });
   });
 
@@ -323,7 +323,7 @@ describe("the tabs", () => {
     try {
       route(core());
       await renderPage("tab=security");
-      expect(scrolled.map((el) => el.textContent)).toContain("Security");
+      expect(scrolled.map((el) => el.textContent)).toContain("Xavfsizlik");
     } finally {
       Element.prototype.scrollIntoView = original;
     }
@@ -332,19 +332,19 @@ describe("the tabs", () => {
   it("read the old addresses: the Overview is Groups, Results is Exams", async () => {
     route(core());
     await renderPage("tab=overview");
-    expect(tab("Groups")?.getAttribute("aria-selected")).toBe("true");
+    expect(tab("Guruhlar")?.getAttribute("aria-selected")).toBe("true");
     remount();
     await renderPage("tab=results");
-    expect(tab("Exams")?.getAttribute("aria-selected")).toBe("true");
+    expect(tab("Imtihonlar")?.getAttribute("aria-selected")).toBe("true");
   });
 
   it("say in one line what this system does not keep, never sample rows", async () => {
     route(core());
     await renderPage("tab=notes");
-    expect(host.querySelector('[data-testid="not-kept"]')?.textContent).toBe("Notes are not kept in this system yet.");
+    expect(host.querySelector('[data-testid="not-kept"]')?.textContent).toBe("Eslatmalar bu tizimda hali saqlanmaydi.");
     remount();
     await renderPage("tab=coins");
-    expect(host.textContent).toContain("Crystals are not kept in this system yet.");
+    expect(host.textContent).toContain("Kristallar bu tizimda hali saqlanmaydi.");
     expect(host.querySelector('[data-testid="rewards"]')?.textContent).toContain("120");
   });
 
@@ -362,9 +362,9 @@ describe("the tabs", () => {
   it("list the shop purchases on Purchases", async () => {
     route(core());
     await renderPage("tab=purchases");
-    const purchases = box("Purchases", host)!;
+    const purchases = box("Xaridlar", host)!;
     expect(purchases.textContent).toContain("Notebook");
-    expect(purchases.textContent).toContain("3 coins");
+    expect(purchases.textContent).toContain("3 tanga");
     expect(purchases.textContent).toContain("Handed over");
   });
 
@@ -372,9 +372,9 @@ describe("the tabs", () => {
     route(core(), { "/users/admin/people/7/history/": () => Promise.reject(new Error("boom")) });
     await renderPage("tab=history");
     expect(host.querySelector("h1")?.textContent).toContain("Aziz Tursunov");
-    const history = box("History", host)!;
-    expect(history.textContent).toContain("Could not load.");
-    expect(button(history, "Retry")).toBeDefined();
+    const history = box("Tarix", host)!;
+    expect(history.textContent).toContain("Xatolik yuz berdi: ma'lumot yuklanmadi.");
+    expect(button(history, "Qayta urinish")).toBeDefined();
   });
 });
 
@@ -387,57 +387,57 @@ describe("the left card", () => {
     route(core());
     await renderPage();
     expect(card().querySelector("img")).toBeNull();
-    expect(card().querySelector('[aria-label="No photo"]')).not.toBeNull();
+    expect(card().querySelector('[aria-label="Rasm yo\'q"]')).not.toBeNull();
   });
 
   it("says the name, the ID and the day the account was added", async () => {
     route(core());
     await renderPage();
     expect(host.querySelector("h1")?.textContent).toContain("Aziz Tursunov");
-    expect(card().textContent).toContain("ID 7 · added 1 Sep 2026");
+    expect(card().textContent).toContain("ID 7 · qo'shilgan: 1-sentabr, 2026");
   });
 
   it("shows the balance as a signed number, tinted, with no word beside it", async () => {
     route(core());
     await renderPage();
     const balance = card().querySelector('[data-testid="balance"]') as HTMLElement;
-    expect(balance.textContent).toContain("Balance, so'm−250 000");
+    expect(balance.textContent).toContain("Balans, so'm−250,000");
     expect(balance.className).toContain("bg-ms-critical-soft");
-    expect(card().textContent).not.toMatch(/Owes|Paid up|In debt/);
+    expect(card().textContent).not.toMatch(/Owes|Paid up|In debt|Qarzi bor|To'langan/);
   });
 
   it("shows the coins only when the student has a wallet", async () => {
     route(core());
     await renderPage();
-    expect(card().textContent).not.toContain("Coins");
+    expect(card().textContent).not.toContain("Tangalar");
     remount();
     route(core({ coins: 120 }));
     await renderPage();
-    expect(card().textContent).toContain("Coins120");
+    expect(card().textContent).toContain("Tangalar120");
   });
 
   it("edits the coins with the rewards ledger's adjustment, a reason required", async () => {
     route(core({ coins: 120 }));
     post.mockResolvedValue({ data: {} });
     await renderPage();
-    await click(card().querySelector('button[aria-label="Edit coins"]'));
+    await click(card().querySelector('button[aria-label="Tangalarni tahrirlash"]'));
     const dialog = host.querySelector('[role="dialog"]') as HTMLElement;
-    typeInto(labelled(dialog, "Coins"), "5");
-    await click(button(dialog, "Save"));
+    typeInto(labelled(dialog, "Tangalar"), "5");
+    await click(button(dialog, "Saqlash"));
     expect(post).not.toHaveBeenCalled();
-    expect(dialog.textContent).toContain("Say what the coins are for.");
-    typeInto(labelled(dialog, "What for"), "Olympiad prize");
-    await click(button(dialog, "Save"));
+    expect(dialog.textContent).toContain("Tangalar nima uchun ekanini yozing.");
+    typeInto(labelled(dialog, "Nima uchun"), "Olympiad prize");
+    await click(button(dialog, "Saqlash"));
     expect(post).toHaveBeenCalledWith("/rewards/wallet/7/", { action: "adjust", amount: 5, reference: "Olympiad prize" });
   });
 
   it("says the account's state, each in its colour, and explains a freeze in words", async () => {
     route(core({ is_frozen: true, frozen_reason: "debt", status: "frozen_debt" }));
     await renderPage();
-    expect(card().textContent).toContain("Frozen for debt");
-    expect(card().textContent).toContain("The freeze lifts when lc-up records the payment.");
-    expect(card().textContent).toContain("lc-up linked");
-    expect(card().textContent).toContain("Never signed in");
+    expect(card().textContent).toContain("Qarz uchun muzlatilgan");
+    expect(card().textContent).toContain("lc-up to'lovni yozganda muzlatish ochiladi.");
+    expect(card().textContent).toContain("lc-up bog'langan");
+    expect(card().textContent).toContain("Hech qachon kirmagan");
   });
 
   it("once the ledger is the centre's own, says a payment lifts a debt freeze and names the ledger, not lc-up", async () => {
@@ -446,17 +446,17 @@ describe("the left card", () => {
     const ours = { ...core().lcup!, status: "", lcup_student_id: null, rule: "lesson" as const };
     route(core({ is_frozen: true, frozen_reason: "debt", status: "frozen_debt", lcup: ours, ledger: { account_id: 5, payments_open: true } }));
     await renderPage();
-    expect(card().textContent).toContain("The freeze lifts once a payment clears the debt.");
-    expect(card().textContent).not.toContain("lc-up linked");
+    expect(card().textContent).toContain("To'lov qarzni yopganda muzlatish ochiladi.");
+    expect(card().textContent).not.toContain("lc-up bog'langan");
     const balance = card().querySelector('[data-testid="balance"]') as HTMLElement;
-    expect(balance.textContent).toContain("Ledger · up to date");
+    expect(balance.textContent).toContain("Kassa · yangi");
     expect(balance.textContent).not.toContain("lc-up");
   });
 
   it("still says lc-up linked for a student lc-up knew, once the ledger is the centre's own", async () => {
     route(core({ lcup: { ...core().lcup!, rule: "lesson" }, ledger: { account_id: 5, payments_open: true } }));
     await renderPage();
-    expect(card().textContent).toContain("lc-up linked");
+    expect(card().textContent).toContain("lc-up bog'langan");
   });
 
   it("marks someone whose only seats are demo ones with DEMO in the header, and no one else", async () => {
@@ -473,7 +473,7 @@ describe("the left card", () => {
     route(core());
     await renderPage();
     const facts = [...card().querySelectorAll("dt")].map((d) => d.textContent);
-    expect(facts).toEqual(["Phone", "Parent", "Group", "Last seen"]);
+    expect(facts).toEqual(["Telefon", "Ota-ona", "Guruh", "Oxirgi faollik"]);
     expect(card().textContent).toContain("+998 90 123 45 67");
     expect(card().textContent).toContain("Karim · +998 90 300 11 72");
     expect(card().querySelector('[data-course="junior"]')?.textContent).toBe("Junior G21 Math");
@@ -483,25 +483,25 @@ describe("the left card", () => {
     route(core({ glance: { attendance_rate: 50, homework: null, mocks_taken: 0, last_mock_total: null, today: [{ class_id: 21, class_name: "Junior G21 Math", lesson_time: "15:00", status: "LATE" }] } }));
     await renderPage();
     const dts = [...card().querySelectorAll("dt")];
-    const today = dts.find((d) => d.textContent === "Today")!.nextElementSibling!;
-    expect(today.textContent).toBe("Late · Junior G21 Math · lesson 15:00");
+    const today = dts.find((d) => d.textContent === "Bugun")!.nextElementSibling!;
+    expect(today.textContent).toBe("Kechikdi · Junior G21 Math · dars 15:00");
   });
 
   it("opens the rest under + More information", async () => {
     route(core());
     await renderPage();
-    expect(card().textContent).not.toContain("SAT exam date");
-    await click(button(card(), "+ More information"));
-    expect(card().textContent).toContain("SAT exam date5 Dec 2026");
-    expect(card().textContent).toContain("Total 1400 · set by the student");
-    expect(card().textContent).toContain("Created by lc-upYes");
+    expect(card().textContent).not.toContain("SAT imtihon sanasi");
+    await click(button(card(), "+ Ko'proq ma'lumot"));
+    expect(card().textContent).toContain("SAT imtihon sanasi5-dekabr, 2026");
+    expect(card().textContent).toContain("Jami 1400 · talaba belgilagan");
+    expect(card().textContent).toContain("lc-up yaratganHa");
   });
 
   it("names the same-name accounts above both columns", async () => {
     route(core({ duplicates: [{ id: 8, name: "Aziz Tursunov", username: "aziz2", section: "public", status: "public", last_seen: null, groups: [] }] }));
     await renderPage();
     const notice = host.querySelector('[data-testid="same-name"]')!;
-    expect(notice.textContent).toContain("Same name as 1 other account");
+    expect(notice.textContent).toContain("Yana 1 ta akkaunt shu ismda");
     expect(notice.querySelector('a[href="/ops/public/8"]')?.textContent).toBe("Aziz Tursunov");
   });
 
@@ -509,7 +509,7 @@ describe("the left card", () => {
     route(core());
     await renderPage("tab=attendance");
     expect(card().textContent).toContain("Aziz Tursunov");
-    expect(card().textContent).toContain("−250 000");
+    expect(card().textContent).toContain("−250,000");
   });
 });
 
@@ -518,44 +518,44 @@ describe("✎ — the account and parent forms", () => {
     route(core());
     patch.mockResolvedValue({ data: {} });
     await renderPage();
-    await click(card().querySelector('button[aria-label="Edit student"]'));
-    const profile = box("Profile")!;
+    await click(card().querySelector('button[aria-label="Talabani tahrirlash"]'));
+    const profile = box("Profil")!;
     expect(profile).not.toBeNull();
-    expect(box("Parent")).not.toBeNull();
+    expect(box("Ota-ona")).not.toBeNull();
     expect(profile.querySelector('input[type="password"]')).toBeNull();
-    typeInto(labelled(profile, "First name"), "Azizbek");
-    await click(button(profile, "Save"));
+    typeInto(labelled(profile, "Ism"), "Azizbek");
+    await click(button(profile, "Saqlash"));
     const [url, payload] = patch.mock.calls[0];
     expect(url).toBe("/users/7/update/");
     expect(payload).toMatchObject({ first_name: "Azizbek", last_name: "Tursunov", role: "student" });
     expect(payload).not.toHaveProperty("is_frozen");
-    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "Saved." });
+    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "Saqlandi." });
   });
 
   it("lock the name and phone lc-up sets", async () => {
     route(core({ lcup_locked_fields: ["first_name", "last_name", "phone_number"] }));
     await renderPage();
-    await click(card().querySelector('button[aria-label="Edit student"]'));
-    const profile = box("Profile")!;
-    expect([labelled(profile, "First name").disabled, labelled(profile, "Phone").disabled]).toEqual([true, true]);
-    expect(labelled(profile, "Username").disabled).toBe(false);
-    expect(profile.textContent).toContain("Set in lc-up");
+    await click(card().querySelector('button[aria-label="Talabani tahrirlash"]'));
+    const profile = box("Profil")!;
+    expect([labelled(profile, "Ism").disabled, labelled(profile, "Telefon").disabled]).toEqual([true, true]);
+    expect(labelled(profile, "Login").disabled).toBe(false);
+    expect(profile.textContent).toContain("lc-up'da belgilanadi");
   });
 
   it("show the server's reason inline when a save is refused", async () => {
     route(core());
     patch.mockRejectedValue({ response: { data: { phone_number: ["This phone number is taken."] } } });
     await renderPage();
-    await click(card().querySelector('button[aria-label="Edit student"]'));
-    await click(button(box("Profile")!, "Save"));
-    expect(box("Profile")?.textContent).toContain("This phone number is taken.");
+    await click(card().querySelector('button[aria-label="Talabani tahrirlash"]'));
+    await click(button(box("Profil")!, "Saqlash"));
+    expect(box("Profil")?.textContent).toContain("This phone number is taken.");
   });
 
   it("offer an administrator only the learner roles", async () => {
     route(core());
     await renderPage();
-    await click(card().querySelector('button[aria-label="Edit student"]'));
-    const select = [...box("Profile")!.querySelectorAll("select")].find((sel) => [...sel.options].some((o) => o.value === "student"))!;
+    await click(card().querySelector('button[aria-label="Talabani tahrirlash"]'));
+    const select = [...box("Profil")!.querySelectorAll("select")].find((sel) => [...sel.options].some((o) => o.value === "student"))!;
     expect([...select.options].map((o) => o.value)).toEqual(["student", "public_student"]);
   });
 });
@@ -564,8 +564,8 @@ describe("⋮ — lc-up's actions that exist here", () => {
   it("lists edit, add to group, SMS, then the account's own — never 'Lidga qaytarish'", async () => {
     route(core());
     await renderPage();
-    const items = await menuItems("More actions");
-    expect(items).toEqual(["Edit", "Add to group", "SMS", "Freeze", "One-time password", "Log out everywhere", "Delete account"]);
+    const items = await menuItems("Boshqa amallar");
+    expect(items).toEqual(["Tahrirlash", "Guruhga qo'shish", "SMS", "Muzlatish", "Bir martalik parol", "Hamma qurilmalardan chiqarish", "Akkauntni o'chirish"]);
   });
 
   it("freezes with one id on the bulk endpoint, and stays shut while that runs", async () => {
@@ -573,66 +573,66 @@ describe("⋮ — lc-up's actions that exist here", () => {
     let release!: () => void;
     post.mockImplementation(() => new Promise((r) => (release = () => r({ data: { results: [{ id: 7, ok: true }] } }))));
     await renderPage();
-    await menuPick("More actions", "Freeze");
+    await menuPick("Boshqa amallar", "Muzlatish");
     expect(post).toHaveBeenCalledWith("/users/admin/bulk/", { action: "freeze", ids: [7] });
-    const more = host.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!;
+    const more = host.querySelector<HTMLButtonElement>('button[aria-label="Boshqa amallar"]')!;
     expect(more.disabled).toBe(true);
     await act(async () => release());
     await settle();
     expect(more.disabled).toBe(false);
-    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "Account frozen." });
+    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "Akkaunt muzlatildi." });
   });
 
   it("asks before logging out everywhere", async () => {
     route(core());
     post.mockResolvedValue({ data: { revoked: 2 } });
     await renderPage();
-    await menuPick("More actions", "Log out everywhere");
+    await menuPick("Boshqa amallar", "Hamma qurilmalardan chiqarish");
     const dialog = host.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain("up to 3 hours");
-    await click(button(dialog, "Log out everywhere"));
+    expect(dialog.textContent).toContain("3 soatgacha");
+    await click(button(dialog, "Hamma qurilmalardan chiqarish"));
     expect(post).toHaveBeenCalledWith("/users/admin/people/7/revoke-sessions/");
-    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "Signed out of 2 devices." });
+    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "2 ta qurilmadan chiqarildi." });
   });
 
   it("gives a one-time password after a confirm, and needs a phone for one", async () => {
     route(core());
     post.mockResolvedValue({ data: { login: "998901234567", code: "4567", expires_at: "2026-10-29T10:00:00+05:00" } });
     await renderPage();
-    await menuPick("More actions", "One-time password");
+    await menuPick("Boshqa amallar", "Bir martalik parol");
     let dialog = host.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain("+998 90 123 45 67 · password 4567");
-    await click(button(dialog, "Give one-time password"));
+    expect(dialog.textContent).toContain("+998 90 123 45 67 · parol 4567");
+    await click(button(dialog, "Bir martalik parol berish"));
     expect(post).toHaveBeenCalledWith("/users/admin/people/7/one-time-password/");
     dialog = host.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain("One-time password is ready");
+    expect(dialog.textContent).toContain("Bir martalik parol tayyor");
 
     remount();
     route(core({ phone: "" }));
     await renderPage();
-    const items = await menuItems("More actions");
-    expect(items).toContain("One-time passwordAdd a phone number first");
+    const items = await menuItems("Boshqa amallar");
+    expect(items).toContain("Bir martalik parolAvval telefon raqamini qo'shing");
   });
 
   it("says why when the server refuses a one-time password", async () => {
     route(core());
     post.mockRejectedValue({ response: { data: { detail: "Another account is waiting to sign in with this phone number." } } });
     await renderPage();
-    await menuPick("More actions", "One-time password");
-    await click(button(host.querySelector('[role="dialog"]')!, "Give one-time password"));
+    await menuPick("Boshqa amallar", "Bir martalik parol");
+    await click(button(host.querySelector('[role="dialog"]')!, "Bir martalik parol berish"));
     expect(toast).toHaveBeenCalledWith({ tone: "error", message: "Another account is waiting to sign in with this phone number." });
   });
 
   it("shows an open one-time password", async () => {
     route(core({ one_time_password: { expires_at: "2026-10-29T10:00:00+05:00", used: false, locked: false } }));
     await renderPage();
-    expect(card().textContent).toContain("One-time password · until 29 Oct 2026");
+    expect(card().textContent).toContain("Bir martalik parol · 29-oktabr, 2026 gacha");
   });
 
   it("'Add to group' opens Groups with the picker", async () => {
     route(core());
     await renderPage("tab=history");
-    await menuPick("More actions", "Add to group");
+    await menuPick("Boshqa amallar", "Guruhga qo'shish");
     expect(replace).toHaveBeenLastCalledWith("/ops/students/7", { scroll: false });
   });
 });
@@ -641,26 +641,26 @@ describe("Take payment", () => {
   it("says why it is closed while lc-up takes the money", async () => {
     route(core({ ledger: { account_id: 5, payments_open: false } }));
     await renderPage();
-    expect(button(card(), "Take payment")!.disabled).toBe(true);
-    expect(card().textContent).toContain("Payments are entered in lc-up until the cutover.");
+    expect(button(card(), "To'lov qabul qilish")!.disabled).toBe(true);
+    expect(card().textContent).toContain("O'tishgacha to'lovlar lc-up'da kiritiladi.");
   });
 
   it("asks for the group when the student has two, and saves it on the payment, not in the note", async () => {
     route(core({ ledger: { account_id: 5, payments_open: true } }));
     post.mockResolvedValue({ data: { balance: 0 } });
     await renderPage();
-    await click(button(card(), "Take payment"));
+    await click(button(card(), "To'lov qabul qilish"));
     const form = sheet()!;
-    expect(form.textContent).toContain("Group");
+    expect(form.textContent).toContain("Guruh");
     // The chips are the account's own numbers: its debt, the chosen group's month.
-    expect(button(form, "Debt 250 000")).toBeDefined();
-    await click(button(form, "Debt 250 000"));
-    expect(form.textContent).toContain("Balance after, so'm: 0");
-    expect(button(form, "Take 250 000 so'm")!.disabled).toBe(true);
+    expect(button(form, "Qarz 250,000")).toBeDefined();
+    await click(button(form, "Qarz 250,000"));
+    expect(form.textContent).toContain("Qoldiq, so'm: 0");
+    expect(button(form, "250,000 so'm qabul qilish")!.disabled).toBe(true);
     await click(form.querySelector('button[aria-haspopup="listbox"]'));
     await click([...document.body.querySelectorAll('[role="option"]')].find((o) => o.textContent?.includes("English G4")));
-    expect(button(form, "1 month 300 000")).toBeDefined();
-    await click(button(form, "Take 250 000 so'm"));
+    expect(button(form, "1 oy 300,000")).toBeDefined();
+    await click(button(form, "250,000 so'm qabul qilish"));
     expect(post).toHaveBeenCalledTimes(1);
     const [url, body] = post.mock.calls[0];
     expect(url).toBe("/billing/accounts/5/entries/");
@@ -671,16 +671,16 @@ describe("Take payment", () => {
   it("is a group card's first ⋮ item, with that group chosen", async () => {
     route(core({ ledger: { account_id: 5, payments_open: true } }));
     await renderPage();
-    await menuPick("Group actions for Junior G21 Math", "Take payment");
+    await menuPick("Guruh amallari: Junior G21 Math", "To'lov qabul qilish");
     expect(sheet()!.textContent).toContain("Aziz Tursunov · Junior G21 Math");
   });
 
   it("offers a refund and an edit of the balance in ⋮ once money is entered here", async () => {
     route(core({ ledger: { account_id: 5, payments_open: true } }));
     await renderPage();
-    const items = await menuItems("More actions");
-    expect(items).toContain("Refund a payment");
-    expect(items).toContain("Edit balance");
+    const items = await menuItems("Boshqa amallar");
+    expect(items).toContain("To'lovni qaytarish");
+    expect(items).toContain("Tuzatish");
   });
 });
 
@@ -689,30 +689,30 @@ describe("Groups", () => {
     route(core());
     await renderPage();
     const seat = host.querySelector('[data-testid="group-card"]') as HTMLElement;
-    expect(seat.querySelector('[data-course="junior"]')?.textContent).toBe("Junior G21 Math · Aliyev");
-    expect(seat.textContent).toContain("Active");
-    expect(seat.textContent).toContain("Synced from lc-up");
+    expect(seat.querySelector('[data-course="junior"]')?.textContent).toBe("Junior G21 Math | Aliyev");
+    expect(seat.textContent).toContain("Faol");
+    expect(seat.textContent).toContain("lc-up'dan sinxronlangan");
     const facts = Object.fromEntries([...seat.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]));
     expect(facts).toEqual({
-      Teacher: "Vali Aliyev",
-      Days: "Mon Wed Fri",
-      Time: "16:00–18:00",
-      Course: "Junior Math",
-      "Group price": "500 000 so'm",
-      "Group starts": "1 Sep 2026",
-      "Joined the group": "2 Sep 2026",
-      "Activated in the group": "3 Sep 2026",
+      "O'qituvchi": "Vali Aliyev",
+      Kunlar: "Du Ch Ju",
+      Vaqt: "16:00–18:00",
+      Kurs: "Junior Math",
+      "Guruh narxi": "500,000 so'm",
+      "Guruh boshlanishi": "1-sentabr, 2026",
+      "Guruhga qo'shilgan sana": "2-sentabr, 2026",
+      "Guruhda faollashtirilgan sana": "3-sentabr, 2026",
     });
     // No tool changes the activation date while lc-up runs, so no ✎.
-    expect(seat.querySelector('button[aria-label="Change Activated in the group"]')).toBeNull();
+    expect(seat.querySelector('button[aria-label="Guruhda faollashtirilgan sanani o\'zgartirish"]')).toBeNull();
     // A seat lc-up runs has no remove; with the ledger shut there is nothing in a ⋮ either.
-    expect(seat.querySelector('button[aria-label="Group actions for Junior G21 Math"]')).toBeNull();
+    expect(seat.querySelector('button[aria-label="Guruh amallari: Junior G21 Math"]')).toBeNull();
   });
 
   it("'Attendance & marks' opens the Attendance tab", async () => {
     route(core());
     await renderPage();
-    await click(button(host, "Attendance & marks"));
+    await click(button(host, "Davomat va baholar"));
     expect(replace).toHaveBeenLastCalledWith("/ops/students/7?tab=attendance", { scroll: false });
   });
 
@@ -721,13 +721,13 @@ describe("Groups", () => {
     patch.mockResolvedValue({ data: {} });
     post.mockResolvedValue({ data: {} });
     await renderPage();
-    await menuPick("Group actions for Own class", "Remove from group");
+    await menuPick("Guruh amallari: Own class", "Guruhdan chiqarish");
     expect(patch).toHaveBeenCalledWith("/classes/3/members/7/", { status: "REMOVED" });
 
-    await click(button(host, "Add to another group"));
-    await click(host.querySelector('button[aria-label="Add to another group"]'));
+    await click(button(host, "Boshqa guruhga qo'shish"));
+    await click(host.querySelector('button[aria-label="Boshqa guruhga qo\'shish"]'));
     await click([...document.body.querySelectorAll('[role="option"]')].find((o) => o.textContent?.includes("Other class")));
-    await click(button(host, "Add"));
+    await click(button(host, "Qo'shish"));
     expect(post).toHaveBeenCalledWith("/classes/4/members/", { user_id: 7 });
   });
 
@@ -735,13 +735,13 @@ describe("Groups", () => {
     route(core({ seats_open: true }));
     post.mockResolvedValue({ data: {} });
     await renderPage();
-    await menuPick("Group actions for Junior G21 Math", "Freeze");
+    await menuPick("Guruh amallari: Junior G21 Math", "Muzlatish");
     let dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain("Freeze Aziz Tursunov?");
-    await click(button(dialog, "Freeze"));
+    expect(dialog.textContent).toContain("Aziz Tursunov muzlatilsinmi?");
+    await click(button(dialog, "Muzlatish"));
     expect(post.mock.calls[0][0]).toBe("/classes/admin/classrooms/59/seats/7/freeze/");
 
-    await click(host.querySelector('button[aria-label="Change Activated in the group"]'));
+    await click(host.querySelector('button[aria-label="Guruhda faollashtirilgan sanani o\'zgartirish"]'));
     dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
     expect((dialog.querySelector('input[type="date"]') as HTMLInputElement).value).toBe("2026-09-03");
   });
@@ -750,14 +750,14 @@ describe("Groups", () => {
     route(core({ seats_open: true, open_classes: [{ id: 4, name: "Other class" }] }));
     post.mockResolvedValue({ data: {} });
     await renderPage();
-    await click(button(host, "Add to another group"));
-    await click(host.querySelector('button[aria-label="Add to another group"]'));
+    await click(button(host, "Boshqa guruhga qo'shish"));
+    await click(host.querySelector('button[aria-label="Boshqa guruhga qo\'shish"]'));
     await click([...document.body.querySelectorAll('[role="option"]')].find((o) => o.textContent?.includes("Other class")));
-    await click(button(host, "Add"));
+    await click(button(host, "Qo'shish"));
     expect(post).not.toHaveBeenCalled(); // never the bare roster add, which writes no money
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain("Add Aziz Tursunov to this group?");
-    await click(button(dialog, "Add to group"));
+    expect(dialog.textContent).toContain("Aziz Tursunov bu guruhga qo'shilsinmi?");
+    await click(button(dialog, "Guruhga qo'shish"));
     expect(post.mock.calls[0][0]).toBe("/classes/admin/classrooms/4/seats/");
     expect(post.mock.calls[0][1]).toMatchObject({ user_id: 7, status: "trial" });
   });
@@ -780,15 +780,15 @@ describe("Payments", () => {
       }),
     );
     await renderPage("tab=payments");
-    const payments = box("Payments", host)!;
-    expect(payments.textContent).toContain("Paid toward it250 000");
-    expect(payments.textContent).toContain("Left to pay250 000");
+    const payments = box("To'lovlar", host)!;
+    expect(payments.textContent).toContain("Shundan to'langan250,000");
+    expect(payments.textContent).toContain("To'lash qoldi250,000");
     const cells = [...payments.querySelectorAll("tbody tr")].map((tr) => tr.querySelectorAll("td")[1]);
     expect(cells.map((td) => [td.textContent, td.getAttribute("data-verdict")])).toEqual([
-      ["+300 000", "positive"],
-      ["−50 000", "critical"],
+      ["+300,000", "positive"],
+      ["−50,000", "critical"],
     ]);
-    expect(payments.querySelector('button[aria-label="Payment method"]')).not.toBeNull();
+    expect(payments.querySelector('button[aria-label="To\'lov usuli"]')).not.toBeNull();
     expect(payments.textContent).toContain("lc-up ID1");
   });
 });
@@ -797,16 +797,16 @@ describe("Discounts", () => {
   it("shows the ledger's personal prices and who set them", async () => {
     route(core({ ledger: { account_id: 5, payments_open: false } }));
     await renderPage("tab=discounts");
-    const discounts = box("Discounts", host)!;
+    const discounts = box("Chegirma", host)!;
     const rows = [...discounts.querySelectorAll("tbody tr")].map((tr) => tr.textContent);
-    expect(rows[0]).toContain("Group price");
-    expect(rows[1]).toContain("300 000 so'm");
+    expect(rows[0]).toContain("Guruh narxi");
+    expect(rows[1]).toContain("300,000 so'm");
     expect(rows[1]).toContain("sibling");
   });
 
   it("says so when the student has no ledger account", async () => {
     route(core());
     await renderPage("tab=discounts");
-    expect(host.querySelector('[data-testid="not-kept"]')?.textContent).toContain("no account in the centre's ledger");
+    expect(host.querySelector('[data-testid="not-kept"]')?.textContent).toContain("markaz kassasida hali hisobi yo'q");
   });
 });

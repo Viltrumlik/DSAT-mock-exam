@@ -12,7 +12,7 @@ from access import constants as C
 from access.permissions import Requires
 
 from .report import MAX_DAYS, period_report
-from .views_expenses import _bad, _day, _month
+from .views_expenses import END_BEFORE_START, NOT_A_DATE, _bad, _day, _month
 
 
 class ReportView(APIView):
@@ -23,9 +23,9 @@ class ReportView(APIView):
         first, last = _month(today)
         start, end = _day(request.query_params.get("from"), first), _day(request.query_params.get("to"), last)
         if start is None or end is None:
-            return _bad("That is not a date.")
+            return _bad(NOT_A_DATE)
         if end < start:
-            return _bad("The end comes before the start.")
+            return _bad(END_BEFORE_START)
         if (end - start).days + 1 > MAX_DAYS:
-            return Response({"detail": "A report covers a year at most."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Hisobot ko'pi bilan bir yilni qamraydi."}, status=status.HTTP_400_BAD_REQUEST)
         return Response(period_report(start, end, today=today))

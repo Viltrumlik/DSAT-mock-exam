@@ -166,5 +166,5 @@ class LockTests(ProfileFixture):
     def test_history_says_lcup_did_it(self):
         from users.people_parts import history_part
 
-        item = next(i for i in history_part(self.kid)["items"] if i["title"].startswith("Updated from lc-up"))
-        self.assertEqual((item["title"], item["by"]), ("Updated from lc-up: first name, last name, phone", "lc-up sync"))
+        item = next(i for i in history_part(self.kid)["items"] if i["title"].startswith("lc-up'dan yangilandi"))
+        self.assertEqual((item["title"], item["by"]), ("lc-up'dan yangilandi: ism, familiya, telefon", "lc-up sinxronlash"))

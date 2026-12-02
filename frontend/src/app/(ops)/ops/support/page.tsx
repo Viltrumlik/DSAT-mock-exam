@@ -32,9 +32,9 @@ import { cn } from "@/lib/cn";
  */
 
 const SUBJECT_LABEL: Record<string, string> = {
-  math: "Maths",
+  math: "Math",
   english: "English",
-  both: "Both",
+  both: "Ikkalasi",
 };
 
 function initials(name: string): string {
@@ -46,8 +46,8 @@ function initials(name: string): string {
 type TabKey = "hours" | "sessions";
 
 const TABS: { id: TabKey; label: string }[] = [
-  { id: "hours", label: "Weekly hours" },
-  { id: "sessions", label: "Session report" },
+  { id: "hours", label: "Haftalik soatlar" },
+  { id: "sessions", label: "Mashg'ulotlar hisoboti" },
 ];
 
 /** A card with its caption strip, as the console's panels have it. */
@@ -65,15 +65,15 @@ export default function OpsSupportPage() {
     <div className="flex flex-col gap-5">
       <OpsPageHeader
         section="Support"
-        title="Support hours"
+        title="Support soatlari"
         description={
           tab === "hours"
-            ? "Who teaches support, and the weekly hours students can book them for. Set once — they keep applying every week."
-            : "Every support session the desk has run: who was helped, when, on what, and how it ended."
+            ? "Kim support o'tadi va talabalar unga haftaning qaysi soatlarida yozila oladi. Bir marta belgilanadi va har hafta amal qiladi."
+            : "O'tkazilgan barcha support mashg'ulotlari: kimga, qachon, nima bo'yicha yordam berilgan va qanday yakunlangan."
         }
       />
 
-      <Tabs label="Support views" tabs={TABS} value={tab} onChange={setTab} idPrefix="support" />
+      <Tabs label="Support bo'limlari" tabs={TABS} value={tab} onChange={setTab} idPrefix="support" />
 
       <TabPanel idPrefix="support" id={tab}>
         {tab === "sessions" ? (
@@ -84,7 +84,7 @@ export default function OpsSupportPage() {
             <div className={CARD}>
               <div className={CAPTION}>
                 <Icon name="ms-support" size="sm" className="size-3.5" />
-                <p>Support teachers</p>
+                <p>{"Yordamchi o'qituvchilar"}</p>
                 {teachers.data ? <span className="ml-auto tabular-nums">{teachers.data.length}</span> : null}
               </div>
 
@@ -107,20 +107,20 @@ export default function OpsSupportPage() {
                   <span className="grid size-10 place-items-center rounded-full bg-ms-critical-soft text-ms-critical-fg">
                     <Icon name="alert" />
                   </span>
-                  <p className="text-[14px] font-semibold text-ms-fg">The list didn&apos;t load.</p>
+                  <p className="text-[14px] font-semibold text-ms-fg">Xatolik yuz berdi: ro&apos;yxat yuklanmadi.</p>
                   <button
                     type="button"
                     onClick={() => void teachers.refetch()}
                     className={buttonClass({ variant: "secondary", size: "sm" })}
                   >
-                    Try again
+                    Qayta urinish
                   </button>
                 </div>
               ) : teachers.data.length === 0 ? (
                 <EmptyState
                   icon="ms-support"
-                  title="No support teachers yet"
-                  detail="Create one in Users with the support teacher role."
+                  title="Hali yordamchi o'qituvchi yo'q"
+                  detail="Uni Xodimlar bo'limida yordamchi o'qituvchi lavozimi bilan yarating."
                 />
               ) : (
                 <div className="divide-y divide-ms-line">
@@ -163,7 +163,7 @@ export default function OpsSupportPage() {
                         </span>
                         {!t.is_active ? (
                           <Badge tone="neutral" dot>
-                            Off
+                            Faol emas
                           </Badge>
                         ) : null}
                       </button>
@@ -178,15 +178,15 @@ export default function OpsSupportPage() {
               <div className={CAPTION}>
                 <Icon name="cal" size="sm" className="size-3.5" />
                 <p className="min-w-0">
-                  {selectedTeacher ? `Weekly hours · ${selectedTeacher.name || selectedTeacher.email}` : "Weekly hours"}
+                  {selectedTeacher ? `Haftalik soatlar · ${selectedTeacher.name || selectedTeacher.email}` : "Haftalik soatlar"}
                 </p>
               </div>
 
               {selected == null ? (
                 <EmptyState
                   icon="ms-support"
-                  title="Pick a support teacher"
-                  detail="Choose someone on the left to set the hours students can book them for."
+                  title="Yordamchi o'qituvchini tanlang"
+                  detail="Talabalar unga yozila oladigan soatlarni belgilash uchun chapdagi ro'yxatdan birini tanlang."
                 />
               ) : (
                 <div className="p-5">
@@ -196,7 +196,7 @@ export default function OpsSupportPage() {
                     // admin could save one person's hours onto another.
                     key={selected}
                     supportTeacherId={selected}
-                    teacherName={selectedTeacher?.name?.split(/\s+/)[0] || "This teacher"}
+                    teacherName={selectedTeacher?.name?.split(/\s+/)[0] || "Bu o'qituvchi"}
                   />
                 </div>
               )}

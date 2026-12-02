@@ -92,19 +92,19 @@ afterEach(() => {
 describe("subjects", () => {
   it("shows the header and each subject with its levels and how many journals are started", async () => {
     await render();
-    expect(host.querySelector("h1")!.textContent).toBe("Journals");
-    expect(host.textContent).toContain("Pre-author every homework of a course, per level.");
+    expect(host.querySelector("h1")!.textContent).toBe("Jurnallar");
+    expect(host.textContent).toContain("Har bir daraja uchun kursning barcha uy vazifalarini oldindan tayyorlang.");
     expect(subjectCard("MATH").textContent).toContain("Math");
-    expect(subjectCard("MATH").textContent).toContain("4 levels · 2 journals started");
+    expect(subjectCard("MATH").textContent).toContain("4 ta daraja · 2 ta jurnal boshlangan");
     expect(subjectCard("MATH").textContent).toContain("Foundation");
-    expect(subjectCard("ENGLISH").textContent).toContain("3 levels · 0 journals started");
+    expect(subjectCard("ENGLISH").textContent).toContain("3 ta daraja · 0 ta jurnal boshlangan");
     expect(api.list).toHaveBeenCalledTimes(1);
   });
 
   it("says when the journals could not load", async () => {
     api.list.mockRejectedValue(new Error("down"));
     await render();
-    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Could not load journals.");
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Xatolik yuz berdi: jurnallar yuklanmadi.");
   });
 });
 
@@ -112,17 +112,17 @@ describe("levels", () => {
   it("shows each level's journal with its state and progress, and opens it", async () => {
     await render();
     await click(subjectCard("MATH"));
-    expect(host.querySelector('nav[aria-label="Breadcrumb"]')!.textContent).toContain("Math");
+    expect(host.querySelector('nav[aria-label="Joylashuv"]')!.textContent).toContain("Math");
 
     const junior = levelCard("junior");
     expect(junior.textContent).toContain("Junior");
-    expect(junior.textContent).toContain("3 months · 36 lessons");
-    expect(junior.textContent).toContain("PUBLISHED");
+    expect(junior.textContent).toContain("3 oy · 36 ta dars");
+    expect(junior.textContent).toContain("Nashr qilingan");
     expect(junior.textContent).toContain("100%");
-    expect(junior.textContent).toContain("4/9 homework ready");
-    expect(junior.textContent).toContain("1 midterm");
-    expect(junior.textContent).toContain("Updated");
-    expect(levelCard("middle").textContent).toContain("DRAFT");
+    expect(junior.textContent).toContain("4/9 uy vazifasi tayyor");
+    expect(junior.textContent).toContain("1 ta midterm");
+    expect(junior.textContent).toContain("Yangilangan:");
+    expect(levelCard("middle").textContent).toContain("Qoralama");
 
     await click(junior);
     expect(routerPush).toHaveBeenCalledWith("/ops/journals/5");
@@ -133,10 +133,10 @@ describe("levels", () => {
     await render();
     await click(subjectCard("MATH"));
     const senior = levelCard("senior");
-    expect(senior.textContent).toContain("Not started");
-    expect(senior.textContent).toContain("22 homework");
-    expect(senior.textContent).toContain("2 midterms");
-    await click(buttonIn(senior, "Create journal"));
+    expect(senior.textContent).toContain("Boshlanmagan");
+    expect(senior.textContent).toContain("22 ta uy vazifasi");
+    expect(senior.textContent).toContain("2 ta midterm");
+    await click(buttonIn(senior, "Jurnal yaratish"));
     expect(api.create).toHaveBeenCalledWith("MATH", "senior");
     expect(routerPush).toHaveBeenCalledWith("/ops/journals/9");
   });
@@ -145,16 +145,16 @@ describe("levels", () => {
     api.create.mockRejectedValue(new Error("nope"));
     await render();
     await click(subjectCard("ENGLISH"));
-    await click(buttonIn(levelCard("junior"), "Create journal"));
+    await click(buttonIn(levelCard("junior"), "Jurnal yaratish"));
     expect(api.create).toHaveBeenCalledWith("ENGLISH", "junior");
-    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Could not create the journal.");
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Xatolik yuz berdi: jurnal yaratilmadi.");
     expect(routerPush).not.toHaveBeenCalled();
   });
 
   it("goes back to the subjects", async () => {
     await render();
     await click(subjectCard("MATH"));
-    await click(buttonIn(host, "Subjects"));
+    await click(buttonIn(host, "Fanlar"));
     expect(subjectCard("ENGLISH")).not.toBeNull();
   });
 });

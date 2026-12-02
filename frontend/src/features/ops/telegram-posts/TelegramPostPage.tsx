@@ -13,30 +13,31 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
-import { Badge, Button, type BadgeTone } from "@/features/console/ui";
+import { Badge, Button, uzCount, uzDate, type BadgeTone } from "@/features/console/ui";
 import { OpsPageHeader } from "@/features/ops/OpsPageHeader";
 import { SCHOOL_TIME_ZONE } from "@/lib/schoolTime";
 import { errorBody } from "./apiError";
 import { PostForm } from "./PostForm";
-import { STATE_BADGE, firstLine, kindLabel, plainText, scheduleLabel } from "./audience";
+import { STATE_BADGE, firstLine, kindLabel, plainText, scheduleLabel, tashkentDateTime } from "./audience";
 import { BOX, CAPTION, CAPTION_ROW, LoadFailed, Notice, TEXT_LINK, dotted, toneOf } from "./telegramLook";
 import type { DeliveryStatus, PostAction, PostActionResult } from "./telegramPostsApi";
 import { usePostAction, useTelegramPost } from "./telegramPostsHooks";
 
 const DELIVERY_BADGE: Record<DeliveryStatus, { tone: BadgeTone; label: string }> = {
-  PENDING: { tone: "neutral", label: "Pending" },
-  SENDING: { tone: "attention", label: "Sending" },
-  SENT: { tone: "positive", label: "Sent" },
-  FAILED: { tone: "critical", label: "Failed" },
-  MISSED: { tone: "attention", label: "Missed" },
-  DELETED: { tone: "neutral", label: "Deleted" },
+  PENDING: { tone: "neutral", label: "Kutilmoqda" },
+  SENDING: { tone: "attention", label: "Yuborilmoqda" },
+  SENT: { tone: "positive", label: "Yuborildi" },
+  FAILED: { tone: "critical", label: "Yuborilmadi" },
+  MISSED: { tone: "attention", label: "O'tkazib yuborildi" },
+  DELETED: { tone: "neutral", label: "O'chirilgan" },
 };
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/** "3 ta guruh": Uzbek puts no plural after a number. */
+const plural = (n: number, word: string) => uzCount(n, word);
 
 function errorText(e: unknown): string {
   const detail = errorBody(e)?.detail;
-  return typeof detail === "string" ? detail : "That didn't work. Try again.";
+  return typeof detail === "string" ? detail : "Bo'lmadi. Qayta urinib ko'ring.";
 }
 
 /** Telegram lets a bot delete its own message for 48 hours after it was sent. */
@@ -61,9 +62,9 @@ export function TelegramPostPage({ id }: { id: number }) {
         <span className="grid size-12 place-items-center rounded-full bg-ms-surface-2 text-ms-fg-3">
           <Icon name="search" size="lg" />
         </span>
-        <p className="text-[16px] font-semibold text-ms-fg">That post doesn&apos;t exist.</p>
+        <p className="text-[16px] font-semibold text-ms-fg">Bunday post yo&apos;q.</p>
         <Link href="/ops/telegram-posts" className={`text-[14px] ${TEXT_LINK}`}>
-          Back to Telegram posts
+          Telegram postlarga qaytish
         </Link>
       </div>
     );
@@ -71,7 +72,7 @@ export function TelegramPostPage({ id }: { id: number }) {
   if (post.isPending) {
     return (
       <div role="status" aria-busy="true" className="flex flex-col gap-3">
-        <span className="sr-only">Loading…</span>
+        <span className="sr-only">Yuklanmoqda…</span>
         <div className="h-16 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
         <div className="h-40 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
       </div>
@@ -80,7 +81,7 @@ export function TelegramPostPage({ id }: { id: number }) {
   if (post.isError || !post.data) {
     return (
       <div className={BOX}>
-        <LoadFailed onRetry={() => void post.refetch()}>The post didn&apos;t load.</LoadFailed>
+        <LoadFailed onRetry={() => void post.refetch()}>Xatolik yuz berdi: post yuklanmadi.</LoadFailed>
       </div>
     );
   }
@@ -123,41 +124,41 @@ export function TelegramPostPage({ id }: { id: number }) {
     if (n <= 0) {
       setError(null);
       setNotice(null);
-      setHint("Nothing to resend — the failed groups may already have the post. Check them by hand.");
+      setHint("Qayta yuboriladigan narsa yo'q — yuborilmagan guruhlarda post allaqachon bo'lishi mumkin. Ularni qo'lda tekshiring.");
       return;
     }
     const question =
-      `Send this post again to ${plural(n, "Telegram group")}?` +
-      (uncertain > 0 ? ` ${uncertain} may already be in their group and are not resent — check them by hand.` : "");
+      `Bu post ${plural(n, "Telegram guruh")}ga qayta yuborilsinmi?` +
+      (uncertain > 0 ? ` ${uncertain} tasida post allaqachon bo'lishi mumkin, ularga qayta yuborilmaydi — qo'lda tekshiring.` : "");
     if (!window.confirm(question)) return;
     perform("retry", (r) =>
       [
-        `Sending again to ${plural(r.queued ?? 0, "group")}.`,
-        r.uncertain ? `${r.uncertain} may already be in their group and were not resent — check them by hand.` : "",
+        `${plural(r.queued ?? 0, "guruh")}ga qayta yuborilmoqda.`,
+        r.uncertain ? `${r.uncertain} tasida post allaqachon bo'lishi mumkin, ularga qayta yuborilmadi — qo'lda tekshiring.` : "",
       ].filter(Boolean).join(" "),
     );
   };
 
   const sendMissed = () => {
     const n = last?.missed ?? 0;
-    if (!window.confirm(`Send this post now to ${plural(n, "Telegram group")} that missed it?`)) return;
-    perform("send-missed", (r) => `Sending to ${plural(r.queued ?? 0, "group")} now.`);
+    if (!window.confirm(`Bu post uni o'tkazib yuborgan ${plural(n, "Telegram guruh")}ga hozir yuborilsinmi?`)) return;
+    perform("send-missed", (r) => `${plural(r.queued ?? 0, "guruh")}ga hozir yuborilmoqda.`);
   };
 
   const deleteFromGroups = () => {
     const everSent = p.runs.some((r) => r.deliveries.some((d) => d.sent_at));
     const question = everSent
-      ? `Delete this post from ${plural(reachable.size, "Telegram group")} and stop it for good? ` +
-        "Messages older than 48 hours can't be deleted by the bot."
-      : "Stop this post for good? It hasn't been sent to any group yet.";
+      ? `Bu post ${plural(reachable.size, "Telegram guruh")}dan o'chirilsin va butunlay to'xtatilsinmi? ` +
+        "Bot 48 soatdan eski xabarlarni o'chira olmaydi."
+      : "Bu post butunlay to'xtatilsinmi? U hali hech bir guruhga yuborilmagan.";
     if (!window.confirm(question)) return;
     perform("delete-from-groups", (r) =>
       [
-        `Deleted from ${plural(r.deleted ?? 0, "group")}.`,
-        r.too_old ? `${r.too_old} too old — remove it by hand.` : "",
-        r.failed ? `${r.failed} could not be deleted.` : "",
-        r.in_flight ? `${r.in_flight} still sending — removed as they land.` : "",
-        r.unknown ? `${r.unknown} may still be in their group — check by hand.` : "",
+        `${plural(r.deleted ?? 0, "guruh")}dan o'chirildi.`,
+        r.too_old ? `${r.too_old} tasi juda eski — qo'lda o'chiring.` : "",
+        r.failed ? `${r.failed} tasi o'chirilmadi.` : "",
+        r.in_flight ? `${r.in_flight} tasi hali yuborilmoqda — yetib borishi bilan o'chiriladi.` : "",
+        r.unknown ? `${r.unknown} tasi guruhida qolgan bo'lishi mumkin — qo'lda tekshiring.` : "",
       ].filter(Boolean).join(" "),
     );
   };
@@ -166,11 +167,11 @@ export function TelegramPostPage({ id }: { id: number }) {
     <div className="flex flex-col gap-5">
       <Link href="/ops/telegram-posts" className={BACK_LINK}>
         <Icon name="left" size="sm" />
-        Telegram posts
+        Telegram postlar
       </Link>
 
       <OpsPageHeader
-        section="Telegram posts"
+        section="Telegram postlar"
         title={firstLine(p.preview || p.text) || "Post"}
         // A "Now" post has no schedule to name; an empty slot would leave "Now ·  · All groups".
         description={[kindLabel(p), scheduleLabel(p), p.audience_label].filter(Boolean).join(" · ")}
@@ -178,7 +179,7 @@ export function TelegramPostPage({ id }: { id: number }) {
           <>
             {editable ? (
               <Button size="sm" variant="secondary" icon="pencil" onClick={() => setEditing(true)}>
-                Edit
+                Tahrirlash
               </Button>
             ) : null}
             {/* Resume for anything paused, whatever its kind: the server lets any post be paused. */}
@@ -187,28 +188,28 @@ export function TelegramPostPage({ id }: { id: number }) {
                 size="sm"
                 variant="secondary"
                 disabled={busy}
-                onClick={() => perform("resume", () => "Resumed. What the pause covered stays skipped.")}
+                onClick={() => perform("resume", () => "Davom ettirildi. To'xtatilgan paytga tushganlar yuborilmay qoladi.")}
               >
-                Resume
+                Davom ettirish
               </Button>
             ) : live && repeats ? (
-              <Button size="sm" variant="secondary" disabled={busy} onClick={() => perform("pause", () => "Paused.")}>
-                Pause
+              <Button size="sm" variant="secondary" disabled={busy} onClick={() => perform("pause", () => "To'xtatildi.")}>
+                To&apos;xtatish
               </Button>
             ) : null}
             {live && last?.failed ? (
               <Button size="sm" variant="primary" icon="refresh" disabled={busy} onClick={retry}>
-                Retry failed
+                Yuborilmaganlarni qayta yuborish
               </Button>
             ) : null}
             {live && last?.missed ? (
               <Button size="sm" variant="primary" icon="send" disabled={busy} onClick={sendMissed}>
-                Send missed now
+                O&apos;tkazib yuborilganlarni hozir yuborish
               </Button>
             ) : null}
             {live || reachable.size > 0 ? (
               <Button size="sm" variant="danger" icon="trash" disabled={busy} onClick={deleteFromGroups}>
-                Delete from groups
+                Guruhlardan o&apos;chirish
               </Button>
             ) : null}
           </>
@@ -222,13 +223,13 @@ export function TelegramPostPage({ id }: { id: number }) {
         {p.event_id ? (
           <Link href="/ops/events" className={`inline-flex items-center gap-1.5 ${TEXT_LINK}`}>
             <Icon name="ticket" size="sm" className="size-3.5" />
-            Event: {p.event_title}
+            Tadbir: {p.event_title}
           </Link>
         ) : null}
         {p.next_send_at ? (
           <span className="inline-flex items-center gap-1.5">
             <Icon name="clock" size="sm" className="size-3.5 text-ms-fg-3" />
-            Next: {new Date(p.next_send_at).toLocaleString(undefined, { timeZone: SCHOOL_TIME_ZONE })}
+            Keyingisi: {tashkentDateTime(p.next_send_at)}
           </span>
         ) : null}
       </div>
@@ -238,7 +239,7 @@ export function TelegramPostPage({ id }: { id: number }) {
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
       <section className={`animate-ms-card-in p-5 ${BOX}`}>
-        <p className={`mb-3 ${CAPTION}`}>The message</p>
+        <p className={`mb-3 ${CAPTION}`}>Xabar</p>
         {p.image_url ? (
           // A signed, expiring R2 URL — not a host next/image is configured for.
           // eslint-disable-next-line @next/next/no-img-element
@@ -248,21 +249,21 @@ export function TelegramPostPage({ id }: { id: number }) {
       </section>
 
       {p.runs.length === 0 ? (
-        <p className="text-[14px] text-ms-fg-3">Nothing has been sent yet.</p>
+        <p className="text-[14px] text-ms-fg-3">Hali hech narsa yuborilmagan.</p>
       ) : (
         p.runs.map((run, i) => (
           <section key={run.run_on} style={{ animationDelay: `${Math.min(i, 6) * 40}ms` }} className={`animate-ms-card-in ${BOX}`}>
             <div className={CAPTION_ROW}>
-              <p className={`${CAPTION} tabular-nums`}>{run.run_on}</p>
+              <p className={`${CAPTION} tabular-nums`}>{uzDate(run.run_on) || run.run_on}</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full border-separate border-spacing-0 text-[14px] text-ms-fg">
                 <thead>
                   <tr>
-                    <th className={TH}>Group</th>
-                    <th className={TH}>Status</th>
-                    <th className={TH}>Sent</th>
-                    <th className={TH}>Note</th>
+                    <th className={TH}>Guruh</th>
+                    <th className={TH}>Holat</th>
+                    <th className={TH}>Yuborilgan vaqt</th>
+                    <th className={TH}>Izoh</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -277,7 +278,7 @@ export function TelegramPostPage({ id }: { id: number }) {
                           </Badge>
                         </td>
                         <td className={`${TD} whitespace-nowrap text-[13px] tabular-nums text-ms-fg-2`}>
-                          {d.sent_at ? new Date(d.sent_at).toLocaleTimeString(undefined, { timeZone: SCHOOL_TIME_ZONE }) : ""}
+                          {d.sent_at ? new Date(d.sent_at).toLocaleTimeString("en-GB", { timeZone: SCHOOL_TIME_ZONE }) : ""}
                         </td>
                         <td className={`${TD} text-[13px] text-ms-fg-3`}>{d.error}</td>
                       </tr>

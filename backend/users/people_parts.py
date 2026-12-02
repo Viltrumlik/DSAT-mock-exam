@@ -187,37 +187,49 @@ def security_part(user) -> dict:
 
 
 ROLE_REASONS = {
-    "initial_split": "no class seat",
-    "lcup_joined": "joined a group in lc-up",
-    "lcup_left": "left every group in lc-up",
-    "lcup_left_with_debt": "left lc-up with a debt",
-    "lcup_debt_paid": "debt paid",
+    "initial_split": "guruhda joyi yo'q",
+    "lcup_joined": "lc-up'da guruhga qo'shildi",
+    "lcup_left": "lc-up'dagi barcha guruhlardan chiqdi",
+    "lcup_left_with_debt": "lc-up'dan qarz bilan chiqdi",
+    "lcup_debt_paid": "qarz to'landi",
 }
 EVENT_TITLES = {
-    "admin_freeze": "Frozen by an admin",
-    "admin_unfreeze": "Unfrozen by an admin",
-    "admin_revoke_sessions": "Signed out of every device by an admin",
-    "admin_one_time_password": "Given a one-time password by an admin",
-    "admin_permissions": "Permissions changed by the owner",
-    "admin_access_off": "Access turned off",
-    "admin_access_on": "Access turned back on",
-    "password_change": "Changed their password",
-    "session_revoke_all": "Signed out everywhere",
-    "session_revoke_others": "Signed out of other devices",
-    "lcup_phone_confirmed": "Confirmed their phone number",
-    "lcup_phone_moved": "Phone number moved to a new lc-up account",
-    "centre_phone_moved": "Phone number moved to a new learning center account",
-    "lcup_claim_login": "First sign-in with an lc-up code",
-    "email_verify_confirmed": "Verified their email",
-    "auto_revoke_all_sessions": "Signed out everywhere by the risk check",
+    "admin_freeze": "Admin muzlatdi",
+    "admin_unfreeze": "Admin muzdan chiqardi",
+    "admin_revoke_sessions": "Admin barcha qurilmalardan chiqardi",
+    "admin_one_time_password": "Admin bir martalik parol berdi",
+    "admin_permissions": "Ega ruxsatlarni o'zgartirdi",
+    "admin_access_off": "Kirish o'chirildi",
+    "admin_access_on": "Kirish qayta yoqildi",
+    "password_change": "Parolini o'zgartirdi",
+    "session_revoke_all": "Barcha qurilmalardan chiqdi",
+    "session_revoke_others": "Boshqa qurilmalardan chiqdi",
+    "lcup_phone_confirmed": "Telefon raqamini tasdiqladi",
+    "lcup_phone_moved": "Telefon raqami yangi lc-up akkauntiga o'tkazildi",
+    "centre_phone_moved": "Telefon raqami o'quv markazining yangi akkauntiga o'tkazildi",
+    "lcup_claim_login": "lc-up kodi bilan birinchi kirish",
+    "email_verify_confirmed": "Emailini tasdiqladi",
+    "auto_revoke_all_sessions": "Xavf tekshiruvi barcha qurilmalardan chiqardi",
 }
+#: Each is followed by the class name: "Qo'shildi: Junior G21 | Math".
 MEMBERSHIP_ACTIONS = {
-    "ADDED": "Added to", "REMOVED": "Removed from", "REINSTATED": "Back in",
-    "ROLE_CHANGED": "Role changed in", "STATUS_CHANGED": "Status changed in", "DELETED": "Seat deleted in",
+    "ADDED": "Qo'shildi:", "REMOVED": "Chiqarildi:", "REINSTATED": "Qaytdi:",
+    "ROLE_CHANGED": "Roli o'zgardi:", "STATUS_CHANGED": "Holati o'zgardi:", "DELETED": "Joyi o'chirildi:",
 }
-FIELD_LABELS = {"first_name": "first name", "last_name": "last name", "phone_number": "phone", "is_frozen": "frozen"}
-#: A role as History says it: "student → public user", not "student → public_student".
-ROLE_NAMES = {**{code: label.lower() for code, label in C.ROLE_CHOICES}, C.ROLE_PUBLIC_STUDENT: "public user"}
+FIELD_LABELS = {"first_name": "ism", "last_name": "familiya", "phone_number": "telefon", "is_frozen": "muzlatish"}
+#: A role as History says it: "talaba → ommaviy foydalanuvchi", not "student → public_student". The console's words,
+#: not ``C.ROLE_CHOICES``'s labels (a migration records those).
+ROLE_NAMES = {
+    **{code: label.lower() for code, label in C.ROLE_CHOICES},
+    C.ROLE_STUDENT: "talaba",
+    C.ROLE_PUBLIC_STUDENT: "ommaviy foydalanuvchi",
+    C.ROLE_TEACHER: "o'qituvchi",
+    C.ROLE_SUPPORT_TEACHER: "yordamchi o'qituvchi",
+    C.ROLE_ACCOUNTANT: "buxgalter",
+    C.ROLE_ADMIN: "administrator",
+    C.ROLE_SUPER_ADMIN: "ega",
+}
+LCUP_SYNC = "lc-up sinxronlash"
 
 
 def _role_name(code: str) -> str:
@@ -229,12 +241,12 @@ def _event_title(ev) -> str:
     if ev.event_type == "admin_user_update":
         fields = [FIELD_LABELS.get(f, f.replace("_", " ")) for f in detail.get("changes", {})]
         if detail.get("password_changed"):
-            fields.append("password")
-        return "Edited by an admin: " + (", ".join(fields) or "no fields")
+            fields.append("parol")
+        return "Admin tahrirladi: " + (", ".join(fields) or "maydon yo'q")
     if ev.event_type == "lcup_profile_sync":
-        # "Updated from lc-up: first name, phone, login" — the login follows the phone it is named after.
+        # "lc-up'dan yangilandi: ism, telefon, login" — the login follows the phone it is named after.
         labels = {**FIELD_LABELS, "username": "login"}
-        return "Updated from lc-up: " + ", ".join(labels.get(f, f.replace("_", " ")) for f in detail.get("changes", {}))
+        return "lc-up'dan yangilandi: " + ", ".join(labels.get(f, f.replace("_", " ")) for f in detail.get("changes", {}))
     return EVENT_TITLES.get(ev.event_type) or ev.event_type.replace("_", " ").capitalize()
 
 
@@ -249,11 +261,11 @@ def history_part(user) -> dict:
     # rest come back from the database in UTC, and "+05:00" strings do not sort against "+00:00" ones.
     rows = []
     for rc in RoleChange.objects.filter(user=user).order_by("-created_at")[:HISTORY_LIMIT]:
-        extra = " and frozen" if rc.froze else (" and unfrozen" if rc.unfroze else "")
+        extra = " va muzlatildi" if rc.froze else (" va muzdan chiqarildi" if rc.unfroze else "")
         why = ROLE_REASONS.get(rc.reason, rc.reason.replace("_", " "))
         roles = f"{_role_name(rc.from_role)} → {_role_name(rc.to_role)}"
-        rows.append((rc.created_at, {"kind": "role", "title": f"Role {roles}{extra} ({why})",
-                                     "by": "lc-up sync" if rc.source == "lcup_sync" else rc.source}))
+        rows.append((rc.created_at, {"kind": "role", "title": f"Lavozim {roles}{extra} ({why})",
+                                     "by": LCUP_SYNC if rc.source == "lcup_sync" else rc.source}))
     for ev in ClassroomMembershipEvent.objects.filter(student=user).order_by("-created_at")[:HISTORY_LIMIT]:
         rows.append((ev.created_at, {"kind": "group",
                                      "title": f"{MEMBERSHIP_ACTIONS.get(ev.action, ev.action)} {ev.classroom_name}"
@@ -261,7 +273,7 @@ def history_part(user) -> dict:
                                      "by": ev.actor_name or ""}))
     for ev in SecurityAuditEvent.objects.filter(user=user).exclude(event_type__in=NOISE)[:HISTORY_LIMIT]:
         admin = ev.event_type in ADMIN_EVENT_TYPES
-        by = (ev.detail or {}).get("actor", "") if admin else ("lc-up sync" if ev.event_type == "lcup_profile_sync" else "")
+        by = (ev.detail or {}).get("actor", "") if admin else (LCUP_SYNC if ev.event_type == "lcup_profile_sync" else "")
         rows.append((ev.created_at, {"kind": "admin" if admin else "security", "title": _event_title(ev), "by": by}))
     from billing.conf import ledger_is_ours
 
@@ -297,13 +309,14 @@ def purchases_part(user) -> dict:
     """What the learner bought in the shop with coins or strikes, newest first — the profile's Purchases tab (lc-up's
     "Xaridlar", 22 Nov 2026). Read-only: an order is handed over or cancelled in the shop's own queue."""
     from shop.models import ShopOrder
+    from shop.serializers import order_status_label
 
     orders = list(ShopOrder.objects.filter(student=user).order_by("-created_at", "-id")[: PURCHASES_LIMIT + 1])
     return {
         "orders": [
             {
                 "id": o.pk, "item": o.item_name, "currency": o.currency, "price": o.price, "status": o.status,
-                "status_label": o.get_status_display(), "note": o.note or "",
+                "status_label": order_status_label(o), "note": o.note or "",
                 "at": iso(o.created_at), "settled_at": iso(o.settled_at),
             }
             for o in orders[:PURCHASES_LIMIT]

@@ -20,7 +20,7 @@
 import { useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
-import { Badge, Button, ConfirmDialog, EmptyState, type BadgeTone } from "@/features/console/ui";
+import { Badge, Button, ConfirmDialog, EmptyState, uzDate, type BadgeTone } from "@/features/console/ui";
 import { OpsPageHeader } from "@/features/ops/OpsPageHeader";
 import {
   AREA,
@@ -37,7 +37,6 @@ import {
 import { CONTROL } from "@/features/questionsAdmin/questionLook";
 import { useAdminStories, useDeleteStory, useSaveStory } from "@/features/stories/storiesHooks";
 import { fromLocalInput, toLocalInput } from "@/lib/datetimeLocal";
-import { SCHOOL_TIME_ZONE } from "@/lib/schoolTime";
 import type { Story } from "@/features/stories/storiesApi";
 import { normalizeApiError } from "@/lib/apiError";
 import { cn } from "@/lib/cn";
@@ -55,18 +54,18 @@ const EMPTY = {
 /** Why a story is not on the rail — or that it is. The server owns `is_live`; this only
  *  explains it, and never re-derives it. */
 function statusOf(story: Story): { tone: BadgeTone; label: string } {
-  if (story.is_live) return { tone: "positive", label: "Showing now" };
-  if (!story.is_active) return { tone: "neutral", label: "Hidden" };
+  if (story.is_live) return { tone: "positive", label: "Hozir ko'rinmoqda" };
+  if (!story.is_active) return { tone: "neutral", label: "Yashirilgan" };
   const now = Date.now();
   if (story.starts_at && new Date(story.starts_at).getTime() > now) {
-    return { tone: "attention", label: "Scheduled" };
+    return { tone: "attention", label: "Rejalashtirilgan" };
   }
   if (story.ends_at && new Date(story.ends_at).getTime() <= now) {
-    return { tone: "neutral", label: "Finished" };
+    return { tone: "neutral", label: "Tugagan" };
   }
   // Active, inside its window, and still not live. The only way to reach here is a clock skew
   // between this browser and the server. Say so rather than inventing a reason.
-  return { tone: "neutral", label: "Not showing" };
+  return { tone: "neutral", label: "Ko'rinmayapti" };
 }
 
 function StoryForm({ story, onClose }: { story: Story | null; onClose: () => void }) {
@@ -92,7 +91,7 @@ function StoryForm({ story, onClose }: { story: Story | null; onClose: () => voi
     // A picture is REQUIRED on create and optional on edit — the API enforces both, but
     // saying so here saves a round trip and gives the admin the sentence in the right place.
     if (!story && !file) {
-      setError("Pick a picture — the picture is the story.");
+      setError("Rasm tanlang — stori aynan rasmdan iborat.");
       return;
     }
 
@@ -130,7 +129,7 @@ function StoryForm({ story, onClose }: { story: Story | null; onClose: () => voi
         onError: (e) => {
           const data = (e as { response?: { data?: Record<string, string[]> } })?.response?.data;
           setError(
-            data ? Object.values(data).flat().join(" ") : "Couldn't save that. Try again.",
+            data ? Object.values(data).flat().join(" ") : "Saqlanmadi. Qayta urinib ko'ring.",
           );
         },
       },
@@ -141,11 +140,11 @@ function StoryForm({ story, onClose }: { story: Story | null; onClose: () => voi
     <FormDialog
       open
       onClose={onClose}
-      title={story ? "Edit story" : "Add a story"}
+      title={story ? "Storini tahrirlash" : "Stori qo'shish"}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            Bekor qilish
           </Button>
           <Button
             variant="primary"
@@ -153,14 +152,14 @@ function StoryForm({ story, onClose }: { story: Story | null; onClose: () => voi
             disabled={save.isPending}
             onClick={submit}
           >
-            Save
+            Saqlash
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         {error ? <Notice tone="danger">{error}</Notice> : null}
-        <FormField label="Title" htmlFor="story-title" hint="The word under the circle. Keep it short.">
+        <FormField label="Sarlavha" htmlFor="story-title" hint="Doira ostidagi so'z. Qisqa yozing.">
           <input
             id="story-title"
             className={CONTROL}
@@ -168,7 +167,7 @@ function StoryForm({ story, onClose }: { story: Story | null; onClose: () => voi
             onChange={(e) => setForm({ ...form, title: e.target.value })}
           />
         </FormField>
-        <FormField label="Caption" htmlFor="story-caption" hint="What a student reads once they have opened it.">
+        <FormField label="Matn" htmlFor="story-caption" hint="Talaba storini ochganda o'qiydigan matn.">
           <textarea
             id="story-caption"
             className={AREA}
@@ -178,9 +177,9 @@ function StoryForm({ story, onClose }: { story: Story | null; onClose: () => voi
           />
         </FormField>
         <FormField
-          label="Picture"
+          label="Rasm"
           htmlFor="story-image"
-          hint={story ? "Leave empty to keep the current one." : "Required — this is the story."}
+          hint={story ? "Joriy rasmni qoldirish uchun bo'sh qoldiring." : "Majburiy — stori shu rasm."}
         >
           <input
             id="story-image"
@@ -190,7 +189,7 @@ function StoryForm({ story, onClose }: { story: Story | null; onClose: () => voi
             className={FILE_INPUT}
           />
         </FormField>
-        <FormField label="Link" htmlFor="story-link" hint="Optional. Where tapping the story takes a student.">
+        <FormField label="Havola" htmlFor="story-link" hint="Ixtiyoriy. Storiga bosilganda talaba qayerga o'tadi.">
           <input
             id="story-link"
             className={CONTROL}
@@ -200,7 +199,7 @@ function StoryForm({ story, onClose }: { story: Story | null; onClose: () => voi
           />
         </FormField>
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label="Starts" htmlFor="story-starts" hint="Empty = show it straight away.">
+          <FormField label="Boshlanishi" htmlFor="story-starts" hint="Bo'sh — darhol ko'rsatiladi.">
             <input
               id="story-starts"
               type="datetime-local"
@@ -209,7 +208,7 @@ function StoryForm({ story, onClose }: { story: Story | null; onClose: () => voi
               onChange={(e) => setForm({ ...form, starts_at: e.target.value })}
             />
           </FormField>
-          <FormField label="Ends" htmlFor="story-ends" hint="Empty = leave it up.">
+          <FormField label="Tugashi" htmlFor="story-ends" hint="Bo'sh — olib tashlanmaydi.">
             <input
               id="story-ends"
               type="datetime-local"
@@ -219,7 +218,7 @@ function StoryForm({ story, onClose }: { story: Story | null; onClose: () => voi
             />
           </FormField>
         </div>
-        <FormField label="Sort order" htmlFor="story-sort" hint="Lower shows first on the rail.">
+        <FormField label="Tartib" htmlFor="story-sort" hint="Kichigi qatorda birinchi chiqadi.">
           <input
             id="story-sort"
             type="number"
@@ -233,7 +232,7 @@ function StoryForm({ story, onClose }: { story: Story | null; onClose: () => voi
           checked={form.is_active}
           onChange={(checked) => setForm({ ...form, is_active: checked })}
         >
-          Show on the dashboard
+          Dashboardda ko&apos;rsatish
         </CheckRow>
       </div>
     </FormDialog>
@@ -264,20 +263,20 @@ export default function OpsStoriesPage() {
   return (
     <div className="flex flex-col gap-5">
       <OpsPageHeader
-        section="Stories"
-        title="Stories"
-        description="The ring of circles across the top of every student's dashboard."
+        section="Storilar"
+        title="Storilar"
+        description="Har bir talaba dashboardining tepasidagi doiralar qatori."
         actions={
           <Button variant="primary" icon="image" onClick={() => setEditing(null)}>
-            Add a story
+            Stori qo&apos;shish
           </Button>
         }
       />
 
       <Panel
-        title="All stories"
+        title="Barcha storilar"
         icon="ms-story"
-        aside={liveCount > 0 ? <CaptionCount tone="primary">{liveCount} showing</CaptionCount> : null}
+        aside={liveCount > 0 ? <CaptionCount tone="primary">{liveCount} tasi ko&apos;rinmoqda</CaptionCount> : null}
       >
         {/* Four branches: loading, error, empty, data. An error rendered as "no stories yet"
             would tell an admin their noticeboard is empty when in fact it failed to load —
@@ -285,9 +284,9 @@ export default function OpsStoriesPage() {
         {stories.isPending ? (
           <SkeletonRows count={3} thumb="round" />
         ) : stories.isError ? (
-          <LoadFailed onRetry={() => void stories.refetch()}>The stories didn&apos;t load.</LoadFailed>
+          <LoadFailed onRetry={() => void stories.refetch()}>Xatolik yuz berdi: storilar yuklanmadi.</LoadFailed>
         ) : stories.data.length === 0 ? (
-          <EmptyState icon="ms-story" title="No stories yet" detail="Add one and it appears on every student's dashboard." />
+          <EmptyState icon="ms-story" title="Hali stori yo'q" detail="Stori qo'shing — u har bir talabaning dashboardida chiqadi." />
         ) : (
           <ul className="divide-y divide-ms-line">
             {stories.data.map((story) => {
@@ -311,7 +310,7 @@ export default function OpsStoriesPage() {
                   ) : (
                     <span
                       className="grid size-12 shrink-0 place-items-center rounded-full bg-ms-surface-2 text-ms-fg-3"
-                      title="Saved without a picture"
+                      title="Rasmsiz saqlangan"
                     >
                       <Icon name="image" />
                     </span>
@@ -319,7 +318,7 @@ export default function OpsStoriesPage() {
 
                   <div className="min-w-0 flex-1 basis-[14rem]">
                     <p className="truncate text-[15px] font-semibold leading-[22px] text-ms-fg">
-                      {story.title || <span className="font-normal italic text-ms-fg-3">Untitled</span>}
+                      {story.title || <span className="font-normal italic text-ms-fg-3">Nomsiz</span>}
                     </p>
                     <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-ms-fg-2">
                       <Badge tone={status.tone} dot={status.tone !== "neutral"}>
@@ -329,11 +328,9 @@ export default function OpsStoriesPage() {
                       {story.starts_at || story.ends_at ? (
                         <span className="inline-flex items-center gap-1 tabular-nums">
                           <Icon name="cal" size="sm" className="size-3.5 text-ms-fg-3" />
-                          {story.starts_at
-                            ? new Date(story.starts_at).toLocaleDateString(undefined, { timeZone: SCHOOL_TIME_ZONE })
-                            : "now"}
+                          {story.starts_at ? uzDate(story.starts_at) : "hozir"}
                           {" – "}
-                          {story.ends_at ? new Date(story.ends_at).toLocaleDateString(undefined, { timeZone: SCHOOL_TIME_ZONE }) : "open"}
+                          {story.ends_at ? uzDate(story.ends_at) : "muddatsiz"}
                         </span>
                       ) : null}
                     </p>
@@ -343,7 +340,7 @@ export default function OpsStoriesPage() {
                       of these is a button. Same weighting as the shop's order rows. */}
                   <div className="flex items-center gap-1">
                     <Button size="sm" variant="secondary" icon="pencil" onClick={() => setEditing(story)}>
-                      Edit
+                      Tahrirlash
                     </Button>
                     <Button
                       size="sm"
@@ -354,7 +351,7 @@ export default function OpsStoriesPage() {
                         setDeleteOpen(true);
                       }}
                     >
-                      Delete
+                      O&apos;chirish
                     </Button>
                   </div>
                 </li>
@@ -373,11 +370,11 @@ export default function OpsStoriesPage() {
         onClose={() => setDeleteOpen(false)}
         tone="critical"
         icon="trash"
-        title={pendingDelete ? `Delete "${pendingDelete.title}"?` : ""}
-        confirmLabel="Delete"
+        title={pendingDelete ? `"${pendingDelete.title}" o'chirilsinmi?` : ""}
+        confirmLabel="O'chirish"
         onConfirm={runDelete}
       >
-        This cannot be undone.
+        Buni ortga qaytarib bo&apos;lmaydi.
       </ConfirmDialog>
     </div>
   );

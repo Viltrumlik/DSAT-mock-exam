@@ -27,7 +27,7 @@ export function OpsPageHeader({
   description,
   actions,
 }: {
-  /** The eyebrow's second half — rendered as "Admin console · {section}". */
+  /** The eyebrow's second half — rendered as "Admin panel · {section}". */
   section: string;
   title: string;
   description?: ReactNode;
@@ -39,7 +39,7 @@ export function OpsPageHeader({
       {/* min-w-0 so a long description wraps instead of pushing the actions off the row. */}
       <div className="min-w-0">
         <p className="text-ms-over mb-1.5 text-ms-primary-text">
-          Admin console · {section}
+          Admin panel · {section}
         </p>
         <h1 className="text-ms-title text-ms-fg">{title}</h1>
         {description ? (

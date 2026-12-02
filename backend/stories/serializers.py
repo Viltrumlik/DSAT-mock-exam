@@ -84,7 +84,7 @@ class StoryWriteSerializer(serializers.ModelSerializer):
     def validate_title(self, value):
         title = (value or "").strip()
         if not title:
-            raise serializers.ValidationError("Give it a title — it is the label under the circle.")
+            raise serializers.ValidationError("Sarlavha yozing: u doira ostida ko'rinadi.")
         return title
 
     def validate(self, attrs):
@@ -96,6 +96,6 @@ class StoryWriteSerializer(serializers.ModelSerializer):
         ends_at = attrs.get("ends_at", getattr(instance, "ends_at", None))
         if starts_at and ends_at and ends_at <= starts_at:
             raise serializers.ValidationError(
-                {"ends_at": "The story would end before it started. Move the end time later."}
+                {"ends_at": "Stori boshlanishidan oldin tugaydi. Tugash vaqtini keyinroqqa suring."}
             )
         return attrs

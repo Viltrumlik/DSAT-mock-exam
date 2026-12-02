@@ -18,13 +18,13 @@ export default function OpsAssignmentsMovedPage() {
         <span className="mb-4 grid size-12 place-items-center rounded-full bg-ms-surface-2 text-ms-fg-3">
           <Icon name="clipboard" size="xl" />
         </span>
-        <h1 className="text-ms-title text-ms-fg">Assignments moved to the Teacher Portal</h1>
+        <h1 className="text-ms-title text-ms-fg">Uy vazifalari O&apos;qituvchi portaliga ko&apos;chirildi</h1>
         <p className="mx-auto mt-2 max-w-md text-[15px] leading-[23px] text-ms-fg-2">
-          Teachers now create and manage classroom assignments (homework, assessments, past papers,
-          midterms) directly in their classroom workspace. Admin is governance-only.
+          Endi o&apos;qituvchilar guruh topshiriqlarini (uy vazifalari, testlar, past paperlar,
+          midtermlar) o&apos;z guruh sahifasida yaratadi va boshqaradi. Admin faqat nazorat qiladi.
         </p>
         <a href={`${TEACHER_PORTAL_URL}/teacher/classrooms`} className={buttonClass({ variant: "primary", className: "mt-6" })}>
-          Open Teacher Portal <Icon name="external" size="sm" />
+          O&apos;qituvchi portalini ochish <Icon name="external" size="sm" />
         </a>
       </div>
     </div>

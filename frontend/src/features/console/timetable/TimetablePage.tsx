@@ -40,7 +40,7 @@ export function TimetablePage() {
   return (
     <div className="flex flex-col gap-4">
       <header className="animate-ms-fade-in flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 className="text-ms-title text-ms-fg">Timetable</h1>
+        <h1 className="text-ms-title text-ms-fg">Dars jadvali</h1>
         {allowed ? (
           <span className="text-[14px] text-ms-fg-2">
             {t.current.long}
@@ -49,21 +49,21 @@ export function TimetablePage() {
         ) : null}
         {allowed && canChange ? (
           <Button size="sm" icon="cal" className="ml-auto self-center" onClick={() => setHoliday(true)}>
-            Holiday…
+            Dam olish kuni…
           </Button>
         ) : null}
       </header>
       {allowed ? (
-        <section aria-label="Lessons by room and hour" className="min-w-0 rounded-ms-card border border-ms-border bg-ms-card px-4 pb-5 pt-4 shadow-ms-1 sm:px-5">
+        <section aria-label="Darslar xona va soat bo'yicha" className="min-w-0 rounded-ms-card border border-ms-border bg-ms-card px-4 pb-5 pt-4 shadow-ms-1 sm:px-5">
           <TimetableView t={t} idPrefix="timetable" />
         </section>
       ) : me ? (
-        <p className="text-[15px] text-ms-fg-2">The timetable is for staff who can see students and groups.</p>
+        <p className="text-[15px] text-ms-fg-2">Dars jadvali talaba va guruhlarni ko&apos;ra oladigan xodimlar uchun.</p>
       ) : null}
       {allowed && changes.data ? (
         <LessonChangesTable list={changes.data} canUndo={canChange} onUndo={setUndo} />
       ) : allowed && changes.isError ? (
-        <ErrorState what="the lesson changes" onRetry={() => void changes.refetch()} />
+        <ErrorState what="dars o'zgarishlari" onRetry={() => void changes.refetch()} />
       ) : null}
       {holiday ? <HolidayDialog day={t.current.date} onClose={() => setHoliday(false)} onDone={changed} /> : null}
       {undo ? (

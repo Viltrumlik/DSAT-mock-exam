@@ -28,14 +28,14 @@ import {
 const NB = " ";
 
 describe("money", () => {
-  it("groups by threes with a non-breaking space and says so'm", () => {
-    expect(money(1020)).toBe(`1${NB}020${NB}so'm`);
+  it("groups by threes with commas, as lc-up does, and keeps so'm on the line with a non-breaking space", () => {
+    expect(money(1020)).toBe(`1,020${NB}so'm`);
     expect(money(170)).toBe(`170${NB}so'm`);
-    expect(money(1_250_000)).toBe(`1${NB}250${NB}000${NB}so'm`);
+    expect(money(1_250_000)).toBe(`1,250,000${NB}so'm`);
   });
 
   it("keeps the sign of a debt and never prints -0", () => {
-    expect(money(-150_000)).toBe(`-150${NB}000${NB}so'm`);
+    expect(money(-150_000)).toBe(`-150,000${NB}so'm`);
     expect(money(0)).toBe(`0${NB}so'm`);
     expect(money(-0.2)).toBe(`0${NB}so'm`);
   });
@@ -92,41 +92,41 @@ describe("fillPattern", () => {
 describe("labels", () => {
   it("names a template by its name in a picker", () => {
     const t = { label: "Debt reminder", original: "Salom (STUDENT)", pattern: "Salom %w", status: "reklama" as const };
-    expect(templateOption(t)).toBe("Debt reminder · Salom (STUDENT) (ad price)");
+    expect(templateOption(t)).toBe("Debt reminder · Salom (STUDENT) (reklama narxi)");
   });
 
   it("names every SMS status, and shows an unknown one as it came", () => {
-    expect(statusBadge("DELIVERED")).toEqual({ variant: "success", label: "Delivered" });
-    expect(statusBadge("UNDELIVERED").label).toBe("Not delivered");
+    expect(statusBadge("DELIVERED")).toEqual({ variant: "success", label: "Yetkazildi" });
+    expect(statusBadge("UNDELIVERED").label).toBe("Yetkazilmadi");
     expect(statusBadge("UNCERTAIN").variant).toBe("warning");
     expect(statusBadge("WHATEVER")).toEqual({ variant: "neutral", label: "WHATEVER" });
   });
 
   it("names the kinds, the roles and the skip reasons", () => {
-    expect(kindLabel("debt_warning")).toBe("Debt warning");
-    expect(kindLabel("campaign")).toBe("Campaign");
+    expect(kindLabel("debt_warning")).toBe("Qarz eslatmasi");
+    expect(kindLabel("campaign")).toBe("Kampaniya");
     expect(kindLabel("test")).toBe("Test");
-    expect(roleLabel("student")).toBe("Student's name");
-    expect(roleLabel("debt")).toBe("Debt amount");
-    expect(roleLabel("text")).toBe("Same text for all");
-    expect(skipLabel("no_phone")).toBe("No phone in lc-up");
+    expect(roleLabel("student")).toBe("Talaba ismi");
+    expect(roleLabel("debt")).toBe("Qarz summasi");
+    expect(roleLabel("text")).toBe("Hammaga bir xil matn");
+    expect(skipLabel("no_phone")).toBe("lc-up'da telefon yo'q");
     expect(skipLabel("not_freezable")).toBe("not freezable");
-    expect(skipLabel("same_phone")).toBe("Same phone — one SMS between siblings");
-    expect(skipLabel("stale_balance")).toBe("Balance out of date");
+    expect(skipLabel("same_phone")).toBe("Telefon bir xil — aka-ukalarga bitta SMS");
+    expect(skipLabel("stale_balance")).toBe("Balans eskirgan");
   });
 
   it("calls a reklama template ad price, and both moderation spellings moderation", () => {
-    expect(templateBadge("service").label).toBe("Service");
-    expect(templateBadge("reklama").label).toBe("Ad price");
-    expect(templateBadge("moderation").label).toBe("Moderation");
-    expect(templateBadge("inproccess").label).toBe("Moderation");
-    expect(templateBadge("gone").label).toBe("Gone");
+    expect(templateBadge("service").label).toBe("Xizmat");
+    expect(templateBadge("reklama").label).toBe("Reklama narxi");
+    expect(templateBadge("moderation").label).toBe("Moderatsiyada");
+    expect(templateBadge("inproccess").label).toBe("Moderatsiyada");
+    expect(templateBadge("gone").label).toBe("O'chirilgan");
   });
 
   it("names the campaign statuses", () => {
-    expect(campaignBadge("SCHEDULED").label).toBe("Scheduled");
+    expect(campaignBadge("SCHEDULED").label).toBe("Rejalashtirilgan");
     expect(campaignBadge("DONE").variant).toBe("success");
-    expect(campaignBadge("CANCELLED").label).toBe("Cancelled");
+    expect(campaignBadge("CANCELLED").label).toBe("Bekor qilingan");
   });
 
   it("reads a pattern's slots in order", () => {
@@ -139,9 +139,9 @@ describe("labels", () => {
   });
 
   it("describes a slot", () => {
-    expect(slotLabel({ kind: "w", min: 1, max: 4 })).toBe("1–4 words");
-    expect(slotLabel({ kind: "w", min: 1, max: 1 })).toBe("1 word");
-    expect(slotLabel({ kind: "d", min: 1, max: 1 })).toBe("a number");
+    expect(slotLabel({ kind: "w", min: 1, max: 4 })).toBe("1–4 ta so'z");
+    expect(slotLabel({ kind: "w", min: 1, max: 1 })).toBe("1 ta so'z");
+    expect(slotLabel({ kind: "d", min: 1, max: 1 })).toBe("raqam");
   });
 
   it("writes an hour as a clock time", () => {
@@ -192,9 +192,9 @@ describe("dateTime on a device outside Tashkent", () => {
   });
 
   it("names the hour and the day by Tashkent's clock", () => {
-    expect(dateTime("2026-11-09T16:00:00+05:00")).toBe("9 Nov 2026, 16:00");
+    expect(dateTime("2026-11-09T16:00:00+05:00")).toBe("9-noyabr, 2026, 16:00");
     // 01:00 on the 10th in Tashkent is still the 9th on the device.
-    expect(dateTime("2026-11-10T01:00:00+05:00")).toBe("10 Nov 2026, 01:00");
+    expect(dateTime("2026-11-10T01:00:00+05:00")).toBe("10-noyabr, 2026, 01:00");
     expect(dateTime(null)).toBe("—");
   });
 });

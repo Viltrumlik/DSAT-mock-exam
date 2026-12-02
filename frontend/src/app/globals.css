@@ -1966,6 +1966,7 @@ mark.ts-annot {
   --ms-h-ctl: 44px;
   --ms-h-row: 52px;
   --ms-fs-row: 15px;
+  --ms-fs-btn: 15px;
 
   /* motion */
   --ms-dur-instant: 0ms;
@@ -2104,6 +2105,9 @@ mark.ts-annot {
   --ms-head: var(--ms-surface);
   --ms-row-hover: var(--ms-surface);
   --ms-r-badge: 999px;
+  /* A table head's words, and the colour of a "Jami: … so'm" total (lc-up's teal in admin). */
+  --ms-head-fg: var(--ms-fg);
+  --ms-total: var(--ms-fg);
   /* Course tags: their own hues, never red / green / amber (those are verdicts). */
   --ms-course-foundation: #0ea5e9;
   --ms-course-junior: #8b5cf6;
@@ -2115,27 +2119,50 @@ mark.ts-annot {
 }
 
 /*
-  Admin temperature v0.7 "calm vivid" (canvas `console-v05.css`, owner 22 Nov 2026). In order the owner said:
-  parts melted together → the soft look read as AI-made → plain ruled grey read as old → "Vivid, but calm".
-  So: a firmer page/card contrast, 1 px edges with almost no shadow, radii 8/12, data ruled like Excel, colour
-  only with a meaning (verdict tints on cells, course hues on tags). Put on the admin shell AND on <html> while
-  it is mounted, so dialogs portalled into <body> wear it too.
+  Admin temperature: lc-up's look (console-uz/PLAN.md, owner 2026-12-02: "dizaynni iloji boricha bir xil qiling"),
+  measured from the owner's lc-up capture. Primary #5272be (the active rail item, tab underlines, the add button),
+  page #f4f7f6 with white cards, #e1e5ea lines, Inter, danger #dc3545 ("Ma'lumot topilmadi"), totals in teal #54baca
+  ("Jami: 0 so'm"), table heads #525353 in sentence case. Radii stay 8/12 and edges 1 px, as v0.7 had them. Put on the
+  admin shell AND on <html> while it is mounted, so dialogs portalled into <body> wear it too. The builder and the
+  student app never carry `data-ms-temp="admin"`, so none of this reaches them.
 */
 [data-ms-temp="admin"] {
-  --ms-bg: #f1f3f8;
-  --ms-surface: #f7f8fb;
-  --ms-surface-2: #eef1f6;
-  --ms-surface-3: #e2e6ee;
-  --ms-border: #dde2ea;
-  --ms-border-strong: #c3cad6;
-  --ms-line: #e3e7ee;
-  --ms-grid: #e1e5ec;
+  --ms-font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --ms-font-display: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --ms-bg: #f4f7f6;
+  --ms-card: #ffffff;
+  --ms-surface: #f7f8fa;
+  --ms-surface-2: #eef1f5;
+  --ms-surface-3: #e1e5ea;
+  --ms-border: #e1e5ea;
+  --ms-border-strong: #c9cfd8;
+  --ms-line: #e1e5ea;
+  --ms-grid: #e1e5ea;
   --ms-head: #ffffff;
-  --ms-row-hover: #f5f8ff;
-  --ms-chip-on-bg: #2a68c0;
+  --ms-head-fg: #525353;
+  --ms-row-hover: #f6f8fc;
+  --ms-primary: #5272be;
+  --ms-primary-hover: #4562ab;
+  --ms-primary-press: #3b5596;
+  --ms-primary-text: #4562ab;
+  --ms-primary-soft: rgba(82,114,190,.10);
+  --ms-primary-soft-2: rgba(82,114,190,.18);
+  --ms-ring: #5272be;
+  --ms-info: #5272be;
+  --ms-info-soft: #eef2fa;
+  --ms-info-fg: #4562ab;
+  --ms-info-line: rgba(82,114,190,.28);
+  --ms-critical: #dc3545;
+  --ms-critical-soft: #fdf0f1;
+  --ms-critical-fg: #c82333;
+  --ms-critical-line: rgba(220,53,69,.28);
+  --ms-danger-btn: #dc3545;
+  --ms-danger-btn-hover: #c82333;
+  --ms-total: #54baca;
+  --ms-chip-on-bg: #5272be;
   --ms-chip-on-fg: #ffffff;
   /* A card's 1 px edge (most console cards draw it with this ring, not a border) and the faintest lift. */
-  --ms-sh-1: 0 0 0 1px var(--ms-border), 0 1px 2px rgba(16,24,40,.05);
+  --ms-sh-1: 0 0 0 1px var(--ms-border), 0 1px 2px rgba(16,24,40,.04);
   --ms-r-btn: 8px;
   --ms-r-ctl: 8px;
   --ms-r-chip: 7px;
@@ -2145,6 +2172,9 @@ mark.ts-annot {
   --ms-r-dlg: 14px;
   --ms-h-row: 48px;
   --ms-fs-row: 14.5px;
+  /* lc-up's controls (owner 2026-12-02): buttons and fields 36 px, button words 14 px. */
+  --ms-h-ctl: 36px;
+  --ms-fs-btn: 14px;
 }
 .dark[data-ms-temp="admin"],
 .dark [data-ms-temp="admin"] {
@@ -2158,22 +2188,41 @@ mark.ts-annot {
   --ms-line: #2a2d33;
   --ms-grid: #2f333a;
   --ms-head: #181a1e;
+  --ms-head-fg: #b4b8c0;
   --ms-row-hover: #1c2433;
-  --ms-chip-on-bg: #3170d6;
+  --ms-primary: #6283d0;
+  --ms-primary-hover: #7894da;
+  --ms-primary-press: #5274c4;
+  --ms-primary-text: #a3b8ec;
+  --ms-primary-soft: rgba(98,131,208,.18);
+  --ms-primary-soft-2: rgba(98,131,208,.28);
+  --ms-ring: #a3b8ec;
+  --ms-info: #a3b8ec;
+  --ms-info-soft: rgba(98,131,208,.18);
+  --ms-info-fg: #bccbf2;
+  --ms-info-line: rgba(163,184,236,.32);
+  --ms-critical: #f06b78;
+  --ms-critical-soft: rgba(240,107,120,.14);
+  --ms-critical-fg: #f6a3ab;
+  --ms-critical-line: rgba(240,107,120,.32);
+  --ms-total: #6fd0de;
+  --ms-chip-on-bg: #6283d0;
   --ms-chip-on-fg: #ffffff;
   --ms-sh-1: 0 0 0 1px var(--ms-border);
 }
 /* A card that already has a border keeps one edge, not two. */
-[data-ms-temp="admin"] .border.shadow-ms-1 { box-shadow: 0 1px 2px rgba(16,24,40,.05); }
+[data-ms-temp="admin"] .border.shadow-ms-1 { box-shadow: 0 1px 2px rgba(16,24,40,.04); }
 .dark[data-ms-temp="admin"] .border.shadow-ms-1,
 .dark [data-ms-temp="admin"] .border.shadow-ms-1 { box-shadow: none; }
 
 /*
-  Every data table in the admin console is ruled like Excel / lc-up (owner 22 Nov 2026: "jadvallardek ajralib
-  turishi… exceldagi kabi"): each cell has a 1 px edge, the header sits on a firm 2 px line, rows are ~48 px, no
-  zebra, and hover tints the row. Unlayered on purpose: it beats each table's own Tailwind border utilities, so the
-  rule holds on every page at once. The card or wrapper draws the outer edge, so the outermost lines are dropped.
-  A table that is a layout and not data opts out with `data-plain`.
+  Every data table in the admin console is lc-up's (owner 2026-12-02: "Tables follow lc-up: a line between rows, no
+  column rules", which replaced the 22 Nov "ruled like Excel"): white rows ~48 px with one #e1e5ea line between them,
+  no column lines, no zebra, the head in #525353 over the same line, and hover tints the row.
+  Unlayered on purpose: it beats each table's own Tailwind border utilities, so the rule holds on every page at once.
+  The card or wrapper draws the outer edge, so the last row has no line under it. A table that is a layout and not
+  data opts out with `data-plain`. Heads (owner 2026-12-02, "hammasini … bittada"): lc-up's sentence case, regular
+  weight, #525353, in a 40 px band — the words as the page writes them, never capitals.
 */
 [data-ms-temp="admin"] table:not([data-plain]) {
   border-collapse: collapse;
@@ -2181,18 +2230,28 @@ mark.ts-annot {
   font-size: var(--ms-fs-row);
 }
 [data-ms-temp="admin"] table:not([data-plain]) > :is(thead, tbody, tfoot) > tr > :is(th, td) {
-  border: 1px solid var(--ms-grid);
+  border: 0;
+  border-bottom: 1px solid var(--ms-grid);
 }
 [data-ms-temp="admin"] table:not([data-plain]) > thead > tr > th {
-  height: 44px;
+  height: 40px;
   background-color: var(--ms-head);
-  color: var(--ms-fg);
-  font-weight: 700;
+  color: var(--ms-head-fg);
+  font-weight: 400;
   font-size: 13px;
   line-height: 1.2;
-  border-bottom: 2px solid var(--ms-border-strong);
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* A sortable head's button reads exactly like the plain heads beside it (lc-up: "Talaba ⇅"). */
+[data-ms-temp="admin"] table:not([data-plain]) > thead > tr > th button {
+  font: inherit;
+  letter-spacing: inherit;
 }
 /* A full-width row (a day's heading, an empty state) keeps its own height. */
+[data-ms-temp="admin"] table:not([data-plain]) > tbody > tr > td {
+  background-color: var(--ms-card);
+}
 [data-ms-temp="admin"] table:not([data-plain]) > tbody > tr > td:not([colspan]) {
   height: var(--ms-h-row);
   line-height: 1.45;
@@ -2200,25 +2259,90 @@ mark.ts-annot {
 [data-ms-temp="admin"] table:not([data-plain]) > tbody > tr:hover > td {
   background-color: var(--ms-row-hover);
 }
-[data-ms-temp="admin"] table:not([data-plain]) > * > tr > :first-child { border-left: 0; }
-[data-ms-temp="admin"] table:not([data-plain]) > * > tr > :last-child { border-right: 0; }
-[data-ms-temp="admin"] table:not([data-plain]) > :first-child > tr:first-child > * { border-top: 0; }
 [data-ms-temp="admin"] table:not([data-plain]) > :last-child > tr:last-child > * { border-bottom: 0; }
-/* A money or status cell takes a light tint of its verdict and a 3 px edge (`<td data-verdict="critical">`). */
-[data-ms-temp="admin"] table > tbody > tr > td[data-verdict="critical"],
-[data-ms-temp="admin"] table > tbody > tr:hover > td[data-verdict="critical"] {
-  background-color: color-mix(in srgb, var(--ms-critical) 8%, var(--ms-card));
-  box-shadow: inset 3px 0 0 var(--ms-critical);
+/*
+  A money or status cell says its verdict in its text colour only, as lc-up does (owner 2026-12-02): red owes, blue
+  paid ahead, amber needs attention; no fill and no edge (`<td data-verdict="critical">`).
+*/
+[data-ms-temp="admin"] table > tbody > tr > td[data-verdict="critical"] { color: var(--ms-critical); }
+[data-ms-temp="admin"] table > tbody > tr > td[data-verdict="positive"] { color: var(--ms-primary); }
+[data-ms-temp="admin"] table > tbody > tr > td[data-verdict="attention"] { color: var(--ms-attention-fg); }
+
+/*
+  lc-up's list rows (owner 2026-12-02): a list's table is a stack of white strips, each its own 1 px #e1e5ea outline
+  rounded 8 px, 6 px of page between them, on the page itself — no card around them. The head sits on the page too.
+  A list's table takes `ms-strips`; the card it sat in lets the page show through (`ms-list-frame`, or any card whose
+  table is its child or grandchild), and its inner lines go with it. Rows are 54 px between their outlines (56 px in
+  all, lc-up's Talabalar).
+*/
+[data-ms-temp="admin"] table.ms-strips:not([data-plain]) {
+  border-collapse: separate;
+  border-spacing: 0 6px;
+  margin-top: -6px;
 }
-[data-ms-temp="admin"] table > tbody > tr > td[data-verdict="positive"],
-[data-ms-temp="admin"] table > tbody > tr:hover > td[data-verdict="positive"] {
-  background-color: color-mix(in srgb, var(--ms-positive) 8%, var(--ms-card));
-  box-shadow: inset 3px 0 0 var(--ms-positive);
+[data-ms-temp="admin"] table.ms-strips:not([data-plain]) > thead > tr > th {
+  background-color: var(--ms-bg);
+  border-bottom: 0;
 }
-[data-ms-temp="admin"] table > tbody > tr > td[data-verdict="attention"],
-[data-ms-temp="admin"] table > tbody > tr:hover > td[data-verdict="attention"] {
-  background-color: color-mix(in srgb, var(--ms-attention) 9%, var(--ms-card));
-  box-shadow: inset 3px 0 0 var(--ms-attention);
+[data-ms-temp="admin"] table.ms-strips:not([data-plain]) > tbody > tr > td,
+[data-ms-temp="admin"] table.ms-strips:not([data-plain]) > tbody > tr:last-child > td {
+  border-top: 1px solid var(--ms-border);
+  border-bottom: 1px solid var(--ms-border);
+}
+[data-ms-temp="admin"] table.ms-strips:not([data-plain]) > tbody > tr > td:not([colspan]) {
+  height: 56px;
+}
+[data-ms-temp="admin"] table.ms-strips:not([data-plain]) > tbody > tr > td:first-child {
+  border-left: 1px solid var(--ms-border);
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+[data-ms-temp="admin"] table.ms-strips:not([data-plain]) > tbody > tr > td:last-child {
+  border-right: 1px solid var(--ms-border);
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+/* A day's heading in a list (the SMS journal) is a caption on the page, not a strip. */
+[data-ms-temp="admin"] table.ms-strips:not([data-plain]) > tbody > tr > td[data-group-header] {
+  background-color: var(--ms-bg);
+  border-color: transparent;
+}
+[data-ms-temp="admin"] .ms-list-frame,
+[data-ms-temp="admin"] :is(.rounded-ms-card, .shadow-ms-1):has(> table.ms-strips, > div > table.ms-strips, > div > div > table.ms-strips) {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-ms-temp="admin"] .ms-list-frame > *,
+[data-ms-temp="admin"] :is(.rounded-ms-card, .shadow-ms-1):has(> table.ms-strips, > div > table.ms-strips, > div > div > table.ms-strips) > * {
+  border-color: transparent;
+}
+/* An empty list keeps its head and says so in one red row (lc-up's "Ma'lumot topilmadi"). */
+[data-ms-temp="admin"] table:not([data-plain]) > tbody > tr[data-empty-row] > td {
+  height: 48px;
+  color: var(--ms-critical);
+  text-align: center;
+}
+
+/*
+  Group chips (owner 2026-12-02): lc-up has one light-blue chip for every group, whatever its level — "Middle G25 |
+  Math | Sayyora". The course hues stay for the builder and the timetable's lesson cards.
+*/
+[data-ms-temp="admin"] [data-course] {
+  background-color: #e9eef8 !important;
+  color: #3f5ea6 !important;
+  box-shadow: none !important;
+  border-radius: 4px;
+}
+.dark[data-ms-temp="admin"] [data-course],
+.dark [data-ms-temp="admin"] [data-course] {
+  background-color: rgba(98,131,208,.18) !important;
+  color: #bccbf2 !important;
+}
+
+/* A person's name on a list is a link in the primary blue, as lc-up draws it. */
+[data-ms-temp="admin"] [data-name-link] {
+  color: var(--ms-primary-text);
 }
 
 /* Compact density: a per-person toggle for desktop lists and editors. */
@@ -2323,6 +2447,8 @@ mark.ts-annot {
   --color-ms-grid: var(--ms-grid);
   --color-ms-head: var(--ms-head);
   --color-ms-row-hover: var(--ms-row-hover);
+  --color-ms-head-fg: var(--ms-head-fg);
+  --color-ms-total: var(--ms-total);
 
   --shadow-ms-1: var(--ms-sh-1);
   --shadow-ms-2: var(--ms-sh-2);

@@ -61,7 +61,7 @@ class EnterMoneyTests(EntryCase):
         self.assertEqual(ledger.balance(self.account), 20_000)
 
     def test_an_adjustment_needs_a_reason(self):
-        with self.assertRaisesMessage(EntryRefused, "reason"):
+        with self.assertRaisesMessage(EntryRefused, "sababni yozing"):
             self.enter(EntryKind.ADJUST, 30_000, method="", note="   ")
 
     def test_an_adjustment_of_nothing_is_refused(self):
@@ -96,22 +96,22 @@ class EnterMoneyTests(EntryCase):
                 self.enter(amount=amount)
 
     def test_an_impossible_amount_is_refused(self):
-        with self.assertRaisesMessage(EntryRefused, "too large"):
+        with self.assertRaisesMessage(EntryRefused, "juda katta"):
             self.enter(amount=ledger.MAX_AMOUNT + 1)
         self.assertEqual(self.enter(amount=ledger.MAX_AMOUNT).amount, ledger.MAX_AMOUNT)
 
     def test_a_payment_needs_a_known_method(self):
         for method in ("", "Bitcoin"):
-            with self.subTest(method=method), self.assertRaisesMessage(EntryRefused, "method"):
+            with self.subTest(method=method), self.assertRaisesMessage(EntryRefused, "To'lov usulini tanlang"):
                 self.enter(method=method)
 
     def test_a_day_ahead_is_refused(self):
-        with self.assertRaisesMessage(EntryRefused, "future"):
+        with self.assertRaisesMessage(EntryRefused, "hali kelmagan"):
             self.enter(day=TODAY + timedelta(days=1))
 
     def test_a_day_before_the_ledger_opened_is_refused(self):
         """That money is already inside the opening balance."""
-        with self.assertRaisesMessage(EntryRefused, "opening"):
+        with self.assertRaisesMessage(EntryRefused, "boshlang'ich balans"):
             self.enter(day=OPENED - timedelta(days=1))
         self.assertEqual(self.enter(day=OPENED).day, OPENED)
 
@@ -343,7 +343,7 @@ class AdjustCommandTests(Opened, TestCase):
 
     def test_a_refused_adjustment_says_why(self):
         pk = str(self.account().pk)
-        with self.assertRaisesMessage(CommandError, "reason"):
+        with self.assertRaisesMessage(CommandError, "sababni yozing"):
             self.run_command("--account", pk, "--amount", "100", "--reason", "  ", "--by", "boss")
         self.assertFalse(Entry.objects.filter(kind=EntryKind.ADJUST).exists())
 
@@ -364,7 +364,7 @@ class PaymentGroupTests(EntryCase):
     def test_a_student_in_two_groups_must_be_asked(self):
         make_seat(self.account, name="Junior G1", group=1)
         second = make_seat(self.account, name="Middle G2", group=2)
-        with self.assertRaisesMessage(EntryRefused, "Choose the group"):
+        with self.assertRaisesMessage(EntryRefused, "qaysi guruh"):
             self.enter_for()
         self.assertFalse(self.account.entries.exists())
         self.assertEqual(self.enter_for(second).seat, second)
@@ -388,9 +388,9 @@ class PaymentGroupTests(EntryCase):
     def test_another_students_group_is_refused(self):
         make_seat(self.account)
         theirs = make_seat(Account.objects.create(name="Someone else"), name="Junior G9", group=9)
-        with self.assertRaisesMessage(EntryRefused, "not this student's"):
+        with self.assertRaisesMessage(EntryRefused, "talabaniki emas"):
             self.enter_for(theirs)
-        with self.assertRaisesMessage(EntryRefused, "not this student's"):
+        with self.assertRaisesMessage(EntryRefused, "talabaniki emas"):
             self.enter_for(theirs, kind=EntryKind.ADJUST, amount=-5_000, method="", note="x")
 
     def test_a_student_in_no_group_still_pays(self):
@@ -421,11 +421,11 @@ class PaymentGroupApiTests(EntryApiCase, TestCase):
         for value in (theirs.pk, "x"):
             response = self.post(self.url(), self.body(seat=value))
             self.assertEqual(response.status_code, 400, value)
-            self.assertIn("not this student's", response.json()["detail"])
+            self.assertIn("talabaniki emas", response.json()["detail"])
         self.assertFalse(self.account().entries.filter(kind=EntryKind.PAYMENT).exists())
 
     def test_two_groups_and_none_named_is_refused(self):
         make_seat(self.account(), name="Middle G2", group=77)
         response = self.post(self.url(), self.body())
         self.assertEqual(response.status_code, 400)
-        self.assertIn("Choose the group", response.json()["detail"])
+        self.assertIn("qaysi guruh", response.json()["detail"])

@@ -1,6 +1,7 @@
 /**
  * The person in the top bar (design handoff v0.3, Shell board): initials, name and role; a menu
- * with the theme, the keyboard shortcuts and Log out. An auditor is told they are read-only.
+ * with the theme, the keyboard shortcuts and Chiqish (log out). An auditor is told they are read-only. Uzbek in the
+ * admin console; the builder keeps its English (`ConsoleLangProvider lang="en"`).
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -13,16 +14,16 @@ vi.mock("@/lib/api", () => ({ authApi: { logout: (...a: unknown[]) => logout(...
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "system", resolvedTheme: "light", setTheme }) }));
 
 const { UserMenu } = await import("../UserMenu");
+const { ConsoleLangProvider } = await import("../ui/lang");
 
 let host: HTMLDivElement;
 let root: Root;
 
-function render(me: Record<string, unknown>) {
+function render(me: Record<string, unknown>, lang?: "en") {
+  const menuNode = <UserMenu me={me} />;
   act(() =>
     root.render(
-      <QueryClientProvider client={new QueryClient()}>
-        <UserMenu me={me} />
-      </QueryClientProvider>,
+      <QueryClientProvider client={new QueryClient()}>{lang ? <ConsoleLangProvider lang={lang}>{menuNode}</ConsoleLangProvider> : menuNode}</QueryClientProvider>,
     ),
   );
 }
@@ -49,7 +50,16 @@ describe("UserMenu", () => {
     render({ id: 4, role: "admin", first_name: "Dilnoza", last_name: "Karimova" });
     expect(trigger().textContent).toContain("DK");
     expect(trigger().textContent).toContain("Dilnoza Karimova");
+    expect(trigger().textContent).toContain("Administrator");
+  });
+
+  it("keeps the builder's English words", () => {
+    render({ id: 4, role: "admin", first_name: "Dilnoza", last_name: "Karimova" }, "en");
     expect(trigger().textContent).toContain("Desk admin");
+    act(() => trigger().click());
+    expect(menu()?.getAttribute("aria-label")).toBe("Account");
+    expect(item("Log out")).toBeDefined();
+    expect(host.textContent).toContain("Fold the menu");
   });
 
   it("opens a menu, focuses its first item, and closes on Escape with focus back on the button", () => {
@@ -79,25 +89,26 @@ describe("UserMenu", () => {
   it("switches the theme", () => {
     render({ id: 1, role: "super_admin", username: "owner" });
     act(() => trigger().click());
-    expect(item("System")?.getAttribute("aria-checked")).toBe("true");
-    act(() => item("Dark")!.click());
+    expect(menu()?.getAttribute("aria-label")).toBe("Hisob");
+    expect(item("Tizim")?.getAttribute("aria-checked")).toBe("true");
+    act(() => item("Qorong'i")!.click());
     expect(setTheme).toHaveBeenCalledWith("dark");
   });
 
   it("logs out once", () => {
     render({ id: 1, role: "super_admin", username: "owner" });
     act(() => trigger().click());
-    act(() => item("Log out")!.click());
+    act(() => item("Chiqish")!.click());
     expect(logout).toHaveBeenCalledTimes(1);
   });
 
   it("tells an auditor they are read-only", () => {
     render({ id: 9, role: "test_auditor", username: "audit1" });
-    expect(host.textContent).toContain("Read-only");
+    expect(host.textContent).toContain("Faqat o'qish");
   });
 
   it("does not call anyone else read-only", () => {
     render({ id: 4, role: "admin", username: "desk1" });
-    expect(host.textContent).not.toContain("Read-only");
+    expect(host.textContent).not.toContain("Faqat o'qish");
   });
 });

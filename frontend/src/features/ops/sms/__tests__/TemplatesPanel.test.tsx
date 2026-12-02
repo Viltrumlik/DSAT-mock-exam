@@ -69,18 +69,18 @@ describe("TemplatesPanel", () => {
     await render({ data: { templates: ROWS, synced_at: "2026-10-18T09:00:00+05:00" } });
     const rows = [...container.querySelectorAll("tbody tr")].map((r) => r.textContent ?? "");
     expect(rows[0]).toContain("64942");
-    expect(rows[0]).toContain("Service");
+    expect(rows[0]).toContain("Xizmat");
     expect(rows[0]).toContain("%w{1,4} sizda");
     expect(rows[0]).toContain("(STUDENT), sizda");
-    expect(rows[0]).toContain("1–4 words · Student's name");
-    expect(rows[1]).toContain("Ad price");
-    expect(rows[1]).toContain("a number · Same text for all");
-    expect(rows[2]).toContain("Moderation");
-    expect(rows[2]).toContain("Not plain Latin");
+    expect(rows[0]).toContain("1–4 ta so'z · Talaba ismi");
+    expect(rows[1]).toContain("Reklama narxi");
+    expect(rows[1]).toContain("raqam · Hammaga bir xil matn");
+    expect(rows[2]).toContain("Moderatsiyada");
+    expect(rows[2]).toContain("Oddiy lotin emas");
     expect(rows[2]).toContain("Admin Aliyev");
-    expect(rows[3]).toContain("Rejected");
-    expect(rows[0]).not.toContain("Not plain Latin");
-    expect(text()).toContain("Last synced 18 Oct 2026");
+    expect(rows[3]).toContain("Rad etilgan");
+    expect(rows[0]).not.toContain("Oddiy lotin emas");
+    expect(text()).toContain("Oxirgi yangilanish: 18-oktabr, 2026");
   });
 
   it("refreshes from eskiz and says what changed", async () => {
@@ -88,11 +88,11 @@ describe("TemplatesPanel", () => {
       opts.onSuccess({ added: 1, updated: 31, gone: 0, total: 32 }),
     );
     await render({ data: { templates: ROWS, synced_at: null } });
-    await act(async () => button("Refresh from eskiz").click());
+    await act(async () => button("eskizdan yangilash").click());
     expect(sync).toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith({
       tone: "success",
-      message: "Templates refreshed: 1 added, 31 updated, 0 gone — 32 in all.",
+      message: "Shablonlar yangilandi: 1 ta qo'shildi, 31 ta yangilandi, 0 ta o'chirildi — jami 32 ta.",
     });
   });
 
@@ -101,32 +101,32 @@ describe("TemplatesPanel", () => {
       opts.onError({ response: { data: { detail: "eskiz did not answer." } } }),
     );
     await render({ data: { templates: ROWS, synced_at: null } });
-    await act(async () => button("Refresh from eskiz").click());
+    await act(async () => button("eskizdan yangilash").click());
     expect(toast).toHaveBeenCalledWith({ tone: "error", message: "eskiz did not answer." });
   });
 
   it("opens the new-template form", async () => {
     await render({ data: { templates: ROWS, synced_at: null } });
-    await act(async () => button("New template").click());
+    await act(async () => button("Yangi shablon").click());
     expect(text()).toContain("submit-open");
   });
 
   it("says the list is empty until the first refresh, and offers a retry when it did not load", async () => {
     await render({ data: { templates: [], synced_at: null } });
-    expect(text()).toContain("No templates yet");
-    expect(text()).toContain("Never synced");
+    expect(text()).toContain("Hali shablon yo'q");
+    expect(text()).toContain("Hali yangilanmagan");
     await act(async () => root.unmount());
     container.remove();
 
     await render({ isError: true, data: undefined });
-    expect(text()).toContain("The templates didn't load.");
-    await act(async () => button("Try again").click());
+    expect(text()).toContain("Xatolik yuz berdi: shablonlar yuklanmadi.");
+    await act(async () => button("Qayta urinish").click());
     expect(refetch).toHaveBeenCalled();
   });
 
   describe("a template's name", () => {
-    const nameButton = (id: number) => document.body.querySelector<HTMLButtonElement>(`[aria-label="Name template ${id}"]`)!;
-    const input = () => document.body.querySelector<HTMLInputElement>('input[aria-label="Template name"]');
+    const nameButton = (id: number) => document.body.querySelector<HTMLButtonElement>(`[aria-label="Shablon ${id} nomi"]`)!;
+    const input = () => document.body.querySelector<HTMLInputElement>('input[aria-label="Shablon nomi"]');
     const type = async (value: string) =>
       act(async () => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input()!, value);
@@ -145,12 +145,12 @@ describe("TemplatesPanel", () => {
         },
       });
       expect(nameButton(64942).textContent).toBe("Debt reminder");
-      expect(nameButton(70001).textContent).toBe("Add a name");
-      expect(text()).toContain("Used");
-      expect(text()).toContain("Last used");
+      expect(nameButton(70001).textContent).toBe("Nom qo'shish");
+      expect(text()).toContain("Ishlatilgan");
+      expect(text()).toContain("Oxirgi marta");
       const [first] = [...container.querySelectorAll("tbody tr")];
       expect(first.textContent).toContain("12");
-      expect(first.textContent).toContain("18 Oct 2026");
+      expect(first.textContent).toContain("18-oktabr, 2026");
     });
 
     it("Enter saves once, trimmed, and says so", async () => {

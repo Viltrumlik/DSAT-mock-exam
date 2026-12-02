@@ -68,7 +68,7 @@ class FollowupsApiTests(FollowupsFixtureMixin, TestCase):
         self.assertEqual(sardor["student"]["id"], used.pk)
         [missing] = body["not_on_list"]
         self.assertEqual((missing["name"], missing["reason"], missing["student"]), ("Jasur Toshmatov", "no_account", None))
-        self.assertIn("next lc-up sync", missing["reason_text"])
+        self.assertIn("keyingi lc-up sinxronlashi", missing["reason_text"])
         self.assertEqual(body["pending"], 3)
 
     def test_the_teachers_named_are_the_ones_the_lesson_end_message_reaches(self):

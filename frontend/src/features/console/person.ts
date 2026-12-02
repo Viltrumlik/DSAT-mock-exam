@@ -48,3 +48,20 @@ export function avatarTone(me: MeLike): 1 | 2 | 3 | 4 | 5 | 6 {
   for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return ((h % 6) + 1) as 1 | 2 | 3 | 4 | 5 | 6;
 }
+
+const ROLE_WORDS_UZ: Record<string, string> = {
+  super_admin: "Super admin",
+  admin: "Administrator",
+  accountant: "Buxgalter",
+  teacher: "O'qituvchi",
+  support_teacher: "Yordamchi o'qituvchi",
+  test_admin: "Test admin",
+  test_auditor: "Auditor",
+};
+
+/** The role in the admin console's words (Uzbek), for the user menu: "Administrator", "O'qituvchi". */
+export function roleLabelUz(me: MeLike): string {
+  const role = str(me?.role).toLowerCase();
+  if (role === "admin" && me?.is_superuser) return ROLE_WORDS_UZ.super_admin;
+  return ROLE_WORDS_UZ[role] ?? (role ? role.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : "");
+}

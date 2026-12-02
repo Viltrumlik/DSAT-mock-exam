@@ -8,21 +8,23 @@ import { useTheme } from "next-themes";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { authApi } from "@/lib/api";
-import { avatarTone, displayName, initials, isReadOnly, roleLabel, type MeLike } from "./person";
+import { avatarTone, displayName, initials, isReadOnly, roleLabel, roleLabelUz, type MeLike } from "./person";
 import { Avatar } from "./ui";
+import { useConsoleLang } from "./ui/lang";
 
 /** Literal class names so Tailwind sees them: the six muted avatar tones. */
-const THEMES: { value: "light" | "dark" | "system"; label: string; icon: IconName }[] = [
-  { value: "light", label: "Light", icon: "sun" },
-  { value: "dark", label: "Dark", icon: "moon" },
-  { value: "system", label: "System", icon: "monitor" },
+const THEMES: { value: "light" | "dark" | "system"; label: string; uz: string; icon: IconName }[] = [
+  { value: "light", label: "Light", uz: "Yorug'", icon: "sun" },
+  { value: "dark", label: "Dark", uz: "Qorong'i", icon: "moon" },
+  { value: "system", label: "System", uz: "Tizim", icon: "monitor" },
 ];
 
 function ReadOnlyBadge() {
+  const en = useConsoleLang() === "en";
   return (
     <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-ms-neutral-soft px-2 text-[12px] font-semibold text-ms-neutral-fg">
       <Icon name="eye" size="sm" />
-      Read-only
+      {en ? "Read-only" : "Faqat o'qish"}
     </span>
   );
 }
@@ -44,7 +46,9 @@ export function UserMenu({ me, variant = "bar" }: { me: MeLike; variant?: "bar" 
   const menuId = useId();
 
   const name = displayName(me);
-  const role = roleLabel(me);
+  // The admin console's words are Uzbek; the builder keeps its English menu (`useConsoleLang`).
+  const en = useConsoleLang() === "en";
+  const role = en ? roleLabel(me) : roleLabelUz(me);
   const readOnly = isReadOnly(me);
 
   const items = () => [...(menuRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([aria-disabled="true"])') ?? [])];
@@ -98,7 +102,7 @@ export function UserMenu({ me, variant = "bar" }: { me: MeLike; variant?: "bar" 
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={[name, role, readOnly ? "read-only" : ""].filter(Boolean).join(", ")}
+        aria-label={[name, role, readOnly ? (en ? "read-only" : "faqat o'qish") : ""].filter(Boolean).join(", ")}
         onClick={() => setOpen((o) => !o)}
         className={
           variant === "rail"
@@ -130,7 +134,7 @@ export function UserMenu({ me, variant = "bar" }: { me: MeLike; variant?: "bar" 
           ref={menuRef}
           id={menuId}
           role="menu"
-          aria-label="Account"
+          aria-label={en ? "Account" : "Hisob"}
           onKeyDown={onMenuKey}
           className={`${closing ? "animate-ms-dialog-out pointer-events-none" : "animate-ms-dialog-in"} ${
             // From the rail's bottom corner the menu opens to the right, its bottom on the avatar's.
@@ -146,7 +150,7 @@ export function UserMenu({ me, variant = "bar" }: { me: MeLike; variant?: "bar" 
           </div>
           <div role="separator" className="-mx-1.5 my-1.5 h-px bg-ms-border" />
 
-          <div role="none" className="px-2.5 pb-1 pt-1.5 text-[13px] font-semibold text-ms-fg-3">Theme</div>
+          <div role="none" className="px-2.5 pb-1 pt-1.5 text-[13px] font-semibold text-ms-fg-3">{en ? "Theme" : "Mavzu"}</div>
           {THEMES.map((t) => (
             <button
               key={t.value}
@@ -161,22 +165,25 @@ export function UserMenu({ me, variant = "bar" }: { me: MeLike; variant?: "bar" 
               className={itemClass}
             >
               <Icon name={t.icon} className="text-ms-fg-2" />
-              {t.label}
+              {en ? t.label : t.uz}
               {theme === t.value ? <Icon name="check" size="sm" className="ml-auto text-ms-primary-text" /> : null}
             </button>
           ))}
 
           <div role="separator" className="-mx-1.5 my-1.5 h-px bg-ms-border" />
-          <div role="none" className="px-2.5 pb-1 pt-1.5 text-[13px] font-semibold text-ms-fg-3">Keyboard</div>
+          <div role="none" className="px-2.5 pb-1 pt-1.5 text-[13px] font-semibold text-ms-fg-3">{en ? "Keyboard" : "Klaviatura"}</div>
           <div role="none" className="flex flex-col gap-1 px-2.5 pb-1.5 text-[14px] text-ms-fg-2">
             <span className="flex items-center justify-between">
-              Search pages
+              {en ? "Search pages" : "Bo'limlarni qidirish"}
               <kbd className="rounded-[6px] border border-ms-border-strong px-1.5 font-ms-mono text-[12px] text-ms-fg-2">⌘ K</kbd>
             </span>
-            <span className="flex items-center justify-between">
-              Fold the menu
-              <kbd className="rounded-[6px] border border-ms-border-strong px-1.5 font-ms-mono text-[12px] text-ms-fg-2">[</kbd>
-            </span>
+            {/* lc-up's rail does not fold: only the builder's sidebar has `[`. */}
+            {en ? (
+              <span className="flex items-center justify-between">
+                Fold the menu
+                <kbd className="rounded-[6px] border border-ms-border-strong px-1.5 font-ms-mono text-[12px] text-ms-fg-2">[</kbd>
+              </span>
+            ) : null}
           </div>
           <button
             type="button"
@@ -189,7 +196,7 @@ export function UserMenu({ me, variant = "bar" }: { me: MeLike; variant?: "bar" 
             className={itemClass}
           >
             <Icon name="keyboard" className="text-ms-fg-2" />
-            All keyboard shortcuts
+            {en ? "All keyboard shortcuts" : "Barcha tezkor tugmalar"}
             <kbd className="ml-auto rounded-[6px] border border-ms-border-strong px-1.5 font-ms-mono text-[12px] text-ms-fg-2">?</kbd>
           </button>
 
@@ -207,7 +214,7 @@ export function UserMenu({ me, variant = "bar" }: { me: MeLike; variant?: "bar" 
             className={itemClass}
           >
             <Icon name="logout" className="text-ms-fg-2" />
-            {loggingOut ? "Logging out…" : "Log out"}
+            {en ? (loggingOut ? "Logging out…" : "Log out") : loggingOut ? "Chiqilmoqda…" : "Chiqish"}
           </button>
         </div>
       ) : null}

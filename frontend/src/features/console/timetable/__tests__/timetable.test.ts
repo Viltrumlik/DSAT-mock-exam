@@ -65,7 +65,7 @@ describe("rooms as rows", () => {
       lesson(4, "D", "301", "16:00", "18:00"),
       lesson(5, "E", "301", null, null),
     ]);
-    expect(rows.map((r) => r.label)).toEqual(["Room 301", "Room 302", "Room 1001", "No room"]);
+    expect(rows.map((r) => r.label)).toEqual(["301-xona", "302-xona", "1001-xona", "Xonasiz"]);
     expect(rows[0].lessons.map((p) => p.lesson.classroom.id)).toEqual([4]);
   });
 
@@ -95,10 +95,10 @@ describe("rooms as rows", () => {
   });
 
   it("names a bare number as a room and keeps any other name as written", () => {
-    expect(roomLabel("301")).toBe("Room 301");
-    expect(roomLabel("12a")).toBe("Room 12a");
+    expect(roomLabel("301")).toBe("301-xona");
+    expect(roomLabel("12a")).toBe("12a-xona");
     expect(roomLabel("Big hall")).toBe("Big hall");
-    expect(roomLabel("  ")).toBe("No room");
+    expect(roomLabel("  ")).toBe("Xonasiz");
   });
 });
 
@@ -112,16 +112,16 @@ describe("what the day says in words", () => {
   });
 
   it("an unbroken run of rooms as a range, others listed, many shortened", () => {
-    expect(roomsPhrase(["301"])).toBe("room 301");
-    expect(roomsPhrase(["301", "302", "303"])).toBe("rooms 301–303");
-    expect(roomsPhrase(["301", "303"])).toBe("rooms 301, 303");
-    expect(roomsPhrase(["1", "3", "5", "7", "9"])).toBe("rooms 1, 3, 5 +2");
+    expect(roomsPhrase(["301"])).toBe("301-xona");
+    expect(roomsPhrase(["301", "302", "303"])).toBe("301–303-xonalar");
+    expect(roomsPhrase(["301", "303"])).toBe("xonalar: 301, 303");
+    expect(roomsPhrase(["1", "3", "5", "7", "9"])).toBe("xonalar: 1, 3, 5 +2");
     expect(roomsPhrase([])).toBe("");
   });
 
   it("N lessons · M rooms", () => {
     const d: LessonsToday = { date: "2026-11-23", lessons: now, counts: { lessons: 2, now: 2, not_marked: 0, no_teacher: 0 } };
-    expect(dayCountLine(d)).toBe("2 lessons · 2 rooms");
+    expect(dayCountLine(d)).toBe("2 ta dars · 2 ta xona");
   });
 });
 
@@ -130,11 +130,11 @@ describe("room usage", () => {
     const lessons = [lesson(1, "A", "301", "14:00", "16:00"), lesson(2, "B", "301", "15:00", "17:00"), lesson(3, "C", "302", "18:00", "19:30")];
     const axis = axisOf(lessons);
     const usage = roomUsage(roomRows(lessons, axis), axis);
-    expect(usage.map((u) => [u.label, u.lessons, u.minutes])).toEqual([["Room 301", 2, 180], ["Room 302", 1, 90]]);
+    expect(usage.map((u) => [u.label, u.lessons, u.minutes])).toEqual([["301-xona", 2, 180], ["302-xona", 1, 90]]);
     expect(usage[0].share).toBeCloseTo(180 / 420);
-    expect(duration(180)).toBe("3 h");
-    expect(duration(90)).toBe("1 h 30 min");
-    expect(duration(45)).toBe("45 min");
+    expect(duration(180)).toBe("3 soat");
+    expect(duration(90)).toBe("1 soat 30 daqiqa");
+    expect(duration(45)).toBe("45 daqiqa");
   });
 });
 
@@ -143,16 +143,16 @@ describe("the day tabs", () => {
     // 2026-11-18 is a Wednesday.
     const tabs = dayTabs("2026-11-18");
     expect(tabs.map((t) => `${t.short} ${t.date}`)).toEqual([
-      "Today 2026-11-18",
-      "Mon 2026-11-23",
-      "Tue 2026-11-24",
-      "Wed 2026-11-18",
-      "Thu 2026-11-19",
-      "Fri 2026-11-20",
-      "Sat 2026-11-21",
-      "Sun 2026-11-22",
+      "Bugun 2026-11-18",
+      "Du 2026-11-23",
+      "Se 2026-11-24",
+      "Ch 2026-11-18",
+      "Pa 2026-11-19",
+      "Ju 2026-11-20",
+      "Sh 2026-11-21",
+      "Ya 2026-11-22",
     ]);
-    expect(tabs[1].long).toBe("Monday, 23 November");
+    expect(tabs[1].long).toBe("Dushanba, 23-noyabr");
     expect(tabs.map((t) => t.parity)).toEqual(["odd", "odd", "even", "odd", "even", "odd", "even", null]);
   });
 
@@ -180,11 +180,11 @@ describe("the export", () => {
       counts: { lessons: 4, now: 0, not_marked: 0, no_teacher: 1 },
     };
     expect(exportRows(d)).toEqual([
-      ["Date", "Room", "Start", "End", "Group", "Teacher", "Students", "State"],
-      ["2026-11-23", "Room 301", "14:00", "16:00", "Middle G2 · English", "No teacher", 12, "Next"],
-      ["2026-11-23", "Room 301", "16:00", "18:00", "Senior G4 · Math", "Kamola", 12, "Next"],
-      ["2026-11-23", "Room 301", "", "", "No time", "Kamola", 12, "No time set"],
-      ["2026-11-23", "Room 302", "14:00", "16:00", "Junior G21 · Math", "Kamola", 12, "Next"],
+      ["Sana", "Xona", "Boshlanishi", "Tugashi", "Guruh", "O'qituvchi", "Talabalar", "Holat"],
+      ["2026-11-23", "301-xona", "14:00", "16:00", "Middle G2 · English", "O'qituvchi yo'q", 12, "Keyingi"],
+      ["2026-11-23", "301-xona", "16:00", "18:00", "Senior G4 · Math", "Kamola", 12, "Keyingi"],
+      ["2026-11-23", "301-xona", "", "", "No time", "Kamola", 12, "Vaqti belgilanmagan"],
+      ["2026-11-23", "302-xona", "14:00", "16:00", "Junior G21 · Math", "Kamola", 12, "Keyingi"],
     ]);
   });
 });

@@ -16,7 +16,7 @@ const COLUMNS: ChangeListColumn<PublicRow>[] = [
         <>
           {r.email}
           {r.email_verified ? (
-            <span className="ml-1 text-ms-positive-fg" title="Email verified" aria-label="verified">
+            <span className="ml-1 text-ms-positive-fg" title="Email tasdiqlangan" aria-label="tasdiqlangan">
               ✓
             </span>
           ) : null}
@@ -27,7 +27,7 @@ const COLUMNS: ChangeListColumn<PublicRow>[] = [
   },
   {
     key: "phone",
-    label: "Phone",
+    label: "Telefon",
     render: (r) => (r.phone ? <span className="tabular-nums">{r.phone}</span> : <span className="text-ms-fg-3">—</span>),
   },
   statusColumn<PublicRow>(),
@@ -39,11 +39,11 @@ export default function OpsPublicUsersPage() {
   return (
     <PeopleList
       section="public"
-      title="Public users"
-      noun={{ singular: "public user", plural: "public users" }}
+      title="Ommaviy foydalanuvchilar"
+      noun={{ singular: "ommaviy foydalanuvchi", plural: "ommaviy foydalanuvchilar" }}
       columns={COLUMNS}
       bulk={["freeze", "unfreeze", "delete"]}
-      searchPlaceholder="Search name, username, email or phone"
+      searchPlaceholder="Ism, login, email yoki telefon bo'yicha qidirish"
     />
   );
 }

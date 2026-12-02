@@ -89,19 +89,19 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
       patch.frozen_template_id = frozen.id;
       patch.frozen_slots = frozen.roles;
     }
-    if (Object.keys(patch).length === 0) return setNotice("Nothing has changed.");
-    if (patch.balance_enabled === false && !window.confirm("Turn the balance SMS off? No parent is told until it is turned back on.")) {
+    if (Object.keys(patch).length === 0) return setNotice("Hech narsa o'zgarmadi.");
+    if (patch.balance_enabled === false && !window.confirm("Balans SMS o'chirilsinmi? Qayta yoqilmaguncha hech bir ota-onaga xabar berilmaydi.")) {
       return;
     }
     if (
       patch.balance_enabled === true &&
-      !window.confirm(`Turn the balance SMS on? From the next ${hourLabel(hour)} run, parents get a text when a balance runs low or an account is frozen.`)
+      !window.confirm(`Balans SMS yoqilsinmi? Soat ${hourLabel(hour)} dagi keyingi yuborishdan boshlab balans kamayganda yoki akkaunt muzlatilganda ota-onalarga SMS boradi.`)
     ) {
       return;
     }
     update.mutate(patch, {
-      onSuccess: () => setNotice("Saved."),
-      onError: (e) => setError(errorText(e, "Couldn't save. Try again.")),
+      onSuccess: () => setNotice("Saqlandi."),
+      onError: (e) => setError(errorText(e, "Saqlanmadi. Qayta urinib ko'ring.")),
     });
   };
 
@@ -109,12 +109,12 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
 
   return (
     <Section
-      title="Settings"
+      title="Sozlamalar"
       actions={
         s.updated_at ? (
           <span className="text-[12px] text-ms-fg-3">
-            Changed {dateTime(s.updated_at)}
-            {s.updated_by_name ? ` by ${s.updated_by_name}` : ""}
+            O&apos;zgartirilgan: {dateTime(s.updated_at)}
+            {s.updated_by_name ? ` · ${s.updated_by_name}` : ""}
           </span>
         ) : null
       }
@@ -122,18 +122,18 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
       <div className="space-y-3 px-3 py-3">
         {!s.balance_env_enabled ? (
           <Alert tone="warning">
-            The server&apos;s master switch (SMS_BALANCE_WARNINGS_ENABLED) is off — no balance SMS goes out, whatever is
-            set here. It is turned on in the server&apos;s environment.
+            Serverning asosiy kaliti (SMS_BALANCE_WARNINGS_ENABLED) o&apos;chiq — bu yerda nima belgilangan
+            bo&apos;lishidan qat&apos;i nazar, hech qanday balans SMS ketmaydi. U server muhitida yoqiladi.
           </Alert>
         ) : null}
         {!s.balance_billing_ready ? (
           <Alert tone="info">
-            The balance SMS waits for the ledger to be ours and students to pay per lesson: until then there is no balance
-            to warn about.
+            Balans SMS kassa bizniki bo&apos;lishini va talabalar har dars uchun to&apos;lashini kutmoqda: unga qadar
+            ogohlantiradigan balans yo&apos;q.
           </Alert>
         ) : null}
         {!pickedBoth ? (
-          <Alert tone="info">Pick and save both templates below: nothing is sent without an approved text.</Alert>
+          <Alert tone="info">Pastdagi ikkala shablonni tanlang va saqlang: tasdiqlangan matnsiz hech narsa yuborilmaydi.</Alert>
         ) : null}
         {notice ? <Alert tone="success">{notice}</Alert> : null}
         {error ? <Alert tone="danger">{error}</Alert> : null}
@@ -141,12 +141,12 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
         <div className="flex flex-wrap items-end gap-6">
           <Switch
             id={`${uid}-on`}
-            label="Send balance SMS"
+            label="Balans SMS yuborish"
             checked={enabled}
             onCheckedChange={setEnabled}
             disabled={!s.balance_env_enabled}
           />
-          <Field label="Send at" htmlFor={`${uid}-hour`} hint="Tashkent time, once a day.">
+          <Field label="Yuborish vaqti" htmlFor={`${uid}-hour`} hint="Toshkent vaqti, kuniga bir marta.">
             <Select id={`${uid}-hour`} selectSize="sm" value={String(hour)} onChange={(e) => setHour(Number(e.target.value))}>
               {BALANCE_HOURS.map((h) => (
                 <option key={h} value={h}>
@@ -159,8 +159,8 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <TemplateChoice
-            label="Low balance"
-            hint="The balance is at or above zero but under two lessons' worth. Told once per dip."
+            label="Balans kam"
+            hint="Balans noldan kam emas, lekin ikki dars narxidan kam. Har bir kamayishda bir marta xabar beriladi."
             value={low}
             onChange={setLow}
             usable={usable}
@@ -169,8 +169,8 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
             startingRoles={startingBalanceRoles}
           />
           <TemplateChoice
-            label="Frozen for debt"
-            hint="The account was frozen because the balance went below zero. Told once per freeze."
+            label="Qarz uchun muzlatilgan"
+            hint="Balans noldan pastga tushgani uchun akkaunt muzlatilgan. Har bir muzlatishda bir marta xabar beriladi."
             value={frozen}
             onChange={setFrozen}
             usable={usable}
@@ -182,7 +182,7 @@ function SettingsForm({ settings: s, usable }: { settings: SmsSettings; usable: 
 
         <div className="flex justify-end">
           <Button size="sm" onClick={save} loading={update.isPending}>
-            Save
+            Saqlash
           </Button>
         </div>
       </div>
@@ -199,11 +199,11 @@ function Rows({ title, rows }: { title: string; rows: BalanceRow[] }) {
         <table className={TABLE}>
           <thead>
             <tr>
-              <th className={TH}>Student</th>
-              <th className={TH}>Phone</th>
-              <th className={`${TH} text-right`}>Balance</th>
-              <th className={TH}>Text</th>
-              <th className={`${TH} text-right`}>Parts</th>
+              <th className={TH}>Talaba</th>
+              <th className={TH}>Telefon</th>
+              <th className={`${TH} text-right`}>Balans</th>
+              <th className={TH}>Matn</th>
+              <th className={`${TH} text-right`}>Qismlar</th>
             </tr>
           </thead>
           <tbody>
@@ -252,20 +252,20 @@ function TodaysList({
 
   if (preview.isPending) return <Loading />;
   if (preview.isError || !preview.data) {
-    return <LoadError what="today's balance list" onRetry={() => void preview.refetch()} />;
+    return <LoadError what="bugungi balans ro'yxati" onRetry={() => void preview.refetch()} />;
   }
 
   const p = preview.data;
   const skipped = Object.entries(p.skipped ?? {}).filter(([, n]) => n > 0);
 
   const onSendNow = () => {
-    const at = settings ? ` The ${hourLabel(settings.balance_hour)} run then skips them.` : "";
-    if (!window.confirm(`Send the balance SMS now to ${plural(p.count, "family", "families")} (~${money(p.cost)})?${at}`)) return;
+    const at = settings ? ` Soat ${hourLabel(settings.balance_hour)} dagi yuborish ularni o'tkazib yuboradi.` : "";
+    if (!window.confirm(`Balans SMS hozir ${plural(p.count, "oila")}ga yuborilsinmi (~${money(p.cost)})?${at}`)) return;
     setNotice(null);
     setError(null);
     sendNow.mutate(undefined, {
       onSuccess: () => {
-        setNotice("Queued — the texts are going out now. The list follows them as they land.");
+        setNotice("Navbatga qo'yildi — SMS hozir yuborilmoqda. Ro'yxat ular yetib borishi bilan yangilanadi.");
         onSent();
       },
       onError: (e) => setError(paidErrorText(e)),
@@ -274,10 +274,10 @@ function TodaysList({
 
   return (
     <Section
-      title={`Today's list · ${dayLabel(p.day)}`}
+      title={`Bugungi ro'yxat · ${dayLabel(p.day)}`}
       actions={
         <Button size="sm" onClick={onSendNow} loading={sendNow.isPending} disabled={Boolean(p.blocked) || p.count === 0}>
-          {`Send now to ${plural(p.count, "family", "families")}`}
+          {`Hozir yuborish: ${plural(p.count, "oila")}`}
         </Button>
       }
     >
@@ -286,21 +286,21 @@ function TodaysList({
         {error ? <Alert tone="danger">{error}</Alert> : null}
         {p.blocked ? <Alert tone="warning">{p.blocked}</Alert> : null}
         <p className="text-[13px] tabular-nums text-ms-fg">
-          <span className="font-semibold">{plural(p.count, "text")}</span>
+          <span className="font-semibold">{plural(p.count, "SMS")}</span>
           {` · ~${money(p.cost)}`}
           {skipped.length > 0 ? (
             <span className="text-ms-fg-3">
               {" "}
-              · Left out: {skipped.map(([reason, n]) => `${skipLabel(reason)}: ${n}`).join(" · ")}
+              · Chiqarib tashlanganlar: {skipped.map(([reason, n]) => `${skipLabel(reason)}: ${n}`).join(" · ")}
             </span>
           ) : null}
         </p>
         {p.count === 0 ? (
-          <p className="text-[13px] text-ms-fg-3">Nobody would get a balance SMS right now.</p>
+          <p className="text-[13px] text-ms-fg-3">Hozir hech kim balans SMS olmaydi.</p>
         ) : (
           <>
-            <Rows title="Low balance" rows={p.low} />
-            <Rows title="Frozen for debt" rows={p.frozen} />
+            <Rows title="Balans kam" rows={p.low} />
+            <Rows title="Qarz uchun muzlatilgan" rows={p.frozen} />
           </>
         )}
       </div>
@@ -318,11 +318,11 @@ export function BalancePanel() {
 
   return (
     <div className="space-y-4">
-      {templates.isError ? <LoadError what="template list" onRetry={() => void templates.refetch()} /> : null}
+      {templates.isError ? <LoadError what="shablonlar ro'yxati" onRetry={() => void templates.refetch()} /> : null}
       {settings.isPending ? (
         <Loading />
       ) : settings.isError || !settings.data ? (
-        <LoadError what="balance SMS settings" onRetry={() => void settings.refetch()} />
+        <LoadError what="balans SMS sozlamalari" onRetry={() => void settings.refetch()} />
       ) : (
         <SettingsForm settings={settings.data} usable={usable} />
       )}

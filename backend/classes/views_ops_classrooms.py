@@ -18,9 +18,10 @@ from .ops_classrooms import CLASS_ORDERING, CLASS_PARTS, CLASS_SEARCH, STUDENT_S
 from .ops_groups_list import TRIAL_SEATS, lessons_for, list_filters, list_row, price_filter
 
 
-#: Reading the classes and their lessons; changing one is ``manage_groups``. "Admins only." is the 403 these
-#: views answered before they moved to permissions.
-READ = Requires(C.PERM_VIEW_PEOPLE, message="Admins only.")
+#: Reading the classes and their lessons; changing one is ``manage_groups``. The 403's words are the ones these views
+#: answered before they moved to permissions ("Admins only."), in Uzbek like the rest of the console.
+ADMINS_ONLY = "Faqat administratorlar uchun."
+READ = Requires(C.PERM_VIEW_PEOPLE, message=ADMINS_ONLY)
 
 
 class ClassroomChangeListView(APIView):
@@ -59,7 +60,7 @@ class ClassroomDetailView(APIView):
     def get(self, request, pk: int):
         room = Classroom.objects.select_related("teacher", "branch").filter(pk=pk).first()
         if room is None:
-            return Response({"detail": "Not found."}, status=404)
+            return Response({"detail": "Guruh topilmadi."}, status=404)
         return Response(classroom_core(room))
 
 
@@ -73,7 +74,7 @@ class ClassroomPartView(APIView):
         build = CLASS_PARTS.get(part)
         room = Classroom.objects.filter(pk=pk).first() if build else None
         if room is None:
-            return Response({"detail": "Not found."}, status=404)
+            return Response({"detail": "Guruh topilmadi."}, status=404)
         return Response(build(room, request=request))
 
 
@@ -83,7 +84,7 @@ class ClassroomTelegramRemoveView(APIView):
     from members it never watched arrive and from accounts it cannot place, and this is the
     admin deciding about exactly those (decision 3). A chat administrator is never removed."""
 
-    permission_classes = [Requires(C.PERM_MANAGE_GROUPS, message="Admins only.")]
+    permission_classes = [Requires(C.PERM_MANAGE_GROUPS, message=ADMINS_ONLY)]
 
     def post(self, request, pk: int):
         from . import telegram_group as tg
@@ -92,20 +93,20 @@ class ClassroomTelegramRemoveView(APIView):
         try:
             member_id = int(request.data.get("member_id"))
         except (TypeError, ValueError):
-            return Response({"detail": "member_id is required."}, status=400)
+            return Response({"detail": "member_id majburiy."}, status=400)
         row = (
             ClassroomTelegramMember.objects.select_related("classroom", "user")
             .filter(classroom_id=pk, pk=member_id)
             .first()
         )
         if row is None:
-            return Response({"detail": "Not found."}, status=404)
+            return Response({"detail": "Topilmadi."}, status=404)
         if not tg.remove_member(row, reason=ClassroomTelegramMember.REASON_MANUAL, force=True):
             return Response(
                 {
                     "detail": (
-                        "Telegram did not remove them: they may have left already, be an admin "
-                        "of the group, or Telegram could not be reached — try again."
+                        "Telegram uni guruhdan chiqarmadi: u allaqachon chiqib ketgan, guruh administratori "
+                        "yoki Telegram bilan aloqa bo'lmagan bo'lishi mumkin. Qayta urinib ko'ring."
                     )
                 },
                 status=409,
@@ -129,5 +130,5 @@ class LessonsTodayView(APIView):
         except ValueError:  # well-formed but impossible, e.g. 2026-02-30
             day = None
         if day is None:
-            return Response({"detail": "date must be YYYY-MM-DD."}, status=400)
+            return Response({"detail": "Sana YYYY-MM-DD ko'rinishida bo'lishi kerak."}, status=400)
         return Response(lessons_today(day))

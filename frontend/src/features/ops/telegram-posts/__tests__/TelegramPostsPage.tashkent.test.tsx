@@ -82,8 +82,8 @@ async function renderNext(nextSendAt: string): Promise<string> {
   container = host;
   root = mounted;
   await act(async () => mounted.render(<TelegramPostsPage />));
-  const next = [...host.querySelectorAll("span")].find((s) => s.textContent?.startsWith("Next: "));
-  if (!next) throw new Error("no Next: label");
+  const next = [...host.querySelectorAll("span")].find((s) => s.textContent?.startsWith("Keyingisi: "));
+  if (!next) throw new Error("no Keyingisi: label");
   return next.textContent ?? "";
 }
 
@@ -94,13 +94,13 @@ describe("TelegramPostsPage on a device outside Tashkent", () => {
 
   it("says when the post goes out by the school's clock", async () => {
     const next = await renderNext(FOUR_PM);
-    expect(next).toMatch(/(16:00|\b4:00:00\sPM)/);
-    expect(next).not.toMatch(/(13:00|\b1:00:00\sPM)/);
+    expect(next).toBe("Keyingisi: 9-noyabr, 2026, 16:00");
+    expect(next).not.toMatch(/13:00/);
   });
 
   it("keeps a post just after midnight in Tashkent on that hour, not the device's evening before", async () => {
     const next = await renderNext(ONE_AM_NEXT_DAY);
-    expect(next).toMatch(/(01:00:00|\b1:00:00\sAM)/);
-    expect(next).not.toMatch(/(22:00|\b10:00:00\sPM)/);
+    expect(next).toBe("Keyingisi: 10-noyabr, 2026, 01:00");
+    expect(next).not.toMatch(/22:00/);
   });
 });

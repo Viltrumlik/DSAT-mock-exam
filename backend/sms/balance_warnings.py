@@ -290,10 +290,10 @@ def daily(now) -> dict:
     try:
         switchboard.balance_templates()
     except T.TemplateError:
-        return {"skipped": "the balance templates do not fit their slots: pick them again in /ops/sms"}
+        return {"skipped": "balans shablonlari o'z joylariga mos emas: /ops/sms da ularni qayta tanlang"}
     row = switchboard.current()
     if not (row.low_pattern.strip() and row.frozen_pattern.strip()):
-        return {"skipped": "both balance templates must be picked in /ops/sms first"}
+        return {"skipped": "avval /ops/sms da ikkala balans shablonini tanlang"}
     if not cache.add(RUNNING_KEY, "1", timeout=30 * 60):
         return {"skipped": "already running"}
     try:

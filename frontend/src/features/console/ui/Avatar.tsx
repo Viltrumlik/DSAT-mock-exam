@@ -75,7 +75,7 @@ export function Avatar({
   return (
     <span
       role="img"
-      aria-label={frozen ? `${name} (frozen)` : name}
+      aria-label={frozen ? `${name} (muzlatilgan)` : name}
       className={cn(
         "relative inline-grid shrink-0 place-items-center rounded-full font-semibold leading-none tracking-[.02em]",
         SIZE[size],
@@ -106,7 +106,7 @@ export function AvatarStack({ names, max = 4, size = "sm" }: { names: string[]; 
   const shown = names.slice(0, max);
   const rest = names.length - shown.length;
   return (
-    <span className="inline-flex items-center" aria-label={`${names.length} ${names.length === 1 ? "person" : "people"}: ${names.join(", ")}`} role="group">
+    <span className="inline-flex items-center" aria-label={`${names.length} kishi: ${names.join(", ")}`} role="group">
       {shown.map((n, i) => (
         <Avatar key={`${n}-${i}`} name={n} size={size} className={cn("shadow-[0_0_0_2px_var(--ms-card)]", i > 0 && "-ml-1")} />
       ))}

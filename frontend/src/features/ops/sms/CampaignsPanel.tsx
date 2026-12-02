@@ -24,9 +24,9 @@ export function resultLabel(c: Pick<Campaign, "result">): string {
   if (!r.sent && !r.failed && !r.delivered) return "";
   // `sent` is written when it finishes; until then the live counts are what has gone.
   const sent = Math.max(r.sent ?? 0, (r.delivered ?? 0) + (r.undelivered ?? 0));
-  const parts = [`${sent} sent`, `${r.delivered ?? 0} delivered`];
-  if (r.failed) parts.push(`${r.failed} failed`);
-  if (r.uncertain) parts.push(`${r.uncertain} uncertain`);
+  const parts = [`${sent} ta yuborildi`, `${r.delivered ?? 0} ta yetkazildi`];
+  if (r.failed) parts.push(`${r.failed} ta yuborilmadi`);
+  if (r.uncertain) parts.push(`${r.uncertain} ta noaniq`);
   return parts.join(" · ");
 }
 
@@ -38,24 +38,25 @@ export function CampaignsPanel() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-[13px] text-ms-fg-3">
-          Recipients are worked out when a campaign sends: a debtor who has paid by then is skipped.
+          Qabul qiluvchilar kampaniya yuborilayotganda aniqlanadi: o&apos;sha vaqtgacha to&apos;lagan qarzdor chiqarib
+          tashlanadi.
         </p>
         <Link href={NEW_CAMPAIGN_PATH} className={`${LINK_BUTTON} ml-auto`}>
           <Send className="h-4 w-4" aria-hidden />
-          New campaign
+          Yangi kampaniya
         </Link>
       </div>
 
       {campaigns.isPending ? (
         <Loading />
       ) : campaigns.isError ? (
-        <LoadError what="campaigns" onRetry={() => void campaigns.refetch()} />
+        <LoadError what="kampaniyalar" onRetry={() => void campaigns.refetch()} />
       ) : rows.length === 0 ? (
         <div className={`${BOX} px-3 py-10 text-center`}>
           <Send className="mx-auto mb-2 h-7 w-7 text-ms-fg-3" aria-hidden />
-          <p className="text-[13px] font-semibold text-ms-fg">No campaigns yet</p>
+          <p className="text-[13px] font-semibold text-ms-fg">Hali kampaniya yo&apos;q</p>
           <p className="mt-1 text-[13px] text-ms-fg-3">
-            Send an approved template to a student, some classes, a filter or every debtor.
+            Tasdiqlangan shablonni talabaga, bir nechta guruhga, filtr bo&apos;yicha yoki barcha qarzdorlarga yuboring.
           </p>
         </div>
       ) : (
@@ -76,7 +77,7 @@ export function CampaignsPanel() {
                       title={c.original || c.pattern}
                       className="min-w-0 truncate font-medium text-ms-primary-text hover:underline "
                     >
-                      {firstLine(c.original || c.pattern) || `Campaign #${c.id}`}
+                      {firstLine(c.original || c.pattern) || `Kampaniya #${c.id}`}
                     </Link>
                   </div>
                   <p className="mt-0.5 text-[12px] text-ms-fg-3">

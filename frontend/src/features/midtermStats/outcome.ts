@@ -30,19 +30,19 @@ export type Outcome = {
 };
 
 export const OUTCOMES: readonly Outcome[] = [
-  { key: "passed", label: "Passed", text: "text-success-foreground", fill: "bg-success", color: "var(--success)" },
-  { key: "failed", label: "Failed", text: "text-danger-foreground", fill: "bg-danger", color: "var(--danger)" },
+  { key: "passed", label: "O'tdi", text: "text-success-foreground", fill: "bg-success", color: "var(--success)" },
+  { key: "failed", label: "Yiqildi", text: "text-danger-foreground", fill: "bg-danger", color: "var(--danger)" },
   {
     key: "absent",
-    // "Absent" is the register's word for it; "did not come" is everybody else's.
-    label: "Did not come",
+    // "Kelmadi", the register's word for it, as lc-up's attendance has it.
+    label: "Kelmadi",
     text: "text-warning-foreground",
     fill: "bg-warning",
     color: "var(--warning)",
   },
   {
     key: "pending",
-    label: "Waiting for a result",
+    label: "Natija kutilmoqda",
     text: "text-muted-foreground",
     fill: "bg-border",
     color: "var(--chart-axis)",
@@ -99,12 +99,12 @@ export function expectedNote(roster: number, students: number): string | null {
   if (!roster || !students || roster === students) return null;
   const extra = roster - students;
   if (extra <= 0) return null;
-  return `${roster} and not ${students}, because ${extra} ${extra === 1 ? "student sat" : "students sat"} more than one exam this month.`;
+  return `${roster} ta imtihon bo'yicha (${students} ta talaba emas), chunki ${extra} ta talaba bu oy bittadan ko'p imtihon topshirgan.`;
 }
 
-/** "16 of 50" — the two counts behind a percentage, never the percentage on its own. */
+/** "16 / 50" — the two counts behind a percentage, never the percentage on its own. */
 export function ofTotal(numerator: number, denominator: number): string {
-  return `${numerator} of ${denominator}`;
+  return `${numerator} / ${denominator}`;
 }
 
 /** Everyone who did not pass, however they failed to. */

@@ -50,19 +50,19 @@ describe("Add classroom teacher list", () => {
     });
     await open();
     const options = [...(document.getElementById("create-teacher") as HTMLSelectElement).options].map((o) => o.textContent);
-    expect(options[0]).toContain("Assign a teacher later");
+    expect(options[0]).toContain("O'qituvchini keyinroq biriktirish");
     expect(options.join("|")).toContain("Vali Aliyev");
   });
 
   it("says so under the picker when the teachers cannot be loaded", async () => {
     teacherChoices.mockRejectedValue(new Error("Network Error"));
     await open();
-    expect(document.body.textContent).toContain("Could not load the teachers. You can create the group and assign a teacher later.");
+    expect(document.body.textContent).toContain("O'qituvchilar yuklanmadi. Guruhni yaratib, o'qituvchini keyinroq biriktirishingiz mumkin.");
   });
 
   it("shows no such note when they load", async () => {
     teacherChoices.mockResolvedValue({ teachers: [], support_teachers: [] });
     await open();
-    expect(document.body.textContent).not.toContain("Could not load the teachers");
+    expect(document.body.textContent).not.toContain("O'qituvchilar yuklanmadi");
   });
 });

@@ -346,7 +346,7 @@ class SessionHistoryTests(SupportReportFixture):
         self.assertEqual(row["classroom_name"], "Maths Report")
         self.assertEqual(row["topic"], "Quadratics")
         self.assertEqual(row["status"], "HELD")
-        self.assertEqual(row["status_label"], "Held")
+        self.assertEqual(row["status_label"], "O'tkazildi")
         self.assertEqual(row["settled_by"], "Alice Desk")
         self.assertIsNotNone(row["settled_at"])
         # The seat came from an invitation, and the row says so rather than leaving an hour
@@ -360,7 +360,7 @@ class SessionHistoryTests(SupportReportFixture):
                      status=SupportBooking.STATUS_NO_SHOW, settled_by=self.alice)
         row = support_report.session_history(now=self.now)["results"][0]
         self.assertEqual(row["status"], "NO_SHOW")
-        self.assertEqual(row["status_label"], "Did not attend")
+        self.assertEqual(row["status_label"], "Kelmadi")
 
     def test_newest_first(self):
         self.booking(self.slot(self.alice, date(2026, 9, 1)), self.students[0])
@@ -472,9 +472,9 @@ class SupportReportEndpointTests(SupportReportFixture):
         body = self.as_admin().get(SESSIONS_URL).json()
         self.assertEqual(body["count"], 1)
         self.assertEqual(body["results"][0]["topic"], "Reading")
-        self.assertEqual(body["results"][0]["status_label"], "Held")
+        self.assertEqual(body["results"][0]["status_label"], "O'tkazildi")
         labels = {s["value"]: s["label"] for s in body["statuses"]}
-        self.assertEqual(labels["NO_SHOW"], "Did not attend")
+        self.assertEqual(labels["NO_SHOW"], "Kelmadi")
         self.assertIn("UNSETTLED", labels)
 
     def test_sessions_refuses_a_date_it_cannot_read(self):
@@ -510,4 +510,4 @@ class SupportReportEndpointTests(SupportReportFixture):
         body = self.as_admin().get(MONTHLY_URL, {"month": "2026-09"}).json()
         self.assertEqual(body["backlog"]["unsettled"], 1)
         self.assertIsNotNone(body["backlog"]["oldest"])
-        self.assertEqual(body["status_labels"]["NO_SHOW"], "Did not attend")
+        self.assertEqual(body["status_labels"]["NO_SHOW"], "Kelmadi")

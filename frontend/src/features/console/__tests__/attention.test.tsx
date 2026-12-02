@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AttentionBell } from "../AttentionBell";
+import { ConsoleLangProvider } from "../ui/lang";
 import {
   attentionCount,
   debtItem,
@@ -23,20 +24,20 @@ describe("the items", () => {
   it("counts undelivered, rejected and failed SMS today, and says nothing when none", () => {
     const o = (by_status: Record<string, number>, short = false) =>
       ({ today: { total: 9, by_status }, eskiz: { last_error: "" }, forecast: { short, total: 5000 }, balance: 1000 }) as never;
-    expect(smsItem(o({ UNDELIVERED: 20, REJECTED: 1, FAILED: 1, DELIVERED: 9 }))?.title).toBe("22 SMS did not arrive today");
+    expect(smsItem(o({ UNDELIVERED: 20, REJECTED: 1, FAILED: 1, DELIVERED: 9 }))?.title).toBe("Bugun 22 ta SMS yetib bormadi");
     expect(smsItem(o({ DELIVERED: 9 }))).toBeNull();
-    expect(smsItem(o({ DELIVERED: 9 }, true))?.title).toBe("SMS balance runs short in the next 24 hours");
+    expect(smsItem(o({ DELIVERED: 9 }, true))?.title).toBe("SMS balansi keyingi 24 soatga yetmaydi");
   });
 
   it("puts debt in so'm with the frozen and exempt", () => {
     const item = debtItem({ debtors: 13, total_debt: 9450000, frozen: 3, exempt: 1 } as never)!;
-    expect(item.title).toBe("13 students owe 9 450 000 so'm");
-    expect(item.detail).toBe("3 frozen for debt · 1 exempt");
+    expect(item.title).toBe("13 ta talaba 9,450,000 so'm qarzdor");
+    expect(item.detail).toBe("3 tasi qarz uchun muzlatilgan · 1 tasi muzlatishdan ozod");
     expect(debtItem({ debtors: 0, total_debt: 0, frozen: 0, exempt: 0 } as never)).toBeNull();
   });
 
   it("reads demo students waiting from lc-up's pending count", () => {
-    expect(trialsItem({ pending: 16, trials: [], not_on_list: new Array(9) } as never)?.title).toBe("16 demo students to call back");
+    expect(trialsItem({ pending: 16, trials: [], not_on_list: new Array(9) } as never)?.title).toBe("16 ta demo talabaga qayta qo'ng'iroq qilish kerak");
     expect(trialsItem({ pending: 0, trials: [], not_on_list: [] } as never)).toBeNull();
   });
 
@@ -75,30 +76,47 @@ afterEach(() => {
 
 describe("AttentionBell", () => {
   it("counts kinds of problem, and lists them", () => {
-    const sources = [src("sms", "done", "22 SMS did not arrive today"), src("debt", "done", "13 students owe"), src("lcup", "done")];
+    const sources = [src("sms", "done", "Bugun 22 ta SMS yetib bormadi"), src("debt", "done", "13 ta talaba qarzdor"), src("lcup", "done")];
     expect(attentionCount(sources)).toBe(2);
     act(() => root.render(<AttentionBell sources={sources} />));
     const bell = host.querySelector("button")!;
-    expect(bell.getAttribute("aria-label")).toBe("2 things need you");
+    expect(bell.getAttribute("aria-label")).toBe("2 ta ish e'tibor talab qiladi");
     act(() => bell.click());
-    expect(host.textContent).toContain("22 SMS did not arrive today");
-    expect(host.textContent).not.toContain("Nothing needs you");
+    expect(host.textContent).toContain("Bugun 22 ta SMS yetib bormadi");
+    expect(host.textContent).not.toContain("e'tibor talab qiladigan narsa yo'q");
   });
 
   it("says a failed source failed, offers Retry, and does not call it 'nothing'", () => {
     const retry = vi.fn();
     act(() => root.render(<AttentionBell sources={[src("sms", "error", undefined, retry)]} />));
     act(() => host.querySelector("button")!.click());
-    expect(host.textContent).toContain("Couldn’t check sms.");
-    expect(host.textContent).not.toContain("Nothing needs you");
-    act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "Retry")!.click());
+    expect(host.textContent).toContain("Tekshirib bo'lmadi: sms.");
+    expect(host.textContent).not.toContain("e'tibor talab qiladigan narsa yo'q");
+    act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "Qayta urinish")!.click());
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
   it("says nothing needs you only when every source answered empty", () => {
     act(() => root.render(<AttentionBell sources={[src("sms", "done"), src("debt", "done")]} />));
     act(() => host.querySelector("button")!.click());
-    expect(host.textContent).toContain("Nothing needs you right now.");
+    expect(host.textContent).toContain("Hozir e'tibor talab qiladigan narsa yo'q.");
+  });
+
+  it("keeps the builder's English: the bell sits in the builder's top bar too", () => {
+    const retry = vi.fn();
+    act(() =>
+      root.render(
+        <ConsoleLangProvider lang="en">
+          <AttentionBell sources={[src("no-key", "done", "3 questions have no answer key"), src("mock", "error", undefined, retry)]} />
+        </ConsoleLangProvider>,
+      ),
+    );
+    const bell = host.querySelector("button")!;
+    expect(bell.getAttribute("aria-label")).toBe("1 thing needs you");
+    act(() => bell.click());
+    expect(host.textContent).toContain("Needs you");
+    expect(host.textContent).toContain("Couldn’t check mock.");
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Retry")).toBe(true);
   });
 
   it("is not drawn for someone with no sources", () => {

@@ -144,33 +144,34 @@ describe("/ops/students", () => {
     });
     expect(get.mock.calls[0][1].params).not.toHaveProperty("bogus");
     // lc-up's title row: the plain name, the count beside it.
-    expect(host.querySelector("h1")?.textContent).toBe("Students");
+    expect(host.querySelector("h1")?.textContent).toBe("Talabalar");
     expect(host.textContent).toContain("3");
   });
 
   it("writes a balance as a signed number only, tinted by its verdict", async () => {
     await renderPage();
-    const owes = cell("Aziz Tursunov", "Balance, so’m");
-    expect(owes.textContent?.trim()).toBe("−250 000");
+    // lc-up's "−250,000 so'm": the unit after the number, not in the head.
+    const owes = cell("Aziz Tursunov", "Balans");
+    expect(owes.textContent?.trim()).toBe("−250,000 so'm");
     expect(owes.getAttribute("data-verdict")).toBe("critical");
     // In credit: the number, green — never "Paid" or "Ahead".
-    const credit = cell("Malika Karimova", "Balance, so’m");
-    expect(credit.textContent?.trim()).toBe("120 000");
+    const credit = cell("Malika Karimova", "Balans");
+    expect(credit.textContent?.trim()).toBe("120,000 so'm");
     expect(credit.getAttribute("data-verdict")).toBe("positive");
-    expect(host.textContent).not.toMatch(/\b(Owes|Paid|Ahead)\b/);
+    expect(host.textContent).not.toMatch(/\b(Owes|Paid|Ahead|Qarzi bor|To'langan)\b/);
     // Not linked at all: nothing to say.
-    expect(cell("Bekzod Rahimov", "Balance, so’m").getAttribute("data-verdict")).toBeNull();
+    expect(cell("Bekzod Rahimov", "Balans").getAttribute("data-verdict")).toBeNull();
   });
 
   it("shows the groups as tags and an account freeze in words under the name", async () => {
     await renderPage();
-    expect(cell("Aziz Tursunov", "Groups").textContent).toContain("SAT Math 1");
-    expect(cell("Malika Karimova", "Student").textContent).toContain("Frozen — unpaid");
+    expect(cell("Aziz Tursunov", "Guruhlar").textContent).toContain("SAT Math 1");
+    expect(cell("Malika Karimova", "Talaba").textContent).toContain("Muzlatilgan — to'lanmagan");
   });
 
   it("a row's name links to its student page", async () => {
     await renderPage();
-    const a = cell("Malika Karimova", "Student").querySelector("a");
+    const a = cell("Malika Karimova", "Talaba").querySelector("a");
     expect(a?.getAttribute("href")).toBe("/ops/students/2");
     expect(a?.textContent).toContain("Malika Karimova");
   });
@@ -178,14 +179,14 @@ describe("/ops/students", () => {
   it("the link carries the list's address, as Django's _changelist_filters", async () => {
     window.history.replaceState(null, "", "/ops/students?status=frozen_debt&p=2");
     await renderPage();
-    expect(cell("Malika Karimova", "Student").querySelector("a")?.getAttribute("href")).toBe(
+    expect(cell("Malika Karimova", "Talaba").querySelector("a")?.getAttribute("href")).toBe(
       "/ops/students/2?_changelist_filters=status%3Dfrozen_debt%26p%3D2",
     );
   });
 
   it("a click elsewhere on the row opens the same page; no editor pops up over the list", async () => {
     await renderPage();
-    act(() => cell("Malika Karimova", "Phone").click());
+    act(() => cell("Malika Karimova", "Telefon").click());
     expect(routerPush).toHaveBeenCalledWith("/ops/students/2");
     expect(host.querySelector('[role="dialog"]')).toBeNull();
   });

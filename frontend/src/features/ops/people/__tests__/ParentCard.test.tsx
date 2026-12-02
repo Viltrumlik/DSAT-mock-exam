@@ -37,7 +37,7 @@ function typeInto(el: HTMLInputElement, value: string) {
 }
 
 const inputs = () => Array.from(host.querySelectorAll("input")) as HTMLInputElement[];
-const save = () => Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Save") as HTMLButtonElement;
+const save = () => Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Saqlash") as HTMLButtonElement;
 
 it("shows what is held and saves a change", async () => {
   patch.mockResolvedValue({ data: {} });

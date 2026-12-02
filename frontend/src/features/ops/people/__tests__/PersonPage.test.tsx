@@ -188,7 +188,7 @@ const box = (title: string) =>
   ([...host.querySelectorAll("section")].find((s) => s.getAttribute("aria-label") === title) as HTMLElement | undefined) ??
   null;
 
-/** A tab's name without its count ("Groups", not "Groups1"). */
+/** A tab's name without its count ("Guruhlar", not "Guruhlar1"). */
 const tabName = (t: Element) => {
   const c = t.cloneNode(true) as Element;
   c.querySelectorAll("[data-tab-count]").forEach((n) => n.remove());
@@ -249,18 +249,18 @@ describe("the person page's tabs", () => {
   it("gives a public user no Attendance, and Groups only with earlier groups", async () => {
     route(core({ section: "public", status: "public", groups: [], lcup: null }));
     await renderPage("public");
-    expect(tabLabels()).toEqual(["Overview", "Results", "Security", "History"]);
+    expect(tabLabels()).toEqual(["Umumiy", "Natijalar", "Xavfsizlik", "Tarix"]);
 
     remount();
     route(core({ section: "public", status: "public", groups: [], past_groups: [{ id: 2, name: "Old", left_at: null }] }));
     await renderPage("public");
-    expect(tabLabels()).toEqual(["Overview", "Results", "Payments", "Groups", "SMS", "Security", "History"]);
+    expect(tabLabels()).toEqual(["Umumiy", "Natijalar", "To'lovlar", "Guruhlar", "SMS", "Xavfsizlik", "Tarix"]);
   });
 
   it("gives a staff member Overview, Classes, Security and History", async () => {
     route(core(STAFF));
     await renderPage("staff");
-    expect(tabLabels()).toEqual(["Overview", "Classes", "Security", "History"]);
+    expect(tabLabels()).toEqual(["Umumiy", "Guruhlar", "Xavfsizlik", "Tarix"]);
   });
 
   it("fetches no part until its tab opens", async () => {
@@ -271,13 +271,13 @@ describe("the person page's tabs", () => {
     remount();
     await renderPage("public", "tab=results");
     expect(partCalls()).toEqual(["/users/admin/people/7/results/"]);
-    expect(box("Results")).not.toBeNull();
+    expect(box("Natijalar")).not.toBeNull();
   });
 
   it("opens a tab in the address and keeps the list it came from", async () => {
     route(core());
     await renderPage("public", "_changelist_filters=status%3Dfrozen_debt");
-    act(() => tab("Results")!.click());
+    act(() => tab("Natijalar")!.click());
     expect(replace).toHaveBeenCalledWith(
       "/ops/public/7?_changelist_filters=status%3Dfrozen_debt&tab=results",
       { scroll: false },
@@ -287,7 +287,7 @@ describe("the person page's tabs", () => {
   it("leaves the Overview out of the address", async () => {
     route(core());
     await renderPage("public", "tab=history&_changelist_filters=q%3Daziz");
-    act(() => tab("Overview")!.click());
+    act(() => tab("Umumiy")!.click());
     expect(replace).toHaveBeenCalledWith("/ops/public/7?_changelist_filters=q%3Daziz", { scroll: false });
   });
 
@@ -314,7 +314,7 @@ describe("the person page's tabs", () => {
     try {
       route(core());
       await renderPage("public", "tab=security");
-      expect(scrolled.map((el) => el.textContent)).toContain("Security");
+      expect(scrolled.map((el) => el.textContent)).toContain("Xavfsizlik");
     } finally {
       Element.prototype.scrollIntoView = original;
     }
@@ -323,8 +323,8 @@ describe("the person page's tabs", () => {
   it("opens the Overview for a tab it does not know, or one this person has not", async () => {
     route(core({ section: "public", status: "public", groups: [], lcup: null }));
     await renderPage("public", "tab=attendance");
-    expect(tab("Overview")?.getAttribute("aria-selected")).toBe("true");
-    expect(box("Profile")).not.toBeNull();
+    expect(tab("Umumiy")?.getAttribute("aria-selected")).toBe("true");
+    expect(box("Profil")).not.toBeNull();
     expect(partCalls()).toEqual([]);
   });
 });
@@ -333,14 +333,14 @@ describe("the Overview", () => {
   it("locks the name and phone lc-up sets, and says where they change", async () => {
     route(core({ lcup_locked_fields: ["first_name", "last_name", "phone_number"] }));
     await renderPage();
-    const profile = box("Profile")!;
+    const profile = box("Profil")!;
     const input = (label: string) => {
       const l = [...profile.querySelectorAll("label")].find((x) => x.textContent?.trim().startsWith(label))!;
       return document.getElementById(l.getAttribute("for")!) as HTMLInputElement;
     };
-    expect([input("First name").disabled, input("Last name").disabled, input("Phone").disabled]).toEqual([true, true, true]);
-    expect(input("Username").disabled).toBe(false);
-    expect(profile.textContent).toContain("Set in lc-up");
+    expect([input("Ism").disabled, input("Familiya").disabled, input("Telefon").disabled]).toEqual([true, true, true]);
+    expect(input("Login").disabled).toBe(false);
+    expect(profile.textContent).toContain("lc-up'da belgilanadi");
   });
 
   it("names the same-name accounts at the top of the Summary", async () => {
@@ -353,16 +353,16 @@ describe("the Overview", () => {
     );
     await renderPage();
     const notice = host.querySelector('[data-testid="same-name"]')!;
-    expect(notice.textContent).toContain("Same name as 1 other account");
+    expect(notice.textContent).toContain("Yana 1 ta akkaunt shu ismda");
     expect(notice.querySelector('a[href="/ops/public/8"]')?.textContent).toBe("Aziz Tursunov");
-    expect(notice.textContent).toContain("Public users");
+    expect(notice.textContent).toContain("Ommaviy foydalanuvchilar");
   });
 
   it("has no new-password field — the header gives a one-time password instead", async () => {
     route(core());
     await renderPage();
-    expect(input("New password")).toBeNull();
-    expect(box("Profile")!.querySelector('input[type="password"]')).toBeNull();
+    expect(input("Yangi parol")).toBeNull();
+    expect(box("Profil")!.querySelector('input[type="password"]')).toBeNull();
   });
 
   it("saves the profile and reloads the account", async () => {
@@ -371,8 +371,8 @@ describe("the Overview", () => {
     await renderPage();
     const callsBefore = get.mock.calls.filter(([url]) => url === CORE_URL).length;
 
-    typeInto(input("First name"), "Azizbek");
-    act(() => button(box("Profile")!, "Save")!.click());
+    typeInto(input("Ism"), "Azizbek");
+    act(() => button(box("Profil")!, "Saqlash")!.click());
     await settle();
 
     expect(patch).toHaveBeenCalledTimes(1);
@@ -382,24 +382,24 @@ describe("the Overview", () => {
     // Freezing is the header's action; the form never sends a stale frozen flag.
     expect(payload).not.toHaveProperty("is_frozen");
     expect(get.mock.calls.filter(([u]) => u === CORE_URL).length).toBeGreaterThan(callsBefore);
-    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "Saved." });
+    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "Saqlandi." });
   });
 
   it("shows the server's reason inline when a save is refused", async () => {
     route(core());
     patch.mockRejectedValue({ response: { data: { phone_number: ["This phone number is taken."] } } });
     await renderPage();
-    act(() => button(box("Profile")!, "Save")!.click());
+    act(() => button(box("Profil")!, "Saqlash")!.click());
     await settle();
-    expect(box("Profile")?.textContent).toContain("This phone number is taken.");
+    expect(box("Profil")?.textContent).toContain("This phone number is taken.");
   });
 
   it("shows a public user only the learner facts they have", async () => {
     route(core({ section: "public", status: "public", groups: [], lcup: null, lcup_created: false }));
     await renderPage("public");
-    const summary = box("Summary")!.textContent;
-    expect(summary).not.toContain("Created by lc-up");
-    expect(summary).not.toContain("SAT exam date");
+    const summary = box("Qisqacha")!.textContent;
+    expect(summary).not.toContain("lc-up yaratgan");
+    expect(summary).not.toContain("SAT imtihon sanasi");
 
     remount();
     route(
@@ -413,23 +413,23 @@ describe("the Overview", () => {
       }),
     );
     await renderPage("public");
-    expect(box("Summary")!.textContent).toContain("Total 1400");
+    expect(box("Qisqacha")!.textContent).toContain("Jami 1400");
   });
 
   it("names the subject as the form's select does", async () => {
     route(core(STAFF));
     await renderPage("staff");
-    expect(box("Summary")!.textContent).toContain("Mathematics");
+    expect(box("Qisqacha")!.textContent).toContain("Math");
   });
 
   it("gives a staff member their workload, and none of a learner's facts", async () => {
     route(core(STAFF));
     await renderPage("staff");
-    const summary = box("Summary")!.textContent;
-    expect(summary).toContain("1 · 12 students");
+    const summary = box("Qisqacha")!.textContent;
+    expect(summary).toContain("1 · 12 ta talaba");
     expect(summary).toContain("Aliyev Vali");
-    expect(summary).not.toContain("SAT exam date");
-    expect(summary).not.toContain("Created by lc-up");
+    expect(summary).not.toContain("SAT imtihon sanasi");
+    expect(summary).not.toContain("lc-up yaratgan");
   });
 });
 
@@ -447,8 +447,8 @@ describe("the subject tabs", () => {
     post.mockResolvedValue({ data: {} });
     await renderPage("public", "tab=groups");
 
-    const groups = box("Groups")!;
-    act(() => button(groups, "Remove")!.click());
+    const groups = box("Guruhlar")!;
+    act(() => button(groups, "Olib tashlash")!.click());
     await settle();
     expect(patch).toHaveBeenCalledWith("/classes/3/members/7/", { status: "REMOVED" });
 
@@ -459,9 +459,9 @@ describe("the subject tabs", () => {
   it("offers no class seat to a public user — joining the centre is a new lc-up account", async () => {
     route(core({ section: "public", status: "public", groups: [], past_groups: [{ id: 2, name: "Old", left_at: null }] }));
     await renderPage("public", "tab=groups");
-    const groups = box("Groups")!;
+    const groups = box("Guruhlar")!;
     expect(groups.textContent).toContain("Old");
-    expect(groups.textContent).not.toContain("Add to class");
+    expect(groups.textContent).not.toContain("Guruhga qo'shish");
   });
 
   it("shows the payments on the Payments tab, essential columns on a phone", async () => {
@@ -477,27 +477,27 @@ describe("the subject tabs", () => {
       }),
     );
     await renderPage("public", "tab=payments");
-    const payments = box("lc-up & payments")!;
-    expect(payments.textContent).toContain("250,000 UZS");
+    const payments = box("lc-up va to'lovlar")!;
+    expect(payments.textContent).toContain("250,000 so'm");
     // A phone keeps Date and Amount: the table fits its card (335px of 324 with the Kind badge).
-    expect(phoneHidden(payments.querySelector("table"))).toEqual(["Kind", "Month", "Group"]);
+    expect(phoneHidden(payments.querySelector("table"))).toEqual(["Turi", "Oy", "Guruh"]);
   });
 
   it("keeps the page up when a part fails, and offers a retry there", async () => {
     route(core(), { "/users/admin/people/7/history/": () => Promise.reject(new Error("boom")) });
     await renderPage("public", "tab=history");
     expect(host.querySelector("h1")?.textContent).toBe("Aziz Tursunov");
-    const history = box("History")!;
-    expect(history.textContent).toContain("Could not load.");
-    expect(button(history, "Retry")).toBeDefined();
-    expect(history.textContent).not.toContain("Nothing yet");
+    const history = box("Tarix")!;
+    expect(history.textContent).toContain("Xatolik yuz berdi: ma'lumot yuklanmadi.");
+    expect(button(history, "Qayta urinish")).toBeDefined();
+    expect(history.textContent).not.toContain("Ma'lumot topilmadi");
   });
 
   it("shows a staff member's classes on the Classes tab", async () => {
     route(core(STAFF));
     await renderPage("staff", "tab=classes");
-    const classes = box("Classes")!;
-    expect(classes.textContent).toContain("1 class · 12 students · 3 to review");
+    const classes = box("Guruhlar")!;
+    expect(classes.textContent).toContain("1 ta guruh · 12 ta talaba · tekshirish kerak: 3");
     expect(classes.querySelector('a[href="/ops/classrooms/59"]')?.textContent).toBe("Junior G21 Math");
     expect(phoneHidden(classes.querySelector("table"))).toEqual(["lc-up"]);
   });
@@ -513,18 +513,18 @@ describe("the page around the tabs", () => {
   it("says a missing account does not exist — never that there is nothing yet", async () => {
     route(core(), { [CORE_URL]: () => Promise.reject({ response: { status: 404 } }) });
     await renderPage();
-    expect(host.textContent).toContain("This account does not exist or is outside your scope.");
-    expect(host.textContent).not.toContain("Nothing yet");
+    expect(host.textContent).toContain("Bu akkaunt yo'q yoki sizga ruxsat berilmagan.");
+    expect(host.textContent).not.toContain("Ma'lumot topilmadi");
   });
 
   it("freezes from the header with one id on the bulk endpoint", async () => {
     route(core());
     post.mockResolvedValue({ data: { results: [{ id: 7, ok: true, is_frozen: true }] } });
     await renderPage();
-    act(() => button(host, "Freeze")!.click());
+    act(() => button(host, "Muzlatish")!.click());
     await settle();
     expect(post).toHaveBeenCalledWith("/users/admin/bulk/", { action: "freeze", ids: [7] });
-    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "Account frozen." });
+    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "Akkaunt muzlatildi." });
   });
 
   it("keeps ⋯ shut while an action is in flight (Codex, #380)", async () => {
@@ -532,9 +532,9 @@ describe("the page around the tabs", () => {
     let release!: () => void;
     post.mockImplementation(() => new Promise((r) => (release = () => r({ data: { results: [{ id: 7, ok: true }] } }))));
     await renderPage();
-    const more = host.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')!;
+    const more = host.querySelector<HTMLButtonElement>('button[aria-label="Boshqa amallar"]')!;
     expect(more.disabled).toBe(false);
-    await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Freeze")!.click());
+    await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Muzlatish")!.click());
     expect(more.disabled).toBe(true);
     await act(async () => release());
     for (let i = 0; i < 3; i++) await act(async () => new Promise((r) => setTimeout(r, 0)));
@@ -545,14 +545,14 @@ describe("the page around the tabs", () => {
     route(core());
     post.mockResolvedValue({ data: { revoked: 2 } });
     await renderPage();
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="More actions"]')!.click());
-    act(() => [...host.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((b) => b.textContent === "Log out everywhere")!.click());
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Boshqa amallar"]')!.click());
+    act(() => [...host.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((b) => b.textContent === "Hamma qurilmalardan chiqarish")!.click());
     const dialog = host.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain("up to 3 hours");
-    act(() => button(dialog, "Log out everywhere")!.click());
+    expect(dialog.textContent).toContain("3 soatgacha");
+    act(() => button(dialog, "Hamma qurilmalardan chiqarish")!.click());
     await settle();
     expect(post).toHaveBeenCalledWith("/users/admin/people/7/revoke-sessions/");
-    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "Signed out of 2 devices." });
+    expect(toast).toHaveBeenCalledWith({ tone: "success", message: "2 ta qurilmadan chiqarildi." });
   });
 });
 
@@ -573,12 +573,12 @@ describe("the header", () => {
     route(core({ is_frozen: true, frozen_reason: "debt", status: "frozen_debt" }));
     await renderPage();
     const header = host.querySelector("h1")!.closest("section") as HTMLElement;
-    expect(header.textContent).toContain("Public user");
-    expect(header.textContent).toContain("Frozen for debt");
+    expect(header.textContent).toContain("Ommaviy foydalanuvchi");
+    expect(header.textContent).toContain("Qarz uchun muzlatilgan");
     // The notice says, in words, what still works and what lifts it (DataDisplay board).
-    expect(header.textContent).toContain("The freeze lifts when lc-up records the payment.");
-    expect(header.textContent).toContain("lc-up linked");
-    expect(header.textContent).toContain("Never signed in");
+    expect(header.textContent).toContain("lc-up to'lovni yozganda muzlatish ochiladi.");
+    expect(header.textContent).toContain("lc-up bog'langan");
+    expect(header.textContent).toContain("Hech qachon kirmagan");
     expect(header.textContent).toContain("+998 90 123 45 67");
   });
 
@@ -588,8 +588,8 @@ describe("the header", () => {
     route(core({ is_frozen: true, frozen_reason: "debt", status: "frozen_debt", lcup: ours }));
     await renderPage();
     const header = host.querySelector("h1")!.closest("section") as HTMLElement;
-    expect(header.textContent).toContain("The freeze lifts once a payment clears the debt.");
-    expect(header.textContent).toContain("ledger balance");
+    expect(header.textContent).toContain("To'lov qarzni yopganda muzlatish ochiladi.");
+    expect(header.textContent).toContain("kassa balansi");
     expect(header.textContent).not.toContain("lc-up");
   });
 
@@ -598,7 +598,7 @@ describe("the header", () => {
     await renderPage("public", "tab=groups");
     const header = host.querySelector("h1")!.closest("section") as HTMLElement;
     expect(header.textContent).toContain("Aziz Tursunov");
-    expect(header.textContent).toContain("Owes");
+    expect(header.textContent).toContain("Qarzi bor");
     expect(header.querySelector('[role="tablist"]')).not.toBeNull();
   });
 
@@ -606,16 +606,16 @@ describe("the header", () => {
     route(core());
     post.mockResolvedValue({ data: { login: "998901234567", code: "4567", expires_at: "2026-10-29T10:00:00+05:00" } });
     await renderPage();
-    act(() => button(host, "One-time password")!.click());
+    act(() => button(host, "Bir martalik parol")!.click());
     let dialog = host.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain("+998 90 123 45 67 · password 4567");
-    act(() => button(dialog, "Give one-time password")!.click());
+    expect(dialog.textContent).toContain("+998 90 123 45 67 · parol 4567");
+    act(() => button(dialog, "Bir martalik parol berish")!.click());
     await settle();
     expect(post).toHaveBeenCalledWith("/users/admin/people/7/one-time-password/");
     dialog = host.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain("One-time password is ready");
+    expect(dialog.textContent).toContain("Bir martalik parol tayyor");
     expect(dialog.textContent).toContain("4567");
-    act(() => button(dialog, "Done")!.click());
+    act(() => button(dialog, "Tayyor")!.click());
     expect(host.querySelector('[role="dialog"]')).toBeNull();
   });
 
@@ -623,8 +623,8 @@ describe("the header", () => {
     route(core());
     post.mockRejectedValue({ response: { data: { detail: "Another account is waiting to sign in with this phone number." } } });
     await renderPage();
-    act(() => button(host, "One-time password")!.click());
-    act(() => button(host.querySelector('[role="dialog"]')!, "Give one-time password")!.click());
+    act(() => button(host, "Bir martalik parol")!.click());
+    act(() => button(host.querySelector('[role="dialog"]')!, "Bir martalik parol berish")!.click());
     await settle();
     expect(toast).toHaveBeenCalledWith({ tone: "error", message: "Another account is waiting to sign in with this phone number." });
   });
@@ -632,18 +632,18 @@ describe("the header", () => {
   it("needs a phone for a one-time password, and offers none for an admin", async () => {
     route(core({ phone: "" }));
     await renderPage();
-    expect(button(host, "One-time password")!.disabled).toBe(true);
+    expect(button(host, "Bir martalik parol")!.disabled).toBe(true);
 
     remount();
     route(core({ ...STAFF, role: "admin", subject: "" }));
     await renderPage("staff");
-    expect(button(host, "One-time password")).toBeUndefined();
+    expect(button(host, "Bir martalik parol")).toBeUndefined();
   });
 
   it("shows an open one-time password", async () => {
     route(core({ one_time_password: { expires_at: "2026-10-29T10:00:00+05:00", used: false, locked: false } }));
     await renderPage();
-    expect(host.textContent).toContain("One-time password · until Oct 29, 2026");
+    expect(host.textContent).toContain("Bir martalik parol · 29-oktabr, 2026 gacha");
   });
 });
 
@@ -658,8 +658,8 @@ describe("what the viewer's permissions open", () => {
   it("gives an administrator no way to change another administrator's account", async () => {
     route(core({ ...STAFF, role: "admin", subject: "" }));
     await renderPage("staff");
-    expect(button(host, "Freeze")).toBeUndefined();
-    expect(button(host, "Save")).toBeUndefined();
+    expect(button(host, "Muzlatish")).toBeUndefined();
+    expect(button(host, "Saqlash")).toBeUndefined();
     expect(roleSelect()?.disabled).toBe(true);
   });
 
@@ -668,16 +668,16 @@ describe("what the viewer's permissions open", () => {
     await renderPage();
     const values = [...(roleSelect()?.options ?? [])].map((o) => o.value);
     expect(values).toEqual(["student", "public_student"]);
-    expect(button(host, "Freeze")).toBeDefined();
-    expect(host.textContent).toContain("Payments");
+    expect(button(host, "Muzlatish")).toBeDefined();
+    expect(host.textContent).toContain("To'lovlar");
   });
 
   it("shows a viewer without view_money no Payments tab, and a teacher no account actions", async () => {
     session.me = { role: "teacher", permissions: ["assign_access", "view_dashboard"] };
     route(core());
     await renderPage();
-    expect(host.textContent).not.toContain("Payments");
-    expect(button(host, "Freeze")).toBeUndefined();
+    expect(host.textContent).not.toContain("To'lovlar");
+    expect(button(host, "Muzlatish")).toBeUndefined();
   });
 });
 
@@ -700,11 +700,11 @@ describe("a staff person's permissions and access (the owner's)", () => {
     route(accountant(), permissions);
     post.mockResolvedValue({ data: { active: false, revoked: 2 } });
     await renderPage("staff");
-    const boxes = [...host.querySelectorAll<HTMLInputElement>('ul[aria-label="Permissions"] input')];
+    const boxes = [...host.querySelectorAll<HTMLInputElement>('ul[aria-label="Ruxsatlar"] input')];
     expect(boxes.map((b) => b.checked)).toEqual([true, false]);
-    await act(async () => button(host, "Turn off access")!.click());
+    await act(async () => button(host, "Kirishni o'chirish")!.click());
     await settle();
-    const confirm = [...document.body.querySelectorAll("button")].filter((b) => b.textContent === "Turn off access").pop()!;
+    const confirm = [...document.body.querySelectorAll("button")].filter((b) => b.textContent === "Kirishni o'chirish").pop()!;
     await act(async () => confirm.click());
     await settle();
     expect(post).toHaveBeenCalledWith("/users/admin/people/7/access/", { active: false });
@@ -713,7 +713,7 @@ describe("a staff person's permissions and access (the owner's)", () => {
   it("shows an administrator neither, since staff are the owner's", async () => {
     route(accountant(), permissions);
     await renderPage("staff");
-    expect(host.querySelector('ul[aria-label="Permissions"]')).toBeNull();
-    expect(button(host, "Turn off access")).toBeUndefined();
+    expect(host.querySelector('ul[aria-label="Ruxsatlar"]')).toBeNull();
+    expect(button(host, "Kirishni o'chirish")).toBeUndefined();
   });
 });

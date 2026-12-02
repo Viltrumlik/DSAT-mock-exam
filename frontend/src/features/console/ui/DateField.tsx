@@ -7,16 +7,17 @@ import { cn } from "@/lib/cn";
 import { Segmented } from "./Choice";
 import { inputShell, TextInput, useFieldControl, type TextInputProps } from "./Field";
 import { usePresence } from "./presence";
+import { UZ_MONTHS, UZ_WEEKDAYS_SHORT, uzDate, uzWeekday } from "./uz";
 
 /**
- * Date and time (design handoff v0.3, Controls board): a date button that opens a month — Monday first,
- * today ringed, the chosen day filled, "Today" and the learning center's time zone under it — a 24-hour
- * time field, and a period picker (7 days / 30 days / This month / Dates…). Every day is a date in
+ * Date and time (design handoff v0.3, Controls board), in Uzbek (console-uz glossary): a date button that opens a
+ * month — Monday first (Du … Ya), today ringed, the chosen day filled, "Bugun" and the learning center's time zone
+ * under it — a 24-hour time field, and a period picker (7 kun / 30 kun / Shu oy / Sanalar…). Every day is a date in
  * Asia/Tashkent, as `YYYY-MM-DD`; nothing here converts time zones.
  */
 const TZ = "Asia/Tashkent";
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const WEEK = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+/** A month's heading: "Dekabr 2026". */
+const monthTitle = (month0: number, year: number) => `${UZ_MONTHS[month0].charAt(0).toUpperCase()}${UZ_MONTHS[month0].slice(1)} ${year}`;
 
 /** Today in Tashkent, "2026-11-11". */
 export function tashkentToday(now = new Date()): string {
@@ -47,11 +48,9 @@ export function addMonthsIso(iso: string, n: number): string {
   return isoOf(first);
 }
 
-/** "12 Nov 2026". */
+/** "12-noyabr, 2026" (`uzDate`). */
 export function formatDay(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const d = parse(iso);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()].slice(0, 3)} ${d.getUTCFullYear()}`;
+  return iso ? uzDate(iso) : "";
 }
 
 /** The day kept inside [min, max] (either may be missing), so keyboard focus never lands on a day that can't be picked. */
@@ -73,10 +72,9 @@ export function calendarDays(year: number, month0: number): { iso: string; day: 
   });
 }
 
+/** "Seshanba, 1-dekabr, 2026": a day's name for a screen reader. */
 function longLabel(iso: string): string {
-  const d = parse(iso);
-  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(d);
-  return `${weekday}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return `${uzWeekday(iso)}, ${uzDate(iso)}`;
 }
 
 function Calendar({
@@ -135,20 +133,20 @@ function Calendar({
     <div className="flex w-[300px] flex-col gap-2 p-1.5">
       <div className="flex items-center justify-between">
         <span className="pl-1.5 text-[15px] font-semibold text-ms-fg" aria-live="polite">
-          {MONTHS[month0]} {year}
+          {monthTitle(month0, year)}
         </span>
         <span className="flex gap-1">
-          <button type="button" aria-label="Previous month" disabled={Boolean(min && min.slice(0, 7) >= focus.slice(0, 7))} onClick={() => go(addMonthsIso(focus, -1))} className="grid size-8 place-items-center rounded-full text-ms-fg-2 hover:bg-ms-surface-2 focus-visible:outline-2 focus-visible:outline-ms-ring disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" aria-label="Oldingi oy" disabled={Boolean(min && min.slice(0, 7) >= focus.slice(0, 7))} onClick={() => go(addMonthsIso(focus, -1))} className="grid size-8 place-items-center rounded-full text-ms-fg-2 hover:bg-ms-surface-2 focus-visible:outline-2 focus-visible:outline-ms-ring disabled:cursor-not-allowed disabled:opacity-40">
             <Icon name="left" size="sm" />
           </button>
-          <button type="button" aria-label="Next month" disabled={Boolean(max && max.slice(0, 7) <= focus.slice(0, 7))} onClick={() => go(addMonthsIso(focus, 1))} className="grid size-8 place-items-center rounded-full text-ms-fg-2 hover:bg-ms-surface-2 focus-visible:outline-2 focus-visible:outline-ms-ring disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" aria-label="Keyingi oy" disabled={Boolean(max && max.slice(0, 7) <= focus.slice(0, 7))} onClick={() => go(addMonthsIso(focus, 1))} className="grid size-8 place-items-center rounded-full text-ms-fg-2 hover:bg-ms-surface-2 focus-visible:outline-2 focus-visible:outline-ms-ring disabled:cursor-not-allowed disabled:opacity-40">
             <Icon name="right" size="sm" />
           </button>
         </span>
       </div>
-      <div ref={grid} role="grid" aria-label={`${MONTHS[month0]} ${year}`} onKeyDown={onKeyDown} className="flex flex-col gap-0.5">
+      <div ref={grid} role="grid" aria-label={monthTitle(month0, year)} onKeyDown={onKeyDown} className="flex flex-col gap-0.5">
         <div role="row" className="grid grid-cols-7">
-          {WEEK.map((w) => (
+          {UZ_WEEKDAYS_SHORT.map((w) => (
             <span key={w} role="columnheader" className="grid h-8 place-items-center text-[12px] font-medium text-ms-fg-3">{w}</span>
           ))}
         </div>
@@ -185,9 +183,9 @@ function Calendar({
       </div>
       <div className="flex items-center justify-between border-t border-ms-line pt-2">
         <button type="button" onClick={() => onPick(today)} disabled={out(today)} className="h-8 rounded-full px-3 text-[14px] font-semibold text-ms-primary-text hover:bg-ms-surface-2 focus-visible:outline-2 focus-visible:outline-ms-ring disabled:opacity-40">
-          Today
+          Bugun
         </button>
-        <span className="pr-1.5 text-[12.5px] text-ms-fg-3">{TZ}</span>
+        <span className="pr-1.5 text-[12.5px] text-ms-fg-3">Toshkent vaqti</span>
       </div>
     </div>
   );
@@ -198,7 +196,7 @@ export function DateField({
   onChange,
   min,
   max,
-  placeholder = "Pick a date",
+  placeholder = "Sanani tanlang",
   disabled = false,
   "aria-label": ariaLabel,
   today: todayProp,
@@ -263,7 +261,7 @@ export function DateField({
           ref={pop}
           id={popId}
           role="dialog"
-          aria-label="Choose a date"
+          aria-label="Sana tanlash"
           className={cn("absolute left-0 top-full z-50 mt-1.5 origin-top-left rounded-ms-pop border border-ms-border bg-ms-card p-1.5 shadow-ms-2", closing ? "animate-ms-dialog-out" : "animate-ms-dialog-in")}
         >
           <Calendar
@@ -361,24 +359,24 @@ export function PeriodPicker({ value, onChange, today: todayProp }: { value: Per
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <Segmented<PeriodKind>
-        label="Period"
+        label="Davr"
         value={value.kind}
         onChange={(kind) => onChange(kind === "dates" ? { ...value, kind } : { kind, ...periodRange(kind, today) })}
         options={[
-          { value: "7d", label: "7 days" },
-          { value: "30d", label: "30 days" },
-          { value: "month", label: "This month" },
-          { value: "dates", label: "Dates…" },
+          { value: "7d", label: "7 kun" },
+          { value: "30d", label: "30 kun" },
+          { value: "month", label: "Shu oy" },
+          { value: "dates", label: "Sanalar…" },
         ]}
       />
       {value.kind === "dates" ? (
         <span className="animate-ms-fade-in flex items-center gap-2">
           <span className="w-[150px]">
-            <DateField aria-label="From" value={value.from} max={value.to} today={today} onChange={(from) => onChange({ ...value, from })} />
+            <DateField aria-label="Dan" value={value.from} max={value.to} today={today} onChange={(from) => onChange({ ...value, from })} />
           </span>
           <span className="text-ms-fg-3">–</span>
           <span className="w-[150px]">
-            <DateField aria-label="To" value={value.to} min={value.from} today={today} onChange={(to) => onChange({ ...value, to })} />
+            <DateField aria-label="Gacha" value={value.to} min={value.from} today={today} onChange={(to) => onChange({ ...value, to })} />
           </span>
         </span>
       ) : null}

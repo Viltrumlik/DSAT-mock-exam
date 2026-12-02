@@ -26,12 +26,12 @@ afterEach(() => {
 
 describe("Assignments moved", () => {
   it("says where assignments went, and links there", () => {
-    expect(host.querySelector("h1")!.textContent).toBe("Assignments moved to the Teacher Portal");
+    expect(host.querySelector("h1")!.textContent).toBe("Uy vazifalari O'qituvchi portaliga ko'chirildi");
     expect(host.textContent).toContain(
-      "Teachers now create and manage classroom assignments (homework, assessments, past papers, midterms) directly in their classroom workspace. Admin is governance-only.",
+      "Endi o'qituvchilar guruh topshiriqlarini (uy vazifalari, testlar, past paperlar, midtermlar) o'z guruh sahifasida yaratadi va boshqaradi. Admin faqat nazorat qiladi.",
     );
     const link = host.querySelector("a")!;
-    expect(link.textContent?.trim()).toBe("Open Teacher Portal");
+    expect(link.textContent?.trim()).toBe("O'qituvchi portalini ochish");
     const base = process.env.NEXT_PUBLIC_TEACHER_PORTAL_URL || "https://teacher.mastersat.uz";
     expect(link.getAttribute("href")).toBe(`${base}/teacher/classrooms`);
   });

@@ -157,34 +157,34 @@ describe("DebtPanel — settings", () => {
   it("shows the live settings: on, 10:00, #64942 for days 1–4 and #52393 for day 5", async () => {
     await render();
     expect(theSwitch().getAttribute("aria-checked")).toBe("true");
-    expect(controlOf("Send at").value).toBe("10");
-    expect(controlOf("Days 1–4").value).toBe("64942");
-    expect(controlOf("Day 5").value).toBe("52393");
+    expect(controlOf("Yuborish vaqti").value).toBe("10");
+    expect(controlOf("1–4-kunlar").value).toBe("64942");
+    expect(controlOf("5-kun").value).toBe("52393");
     expect(text()).toContain("MASTER SAT'dan yozyabmiz. Test Testov, sizda");
   });
 
   it("offers the hours 08 to 20 and only usable templates", async () => {
     await render();
-    const hours = Array.from(controlOf("Send at").querySelectorAll("option")).map((o) => o.textContent);
+    const hours = Array.from(controlOf("Yuborish vaqti").querySelectorAll("option")).map((o) => o.textContent);
     expect(hours[0]).toBe("08:00");
     expect(hours[hours.length - 1]).toBe("20:00");
     expect(hours).toHaveLength(13);
-    const ids = Array.from(controlOf("Days 1–4").querySelectorAll("option")).map((o) => o.value);
+    const ids = Array.from(controlOf("1–4-kunlar").querySelectorAll("option")).map((o) => o.value);
     expect(ids).not.toContain("50000");
   });
 
   it("saves only what changed", async () => {
     await render();
-    await setValue(controlOf("Send at") as HTMLSelectElement, "9");
-    await act(async () => button("Save")!.click());
+    await setValue(controlOf("Yuborish vaqti") as HTMLSelectElement, "9");
+    await act(async () => button("Saqlash")!.click());
     expect(update.mock.calls[0][0]).toEqual({ debt_hour: 9 });
   });
 
   it("sends a new template with its slots", async () => {
     await render();
-    await setValue(controlOf("Day 5") as HTMLSelectElement, "70001");
+    await setValue(controlOf("5-kun") as HTMLSelectElement, "70001");
     // A number slot can only be the debt; the word slot defaults to the student.
-    await act(async () => button("Save")!.click());
+    await act(async () => button("Saqlash")!.click());
     expect(update.mock.calls[0][0]).toEqual({ last_day_template_id: 70001, last_day_slots: ["student", "debt"] });
   });
 
@@ -192,27 +192,27 @@ describe("DebtPanel — settings", () => {
     await render();
     await act(async () => theSwitch().click());
     confirmSpy.mockReturnValueOnce(false);
-    await act(async () => button("Save")!.click());
+    await act(async () => button("Saqlash")!.click());
     expect(update).not.toHaveBeenCalled();
-    await act(async () => button("Save")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("Turn the debt warning off?");
+    await act(async () => button("Saqlash")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("Qarz eslatmasi o'chirilsinmi?");
     expect(update.mock.calls[0][0]).toEqual({ debt_enabled: false });
   });
 
   it("says so when the template list did not load, instead of offering none", async () => {
     templatesFailed = true;
     await render();
-    expect(text()).toContain("The template list didn't load.");
-    await act(async () => button("Try again")!.click());
+    expect(text()).toContain("Xatolik yuz berdi: shablonlar ro'yxati yuklanmadi.");
+    await act(async () => button("Qayta urinish")!.click());
     expect(templatesRefetch).toHaveBeenCalled();
     // The hour and the switch still save.
-    expect(controlOf("Send at").value).toBe("10");
+    expect(controlOf("Yuborish vaqti").value).toBe("10");
   });
 
   it("names the server's master switch when it holds the warning off, and locks the switch", async () => {
     settings = settingsOf({ env_enabled: false });
     await render();
-    expect(text()).toContain("The server's master switch (SMS_DEBT_WARNINGS_ENABLED) is off");
+    expect(text()).toContain("Serverning asosiy kaliti (SMS_DEBT_WARNINGS_ENABLED) o'chiq");
     expect(theSwitch().disabled).toBe(true);
   });
 
@@ -221,8 +221,8 @@ describe("DebtPanel — settings", () => {
       opts.onError({ response: { data: { code: "template", detail: "That template is not usable." } } }),
     );
     await render();
-    await setValue(controlOf("Send at") as HTMLSelectElement, "11");
-    await act(async () => button("Save")!.click());
+    await setValue(controlOf("Yuborish vaqti") as HTMLSelectElement, "11");
+    await act(async () => button("Saqlash")!.click());
     expect(text()).toContain("That template is not usable.");
   });
 });
@@ -230,51 +230,51 @@ describe("DebtPanel — settings", () => {
 describe("DebtPanel — the next warning day and the history", () => {
   it("lists who would get the next warning, who is left out, and the past runs", async () => {
     await render();
-    expect(text()).toContain("1 Nov 2099");
-    expect(text()).toContain("2 students");
+    expect(text()).toContain("1-noyabr, 2099");
+    expect(text()).toContain("2 ta talaba");
     expect(text()).toContain(money(340));
     expect(text()).toContain("Karimova Malika");
     expect(text()).toContain(money(150000));
     expect(text()).toContain("not freezable: 22");
-    expect(text()).toContain("1 Oct 2026");
+    expect(text()).toContain("1-oktabr, 2026");
     expect(text()).toContain(money(2040));
   });
 
   it("has no Send now on a day that is not a warning day", async () => {
     await render();
-    expect(buttons().some((b) => b.textContent?.startsWith("Send now"))).toBe(false);
+    expect(buttons().some((b) => b.textContent?.startsWith("Hozir yuborish"))).toBe(false);
   });
 
   it("offers Send now on a warning day, asking with the count and the price", async () => {
     preview = previewOf({ day: todayInTashkent() });
     sendNow.mockImplementation((_v: unknown, opts: { onSuccess: () => void }) => opts.onSuccess());
     await render();
-    await act(async () => button("Send now to 2 students")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain(`now to 2 students (~${money(340)})?`);
+    await act(async () => button("Hozir yuborish: 2 ta talaba")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain(`hozir 2 ta talabaga yuborilsinmi (~${money(340)})?`);
     expect(sendNow).toHaveBeenCalled();
-    expect(text()).toContain("Queued");
+    expect(text()).toContain("Navbatga qo'yildi");
   });
 
   it("counts what is left to send today, not the whole list", async () => {
     preview = previewOf({ day: todayInTashkent(), count: 5, sent_today: 3, to_send: 2, cost: 340 });
     await render();
-    expect(text()).toContain("3 already sent today");
-    expect(button("Send now to 2 students")).toBeDefined();
-    await act(async () => button("Send now to 2 students")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain(`now to 2 students (~${money(340)})?`);
+    expect(text()).toContain("bugun 3 tasi yuborilgan");
+    expect(button("Hozir yuborish: 2 ta talaba")).toBeDefined();
+    await act(async () => button("Hozir yuborish: 2 ta talaba")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain(`hozir 2 ta talabaga yuborilsinmi (~${money(340)})?`);
   });
 
   it("has no Send now once today's warnings are all out", async () => {
     preview = previewOf({ day: todayInTashkent(), count: 2, sent_today: 2, to_send: 0, cost: 0 });
     await render();
-    expect(text()).toContain("Already sent today");
-    expect(buttons().some((b) => b.textContent?.startsWith("Send now"))).toBe(false);
+    expect(text()).toContain("Bugun allaqachon yuborilgan");
+    expect(buttons().some((b) => b.textContent?.startsWith("Hozir yuborish"))).toBe(false);
   });
 
   it("will not send now while the day is blocked, and says why", async () => {
     preview = previewOf({ day: todayInTashkent(), blocked: "3 warnings is more than 2: a person checks lc-up's balances first" });
     await render();
-    expect(button("Send now to 2 students")!.disabled).toBe(true);
+    expect(button("Hozir yuborish: 2 ta talaba")!.disabled).toBe(true);
     expect(text()).toContain("a person checks lc-up's balances first");
   });
 
@@ -284,7 +284,7 @@ describe("DebtPanel — the next warning day and the history", () => {
     await render();
     expect(previewCalls.mock.lastCall?.[1] ?? 0).toBe(0);
     const before = Date.now();
-    await act(async () => button("Send now to 2 students")!.click());
+    await act(async () => button("Hozir yuborish: 2 ta talaba")!.click());
     const until = Number(previewCalls.mock.lastCall?.[1]);
     expect(until).toBeGreaterThanOrEqual(before + 120_000);
     expect(Number(runsCalls.mock.lastCall?.[0])).toBe(until);
@@ -294,15 +294,15 @@ describe("DebtPanel — the next warning day and the history", () => {
     preview = previewOf({ day: todayInTashkent() });
     sendNow.mockImplementation((_v: unknown, opts: { onError: (e: unknown) => void }) => opts.onError(new Error("Network Error")));
     await render();
-    await act(async () => button("Send now to 2 students")!.click());
-    expect(text()).toContain("The server may already have sent this — check the list before trying again.");
+    await act(async () => button("Hozir yuborish: 2 ta talaba")!.click());
+    expect(text()).toContain("Server buni allaqachon yuborgan bo'lishi mumkin — qayta urinishdan oldin ro'yxatni tekshiring.");
   });
 
   it("stops following once nothing is left to send", async () => {
     preview = previewOf({ day: todayInTashkent() });
     sendNow.mockImplementation((_v: unknown, opts: { onSuccess: () => void }) => opts.onSuccess());
     await render();
-    await act(async () => button("Send now to 2 students")!.click());
+    await act(async () => button("Hozir yuborish: 2 ta talaba")!.click());
     expect(Number(previewCalls.mock.lastCall?.[1])).toBeGreaterThan(0);
     preview = previewOf({ day: todayInTashkent(), sent_today: 2, to_send: 0, cost: 0 });
     await act(async () => root.render(<DebtPanel />));
@@ -315,7 +315,7 @@ describe("DebtPanel — the next warning day and the history", () => {
     preview = previewOf({ day: todayInTashkent() });
     settings = settingsOf({ debt_enabled: false });
     await render();
-    expect(button("Send now to 2 students")!.disabled).toBe(true);
+    expect(button("Hozir yuborish: 2 ta talaba")!.disabled).toBe(true);
   });
 
   it("says why nothing would go out when the day is blocked", async () => {

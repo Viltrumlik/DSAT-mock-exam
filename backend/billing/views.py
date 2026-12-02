@@ -36,14 +36,26 @@ def _rules() -> dict:
     }
 
 
+#: What a row is called on the console, in lc-up's words (console-uz, 2026-12-02). Here, not in ``EntryKind``'s
+#: choice labels, which a migration records.
+KIND_LABEL = {
+    EntryKind.OPENING.value: "Boshlang'ich balans",
+    EntryKind.CHARGE.value: "Yechib olish",
+    EntryKind.CREDIT.value: "Qaytarilgan darslar",
+    EntryKind.PAYMENT.value: "To'lov",
+    EntryKind.REFUND.value: "Qaytarish",
+    EntryKind.ADJUST.value: "Tuzatish",
+}
+
+
 def _row_label(entry) -> str:
     if entry.key.startswith(ledger.LESSON_KEY):
-        return "Lesson"
+        return "Dars"
     if entry.key.startswith(ledger.MOVED_KEY):
-        return "Lesson (moved)"
+        return "Dars (ko'chirilgan)"
     if entry.key.startswith(ledger.FIRST_KEY):
-        return "First month"
-    return entry.get_kind_display()
+        return "Birinchi oy"
+    return KIND_LABEL.get(entry.kind) or entry.get_kind_display()
 
 
 def _after_money(account) -> None:
@@ -160,7 +172,7 @@ class AccountDetailView(APIView):
 
 
 def _closed() -> Response:
-    return Response({"detail": "Money is entered in lc-up until the cutover."}, status=status.HTTP_403_FORBIDDEN)
+    return Response({"detail": "lc-up'dan o'tilgunga qadar pul lc-up'da kiritiladi."}, status=status.HTTP_403_FORBIDDEN)
 
 
 def _bad(detail: str) -> Response:
@@ -180,25 +192,25 @@ class EntryCreateView(APIView):
         data = request.data
         kind = data.get("kind")
         if kind not in ENTERABLE_KINDS:
-            return _bad("Only a payment, a refund or an adjustment can be entered.")
+            return _bad("Faqat to'lov, qaytarish yoki tuzatish kiritiladi.")
         require(request.user, C.PERM_ADJUST_BALANCE if kind == EntryKind.ADJUST.value else C.PERM_TAKE_PAYMENT)
         try:
             request_id = uuid.UUID(str(data.get("request_id")))
         except ValueError:
-            return _bad("This form is out of date. Reload the page.")
+            return _bad("Bu shakl eskirgan. Sahifani yangilang.")
         today = timezone.localdate()
         try:
             day = parse_date(str(data["day"])) if data.get("day") else today
         except ValueError:
             day = None
         if day is None:
-            return _bad("That is not a date.")
+            return _bad("Sana noto'g'ri.")
         seat = None
         if data.get("seat") not in (None, ""):
             try:
                 seat = account.seats.get(pk=int(data.get("seat")))
             except (TypeError, ValueError, Seat.DoesNotExist):
-                return _bad("That group is not this student's.")
+                return _bad("Bu guruh bu talabaniki emas.")
         try:
             ledger.enter_money(
                 account, kind, data.get("amount"), day, request_id=request_id, today=today,
@@ -219,7 +231,7 @@ class SeatPriceView(APIView):
     def post(self, request, pk):
         seat = get_object_or_404(Seat.objects.select_related("account"), pk=pk)
         if "price" not in request.data:
-            return _bad("Send a price, or null for the group's price.")
+            return _bad("Narxni yuboring (guruh narxiga qaytarish uchun — null).")
         try:
             ledger.set_personal_price(
                 seat, request.data["price"], reason=str(request.data.get("reason") or ""), by=request.user,

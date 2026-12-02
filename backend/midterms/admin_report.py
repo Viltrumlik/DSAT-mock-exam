@@ -54,7 +54,7 @@ STATUS_NOT_GRADED = "NOT_GRADED"
 
 
 class IsGlobalScopeStaff(BasePermission):
-    message = "Only administrators may read midterm reports."
+    message = "Midterm hisobotlarini faqat administratorlar ko'ra oladi."
 
     def has_permission(self, request, view):
         return is_global_scope_staff(getattr(request, "user", None))
@@ -566,7 +566,7 @@ class ReportBranchPdfView(APIView):
         month = (request.query_params.get("month") or "").strip()
         if month and not is_month_key(month):
             return Response(
-                {"detail": "month must look like 2026-09."}, status=400
+                {"detail": "Oy 2026-09 ko'rinishida bo'lsin."}, status=400
             )
         if not month:
             month = default_month(available_months(branch_id=branch_id))

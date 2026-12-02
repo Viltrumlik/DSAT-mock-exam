@@ -232,20 +232,20 @@ describe("deriveTree", () => {
     // Two classes, 10 students each, but the same student may be in both — a rebuilt node
     // cannot tell, and 112 of the school's 226 students really are in two classes.
     const roots = deriveTree([cls(), cls({ id: 12, name: "B" })]);
-    expect(nodeSubline(roots[0])).toBe("2 classes · 20 exams expected");
-    expect(nodeSubline(roots[0])).not.toContain("students");
+    expect(nodeSubline(roots[0])).toBe("2 ta guruh · 20 ta imtihon kutilgan");
+    expect(nodeSubline(roots[0])).not.toContain("talaba");
     // The class itself is exact, because that number came straight off its own row.
     const leaf = roots[0].children![0].children![0].children![0].children![0];
-    expect(nodeSubline(leaf)).toContain("10 students");
+    expect(nodeSubline(leaf)).toContain("10 ta talaba");
   });
 });
 
 describe("what a row says about what is inside it", () => {
   it("counts children in the child's own words", () => {
     const roots = oneBranchTree();
-    expect(childCountLabel(roots[0])).toBe("1 branch");
-    expect(childCountLabel(roots[0].children![0])).toBe("2 departments");
-    expect(childCountLabel(roots[0].children![0].children![0])).toBe("1 teacher");
+    expect(childCountLabel(roots[0])).toBe("1 ta filial");
+    expect(childCountLabel(roots[0].children![0])).toBe("2 ta bo'lim");
+    expect(childCountLabel(roots[0].children![0].children![0])).toBe("1 ta o'qituvchi");
   });
 
   it("does not call a department a data gap just because it has no record id", () => {
@@ -374,7 +374,7 @@ describe("the payload the backend actually sends", () => {
     expect(view.level).toBe("classroom");
     expect(view.kidLevel).toBeNull();
     expect(view.rows.map((r) => r.name)).toEqual(["Fergana 12-A"]);
-    expect(childCountLabel(teacher)).toBe("1 class");
+    expect(childCountLabel(teacher)).toBe("1 ta guruh");
   });
 
   it("reads the backend's own Unassigned key as a gap, and a department as not one", () => {

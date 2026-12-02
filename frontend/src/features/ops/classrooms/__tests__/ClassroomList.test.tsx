@@ -124,26 +124,26 @@ afterEach(() => {
 describe("the Groups list", () => {
   it("draws the board's columns: group, time, course and room, days, lessons done, start", async () => {
     await renderList();
-    expect(host.querySelector("h1")?.textContent).toBe("Groups");
+    expect(host.querySelector("h1")?.textContent).toBe("Guruhlar");
     const heads = [...host.querySelectorAll("thead th")].map((th) => th.textContent?.trim());
-    expect(heads).toEqual(["#", "Group", "Time", "Course · room", "Days", "Lessons done", "Started", "Actions"]);
+    expect(heads).toEqual(["#", "Guruh", "Vaqt", "Kurs · xona", "Kunlar", "O'tilgan darslar", "Boshlangan", "Amallar"]);
     const [paired, own] = rows().map((tr) => tr.textContent ?? "");
-    expect(paired).toContain("Foundation G14 · Math · Bekzod");
-    expect(paired).toContain("500 000 so’m a month");
+    expect(paired).toContain("Foundation G14 | Math | Bekzod");
+    expect(paired).toContain("oyiga 500,000 so'm");
     expect(paired).toContain("14:00–16:00");
     expect(paired).toContain("Foundation Math");
-    expect(paired).toContain("Room 302");
-    expect(paired).toContain("MonWedFri");
+    expect(paired).toContain("302-xona");
+    expect(paired).toContain("DuChJu");
     expect(paired).toContain("12 · 85.7%");
-    expect(paired).toContain("Ends in 2");
+    expect(paired).toContain("2 ta dars qoldi");
     // The students figure leaves the demo seats out and says them apart.
     expect(paired).toContain("+1 demo");
     expect(own).not.toContain("demo");
-    expect(paired).toContain("6 Nov 2026");
+    expect(paired).toContain("6-noyabr, 2026");
     // A class without lc-up's name gets its subject; no course length, no lessons figure; archived says so.
-    expect(own).toContain("Own class · English");
-    expect(own).toContain("Archived");
-    expect(own).toContain("TueThuSat");
+    expect(own).toContain("Own class | English");
+    expect(own).toContain("Arxivlangan");
+    expect(own).toContain("SePaSh");
     expect(rows()[0].querySelector('[data-lessons-tone="late"]')).not.toBeNull();
     expect(rows()[1].querySelector("[data-lessons-tone]")).toBeNull();
   });
@@ -152,7 +152,7 @@ describe("the Groups list", () => {
     await renderList("lcup=paired");
     const link = host.querySelector("tbody a") as HTMLAnchorElement;
     expect(link.getAttribute("href")).toBe("/ops/classrooms/45?_changelist_filters=lcup%3Dpaired");
-    expect(link.textContent).toBe("Foundation G14 · Math · Bekzod");
+    expect(link.textContent).toBe("Foundation G14 | Math | Bekzod");
   });
 
   it("asks the server with the filters in the address, the board's own too", async () => {
@@ -166,8 +166,8 @@ describe("the Groups list", () => {
 
   it("offers the chips with the server's counts and puts the one picked in the address", async () => {
     await renderList("subject=MATH");
-    const chips = [...host.querySelectorAll('[role="group"][aria-label="Show"] a')];
-    expect(chips.map((a) => a.textContent)).toEqual(["All2", "Math1", "English1", "Ends this week1", "Has demo students1"]);
+    const chips = [...host.querySelectorAll(`[role="group"][aria-label="Ko'rsatish"] a`)];
+    expect(chips.map((a) => a.textContent)).toEqual(["Barchasi2", "Math1", "English1", "Shu hafta tugaydi1", "Demo talabalari bor1"]);
     expect(chips[1].getAttribute("aria-current")).toBe("true");
     act(() => (chips[3] as HTMLAnchorElement).click());
     const href = String(state.replace.mock.calls.at(-1)?.[0]);
@@ -177,10 +177,10 @@ describe("the Groups list", () => {
 
   it("New group is for manage_groups; it opens the existing create form", async () => {
     await renderList("", ACCOUNTANT_ME);
-    expect(button("New group")).toBeUndefined();
-    expect(host.querySelector('a[href="/ops/timetable"]')?.textContent).toBe("Timetable");
+    expect(button("Yangi guruh")).toBeUndefined();
+    expect(host.querySelector('a[href="/ops/timetable"]')?.textContent).toBe("Dars jadvali");
     await renderList();
-    act(() => button("New group")!.click());
+    act(() => button("Yangi guruh")!.click());
     expect(host.querySelector('[role="dialog"]')?.textContent).toContain("Add classroom");
   });
 
@@ -202,7 +202,7 @@ describe("the Groups list", () => {
   it("a failed load is an alert with Retry, and the filters stay", async () => {
     get.mockRejectedValue(new Error("down"));
     await renderList("q=301");
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Could not load groups.");
-    expect((host.querySelector('input[aria-label="Group name"]') as HTMLInputElement).value).toBe("301");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Guruhlar yuklanmadi.");
+    expect((host.querySelector('input[aria-label="Guruh nomi"]') as HTMLInputElement).value).toBe("301");
   });
 });

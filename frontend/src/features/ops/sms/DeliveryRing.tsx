@@ -25,7 +25,7 @@ export function ringOf(c: Pick<Campaign, "status" | "result">): { delivered: num
 export function DeliveryRing({ delivered, total }: { delivered: number; total: number }) {
   const share = total > 0 ? Math.min(1, delivered / total) : 0;
   return (
-    <svg role="img" aria-label={`${delivered} of ${total} delivered`} width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="block">
+    <svg role="img" aria-label={`${total} tadan ${delivered} tasi yetkazildi`} width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="block">
       <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" strokeWidth={STROKE} className="stroke-border" />
       <circle
         cx={SIZE / 2}

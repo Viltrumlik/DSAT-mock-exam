@@ -88,7 +88,7 @@ class RoleEscalationTests(TestCase):
             subject=acc_const.DOMAIN_MATH,
         )
         self.assertEqual(res.status_code, 400, res.content)
-        self.assertIn("Only the owner", res.json()["role"])
+        self.assertIn("faqat ega", res.json()["role"])
         self.assertFalse(User.objects.filter(email="ok-teacher@example.com").exists())
 
 

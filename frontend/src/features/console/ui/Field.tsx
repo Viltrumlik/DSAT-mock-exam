@@ -59,7 +59,7 @@ export function Field({
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-[14px] font-medium leading-5 text-ms-fg">
         {label}
-        {optional ? <span className="font-normal text-ms-fg-3"> (optional)</span> : null}
+        {optional ? <span className="font-normal text-ms-fg-3"> (ixtiyoriy)</span> : null}
       </label>
       <Ctx.Provider value={{ id, describedBy: hasBelow ? below : undefined, invalid: Boolean(error) }}>{children}</Ctx.Provider>
       {hasBelow || counter ? (

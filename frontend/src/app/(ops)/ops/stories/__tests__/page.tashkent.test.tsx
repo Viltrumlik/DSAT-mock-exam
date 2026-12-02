@@ -80,17 +80,17 @@ describe("/ops/stories on a device outside Tashkent", () => {
   it("dates the window by Tashkent's calendar in the list", async () => {
     await render();
     // Ends 01:00 on the 10th in Tashkent: the device would still call it the 9th.
-    expect(text()).toContain(new Date("2026-11-10T12:00:00Z").toLocaleDateString(undefined, { timeZone: "UTC" }));
+    expect(text()).toContain("9-noyabr, 2026 – 10-noyabr, 2026");
   });
 
   it("edits a 16:00 window as 16:00 and saves it untouched as 16:00", async () => {
     await render();
-    await act(async () => buttonLabelled("Edit")!.click());
+    await act(async () => buttonLabelled("Tahrirlash")!.click());
 
     const fields = Array.from(document.body.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]'));
     expect(fields.map((f) => f.value)).toEqual(["2026-11-09T16:00", "2026-11-10T01:00"]);
 
-    await act(async () => buttonLabelled("Save")!.click());
+    await act(async () => buttonLabelled("Saqlash")!.click());
     expect(save.mock.calls[0][0]).toMatchObject({
       id: 3,
       body: { starts_at: "2026-11-09T11:00:00.000Z", ends_at: "2026-11-09T20:00:00.000Z" },

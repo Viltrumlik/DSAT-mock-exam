@@ -163,37 +163,37 @@ describe("BalancePanel — settings", () => {
   it("starts off, at 10:00, asking for both templates", async () => {
     await render();
     expect(theSwitch().getAttribute("aria-checked")).toBe("false");
-    expect(controlOf("Send at").value).toBe("10");
-    expect(controlOf("Low balance").value).toBe("");
-    expect(controlOf("Frozen for debt").value).toBe("");
-    expect(text()).toContain("Pick and save both templates below");
-    expect(text()).toContain("Tashkent time, once a day.");
+    expect(controlOf("Yuborish vaqti").value).toBe("10");
+    expect(controlOf("Balans kam").value).toBe("");
+    expect(controlOf("Qarz uchun muzlatilgan").value).toBe("");
+    expect(text()).toContain("Pastdagi ikkala shablonni tanlang va saqlang");
+    expect(text()).toContain("Toshkent vaqti, kuniga bir marta.");
   });
 
   it("offers the hours 08 to 20 and only usable templates", async () => {
     await render();
-    const hours = Array.from(controlOf("Send at").querySelectorAll("option")).map((o) => o.textContent);
+    const hours = Array.from(controlOf("Yuborish vaqti").querySelectorAll("option")).map((o) => o.textContent);
     expect([hours[0], hours[hours.length - 1], hours.length]).toEqual(["08:00", "20:00", 13]);
-    const ids = Array.from(controlOf("Low balance").querySelectorAll("option")).map((o) => o.value);
+    const ids = Array.from(controlOf("Balans kam").querySelectorAll("option")).map((o) => o.value);
     expect(ids).toEqual(["", "91001", "91002", "91006"]); // 91005 has a number slot: not fillable
   });
 
   it("saves a picked template with its slots: the student the server guessed, the rest the balance", async () => {
     await render();
-    await setValue(controlOf("Low balance") as HTMLSelectElement, "91001");
+    await setValue(controlOf("Balans kam") as HTMLSelectElement, "91001");
     expect(text()).toContain("MASTER SAT: Test Testov, hisobingizda 77 000 so'm qoldi.");
-    await act(async () => button("Save")!.click());
+    await act(async () => button("Saqlash")!.click());
     expect(update.mock.calls[0][0]).toEqual({ low_template_id: 91001, low_slots: ["student", "balance"] });
   });
 
   it("offers the balance only for a word slot of three words or more", async () => {
     await render();
-    await setValue(controlOf("Low balance") as HTMLSelectElement, "91006");
+    await setValue(controlOf("Balans kam") as HTMLSelectElement, "91006");
     const roles = (n: number) =>
-      Array.from(controlOf(`Slot ${n}`).querySelectorAll("option")).map((o) => o.value);
+      Array.from(controlOf(`${n}-o'zgaruvchi`).querySelectorAll("option")).map((o) => o.value);
     expect(roles(1)).toEqual(["student", "balance"]);
     expect(roles(2)).toEqual(["student"]);
-    await act(async () => button("Save")!.click());
+    await act(async () => button("Saqlash")!.click());
     expect(update.mock.calls[0][0]).toEqual({ low_template_id: 91006, low_slots: ["student", "student"] });
   });
 
@@ -203,11 +203,11 @@ describe("BalancePanel — settings", () => {
       frozen_template_id: 91002, frozen_pattern: FROZEN.pattern, frozen_slots: ["student"],
     });
     await render();
-    await act(async () => button("Save")!.click());
+    await act(async () => button("Saqlash")!.click());
     expect(update).not.toHaveBeenCalled();
-    expect(text()).toContain("Nothing has changed.");
-    await setValue(controlOf("Send at") as HTMLSelectElement, "14");
-    await act(async () => button("Save")!.click());
+    expect(text()).toContain("Hech narsa o'zgarmadi.");
+    await setValue(controlOf("Yuborish vaqti") as HTMLSelectElement, "14");
+    await act(async () => button("Saqlash")!.click());
     expect(update.mock.calls[0][0]).toEqual({ balance_hour: 14 });
   });
 
@@ -215,10 +215,10 @@ describe("BalancePanel — settings", () => {
     await render();
     await act(async () => theSwitch().click());
     confirmSpy.mockReturnValueOnce(false);
-    await act(async () => button("Save")!.click());
+    await act(async () => button("Saqlash")!.click());
     expect(update).not.toHaveBeenCalled();
-    await act(async () => button("Save")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("Turn the balance SMS on?");
+    await act(async () => button("Saqlash")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("Balans SMS yoqilsinmi?");
     expect(update.mock.calls[0][0]).toEqual({ balance_enabled: true });
   });
 
@@ -226,22 +226,22 @@ describe("BalancePanel — settings", () => {
     settings = settingsOf({ balance_enabled: true });
     await render();
     await act(async () => theSwitch().click());
-    await act(async () => button("Save")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("Turn the balance SMS off?");
+    await act(async () => button("Saqlash")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("Balans SMS o'chirilsinmi?");
     expect(update.mock.calls[0][0]).toEqual({ balance_enabled: false });
   });
 
   it("names the server's master switch when it holds the SMS off, and locks the switch", async () => {
     settings = settingsOf({ balance_env_enabled: false });
     await render();
-    expect(text()).toContain("The server's master switch (SMS_BALANCE_WARNINGS_ENABLED) is off");
+    expect(text()).toContain("Serverning asosiy kaliti (SMS_BALANCE_WARNINGS_ENABLED) o'chiq");
     expect(theSwitch().disabled).toBe(true);
   });
 
   it("says when billing is not ready", async () => {
     settings = settingsOf({ balance_billing_ready: false });
     await render();
-    expect(text()).toContain("ledger to be ours");
+    expect(text()).toContain("kassa bizniki bo'lishini");
   });
 
   it("shows the server's reason when a save is refused", async () => {
@@ -249,8 +249,8 @@ describe("BalancePanel — settings", () => {
       opts.onError({ response: { data: { code: "slots", detail: "Slot 2 cannot hold the balance." } } }),
     );
     await render();
-    await setValue(controlOf("Send at") as HTMLSelectElement, "11");
-    await act(async () => button("Save")!.click());
+    await setValue(controlOf("Yuborish vaqti") as HTMLSelectElement, "11");
+    await act(async () => button("Saqlash")!.click());
     expect(text()).toContain("Slot 2 cannot hold the balance.");
   });
 });
@@ -258,29 +258,29 @@ describe("BalancePanel — settings", () => {
 describe("BalancePanel — today's list", () => {
   it("lists who would get what, and who is left out", async () => {
     await render();
-    expect(text()).toContain("2 texts");
+    expect(text()).toContain("2 ta SMS");
     expect(text()).toContain(money(340));
-    expect(text()).toContain("Low balance · 1");
-    expect(text()).toContain("Frozen for debt · 1");
+    expect(text()).toContain("Balans kam · 1");
+    expect(text()).toContain("Qarz uchun muzlatilgan · 1");
     expect(text()).toContain("Testov Ali");
     expect(text()).toContain(money(50000));
     expect(text()).toContain("hisobingiz minusga tushdi");
-    expect(text()).toContain("No phone in lc-up: 1");
+    expect(text()).toContain("lc-up'da telefon yo'q: 1");
   });
 
   it("asks before Send now, with the count and the price", async () => {
     sendNow.mockImplementation((_v: unknown, opts: { onSuccess: () => void }) => opts.onSuccess());
     await render();
-    await act(async () => button("Send now to 2 families")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain(`now to 2 families (~${money(340)})?`);
+    await act(async () => button("Hozir yuborish: 2 ta oila")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain(`hozir 2 ta oilaga yuborilsinmi (~${money(340)})?`);
     expect(sendNow).toHaveBeenCalled();
-    expect(text()).toContain("Queued");
+    expect(text()).toContain("Navbatga qo'yildi");
   });
 
   it("sends nothing when the confirmation is declined", async () => {
     confirmSpy.mockReturnValue(false);
     await render();
-    await act(async () => button("Send now to 2 families")!.click());
+    await act(async () => button("Hozir yuborish: 2 ta oila")!.click());
     expect(sendNow).not.toHaveBeenCalled();
   });
 
@@ -289,28 +289,28 @@ describe("BalancePanel — today's list", () => {
     await render();
     expect(previewCalls.mock.lastCall?.[0] ?? 0).toBe(0);
     const before = Date.now();
-    await act(async () => button("Send now to 2 families")!.click());
+    await act(async () => button("Hozir yuborish: 2 ta oila")!.click());
     expect(Number(previewCalls.mock.lastCall?.[0])).toBeGreaterThanOrEqual(before + 120_000);
   });
 
   it("will not send now while blocked, and says why", async () => {
     preview = previewOf({ blocked: "the balance SMS is switched off in /ops/sms" });
     await render();
-    expect(button("Send now to 2 families")!.disabled).toBe(true);
+    expect(button("Hozir yuborish: 2 ta oila")!.disabled).toBe(true);
     expect(text()).toContain("the balance SMS is switched off in /ops/sms");
   });
 
   it("has nothing to send when nobody is low", async () => {
     preview = previewOf({ count: 0, cost: 0, low: [], frozen: [], skipped: {} });
     await render();
-    expect(button("Send now to 0 families")!.disabled).toBe(true);
-    expect(text()).toContain("Nobody would get a balance SMS right now.");
+    expect(button("Hozir yuborish: 0 ta oila")!.disabled).toBe(true);
+    expect(text()).toContain("Hozir hech kim balans SMS olmaydi.");
   });
 
   it("warns that it may have gone out when Send now got no answer", async () => {
     sendNow.mockImplementation((_v: unknown, opts: { onError: (e: unknown) => void }) => opts.onError(new Error("Network Error")));
     await render();
-    await act(async () => button("Send now to 2 families")!.click());
-    expect(text()).toContain("The server may already have sent this — check the list before trying again.");
+    await act(async () => button("Hozir yuborish: 2 ta oila")!.click());
+    expect(text()).toContain("Server buni allaqachon yuborgan bo'lishi mumkin — qayta urinishdan oldin ro'yxatni tekshiring.");
   });
 });

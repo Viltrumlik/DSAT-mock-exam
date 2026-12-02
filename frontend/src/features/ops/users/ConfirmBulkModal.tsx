@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
-import { Button, Dialog } from "@/features/console/ui";
+import { Button, Dialog, uzNumber } from "@/features/console/ui";
 import { CONTROL, FIELD_LABEL } from "@/features/questionsAdmin/questionLook";
 import { cn } from "@/lib/cn";
 
@@ -27,15 +27,30 @@ export type BulkResult = {
 };
 
 export const ACTION_LABEL: Record<BulkAction, string> = {
-  freeze: "Freeze",
-  unfreeze: "Unfreeze",
-  delete: "Delete",
+  freeze: "Muzlatish",
+  unfreeze: "Muzdan chiqarish",
+  delete: "O'chirish",
 };
 
+/** What happened, after the name or the count: "Ali Valiyev muzlatildi", "3 ta talaba o'chirildi". */
 export const ACTION_PAST: Record<BulkAction, string> = {
-  freeze: "frozen",
-  unfreeze: "unfrozen",
-  delete: "deleted",
+  freeze: "muzlatildi",
+  unfreeze: "muzdan chiqarildi",
+  delete: "o'chirildi",
+};
+
+/** The question, after the name or the count: "3 ta akkaunt muzlatilsinmi?". */
+export const ACTION_ASK: Record<BulkAction, string> = {
+  freeze: "muzlatilsinmi",
+  unfreeze: "muzdan chiqarilsinmi",
+  delete: "o'chirilsinmi",
+};
+
+/** What will happen: "3 ta akkaunt muzlatiladi". */
+const ACTION_WILL: Record<BulkAction, string> = {
+  freeze: "muzlatiladi",
+  unfreeze: "muzdan chiqariladi",
+  delete: "butunlay o'chiriladi",
 };
 
 export function ConfirmBulkModal({
@@ -58,7 +73,7 @@ export function ConfirmBulkModal({
   const [typed, setTyped] = useState("");
   const isDelete = action === "delete";
   const canConfirm = !busy && (!isDelete || typed.trim().toUpperCase() === "DELETE");
-  const noun = `${count} account${count === 1 ? "" : "s"}`;
+  const noun = `${uzNumber(count)} ta akkaunt`;
 
   return (
     <Dialog open onClose={onCancel} labelledBy={`${id}-title`} width={400} locked={busy}>
@@ -73,14 +88,14 @@ export function ConfirmBulkModal({
             <Icon name={isDelete ? "trash" : "shield"} size="sm" className="size-[18px]" />
           </span>
           <h2 id={`${id}-title`} className="text-[18px] font-bold leading-6 text-ms-fg">
-            {ACTION_LABEL[action]} {noun}?
+            {noun} {ACTION_ASK[action]}?
           </h2>
         </div>
 
         <p className="text-[14px] leading-5 text-ms-fg-2">
           {isDelete
-            ? `This permanently deletes ${noun}. This cannot be undone.`
-            : `This will ${ACTION_LABEL[action].toLowerCase()} ${noun}. You can reverse it later.`}
+            ? `${noun} ${ACTION_WILL[action]}. Buni ortga qaytarib bo'lmaydi.`
+            : `${noun} ${ACTION_WILL[action]}. Keyinroq ortga qaytarish mumkin.`}
         </p>
 
         {/* Deleting a user cascades to every attempt, submission and result they own.
@@ -90,8 +105,8 @@ export function ConfirmBulkModal({
           <p className="flex items-start gap-2 rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-3 py-2.5 text-[14px] font-semibold leading-5 text-ms-critical-fg">
             <Icon name="alert" size="sm" className="mt-0.5" />
             <span>
-              {attemptTotal.toLocaleString()} exam {attemptTotal === 1 ? "result" : "results"} will be permanently deleted with{" "}
-              {count === 1 ? "this account" : "these accounts"}.
+              {uzNumber(attemptTotal)} ta imtihon natijasi {count === 1 ? "bu akkaunt" : "bu akkauntlar"} bilan birga butunlay
+              o&apos;chiriladi.
             </span>
           </p>
         )}
@@ -99,7 +114,7 @@ export function ConfirmBulkModal({
         {isDelete && (
           <div>
             <label htmlFor={`${id}-typed`} className={FIELD_LABEL}>
-              Type DELETE to confirm
+              Tasdiqlash uchun DELETE deb yozing
             </label>
             <div className="font-ms-mono">
               <input
@@ -117,7 +132,7 @@ export function ConfirmBulkModal({
 
       <div className="mt-3 flex shrink-0 items-center gap-2 border-t border-ms-border bg-ms-surface px-5 py-3.5">
         <Button variant="secondary" className="flex-1" onClick={onCancel} disabled={busy}>
-          Cancel
+          Bekor qilish
         </Button>
         <Button
           variant={isDelete ? "danger" : "primary"}

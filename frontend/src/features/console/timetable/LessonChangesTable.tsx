@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { shortDay } from "@/features/ops/detail/groupFacts";
 import type { LessonChange, LessonChangeList } from "@/features/ops/classrooms/lessonChangesApi";
-import { Button } from "../ui";
+import { Button, uzDateShort } from "../ui";
 
-/** What happened to the lesson: "Cancelled", or "Moved to 9 Dec". */
+/** What happened to the lesson: "Bekor qilindi", or "9-dekabrga ko'chirildi". */
 export function changeText(change: LessonChange): string {
-  return change.kind === "move" && change.new_day ? `Moved to ${shortDay(change.new_day)}` : "Cancelled";
+  return change.kind === "move" && change.new_day ? `${uzDateShort(change.new_day)}ga ko'chirildi` : "Bekor qilindi";
 }
 
 /**
@@ -26,20 +25,20 @@ export function LessonChangesTable({
   onUndo: (change: LessonChange) => void;
 }) {
   return (
-    <section aria-label="Lesson changes" className="flex flex-col gap-2">
-      <h2 className="text-ms-h text-ms-fg">Lesson changes</h2>
+    <section aria-label="Dars o'zgarishlari" className="flex flex-col gap-2">
+      <h2 className="text-ms-h text-ms-fg">{"Dars o'zgarishlari"}</h2>
       {list.changes.length ? (
         <div className="overflow-x-auto rounded-[10px] border border-ms-grid">
           <table className="w-full min-w-[560px] text-left">
             <thead>
               <tr>
-                <th className="px-3.5">Day</th>
-                <th className="px-3.5">Group</th>
-                <th className="px-3.5">Change</th>
-                <th className="px-3.5">Reason</th>
+                <th className="px-3.5">Kun</th>
+                <th className="px-3.5">Guruh</th>
+                <th className="px-3.5">{"O'zgarish"}</th>
+                <th className="px-3.5">Sabab</th>
                 {canUndo ? (
                   <th className="px-3.5">
-                    <span className="sr-only">Undo</span>
+                    <span className="sr-only">Ortga qaytarish</span>
                   </th>
                 ) : null}
               </tr>
@@ -47,14 +46,14 @@ export function LessonChangesTable({
             <tbody>
               {list.changes.map((change) => (
                 <tr key={change.id}>
-                  <td className="whitespace-nowrap px-3.5 tabular-nums">{shortDay(change.day)}</td>
+                  <td className="whitespace-nowrap px-3.5 tabular-nums">{uzDateShort(change.day)}</td>
                   <td className="px-3.5 font-semibold">
                     {change.classroom_id ? (
                       <Link href={`/ops/classrooms/${change.classroom_id}`} className="hover:underline">
                         {change.classroom}
                       </Link>
                     ) : (
-                      "Centre holiday"
+                      "Markaz dam olish kuni"
                     )}
                   </td>
                   <td className="px-3.5">{changeText(change)}</td>
@@ -62,7 +61,7 @@ export function LessonChangesTable({
                   {canUndo ? (
                     <td className="px-3.5 text-right">
                       <Button size="sm" variant="ghost" icon="undo" onClick={() => onUndo(change)}>
-                        Undo
+                        Ortga qaytarish
                       </Button>
                     </td>
                   ) : null}
@@ -73,7 +72,7 @@ export function LessonChangesTable({
         </div>
       ) : (
         <p className="text-[14px] text-ms-fg-2">
-          No lesson is cancelled or moved from {shortDay(list.from)} to {shortDay(list.to)}.
+          {`${uzDateShort(list.from)}dan ${uzDateShort(list.to)}gacha bekor qilingan yoki ko'chirilgan dars yo'q.`}
         </p>
       )}
     </section>

@@ -227,17 +227,17 @@ describe("a class that follows lc-up", () => {
     route(core());
     classes.governanceUpdate.mockResolvedValue({});
     await renderPage("tab=details");
-    expect(host.querySelector("h1")?.textContent).toBe("Junior G21 Math · Aliyev");
-    for (const label of ["Name", "Level", "Lesson days", "Lesson time", "Lesson hours", "Start date", "Room", "Branch"]) {
+    expect(host.querySelector("h1")?.textContent).toBe("Junior G21 Math | Aliyev");
+    for (const label of ["Nomi", "Daraja", "Dars kunlari", "Dars vaqti", "Dars davomiyligi", "Boshlanish sanasi", "Xona", "Filial"]) {
       expect(control(label).disabled).toBe(true);
     }
-    expect(box("Details")!.textContent).toContain("Set in lc-up");
-    for (const label of ["Description", "Telegram chat id", "Telegram link", "Max students"]) {
+    expect(box("Guruh ma'lumotlari")!.textContent).toContain("lc-up'da belgilanadi");
+    for (const label of ["Tavsif", "Telegram chat ID", "Telegram havolasi", "Eng ko'p talaba soni"]) {
       expect(control(label).disabled).toBe(false);
     }
 
-    typeInto(control("Description") as unknown as HTMLTextAreaElement, "Morning group");
-    act(() => button(box("Details")!, "Save")!.click());
+    typeInto(control("Tavsif") as unknown as HTMLTextAreaElement, "Morning group");
+    act(() => button(box("Guruh ma'lumotlari")!, "Saqlash")!.click());
     await settle();
     const [id, payload] = classes.governanceUpdate.mock.calls[0];
     expect(id).toBe(45);
@@ -249,46 +249,46 @@ describe("a class that follows lc-up", () => {
     route(core());
     classes.governanceUpdate.mockRejectedValue({ response: { data: { detail: "lc-up sets room number for this class." } } });
     await renderPage("tab=details");
-    act(() => button(box("Details")!, "Save")!.click());
+    act(() => button(box("Guruh ma'lumotlari")!, "Saqlash")!.click());
     await settle();
-    expect(box("Details")!.textContent).toContain("lc-up sets room number for this class.");
+    expect(box("Guruh ma'lumotlari")!.textContent).toContain("lc-up sets room number for this class.");
   });
 
   it("has no archive or delete — lc-up owns the class", async () => {
     route(core());
     await renderPage();
-    expect(host.textContent).toContain("Managed in lc-up");
-    act(() => (host.querySelector('[aria-label="More actions"]') as HTMLButtonElement).click());
+    expect(host.textContent).toContain("lc-up'da boshqariladi");
+    act(() => (host.querySelector('[aria-label="Boshqa amallar"]') as HTMLButtonElement).click());
     const items = [...host.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent);
-    expect(items).toEqual(["Group details"]);
+    expect(items).toEqual(["Guruh ma'lumotlari"]);
   });
 
   it("says in the form why lc-up's fields are locked", async () => {
     route(core());
     await renderPage("tab=details");
-    expect(box("Details")!.textContent).toContain("This class follows its lc-up group");
+    expect(box("Guruh ma'lumotlari")!.textContent).toContain("Bu guruh lc-up'dagi guruhiga ergashadi");
     // The group's name is said once, in the Summary, as plain text.
-    expect(box("Summary")!.textContent).toContain("G21 Math");
+    expect(box("Qisqacha")!.textContent).toContain("G21 Math");
   });
 
   it("offers no student add or remove", async () => {
     route(core());
     await renderPage();
-    const students = host.querySelector('aside[aria-label="Students"]') as HTMLElement;
-    expect(students.textContent).toContain("Students come from lc-up");
-    expect(button(students, "Add")).toBeUndefined();
-    act(() => (students.querySelector('[aria-label="More actions for Aziz Tursunov"]') as HTMLButtonElement).click());
-    expect([...students.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)).toEqual(["Open profile"]);
+    const students = host.querySelector('aside[aria-label="Talabalar"]') as HTMLElement;
+    expect(students.textContent).toContain("Talabalar lc-up'dan keladi");
+    expect(button(students, "Qo'shish")).toBeUndefined();
+    act(() => (students.querySelector('[aria-label="Aziz Tursunov: boshqa amallar"]') as HTMLButtonElement).click());
+    expect([...students.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)).toEqual(["Profilni ochish"]);
   });
 
   it("keeps the teacher lc-up's and the support teachers ours", async () => {
     route(core());
     classes.removeSupportTeacher.mockResolvedValue(undefined);
     await renderPage("tab=staff");
-    const staff = box("Staff")!;
-    expect(staff.textContent).toContain("Set in lc-up");
-    expect(button(staff, "Make teacher")).toBeUndefined();
-    act(() => button(staff, "Remove")!.click());
+    const staff = box("Xodimlar")!;
+    expect(staff.textContent).toContain("lc-up'da belgilanadi");
+    expect(button(staff, "O'qituvchi qilish")).toBeUndefined();
+    act(() => button(staff, "Olib tashlash")!.click());
     await settle();
     expect(classes.removeSupportTeacher).toHaveBeenCalledWith(45, 4);
   });
@@ -299,16 +299,16 @@ describe("any other class", () => {
     route(core(UNPAIRED));
     classes.governanceDelete.mockResolvedValue(undefined);
     await renderPage("_changelist_filters=lcup%3Dunpaired&tab=details");
-    expect(control("Name").disabled).toBe(false);
-    expect(box("Details")!.textContent).not.toContain("Set in lc-up");
+    expect(control("Nomi").disabled).toBe(false);
+    expect(box("Guruh ma'lumotlari")!.textContent).not.toContain("lc-up'da belgilanadi");
 
     // Delete is the rare, destructive one: behind ⋮.
-    expect(button(host, "Delete class")).toBeUndefined();
-    act(() => (host.querySelector('[aria-label="More actions"]') as HTMLButtonElement).click());
-    act(() => button(host, "Delete class")!.click());
+    expect(button(host, "Guruhni o'chirish")).toBeUndefined();
+    act(() => (host.querySelector('[aria-label="Boshqa amallar"]') as HTMLButtonElement).click());
+    act(() => button(host, "Guruhni o'chirish")!.click());
     const dialog = host.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain("cannot be undone");
-    act(() => button(dialog, "Delete")!.click());
+    expect(dialog.textContent).toContain("ortga qaytarib bo'lmaydi");
+    act(() => button(dialog, "O'chirish")!.click());
     await settle();
     expect(classes.governanceDelete).toHaveBeenCalledWith(45);
     expect(routerPush).toHaveBeenCalledWith("/ops/classrooms?lcup=unpaired");
@@ -318,8 +318,8 @@ describe("any other class", () => {
     route(core(UNPAIRED));
     classes.governanceUpdate.mockResolvedValue({});
     await renderPage();
-    act(() => (host.querySelector('[aria-label="More actions"]') as HTMLButtonElement).click());
-    act(() => button(host, "Archive")!.click());
+    act(() => (host.querySelector('[aria-label="Boshqa amallar"]') as HTMLButtonElement).click());
+    act(() => button(host, "Arxivlash")!.click());
     await settle();
     expect(classes.governanceUpdate).toHaveBeenCalledWith(45, { is_active: false });
   });
@@ -329,16 +329,16 @@ describe("any other class", () => {
     await renderPage("tab=details");
     const header = host.querySelector("h1")!.closest("section") as HTMLElement;
     expect(header.querySelector('a[href="/ops/staff/4"]')?.textContent).toBe("Sardor TA");
-    expect(box("Summary")!.textContent).not.toContain("Support teachers");
+    expect(box("Qisqacha")!.textContent).not.toContain("Yordamchi o'qituvchilar");
   });
 
   it("removes a student from the roster's ⋮", async () => {
     route(core(UNPAIRED));
     classes.removeMember.mockResolvedValue(undefined);
     await renderPage();
-    const students = host.querySelector('aside[aria-label="Students"]') as HTMLElement;
-    act(() => (students.querySelector('[aria-label="More actions for Aziz Tursunov"]') as HTMLButtonElement).click());
-    act(() => [...students.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((i) => i.textContent === "Remove")!.click());
+    const students = host.querySelector('aside[aria-label="Talabalar"]') as HTMLElement;
+    act(() => (students.querySelector('[aria-label="Aziz Tursunov: boshqa amallar"]') as HTMLButtonElement).click());
+    act(() => [...students.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((i) => i.textContent === "Olib tashlash")!.click());
     await settle();
     expect(classes.removeMember).toHaveBeenCalledWith(45, 7);
   });
@@ -346,12 +346,12 @@ describe("any other class", () => {
   it("adds a student from the roster's Add, in a sheet", async () => {
     route(core(UNPAIRED));
     await renderPage();
-    const students = host.querySelector('aside[aria-label="Students"]') as HTMLElement;
-    act(() => button(students, "Add")!.click());
+    const students = host.querySelector('aside[aria-label="Talabalar"]') as HTMLElement;
+    act(() => button(students, "Qo'shish")!.click());
     await settle();
     const sheet = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    expect(sheet.textContent).toContain("Add a student");
-    expect(sheet.querySelector('input[placeholder^="Search"]')).not.toBeNull();
+    expect(sheet.textContent).toContain("Talaba qo'shish");
+    expect(sheet.querySelector('input[placeholder^="Ism, login"]')).not.toBeNull();
   });
 });
 
@@ -363,22 +363,22 @@ describe("the header", () => {
     route(core());
     await renderPage();
     const text = header().textContent;
-    expect(host.querySelector("h1")?.textContent).toBe("Junior G21 Math · Aliyev");
+    expect(host.querySelector("h1")?.textContent).toBe("Junior G21 Math | Aliyev");
     expect(header().querySelector('[data-course="junior"]')?.textContent).toBe("Junior Math");
-    expect(text).toContain("Mon Wed Fri · 14:00");
-    expect(text).toContain("Room 301");
+    expect(text).toContain("Du Ch Ju · 14:00");
+    expect(text).toContain("301-xona");
     expect(text).toContain("Chilonzor");
-    expect(text).toContain("500 000 so'm a month");
-    expect(text).toContain("Started 1 Sep 2026");
+    expect(text).toContain("oyiga 500,000 so'm");
+    expect(text).toContain("Boshlangan: 1-sentabr, 2026");
     expect(header().querySelector('a[href="/ops/staff/3"]')?.textContent).toBe("Vali Aliyev");
-    expect(text).toContain("Synced from lc-up");
+    expect(text).toContain("lc-up'dan sinxronlanadi");
   });
 
   it("keeps the price to view_money", async () => {
     me = { role: "admin", permissions: ADMIN_ME.permissions.filter((p) => p !== "view_money") };
     route(core());
     await renderPage();
-    expect(header().textContent).not.toContain("a month");
+    expect(header().textContent).not.toContain("oyiga");
   });
 
   it("counts the students apart from the demo seats: 2 students · +1 demo, on the header, the tab count and the roster", async () => {
@@ -393,10 +393,10 @@ describe("the header", () => {
     try {
       route(core({ demo: 1 }));
       await renderPage();
-      expect(header().textContent).toContain("2 students · +1 demo");
+      expect(header().textContent).toContain("2 ta talaba · +1 demo");
       expect(classTabCounts(core({ demo: 1 })).students?.count).toBe("2 +1 demo");
       expect(classTabCounts(core({ students: 0, demo: 0 })).students).toBeUndefined();
-      const aside = host.querySelector('aside[aria-label="Students"]') as HTMLElement;
+      const aside = host.querySelector('aside[aria-label="Talabalar"]') as HTMLElement;
       expect(aside.textContent).toContain("+1 demo");
       const rows = [...aside.querySelectorAll('[data-testid="roster-row"]')].map((r) => r.textContent);
       expect(rows).toHaveLength(2);
@@ -405,7 +405,7 @@ describe("the header", () => {
       expect(block.textContent).toContain("Demo (1)");
       expect(block.textContent).toContain("Demo Kid");
       expect(block.textContent).toContain("DEMO");
-      expect(block.textContent).toContain("1 lesson");
+      expect(block.textContent).toContain("1 ta dars");
       // After the paying rows.
       expect(aside.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_CONTAINED_BY).toBeTruthy();
       expect(aside.textContent!.indexOf("Demo Kid")).toBeGreaterThan(aside.textContent!.indexOf("Public Person"));
@@ -417,18 +417,18 @@ describe("the header", () => {
   it("a full class still counts the demo seat as a chair", async () => {
     route(core({ students: 2, demo: 1, max_students: 3 }));
     await renderPage();
-    expect(header().textContent).toContain("Full");
+    expect(header().textContent).toContain("To'lgan");
   });
 
   it("says whether today's lesson is marked", async () => {
     route(core({ glance: { ...core().glance, today: { lesson_time: "14:00", students: 2, marked: null } } }));
     await renderPage();
-    expect(header().textContent).toContain("Today 14:00 · not marked yet");
+    expect(header().textContent).toContain("Bugun 14:00 · hali belgilanmagan");
     act(() => root.unmount());
     root = createRoot(host);
     route(core({ glance: { ...core().glance, today: { lesson_time: "14:00", students: 2, marked: { present: 1, late: 0, absent: 1, excused: 0 } } } }));
     await renderPage();
-    expect(header().textContent).toContain("Today 14:00 · 2 of 2 students marked");
+    expect(header().textContent).toContain("Bugun 14:00 · 2 / 2 ta talaba belgilandi");
   });
 
   it("says a cancelled lesson is cancelled, with the reason, instead of counting marks", async () => {
@@ -436,29 +436,29 @@ describe("the header", () => {
     route(core({ glance: { ...core().glance, today: { lesson_time: "20:00-22:00", students: 4, marked: null, change } } }));
     await renderPage();
     expect(header().textContent).toContain("Lesson cancelled: Teacher ill");
-    expect(header().textContent).not.toContain("marked");
-    expect(header().textContent).not.toContain("Today");
+    expect(header().textContent).not.toContain("belgilan");
+    expect(header().textContent).not.toContain("Bugun");
   });
 
   it("marks the last lesson from the header for an admin, and not for a teacher", async () => {
     route(core());
     await renderPage();
-    expect(button(header(), "Mark Wednesday’s lesson")).toBeDefined();
+    expect(button(header(), "Chorshanba darsini belgilash")).toBeDefined();
     act(() => root.unmount());
     root = createRoot(host);
     me = { role: "teacher", permissions: TEACHER_ME.permissions };
     route(core());
     await renderPage();
-    expect([...header().querySelectorAll("button")].some((b) => b.textContent?.startsWith("Mark "))).toBe(false);
+    expect([...header().querySelectorAll("button")].some((b) => b.textContent?.endsWith("darsini belgilash"))).toBe(false);
   });
 
   it("opens the classroom register itself in a sheet", async () => {
     route(core());
     await renderPage();
-    act(() => button(header(), "Mark Wednesday’s lesson")!.click());
+    act(() => button(header(), "Chorshanba darsini belgilash")!.click());
     await settle();
     const sheet = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    expect(sheet.textContent).toContain("Mark Wednesday’s lesson");
+    expect(sheet.textContent).toContain("Chorshanba darsini belgilash");
     expect(get).toHaveBeenCalledWith("/classes/45/attendance/sessions/");
     expect(sheet.textContent).toContain("Aziz Tursunov");
   });
@@ -466,58 +466,58 @@ describe("the header", () => {
   it("offers SMS all to the desk, prefilled with this class", async () => {
     route(core());
     await renderPage();
-    const link = [...header().querySelectorAll("a")].find((a) => a.textContent === "SMS all");
+    const link = [...header().querySelectorAll("a")].find((a) => a.textContent === "Hammaga SMS");
     expect(link?.getAttribute("href")).toBe("/ops/sms/campaigns/new?classroom=45");
     act(() => root.unmount());
     root = createRoot(host);
     me = { role: "teacher", permissions: TEACHER_ME.permissions };
     route(core());
     await renderPage();
-    expect([...header().querySelectorAll("a")].some((a) => a.textContent === "SMS all")).toBe(false);
+    expect([...header().querySelectorAll("a")].some((a) => a.textContent === "Hammaga SMS")).toBe(false);
   });
 
   it("counts what the tabs hold on the tabs", async () => {
     route(core());
     await renderPage();
     const tab = (name: string) => [...host.querySelectorAll('[role="tab"]')].find((t) => t.textContent?.startsWith(name))!;
-    expect(tab("Attendance").textContent).toBe("Attendance64%");
-    expect(tab("Homework").textContent).toBe("Homework3");
+    expect(tab("Davomat").textContent).toBe("Davomat64%");
+    expect(tab("Uy vazifasi").textContent).toBe("Uy vazifasi3");
   });
 
   it("says Full when the class has no seat left", async () => {
     route(core({ max_students: 2 }));
     await renderPage();
-    expect(header().textContent).toContain("Full");
+    expect(header().textContent).toContain("To'lgan");
   });
 });
 
 describe("the roster", () => {
-  const aside = () => host.querySelector('aside[aria-label="Students"]') as HTMLElement;
+  const aside = () => host.querySelector('aside[aria-label="Talabalar"]') as HTMLElement;
 
   it("numbers each student with a dot, their phone and what they owe, signed", async () => {
     route(core());
     await renderPage();
     const rows = [...aside().querySelectorAll('[data-testid="roster-row"]')];
-    expect(rows.map((r) => r.querySelector('[role="img"]')?.getAttribute("aria-label"))).toEqual(["Owes", "Active"]);
+    expect(rows.map((r) => r.querySelector('[role="img"]')?.getAttribute("aria-label"))).toEqual(["Qarzi bor", "Faol"]);
     expect(rows[0].textContent).toContain("+998 93 518 20 46");
-    expect(rows[0].textContent).toContain("−250 000");
+    expect(rows[0].textContent).toContain("−250,000");
     expect(aside().querySelector('a[href="/ops/students/7"]')?.textContent).toBe("Aziz Tursunov");
     expect(aside().querySelector('a[href="/ops/public/8"]')?.textContent).toBe("Public Person");
-    expect(aside().textContent).toContain("Owes1");
+    expect(aside().textContent).toContain("Qarzi bor1");
   });
 
   it("hides the debt from a viewer without view_money", async () => {
     me = { role: "admin", permissions: ADMIN_ME.permissions.filter((p) => p !== "view_money") };
     route(core());
     await renderPage();
-    expect(aside().textContent).not.toContain("250 000");
-    expect(aside().textContent).not.toContain("Owes");
+    expect(aside().textContent).not.toContain("250,000");
+    expect(aside().textContent).not.toContain("Qarzi bor");
   });
 
   it("sorts Z to A and back", async () => {
     route(core());
     await renderPage();
-    act(() => (aside().querySelector('[aria-label="Sort Z to A"]') as HTMLButtonElement).click());
+    act(() => (aside().querySelector('[aria-label="Z dan A gacha saralash"]') as HTMLButtonElement).click());
     const names = [...aside().querySelectorAll('[data-testid="roster-row"] a')].map((a) => a.textContent);
     expect(names).toEqual(["Public Person", "Aziz Tursunov"]);
   });
@@ -527,22 +527,22 @@ describe("the register grid", () => {
   it("draws the month's lessons by student, each cell its mark", async () => {
     route(core());
     await renderPage();
-    const grid = box("Register")!;
+    const grid = box("Jurnal")!;
     const heads = [...grid.querySelectorAll("thead th")].map((th) => th.textContent);
-    expect(heads).toEqual(["Student", "2 Nov", "16 Nov", "20 Nov"]);
+    expect(heads).toEqual(["Talaba", "2-noyabr", "16-noyabr", "20-noyabr"]);
     const cells = (name: string) =>
       [...[...grid.querySelectorAll("tbody tr")].find((tr) => tr.textContent?.includes(name))!.querySelectorAll('[role="img"]')].map((c) =>
         c.getAttribute("aria-label"),
       );
-    expect(cells("Aziz")).toEqual(["Came", "Excused", "Not marked yet"]);
+    expect(cells("Aziz")).toEqual(["Keldi", "Sababli", "Hali belgilanmagan"]);
     // Joined on 9 Nov: the 2nd was before them; frozen since: the rest is frozen.
-    expect(cells("Public")).toEqual(["Not in the group yet", "Frozen", "Frozen"]);
+    expect(cells("Public")).toEqual(["Hali guruhda emas", "Muzlatilgan", "Muzlatilgan"]);
   });
 
   it("asks for another month", async () => {
     route(core());
     await renderPage();
-    const october = [...box("Register")!.querySelectorAll('[role="radio"]')].find((r) => r.textContent === "Oct") as HTMLElement;
+    const october = [...box("Jurnal")!.querySelectorAll('[role="radio"]')].find((r) => r.textContent === "Oktabr") as HTMLElement;
     act(() => october.click());
     await settle();
     expect(get).toHaveBeenCalledWith("/classes/admin/classrooms/45/register/", { params: { month: "2026-10" } });
@@ -564,7 +564,7 @@ describe("the register grid", () => {
       });
     });
     await renderPage();
-    const rows = [...box("Register")!.querySelectorAll("tbody tr")];
+    const rows = [...box("Jurnal")!.querySelectorAll("tbody tr")];
     expect(rows.map((tr) => tr.querySelector("td")?.textContent)).toEqual(["Zoya Paying", expect.stringContaining("Alim Trial")]);
     expect(rows[0].querySelector("td")?.textContent).not.toContain("DEMO");
     expect(rows[1].querySelector("td")?.textContent).toContain("DEMO");
@@ -577,9 +577,9 @@ describe("the register grid", () => {
       url === "/classes/admin/classrooms/45/register/" ? Promise.reject(new Error("down")) : base(url, config),
     );
     await renderPage();
-    const grid = box("Register")!;
-    expect(grid.textContent).toContain("Could not load the register.");
-    expect(button(grid, "Retry")).toBeDefined();
+    const grid = box("Jurnal")!;
+    expect(grid.textContent).toContain("Jurnal yuklanmadi.");
+    expect(button(grid, "Qayta urinish")).toBeDefined();
   });
 });
 
@@ -603,22 +603,22 @@ describe("the tabs", () => {
     route(core());
     await renderPage("tab=overview");
     const tabs = [...host.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.replace(/\d+%?$/, ""));
-    expect(tabs).toEqual(["Attendance", "Homework", "Rating", "History", "Notes", "Telegram", "Staff", "Details"]);
-    expect(box("Details")).not.toBeNull();
+    expect(tabs).toEqual(["Davomat", "Uy vazifasi", "Reyting", "Tarix", "Izohlar", "Telegram", "Xodimlar", "Batafsil"]);
+    expect(box("Guruh ma'lumotlari")).not.toBeNull();
   });
 
   it("rank the students on Rating by attendance, and say the marks rating is not kept", async () => {
     route(core());
     await renderPage("tab=rating");
-    const rating = box("Rating")!;
-    expect(rating.textContent).toContain("Marks are not kept in this system yet");
+    const rating = box("Reyting")!;
+    expect(rating.textContent).toContain("Baholar hozircha bu tizimda saqlanmaydi");
     expect([...rating.querySelectorAll("tbody tr")].map((tr) => tr.children[1].textContent)).toEqual(["Aziz Tursunov", "Public Person"]);
   });
 
   it("say Notes are not kept", async () => {
     route(core());
     await renderPage("tab=notes");
-    expect(host.querySelector('[data-testid="not-kept"]')?.textContent).toBe("Notes on a group are not kept in this system yet.");
+    expect(host.querySelector('[data-testid="not-kept"]')?.textContent).toBe("Guruh izohlari hozircha bu tizimda saqlanmaydi.");
   });
 
   it("colour a homework's share only once it is due", async () => {
@@ -634,7 +634,7 @@ describe("the tabs", () => {
       route(core());
       await renderPage("tab=homework");
       const cell = (title: string) =>
-        [...box("Homework")!.querySelectorAll("tbody tr")].find((tr) => tr.textContent?.includes(title))!.lastElementChild!;
+        [...box("Uy vazifasi")!.querySelectorAll("tbody tr")].find((tr) => tr.textContent?.includes(title))!.lastElementChild!;
       expect(cell("Not due yet").className).not.toContain("text-ms-critical-fg");
       expect(cell("Past due").className).toContain("text-ms-critical-fg");
     } finally {
@@ -645,7 +645,7 @@ describe("the tabs", () => {
   it("open in the address and keep the list it came from", async () => {
     route(core());
     await renderPage("_changelist_filters=q%3D301");
-    const tab = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((t) => t.textContent === "History")!;
+    const tab = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((t) => t.textContent === "Tarix")!;
     act(() => tab.click());
     expect(replace).toHaveBeenCalledWith("/ops/classrooms/45?_changelist_filters=q%3D301&tab=history", { scroll: false });
   });
@@ -659,9 +659,9 @@ describe("the tabs", () => {
       route(core());
       await renderPage("tab=students");
       const tabs = [...host.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.replace(/\d+%?$/, ""));
-      expect(tabs.slice(0, 4)).toEqual(["Register", "Students", "Homework", "History"]);
-      expect(host.querySelector('aside[aria-label="Students"]')).toBeNull();
-      expect(box("Students")!.querySelector('a[href="/ops/students/7"]')?.textContent).toBe("Aziz Tursunov");
+      expect(tabs.slice(0, 4)).toEqual(["Jurnal", "Talabalar", "Uy vazifasi", "Tarix"]);
+      expect(host.querySelector('aside[aria-label="Talabalar"]')).toBeNull();
+      expect(box("Talabalar")!.querySelector('a[href="/ops/students/7"]')?.textContent).toBe("Aziz Tursunov");
     } finally {
       window.matchMedia = original;
     }
@@ -670,6 +670,6 @@ describe("the tabs", () => {
   it("say a missing class does not exist", async () => {
     get.mockImplementation(() => Promise.reject({ response: { status: 404 } }));
     await renderPage();
-    expect(host.textContent).toContain("This class does not exist.");
+    expect(host.textContent).toContain("Bunday guruh yo'q.");
   });
 });

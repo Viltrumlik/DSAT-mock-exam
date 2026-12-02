@@ -13,14 +13,13 @@ import { useRouter } from "next/navigation";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { LibraryError } from "@/features/builderLibrary/sectionParts";
-import { Button, EmptyState, Segmented, Switch, Tabs } from "@/features/console/ui";
+import { Button, EmptyState, Segmented, Switch, Tabs, uzDate } from "@/features/console/ui";
 import { journalsApi } from "@/features/journals/api";
 import type { ContentOptions, JournalDetail, LessonDetail } from "@/features/journals/types";
 import { CONTROL, SERIF_AREA } from "@/features/questionsAdmin/questionLook";
 import {
   buildHomeworkPastpaperCards,
   filterPastpaperCards,
-  formatLineDate,
   pastpaperCardYears,
   sharedPastpaperPackTitle,
   singleDisplayTitle,
@@ -38,16 +37,46 @@ import {
   CHIP,
   FileDrop,
   JField,
+  LINK_INPUT_UZ,
   LoadingLine,
   Medallion,
   PANEL,
   PendingFile,
   PickTick,
   StoredFile,
+  VIDEO_FIELD_UZ,
 } from "@/features/journals/journalParts";
 
 type PracticeScope = "BOTH" | "ENGLISH" | "MATH";
 type TabKey = "pastpapers" | "assessments" | "vocabulary" | "submission";
+
+/**
+ * A pastpaper card's date in the console's Uzbek ("9-mart, 2024"). The shared `formatLineDate` stays English for
+ * the student and teacher pages that use it.
+ */
+function lineDateUz(iso?: string | null): string {
+  return uzDate(iso) || "—";
+}
+
+/**
+ * An assessment source in the console's Uzbek. The shared `sourceLabel` stays English for the builder and the
+ * teacher portal; the publishers' names (SQB, SAToplam, Mathbook, Prep Pros) and the Foundation book's section
+ * titles are names, and come through as they are.
+ */
+const SOURCE_UZ: Record<string, string> = {
+  HARD_QUESTIONS: "Qiyin savollar",
+  EXTERNAL: "Tashqi manba",
+};
+function sourceLabelUz(source: string | null | undefined): string {
+  return (source && SOURCE_UZ[source]) || sourceLabel(source);
+}
+
+/** A lesson's state as the desk reads it; an unknown code is shown as it came. */
+const LESSON_STATUS: Record<string, string> = {
+  PUBLISHED: "Nashr qilingan",
+  DRAFT: "Qoralama",
+  ARCHIVED: "Arxivlangan",
+};
 
 /** A long text field in the console's shell (sans: this is the admin's brief, not a question). */
 const AREA = SERIF_AREA;
@@ -140,7 +169,7 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
           if (!cancelled) setOptions(opts);
         }
       } catch {
-        if (!cancelled) setLoadError("Could not load this lesson.");
+        if (!cancelled) setLoadError("Xatolik yuz berdi: dars yuklanmadi.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -220,15 +249,15 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
     for (const c of pastpaperCards) {
       if (!cardSelected(c)) continue;
       const secs = cardSectionIds(c);
-      out.push({ key: `pp-${cardReactKey(c)}`, type: "pastpaper", title: cardHeading(c), meta: `Past paper · ${secs.length} section${secs.length !== 1 ? "s" : ""}`, onRemove: () => handleCardSelect(c) });
+      out.push({ key: `pp-${cardReactKey(c)}`, type: "pastpaper", title: cardHeading(c), meta: `Past paper · ${secs.length} ta bo'lim`, onRemove: () => handleCardSelect(c) });
     }
     for (const p of options.practice_test_packs) {
       if (!selectedPackIds.has(p.id)) continue;
-      out.push({ key: `pack-${p.id}`, type: "practice", title: p.title || `Pack #${p.id}`, meta: `Practice test · ${p.section_count} sections`, onRemove: () => handlePackSelect(p) });
+      out.push({ key: `pack-${p.id}`, type: "practice", title: p.title || `To'plam #${p.id}`, meta: `Amaliy test · ${p.section_count} ta bo'lim`, onRemove: () => handlePackSelect(p) });
     }
     for (const a of options.assessment_sets) {
       if (!selectedAssessmentIds.has(a.id)) continue;
-      out.push({ key: `as-${a.id}`, type: "assessment", title: a.title, meta: `${a.category ? a.category + " · " : ""}${a.question_count} questions`, onRemove: () => handleAssessmentSelect(a) });
+      out.push({ key: `as-${a.id}`, type: "assessment", title: a.title, meta: `${a.category ? a.category + " · " : ""}${a.question_count} ta savol`, onRemove: () => handleAssessmentSelect(a) });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -273,20 +302,20 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
       back();
     } catch (e: unknown) {
       const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setFormError(detail || "Could not save the lesson.");
+      setFormError(detail || "Xatolik yuz berdi: dars saqlanmadi.");
     } finally {
       setSaving(false);
     }
   };
 
   if (loading) {
-    return <LoadingLine card className="mx-auto max-w-3xl">Loading lesson…</LoadingLine>;
+    return <LoadingLine card className="mx-auto max-w-3xl">Dars yuklanmoqda…</LoadingLine>;
   }
   if (loadError || !lesson || !journal) {
     return (
       <div className="mx-auto max-w-3xl">
         <BackButton onClick={back} />
-        <LibraryError>{loadError || "Lesson not found."}</LibraryError>
+        <LibraryError>{loadError || "Dars topilmadi."}</LibraryError>
       </div>
     );
   }
@@ -300,10 +329,10 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
           <span className="mx-auto grid size-14 place-items-center rounded-[16px] bg-ms-card text-ms-info-fg">
             <Icon name="ms-midterm" size="xl" />
           </span>
-          <h1 className="mt-4 text-ms-title text-ms-fg">Lesson {lesson.lesson_number} · Midterm</h1>
+          <h1 className="mt-4 text-ms-title text-ms-fg">{lesson.lesson_number}-dars · Midterm</h1>
           <p className="mx-auto mt-2 max-w-md text-[14px] text-ms-fg-2">
-            This is a midterm checkpoint for {journal.display_title}. Midterm lessons carry no homework —
-            students sit the midterm exam here. Homework configuration is intentionally disabled.
+            Bu {journal.display_title} uchun midterm nazorati. Midterm darslarida uy vazifasi bo&apos;lmaydi —
+            talabalar shu darsda midterm imtihonini topshiradi. Uy vazifasini sozlash ataylab o&apos;chirilgan.
           </p>
         </div>
       </div>
@@ -316,10 +345,10 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
   const groupTitle = (t: string) => <h3 className="text-[15px] font-semibold text-ms-fg">{t}</h3>;
 
   const TABS: { key: TabKey; label: string; icon: IconName }[] = [
-    ...(showPastpapers ? [{ key: "pastpapers" as const, label: "Pastpapers", icon: "ms-pastpaper" as const }] : []),
-    { key: "assessments", label: "Assessments", icon: "clipboard" },
-    { key: "vocabulary", label: "Vocabulary", icon: "ms-vocab" },
-    { key: "submission", label: "Submission", icon: "sliders" },
+    ...(showPastpapers ? [{ key: "pastpapers" as const, label: "Past paperlar", icon: "ms-pastpaper" as const }] : []),
+    { key: "assessments", label: "Testlar", icon: "clipboard" },
+    { key: "vocabulary", label: "Lug'at", icon: "ms-vocab" },
+    { key: "submission", label: "Topshirish", icon: "sliders" },
   ];
   const panelProps = (key: TabKey) => ({ role: "tabpanel", id: `jl-content-${key}-panel`, "aria-labelledby": `jl-content-${key}` });
 
@@ -330,10 +359,10 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
         <div className="flex min-w-0 items-center gap-4">
           <Medallion icon="clipboard" size="lg" />
           <div className="min-w-0">
-            <h1 className="text-ms-title text-ms-fg">Lesson {lesson.lesson_number} homework</h1>
+            <h1 className="text-ms-title text-ms-fg">{lesson.lesson_number}-dars uy vazifasi</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2.5 text-[14px] text-ms-fg-2">
               <span>{journal.display_title}</span>
-              <span className={CHIP}>{lesson.status}</span>
+              <span className={CHIP}>{LESSON_STATUS[lesson.status] ?? lesson.status}</span>
             </div>
           </div>
         </div>
@@ -348,24 +377,24 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-2.5">
                 <Medallion icon="clipboard" />
-                <h2 className="flex-1 text-[16px] font-semibold text-ms-fg">Lesson homework</h2>
+                <h2 className="flex-1 text-[16px] font-semibold text-ms-fg">Dars uy vazifasi</h2>
               </div>
 
-              <JField label="Title" htmlFor="jl-title">
-                <input id="jl-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Reading practice set" className={CONTROL} />
+              <JField label="Sarlavha" htmlFor="jl-title">
+                <input id="jl-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Masalan: Reading mashqlari" className={CONTROL} />
               </JField>
 
-              <JField label="Instructions *" htmlFor="jl-inst" hint="Tell students exactly what to do — this is the main brief.">
-                <textarea id="jl-inst" value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="Write clear, detailed directions for students" rows={9} className={AREA} />
+              <JField label="Ko'rsatmalar *" htmlFor="jl-inst" hint="Talabalarga nima qilish kerakligini aniq yozing — bu asosiy topshiriq matni.">
+                <textarea id="jl-inst" value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="Talabalar uchun aniq va batafsil ko'rsatma yozing" rows={9} className={AREA} />
               </JField>
 
               <div className="flex items-start gap-2.5 rounded-ms-ctl border border-dashed border-ms-border-strong bg-ms-surface px-4 py-3">
                 <Icon name="clock" size="sm" className="mt-0.5 text-ms-primary-text" />
                 <div>
-                  <div className="text-[14px] font-semibold text-ms-fg">Due at the next lesson</div>
+                  <div className="text-[14px] font-semibold text-ms-fg">Muddati — keyingi dars</div>
                   <p className="mt-0.5 text-[13px] text-ms-fg-2">
-                    When a class receives this homework it stays open until that class&apos;s
-                    next lesson begins — no deadline to set here.
+                    Guruh bu uy vazifasini olgach, u guruhning keyingi darsi boshlanguncha ochiq
+                    turadi — bu yerda muddat belgilanmaydi.
                   </p>
                 </div>
               </div>
@@ -375,13 +404,13 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
             <div className="flex flex-col gap-3.5 border-t border-ms-line pt-5">
               <div className="flex items-center gap-2.5">
                 <Medallion icon="layers" />
-                <h2 className="flex-1 text-[16px] font-semibold text-ms-fg">Selected content</h2>
-                <span className={CHIP}>{cartItems.length} selected</span>
+                <h2 className="flex-1 text-[16px] font-semibold text-ms-fg">Tanlangan materiallar</h2>
+                <span className={CHIP}>{cartItems.length} ta tanlandi</span>
               </div>
               {cartItems.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 rounded-ms-ctl border border-dashed border-ms-border-strong bg-ms-surface px-4 py-5 text-center">
                   <Icon name="inbox" size="lg" className="text-ms-fg-3" />
-                  <p className="text-[13px] text-ms-fg-2">Nothing selected yet. Add an assessment or past paper from the library.</p>
+                  <p className="text-[13px] text-ms-fg-2">Hali hech narsa tanlanmagan. Kutubxonadan test yoki past paper qo&apos;shing.</p>
                 </div>
               ) : (
                 <ul className="flex flex-col">
@@ -395,7 +424,7 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
                       <button
                         type="button"
                         onClick={it.onRemove}
-                        aria-label={`Remove ${it.title}`}
+                        aria-label={`Olib tashlash: ${it.title}`}
                         className="ms-transition grid size-7 shrink-0 place-items-center rounded-[8px] text-ms-fg-3 hover:bg-ms-critical-soft hover:text-ms-critical-fg"
                       >
                         <Icon name="x" size="sm" />
@@ -410,12 +439,12 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
           <div className="border-t border-ms-line bg-ms-surface px-5 pb-4 pt-3.5">
             <p className="mb-2.5 flex items-center gap-2 text-[13px] font-medium text-ms-fg-2">
               <span aria-hidden="true" className={cn("size-[7px] shrink-0 rounded-full", ready ? "bg-ms-positive" : "bg-ms-attention")} />
-              {!hasInstructions ? "Add instructions for students." : !hasContent ? "Add content, a file, or enable file upload." : "Ready to save."}
+              {!hasInstructions ? "Talabalar uchun ko'rsatma yozing." : !hasContent ? "Material yoki fayl qo'shing yoki fayl topshirishni yoqing." : "Saqlashga tayyor."}
             </p>
             <div className="flex gap-2">
-              <Button variant="secondary" onClick={back}>Cancel</Button>
+              <Button variant="secondary" onClick={back}>Bekor qilish</Button>
               <Button variant="primary" className="flex-1" onClick={save} state={saving ? "busy" : "idle"}>
-                Save lesson
+                Darsni saqlash
                 {cartItems.length > 0 ? <span className="ml-1 rounded-[6px] bg-white/25 px-1.5 py-0.5 text-[12px] tabular-nums">{cartItems.length}</span> : null}
               </Button>
             </div>
@@ -425,7 +454,7 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
         {/* RIGHT */}
         <section className="flex min-w-0 flex-col gap-[18px]">
           <Tabs<TabKey>
-            label="Homework content"
+            label="Uy vazifasi materiallari"
             idPrefix="jl-content"
             value={activeTab}
             onChange={setActiveTab}
@@ -441,42 +470,42 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
 
           {activeTab === "pastpapers" && (
             <div className={panelCls} {...panelProps("pastpapers")}>
-              <SearchInput value={pastpaperSearch} onChange={setPastpaperSearch} placeholder="Search pastpapers…" />
+              <SearchInput value={pastpaperSearch} onChange={setPastpaperSearch} placeholder="Qidirish…" />
               <div className="flex flex-wrap items-center gap-3">
-                <LabelledSegmented label="Region">
+                <LabelledSegmented label="Mintaqa">
                   <Segmented
-                    label="Region"
+                    label="Mintaqa"
                     size="sm"
                     value={pastpaperRegion}
                     onChange={(v) => setPastpaperRegion(v as "ALL" | "US" | "INTL")}
-                    options={[{ value: "ALL", label: "All" }, { value: "US", label: "US" }, { value: "INTL", label: "International" }]}
+                    options={[{ value: "ALL", label: "Barchasi" }, { value: "US", label: "US" }, { value: "INTL", label: "Xalqaro" }]}
                   />
                 </LabelledSegmented>
                 {pastpaperYears.length > 0 && (
-                  <LabelledSegmented label="Year">
+                  <LabelledSegmented label="Yil">
                     <Segmented
-                      label="Year"
+                      label="Yil"
                       size="sm"
                       value={pastpaperYear}
                       onChange={setPastpaperYear}
-                      options={[{ value: "ALL", label: "All" }, ...pastpaperYears.map((y) => ({ value: y, label: y }))]}
+                      options={[{ value: "ALL", label: "Barchasi" }, ...pastpaperYears.map((y) => ({ value: y, label: y }))]}
                     />
                   </LabelledSegmented>
                 )}
               </div>
               {filteredPastpaperCards.length === 0 ? (
-                <EmptyPanel icon="ms-pastpaper" title="No pastpapers match" text="Try clearing the search or filters." />
+                <EmptyPanel icon="ms-pastpaper" title="Ma'lumot topilmadi" text="Qidiruv yoki filtrlarni tozalab ko'ring." />
               ) : (
                 <>
-                  {groupTitle("Available")}
+                  {groupTitle("Mavjud")}
                   <div className={cardGrid}>
                     {filteredPastpaperCards.map((c) => {
                       const lineDate = c.kind === "pastpaper_pack" ? c.pack?.practice_date || c.tests[0]?.practice_date : c.test.practice_date || c.test.created_at;
                       const rows = c.kind === "pastpaper_pack" ? c.tests : [{ id: c.test.id, subject: c.test.subject }];
                       return (
                         <PickCard key={cardReactKey(c)} selected={cardSelected(c)} onClick={() => handleCardSelect(c)}>
-                          <span className="text-[12px] font-semibold uppercase tracking-[0.04em] text-ms-primary-text">{c.kind === "pastpaper_pack" ? "Full exam" : "Past paper"}</span>
-                          <span className="text-[13px] text-ms-fg-2">{formatLineDate(lineDate)}</span>
+                          <span className="text-[12px] font-semibold uppercase tracking-[0.04em] text-ms-primary-text">{c.kind === "pastpaper_pack" ? "To'liq imtihon" : "Past paper"}</span>
+                          <span className="text-[13px] text-ms-fg-2">{lineDateUz(lineDate)}</span>
                           <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-ms-fg">{cardHeading(c)}</span>
                           <span className="mt-0.5 flex flex-wrap gap-1.5">
                             {rows.map((t) => <span key={t.id} className="inline-flex h-6 items-center rounded-full bg-ms-primary-soft px-[9px] text-[12px] font-semibold leading-none text-ms-primary-text">{subjectLabel(t.subject)}</span>)}
@@ -494,38 +523,38 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
             <div className={panelCls} {...panelProps("assessments")}>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <div className="min-w-0 flex-1">
-                  <SearchInput value={assessmentSearch} onChange={setAssessmentSearch} placeholder="Search assessments…" />
+                  <SearchInput value={assessmentSearch} onChange={setAssessmentSearch} placeholder="Qidirish…" />
                 </div>
                 {allowedSources.length > 0 && (
                   <div className="sm:w-[180px] sm:shrink-0">
-                    <select aria-label="Source" value={assessmentSource} onChange={(e) => setAssessmentSource(e.target.value)} className={CONTROL}>
-                      <option value="ALL">All sources</option>
-                      {allowedSources.map((s) => <option key={s} value={s}>{sourceLabel(s)}</option>)}
+                    <select aria-label="Manba" value={assessmentSource} onChange={(e) => setAssessmentSource(e.target.value)} className={CONTROL}>
+                      <option value="ALL">Barcha manbalar</option>
+                      {allowedSources.map((s) => <option key={s} value={s}>{sourceLabelUz(s)}</option>)}
                     </select>
                   </div>
                 )}
               </div>
               {filteredAssessmentSets.length === 0 ? (
-                <EmptyPanel icon="clipboard" title="No assessment sets found" text={`Create ${journal.level} ${domainSubject} sets in the Builder console.`} />
+                <EmptyPanel icon="clipboard" title="Test to'plamlari topilmadi" text={`${journal.level} ${domainSubject} to'plamlarini Builder'da yarating.`} />
               ) : (
                 <>
-                  {groupTitle("Available")}
+                  {groupTitle("Mavjud")}
                   <div className={cardGrid}>
                     {filteredAssessmentSets.map((a) => (
                       <PickCard key={a.id} selected={selectedAssessmentIds.has(a.id)} onClick={() => handleAssessmentSelect(a)}>
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[12px] font-semibold capitalize leading-none", a.subject === "math" ? "bg-ms-math-soft text-ms-math-fg" : "bg-ms-rw-soft text-ms-rw-fg")}>{a.subject}</span>
-                          {a.source && <span className="inline-flex h-[22px] items-center rounded-full bg-ms-positive-soft px-2 text-[12px] font-medium leading-none text-ms-positive-fg">{sourceLabel(a.source)}</span>}
+                          {a.source && <span className="inline-flex h-[22px] items-center rounded-full bg-ms-positive-soft px-2 text-[12px] font-medium leading-none text-ms-positive-fg">{sourceLabelUz(a.source)}</span>}
                           {a.category && <span className="inline-flex h-[22px] items-center rounded-full bg-ms-surface-2 px-2 text-[12px] font-medium leading-none text-ms-fg-2">{a.category}</span>}
                         </span>
                         <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-ms-fg">{a.title}</span>
-                        <span className="text-[13px] text-ms-fg-2">{a.question_count} questions</span>
+                        <span className="text-[13px] text-ms-fg-2">{a.question_count} ta savol</span>
                       </PickCard>
                     ))}
                   </div>
                 </>
               )}
-              <p className="text-[13px] text-ms-fg-3">Only {journal.level_label} {domainSubject} sets are shown — content is scoped to this journal&apos;s level.</p>
+              <p className="text-[13px] text-ms-fg-3">Faqat {journal.level_label} {domainSubject} to&apos;plamlari ko&apos;rsatilgan — materiallar shu jurnal darajasiga moslangan.</p>
             </div>
           )}
 
@@ -545,25 +574,25 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
                 inputClassName={CONTROL}
                 idPrefix="jl-vocab"
               />
-              <p className="text-[13px] text-ms-fg-3">Students study these word sets on the Vocabulary page. Vocabulary is shared across all levels.</p>
+              <p className="text-[13px] text-ms-fg-3">Talabalar bu so&apos;z to&apos;plamlarini Lug&apos;at sahifasida o&apos;rganadi. Lug&apos;at barcha darajalar uchun umumiy.</p>
             </div>
           )}
 
           {activeTab === "submission" && (
             <div className={panelCls} {...panelProps("submission")}>
-              {groupTitle("Submission & resources")}
+              {groupTitle("Topshirish va resurslar")}
               <Switch
                 checked={allowFileUpload}
                 onChange={setAllowFileUpload}
-                label="Allow file submissions"
-                help="Students can turn in a file for manual grading."
+                label="Fayl topshirishga ruxsat berish"
+                help="Talabalar qo'lda baholash uchun fayl topshira oladi."
               />
 
-              <JField label="External links" hint="Add one or more links to outside material, like videos or articles. Give a link a name and students see the name instead of the address.">
-                <MultiLinkInput value={links} onChange={setLinks} inputClassName={CONTROL} idPrefix="jl-url" />
+              <JField label="Tashqi havolalar" hint="Video yoki maqola kabi tashqi materiallarga bir yoki bir nechta havola qo'shing. Havolaga nom bersangiz, talabalar manzil o'rniga nomni ko'radi.">
+                <MultiLinkInput value={links} onChange={setLinks} inputClassName={CONTROL} idPrefix="jl-url" words={LINK_INPUT_UZ} />
               </JField>
 
-              <JField label="Lesson video" hint="A student who missed the lesson can watch it. Upload the recording from your computer, or paste a YouTube/Vimeo/Loom/Drive link.">
+              <JField label="Dars videosi" hint="Darsni o'tkazib yuborgan talaba uni ko'ra oladi. Yozuvni kompyuteringizdan yuklang yoki YouTube/Vimeo/Loom/Drive havolasini qo'ying.">
                 <LessonVideoField
                   url={videoUrl}
                   onUrlChange={setVideoUrl}
@@ -575,10 +604,11 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
                   requestUpload={(filename) => journalsApi.videoUploadUrl(filename)}
                   inputClassName={CONTROL}
                   idPrefix="jl-video"
+                  words={VIDEO_FIELD_UZ}
                 />
               </JField>
 
-              <JField label="Files" hint="PDF, Word, Excel, PowerPoint, text, or images — students can download these.">
+              <JField label="Fayllar" hint="PDF, Word, Excel, PowerPoint, matn yoki rasm — talabalar ularni yuklab olishi mumkin.">
                 {lesson.attachment_urls.length > 0 && (
                   <div className="mb-2 flex flex-col gap-1">
                     {lesson.attachment_urls.map((f, i) => (
@@ -656,7 +686,7 @@ function EmptyPanel({ icon, title, text }: { icon: IconName; title: string; text
 function BackButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className={BACK_LINK}>
-      <Icon name="left" size="sm" /> Back to journal
+      <Icon name="left" size="sm" /> Jurnalga qaytish
     </button>
   );
 }

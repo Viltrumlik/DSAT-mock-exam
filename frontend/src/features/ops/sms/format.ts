@@ -1,3 +1,5 @@
+import { uzCount, uzDate, uzDateShort } from "@/features/console/ui";
+
 import type { BadgeVariant } from "./consoleKit";
 import type {
   CampaignStatus,
@@ -12,8 +14,8 @@ import type {
 } from "./smsApi";
 
 /**
- * The words and figures the SMS panel prints. The panel speaks English like the rest of /ops;
- * the SMS texts themselves stay as eskiz approved them, in Uzbek.
+ * The words and figures the SMS panel prints, in Uzbek like the rest of /ops (console-uz, owner 2026-12-02);
+ * the SMS texts themselves stay as eskiz approved them.
  */
 
 type Badge = { variant: BadgeVariant; label: string };
@@ -22,15 +24,14 @@ type Badge = { variant: BadgeVariant; label: string };
 const NB = " ";
 
 /**
- * "1 020 so'm". Grouped by threes with a non-breaking space — how the centre writes money —
- * rather than the en-US commas of /ops/finance, because this is the figure an admin reads off
- * before a paid send and it should look like the eskiz invoice.
+ * "1,020 so'm". Grouped by threes with commas, as lc-up and the rest of the admin console write money (owner
+ * 2026-12-02); a non-breaking space keeps "so'm" on the number's line.
  */
 export function money(amount: number | null | undefined): string {
   if (amount === null || amount === undefined || !Number.isFinite(amount)) return "—";
   // `|| 0` so a rounded-away amount reads "0 so'm", not "-0 so'm".
   const whole = Math.round(amount) || 0;
-  const digits = String(Math.abs(whole)).replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+  const digits = String(Math.abs(whole)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return `${whole < 0 ? "-" : ""}${digits}${NB}so'm`;
 }
 
@@ -41,7 +42,8 @@ export function splitCounts(total: number, counts: StatusCounts) {
   return { delivered, notDelivered, other: Math.max(0, total - delivered - notDelivered) };
 }
 
-export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+/** "3 ta talaba": a count with its noun and no plural, as Uzbek has it (the console's `uzCount`). */
+export const plural = (n: number, word: string) => uzCount(n, word);
 
 // ── SMS parts ────────────────────────────────────────────────────────────
 
@@ -107,9 +109,9 @@ export function defaultRoles(slots: TemplateSlot[], guessed: SlotRole[]): SlotRo
 }
 
 export function slotLabel(slot: TemplateSlot): string {
-  if (slot.kind === "d") return "a number";
-  if (slot.max <= 1) return "1 word";
-  return `${slot.min}–${slot.max} words`;
+  if (slot.kind === "d") return "raqam";
+  if (slot.max <= 1) return "1 ta so'z";
+  return `${slot.min}–${slot.max} ta so'z`;
 }
 
 export function firstLine(text: string, max = 90): string {
@@ -119,20 +121,20 @@ export function firstLine(text: string, max = 90): string {
 
 /** "Debt reminder · MASTER SAT'dan yozyabmiz. (STUDENT), sizda…" — a template as a picker names it. */
 export function templateOption(t: Pick<EskizTemplate, "label" | "original" | "pattern" | "status">): string {
-  return `${t.label} · ${firstLine(t.original || t.pattern, 70)}${t.status === "reklama" ? " (ad price)" : ""}`;
+  return `${t.label} · ${firstLine(t.original || t.pattern, 70)}${t.status === "reklama" ? " (reklama narxi)" : ""}`;
 }
 
 // ── labels ───────────────────────────────────────────────────────────────
 
 export const STATUS_BADGE: Record<SmsStatus, Badge> = {
-  PENDING: { variant: "neutral", label: "Pending" },
-  SENT: { variant: "info", label: "Sent" },
-  DELIVERED: { variant: "success", label: "Delivered" },
-  UNDELIVERED: { variant: "danger", label: "Not delivered" },
-  REJECTED: { variant: "danger", label: "Rejected" },
-  FAILED: { variant: "danger", label: "Failed" },
+  PENDING: { variant: "neutral", label: "Kutilmoqda" },
+  SENT: { variant: "info", label: "Yuborildi" },
+  DELIVERED: { variant: "success", label: "Yetkazildi" },
+  UNDELIVERED: { variant: "danger", label: "Yetkazilmadi" },
+  REJECTED: { variant: "danger", label: "Rad etildi" },
+  FAILED: { variant: "danger", label: "Yuborilmadi" },
   // eskiz may or may not have it — never sent again by itself.
-  UNCERTAIN: { variant: "warning", label: "Uncertain" },
+  UNCERTAIN: { variant: "warning", label: "Noaniq" },
 };
 
 export function statusBadge(status: string): Badge {
@@ -157,34 +159,34 @@ export function reasonOf(m: Pick<SmsMessage, "status" | "eskiz_status" | "error"
   let text: string;
   switch (m.status) {
     case "DELIVERED":
-      text = m.checked_at ? `Delivered ${tashkentTime(m.checked_at)}`.trim() : "Delivered";
+      text = m.checked_at ? `Yetkazildi ${tashkentTime(m.checked_at)}`.trim() : "Yetkazildi";
       break;
     case "UNDELIVERED":
-      if (OPERATOR_REJECTED.has(eskiz)) text = "Operator rejected";
-      else if (eskiz === "EXPIRED") text = "Phone off or out of reach";
-      else text = "Not delivered";
+      if (OPERATOR_REJECTED.has(eskiz)) text = "Operator rad etdi";
+      else if (eskiz === "EXPIRED") text = "Telefon o'chiq yoki aloqadan tashqarida";
+      else text = "Yetkazilmadi";
       break;
     case "REJECTED":
-      text = (m.error || "").toLowerCase().includes("forbidden") ? "Forbidden word" : "eskiz refused";
+      text = (m.error || "").toLowerCase().includes("forbidden") ? "Taqiqlangan so'z" : "eskiz rad etdi";
       break;
     case "FAILED":
-      text = (m.error || "").toLowerCase().includes("balance") ? "No balance on eskiz" : "eskiz not reached";
+      text = (m.error || "").toLowerCase().includes("balance") ? "eskizda balans yo'q" : "eskizga ulanib bo'lmadi";
       break;
     case "UNCERTAIN":
-      text = "Unknown — may have gone";
+      text = "Noma'lum — ketgan bo'lishi mumkin";
       break;
     default:
-      text = "Waiting for the operator";
+      text = "Operator javobi kutilmoqda";
   }
-  return m.attempts > 1 ? `${text} · try ${m.attempts}` : text;
+  return m.attempts > 1 ? `${text} · ${m.attempts}-urinish` : text;
 }
 
 const KIND_LABEL: Record<SmsKind, string> = {
-  debt_warning: "Debt warning",
-  campaign: "Campaign",
+  debt_warning: "Qarz eslatmasi",
+  campaign: "Kampaniya",
   test: "Test",
-  balance_low: "Balance low",
-  balance_frozen: "Frozen for debt",
+  balance_low: "Balans kam",
+  balance_frozen: "Qarz uchun muzlatilgan",
 };
 
 export function kindLabel(kind: string): string {
@@ -192,10 +194,10 @@ export function kindLabel(kind: string): string {
 }
 
 export const ROLE_LABEL: Record<SlotRole, string> = {
-  student: "Student's name",
-  debt: "Debt amount",
-  text: "Same text for all",
-  balance: "Balance",
+  student: "Talaba ismi",
+  debt: "Qarz summasi",
+  text: "Hammaga bir xil matn",
+  balance: "Balans",
 };
 
 export function roleLabel(role: string): string {
@@ -203,11 +205,11 @@ export function roleLabel(role: string): string {
 }
 
 export const CAMPAIGN_BADGE: Record<CampaignStatus, Badge> = {
-  SCHEDULED: { variant: "info", label: "Scheduled" },
-  SENDING: { variant: "warning", label: "Sending" },
-  DONE: { variant: "success", label: "Done" },
-  CANCELLED: { variant: "neutral", label: "Cancelled" },
-  FAILED: { variant: "danger", label: "Failed" },
+  SCHEDULED: { variant: "info", label: "Rejalashtirilgan" },
+  SENDING: { variant: "warning", label: "Yuborilmoqda" },
+  DONE: { variant: "success", label: "Tayyor" },
+  CANCELLED: { variant: "neutral", label: "Bekor qilingan" },
+  FAILED: { variant: "danger", label: "Yuborilmadi" },
 };
 
 export function campaignBadge(status: string): Badge {
@@ -216,13 +218,13 @@ export function campaignBadge(status: string): Badge {
 
 /** `reklama` is billed at eskiz's advertising price, so it says so. */
 const TEMPLATE_BADGE: Record<TemplateStatus, Badge> = {
-  service: { variant: "success", label: "Service" },
-  reklama: { variant: "warning", label: "Ad price" },
-  moderation: { variant: "info", label: "Moderation" },
+  service: { variant: "success", label: "Xizmat" },
+  reklama: { variant: "warning", label: "Reklama narxi" },
+  moderation: { variant: "info", label: "Moderatsiyada" },
   // eskiz's own spelling of "in process".
-  inproccess: { variant: "info", label: "Moderation" },
-  rejected: { variant: "danger", label: "Rejected" },
-  gone: { variant: "neutral", label: "Gone" },
+  inproccess: { variant: "info", label: "Moderatsiyada" },
+  rejected: { variant: "danger", label: "Rad etilgan" },
+  gone: { variant: "neutral", label: "O'chirilgan" },
 };
 
 export function templateBadge(status: string): Badge {
@@ -230,13 +232,13 @@ export function templateBadge(status: string): Badge {
 }
 
 const SKIP_LABEL: Record<string, string> = {
-  no_link: "Not linked to lc-up",
-  no_phone: "No phone in lc-up",
-  not_debtor: "Not in debt",
-  bad_text: "Text doesn't fit the template",
-  same_phone: "Same phone — one SMS between siblings",
-  stale_balance: "Balance out of date",
-  excluded: "Taken out by hand",
+  no_link: "lc-up bilan bog'lanmagan",
+  no_phone: "lc-up'da telefon yo'q",
+  not_debtor: "Qarzi yo'q",
+  bad_text: "Matn shablonga mos kelmaydi",
+  same_phone: "Telefon bir xil — aka-ukalarga bitta SMS",
+  stale_balance: "Balans eskirgan",
+  excluded: "Qo'lda chiqarib tashlangan",
 };
 
 /** A reason the panel knows by name, or the server's code in words. */
@@ -251,7 +253,7 @@ export function hourLabel(hour: number): string {
 }
 
 /**
- * "18 Oct 2026, 10:00" in Tashkent, "—" for none. Tashkent like every other time on this panel:
+ * "18-oktabr, 2026, 10:00" in Tashkent, "—" for none. Tashkent like every other time on this panel:
  * the composer schedules a campaign at a Tashkent hour, and the campaign page saying when it
  * "Goes out" must name the same hour on a laptop that keeps another clock.
  */
@@ -259,17 +261,13 @@ export function dateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("en-GB", {
-    timeZone: "Asia/Tashkent", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  });
+  return `${uzDate(d)}, ${tashkentTime(iso)}`;
 }
 
-/** "2026-11-01" → "1 Nov 2026". Parsed by hand: `new Date("2026-11-01")` is UTC midnight. */
+/** "2026-11-01" → "1-noyabr, 2026". Read as written: `new Date("2026-11-01")` is UTC midnight. */
 export function dayLabel(iso: string | null | undefined): string {
   if (!iso) return "—";
-  const [year, mon, date] = iso.slice(0, 10).split("-").map(Number);
-  if (!year || !mon || !date) return iso;
-  return new Date(year, mon - 1, date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return uzDate(iso.slice(0, 10)) || iso;
 }
 
 /** The hour (0–23) in Tashkent. */
@@ -285,13 +283,11 @@ export function isNightInTashkent(when: Date): boolean {
   return hour >= 21 || hour < 9;
 }
 
-/** "3 Nov, 10:00" in Tashkent. */
+/** "3-noyabr, 10:00" in Tashkent. */
 export function tashkentDateTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Tashkent", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).format(d);
+  return `${uzDateShort(d)}, ${tashkentTime(iso)}`;
 }
 
 /** Today's "YYYY-MM-DD" in Tashkent — the calendar the server's warning days are counted in. */

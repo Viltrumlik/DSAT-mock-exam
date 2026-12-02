@@ -40,31 +40,31 @@ export function GroupsSection({ person, onChanged }: { person: PersonCore; onCha
       setPick("");
       onChanged();
     } catch (err) {
-      push({ tone: "error", message: serverDetail(err) ?? "That did not go through. Try again." });
+      push({ tone: "error", message: serverDetail(err) ?? "Bajarilmadi. Qayta urinib ko'ring." });
     } finally {
       setBusy(false);
     }
   };
 
   const remove = (classId: number, name: string) =>
-    void run(() => api.patch(`/classes/${classId}/members/${person.id}/`, { status: "REMOVED" }), `Removed from ${name}.`);
+    void run(() => api.patch(`/classes/${classId}/members/${person.id}/`, { status: "REMOVED" }), `${name} guruhidan olib tashlandi.`);
 
   const add = () => {
     const room = person.open_classes.find((c) => String(c.id) === pick);
     if (!room) return;
-    void run(() => api.post(`/classes/${room.id}/members/`, { user_id: person.id }), `Added to ${room.name}.`);
+    void run(() => api.post(`/classes/${room.id}/members/`, { user_id: person.id }), `${room.name} guruhiga qo'shildi.`);
   };
 
   const n = person.groups.length;
 
   return (
     <Fieldset
-      title="Groups"
+      title="Guruhlar"
       icon={Users}
-      description={n === 0 ? "Not in any class" : `In ${n} class${n === 1 ? "" : "es"}`}
+      description={n === 0 ? "Hech qaysi guruhda emas" : `${n} ta guruhda`}
     >
       {n === 0 ? (
-        <p className="rounded-ms-ctl bg-ms-surface px-4 py-3 text-ms-fg-2">Not in any class.</p>
+        <p className="rounded-ms-ctl bg-ms-surface px-4 py-3 text-ms-fg-2">Hech qaysi guruhda emas.</p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {person.groups.map((g) => {
@@ -81,14 +81,14 @@ export function GroupsSection({ person, onChanged }: { person: PersonCore; onCha
                   <div className="min-w-0">
                     <dt className="flex items-center gap-1.5 text-xs text-ms-fg-3">
                       <UserRound aria-hidden className="h-3.5 w-3.5" />
-                      Teacher
+                      O&apos;qituvchi
                     </dt>
                     <dd className="mt-0.5 truncate font-medium">{g.teacher || "—"}</dd>
                   </div>
                   <div>
                     <dt className="flex items-center gap-1.5 text-xs text-ms-fg-3">
                       <CalendarDays aria-hidden className="h-3.5 w-3.5" />
-                      Joined
+                      Qo&apos;shilgan
                     </dt>
                     <dd className="mt-0.5 font-medium tabular-nums">{formatDate(g.joined_at)}</dd>
                   </div>
@@ -96,19 +96,19 @@ export function GroupsSection({ person, onChanged }: { person: PersonCore; onCha
                 <div className="flex items-center justify-between gap-2 border-t border-ms-border pt-3">
                   {g.lcup_managed ? (
                     <>
-                      <Pill>Synced from lc-up</Pill>
-                      <span className="text-xs text-ms-fg-3">Change in lc-up</span>
+                      <Pill>lc-up&apos;dan sinxronlangan</Pill>
+                      <span className="text-xs text-ms-fg-3">lc-up&apos;da o&apos;zgartiring</span>
                     </>
                   ) : (
                     <>
-                      <span className="text-xs text-ms-fg-3">Managed here</span>
+                      <span className="text-xs text-ms-fg-3">Shu yerda boshqariladi</span>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => remove(g.id, g.name)}
                         className="ms-press ms-transition h-9 rounded-ms-btn px-3 text-[14px] font-semibold text-ms-critical-fg shadow-[inset_0_0_0_1px_var(--ms-critical-line)] hover:bg-ms-critical-soft disabled:cursor-not-allowed disabled:text-ms-fg-disabled disabled:shadow-none"
                       >
-                        Remove
+                        Olib tashlash
                       </button>
                     </>
                   )}
@@ -125,7 +125,7 @@ export function GroupsSection({ person, onChanged }: { person: PersonCore; onCha
         <div className="mt-4 flex flex-col gap-3 rounded-[16px] border border-dashed border-ms-border-strong p-4 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1 space-y-1.5">
             <label htmlFor={`add-class-${person.id}`} className="block text-[14px] font-medium leading-5 text-ms-fg">
-              Add to class
+              Guruhga qo&apos;shish
             </label>
             <select
               id={`add-class-${person.id}`}
@@ -133,7 +133,7 @@ export function GroupsSection({ person, onChanged }: { person: PersonCore; onCha
               onChange={(e) => setPick(e.target.value)}
               className={inputShell({ className: "w-full outline-none" })}
             >
-              <option value="">Choose a class not run by lc-up</option>
+              <option value="">lc-up boshqarmaydigan guruhni tanlang</option>
               {person.open_classes.map((c) => (
                 <option key={c.id} value={String(c.id)}>
                   {c.name}
@@ -148,14 +148,14 @@ export function GroupsSection({ person, onChanged }: { person: PersonCore; onCha
             className={buttonClass({ variant: "primary" })}
           >
             <Plus aria-hidden className="h-4 w-4" />
-            Add
+            Qo&apos;shish
           </button>
         </div>
       ) : null}
 
       {person.past_groups.length > 0 ? (
         <div className="mt-6">
-          <SubHeading>Earlier groups</SubHeading>
+          <SubHeading>Oldingi guruhlar</SubHeading>
           <ul className="divide-y divide-ms-line rounded-[16px] border border-ms-border">
             {person.past_groups.map((g) => (
               <li key={g.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
@@ -163,7 +163,7 @@ export function GroupsSection({ person, onChanged }: { person: PersonCore; onCha
                   {g.name}
                 </Link>
                 <span className="shrink-0 text-xs text-ms-fg-3">
-                  left {g.left_at ? formatDate(g.left_at) : "—"}
+                  chiqib ketgan: {g.left_at ? formatDate(g.left_at) : "—"}
                 </span>
               </li>
             ))}

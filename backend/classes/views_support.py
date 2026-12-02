@@ -208,14 +208,14 @@ def _target_teacher(request):
         return request.user, None
     if not _is_admin(request.user):
         return None, Response(
-            {"detail": "Only an administrator can set somebody else's hours."},
+            {"detail": "Boshqa birovning ish soatlarini faqat administrator belgilay oladi."},
             status=http.HTTP_403_FORBIDDEN,
         )
     from django.contrib.auth import get_user_model
 
     target = get_user_model().objects.filter(pk=raw).first()
     if target is None or not _is_support_teacher(target):
-        return None, Response({"detail": "That user is not a support teacher."}, status=400)
+        return None, Response({"detail": "Bu foydalanuvchi yordamchi o'qituvchi emas."}, status=400)
     return target, None
 
 
@@ -237,14 +237,14 @@ def _target_teacher_for_read(request):
         return request.user, None
     if not _is_admin(request.user):
         return None, Response(
-            {"detail": "Only an administrator can read somebody else's hours."},
+            {"detail": "Boshqa birovning ish soatlarini faqat administrator ko'ra oladi."},
             status=http.HTTP_403_FORBIDDEN,
         )
     from django.contrib.auth import get_user_model
 
     target = get_user_model().objects.filter(pk=raw).first()
     if target is None or not _is_support_teacher(target):
-        return None, Response({"detail": "That user is not a support teacher."}, status=400)
+        return None, Response({"detail": "Bu foydalanuvchi yordamchi o'qituvchi emas."}, status=400)
     return target, None
 
 
@@ -768,6 +768,10 @@ class SupportHourView(APIView):
         })
 
 
+#: The working-hours guard's refusal, which the admin console shows: Uzbek (owner, 2026-12-02).
+SUPPORT_OR_ADMIN_ONLY = "Faqat yordamchi o'qituvchilar va administratorlar uchun."
+
+
 class SupportWorkingHoursView(APIView):
     """The standing weekly schedule: which weekdays a support teacher works, and when.
 
@@ -792,7 +796,7 @@ class SupportWorkingHoursView(APIView):
 
     def get(self, request):
         if not self._guard(request):
-            return Response({"detail": "Support teachers only."}, status=http.HTTP_403_FORBIDDEN)
+            return Response({"detail": SUPPORT_OR_ADMIN_ONLY}, status=http.HTTP_403_FORBIDDEN)
         owner, denied = _target_teacher_for_read(request)
         if denied:
             return denied
@@ -807,14 +811,14 @@ class SupportWorkingHoursView(APIView):
 
     def put(self, request):
         if not self._guard(request):
-            return Response({"detail": "Support teachers only."}, status=http.HTTP_403_FORBIDDEN)
+            return Response({"detail": SUPPORT_OR_ADMIN_ONLY}, status=http.HTTP_403_FORBIDDEN)
         owner, denied = _target_teacher(request)
         if denied:
             return denied
 
         days = request.data.get("days")
         if not isinstance(days, list):
-            return Response({"detail": "days must be a list of seven weekdays."}, status=400)
+            return Response({"detail": "Haftaning yetti kuni ro'yxat qilib yuborilishi kerak."}, status=400)
         try:
             saved = support_service.write_weekly_schedule(owner, days)
         except ValidationError as exc:

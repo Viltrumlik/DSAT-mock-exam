@@ -69,15 +69,15 @@ class EnterTests(Fixture):
         self.salary.retired_at = self.salary.created_at
         self.salary.save()
         cases = [
-            ({"day": "2026-12-11"}, "future"),
-            ({"amount": 0}, "above zero"),
-            ({"amount": "1000"}, "above zero"),
-            ({"category": None}, "Choose a category"),
-            ({"category": self.salary.pk}, "no longer used"),
-            ({"method": "cash"}, "how it was paid"),
-            ({"spent_by": self.student.pk}, "who spent it"),
-            ({"reason": "  "}, "what it was for"),
-            ({"request_id": "x"}, "out of date"),
+            ({"day": "2026-12-11"}, "hali kelmagan"),
+            ({"amount": 0}, "noldan katta"),
+            ({"amount": "1000"}, "noldan katta"),
+            ({"category": None}, "Xarajat turini tanlang"),
+            ({"category": self.salary.pk}, "endi ishlatilmaydi"),
+            ({"method": "cash"}, "To'lov usulini tanlang"),
+            ({"spent_by": self.student.pk}, "Kim sarflaganini"),
+            ({"reason": "  "}, "Nima uchun sarflanganini"),
+            ({"request_id": "x"}, "eskirgan"),
         ]
         for fields, words in cases:
             response = self.add(**fields)
@@ -109,7 +109,7 @@ class VoidTests(Fixture):
         self.assertEqual(self.listing().json()["total"], 0)
         archive = self.listing(archived=1).json()
         self.assertEqual((archive["count"], archive["rows"][0]["void_reason"], archive["rows"][0]["voided_by"]), (1, "Typed twice", "Dilnoza"))
-        self.assertIn("already", void("Again").json()["detail"])
+        self.assertIn("allaqachon", void("Again").json()["detail"])
         self.assertTrue(Expense.objects.filter(pk=expense_id).exists())  # never deleted
 
 
@@ -166,6 +166,8 @@ class CategoryTests(Fixture):
         self.assertIn({"id": self.accountant.pk, "name": "Dilnoza"}, meta["staff"])
         self.assertNotIn(self.student.pk, [s["id"] for s in meta["staff"]])
         self.assertTrue(meta["can_manage"] and meta["open"])
+        # The methods read as lc-up names them, the stored value itself.
+        self.assertEqual([(m["value"], m["label"]) for m in meta["methods"]][0], ("Naqd pul", "Naqd pul"))
 
     def test_the_desk_cannot_change_the_list(self):
         self.assertEqual(self.post(self.desk, "Internet").status_code, 403)

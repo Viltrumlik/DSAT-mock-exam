@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { uzMonth } from "@/features/console/ui";
+
 import type { DebtEffectMonth } from "../smsApi";
 
 /**
@@ -12,14 +14,16 @@ import type { DebtEffectMonth } from "../smsApi";
  */
 
 const STEPS: { key: "paid_1" | "paid_3" | "paid_5"; label: string }[] = [
-  { key: "paid_1", label: "Paid in 1 day" },
-  { key: "paid_3", label: "Paid in 3 days" },
-  { key: "paid_5", label: "Paid in 5 days" },
+  { key: "paid_1", label: "1 kunda to'ladi" },
+  { key: "paid_3", label: "3 kunda to'ladi" },
+  { key: "paid_5", label: "5 kunda to'ladi" },
 ];
 
 const monthLabel = (month: string) => {
   const [y, m] = month.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  // "Noyabr 2026": the month alone on a chip, so it starts with a capital.
+  const name = uzMonth(m);
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${y}`;
 };
 
 function Step({ label, count, warned, color, strong }: { label: string; count: number; warned: number; color: string; strong?: string }) {
@@ -41,14 +45,14 @@ function Step({ label, count, warned, color, strong }: { label: string; count: n
 export function DebtEffect({ months }: { months: DebtEffectMonth[] }) {
   const [index, setIndex] = useState(months.length - 1);
   const month = months[Math.min(Math.max(index, 0), months.length - 1)];
-  if (!month) return <p className="px-3 py-3 text-[13px] text-ms-fg-3">No debt warning in this range.</p>;
+  if (!month) return <p className="px-3 py-3 text-[13px] text-ms-fg-3">Bu davrda qarz eslatmasi bo&apos;lmagan.</p>;
 
   return (
     <div className="space-y-3 px-3 py-3 text-[13px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-ms-fg">{`${month.warned} warned`}</span>
+        <span className="font-semibold text-ms-fg">{`${month.warned} ta talabaga eslatma yuborildi`}</span>
         {months.length > 1 ? (
-          <span className="inline-flex flex-wrap items-center gap-1" role="group" aria-label="Month">
+          <span className="inline-flex flex-wrap items-center gap-1" role="group" aria-label="Oy">
             {months.map((m, i) => (
               <button
                 key={m.month}
@@ -70,14 +74,14 @@ export function DebtEffect({ months }: { months: DebtEffectMonth[] }) {
           <Step key={s.key} label={s.label} count={month[s.key]} warned={month.warned} color="var(--ms-positive)" />
         ))}
         {month.open > 0 ? (
-          <Step label="Still have time" count={month.open} warned={month.warned} color="var(--text-secondary)" />
+          <Step label="Hali vaqti bor" count={month.open} warned={month.warned} color="var(--text-secondary)" />
         ) : null}
-        <Step label="Did not pay" count={month.unpaid} warned={month.warned} color="var(--ms-critical)" strong="text-ms-critical-fg" />
+        <Step label={"To'lamadi"} count={month.unpaid} warned={month.warned} color="var(--ms-critical)" strong="text-ms-critical-fg" />
       </ul>
       <p className="text-ms-fg-3">
         {month.open > 0
-          ? `${month.open} still have time · ${month.unpaid} did not pay within their 5 days so far.`
-          : `${month.unpaid} did not pay within 5 days of the first warning.`}
+          ? `${month.open} tasining hali vaqti bor · ${month.unpaid} tasi hozircha 5 kun ichida to'lamadi.`
+          : `${month.unpaid} tasi birinchi eslatmadan keyin 5 kun ichida to'lamadi.`}
       </p>
     </div>
   );

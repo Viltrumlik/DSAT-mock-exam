@@ -76,32 +76,32 @@ afterEach(async () => {
 describe("Broadcast", () => {
   it("offers the learning center's students, the public learners, and both", () => {
     const options = [...host.querySelectorAll<HTMLOptionElement>("#broadcast-audience option")].map((o) => o.textContent);
-    expect(options).toEqual(expect.arrayContaining(["Learning center students", "Public students", "All students"]));
+    expect(options).toEqual(expect.arrayContaining(["Markaz talabalari", "Ommaviy foydalanuvchilar", "Barcha talabalar"]));
   });
 
   it("sends to the audience chosen, only after a review that names it", async () => {
     await choose("#broadcast-audience", "public_students");
     await type("#broadcast-title", "Hello");
-    await click(button("Review"));
+    await click(button("Ko'rib chiqish"));
     expect(notifications.broadcast).not.toHaveBeenCalled();
-    expect(host.textContent).toContain("Public students");
+    expect(host.textContent).toContain("Kimga: Ommaviy foydalanuvchilar");
 
-    await click(button("Send"));
+    await click(button("Yuborish"));
     expect(notifications.broadcast).toHaveBeenCalledWith({ title: "Hello", audience: "public_students", push: false });
-    expect(host.textContent).toContain("Sent to 12 people");
+    expect(host.textContent).toContain("Yuborildi: 12 ta kishi");
   });
 
   it("will not review a message with no title", async () => {
-    await click(button("Review"));
-    expect(host.textContent).toContain("Give the message a title");
+    await click(button("Ko'rib chiqish"));
+    expect(host.textContent).toContain("Xabarga sarlavha yozing");
     expect(notifications.broadcast).not.toHaveBeenCalled();
   });
 
   it("says a failed send failed, and keeps the message", async () => {
     notifications.broadcast.mockRejectedValueOnce({ response: { status: 500, data: { detail: "Something broke." } } });
     await type("#broadcast-title", "Hello");
-    await click(button("Review"));
-    await click(button("Send"));
+    await click(button("Ko'rib chiqish"));
+    await click(button("Yuborish"));
     expect(host.textContent).toContain("Something broke.");
     expect((host.querySelector("#broadcast-title") as HTMLInputElement | null)?.value ?? "Hello").toBe("Hello");
   });
@@ -113,12 +113,12 @@ describe("Broadcast", () => {
     await type("#broadcast-body", " At 18:00. ");
     await type("#broadcast-link", " /events ");
     await click(host.querySelector<HTMLInputElement>("#broadcast-push")!);
-    await click(button("Review"));
-    expect(host.textContent).toContain("Send “Staff meeting” to Teachers, with a push notification? It cannot be recalled.");
+    await click(button("Ko'rib chiqish"));
+    expect(host.textContent).toContain("“Staff meeting” yuborilsinmi? Kimga: O'qituvchilar, push-bildirishnoma bilan. Uni qaytarib olib bo'lmaydi.");
     // Nothing can be changed while the review is open.
     expect((host.querySelector("#broadcast-title") as HTMLInputElement).disabled).toBe(true);
 
-    await click(button("Send"));
+    await click(button("Yuborish"));
     expect(notifications.broadcast).toHaveBeenCalledWith({
       title: "Staff meeting",
       audience: "teachers",
@@ -126,25 +126,25 @@ describe("Broadcast", () => {
       body: "At 18:00.",
       link_url: "/events",
     });
-    expect(host.textContent).toContain("Sent to 1 person.");
+    expect(host.textContent).toContain("Yuborildi: 1 ta kishi.");
     expect((host.querySelector("#broadcast-title") as HTMLInputElement).value).toBe("");
     expect((host.querySelector("#broadcast-push") as HTMLInputElement).checked).toBe(false);
   });
 
   it("says how many have notifications on when not everyone does", async () => {
     await type("#broadcast-title", "Hello");
-    await click(button("Review"));
-    await click(button("Send"));
-    expect(host.textContent).toContain("Sent to 12 people (11 have notifications on).");
+    await click(button("Ko'rib chiqish"));
+    await click(button("Yuborish"));
+    expect(host.textContent).toContain("Yuborildi: 12 ta kishi (11 tasida bildirishnomalar yoqilgan).");
   });
 
   it("goes back from the review without sending", async () => {
     await type("#broadcast-title", "Hello");
-    await click(button("Review"));
-    await click(button("Back"));
+    await click(button("Ko'rib chiqish"));
+    await click(button("Orqaga"));
     expect(notifications.broadcast).not.toHaveBeenCalled();
     expect((host.querySelector("#broadcast-title") as HTMLInputElement).disabled).toBe(false);
-    expect(button("Review")).toBeDefined();
+    expect(button("Ko'rib chiqish")).toBeDefined();
   });
 
   it("is a super admin's alone", async () => {
@@ -152,7 +152,7 @@ describe("Broadcast", () => {
     session.role = "admin";
     root = createRoot(host);
     await act(async () => root.render(<BroadcastPage />));
-    expect(host.textContent).toContain("Only a super admin");
+    expect(host.textContent).toContain("E'lonni faqat super admin yubora oladi.");
     expect(host.querySelector("#broadcast-title")).toBeNull();
   });
 });

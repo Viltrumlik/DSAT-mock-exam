@@ -57,7 +57,7 @@ export function highlight(label: string, query: string): ReactNode {
 const CREATE = "\u0000create";
 
 export function Combobox(props: Single | Multiple) {
-  const { options, placeholder, heading, noun = "item", onCreate, disabled = false, className } = props;
+  const { options, placeholder, heading, noun = "element", onCreate, disabled = false, className } = props;
   const f = useFieldControl();
   const listId = useId();
   const input = useRef<HTMLInputElement | null>(null);
@@ -72,7 +72,7 @@ export function Combobox(props: Single | Multiple) {
 
   const shown = useMemo(() => filterOptions(options, typing ? query : ""), [options, query, typing]);
   const canCreate = Boolean(onCreate && query.trim() && !options.some((o) => norm(o.label) === norm(query.trim())));
-  const rows: ListOption[] = canCreate ? [...shown, { value: CREATE, label: `Create ${noun} “${query.trim()}”` }] : shown;
+  const rows: ListOption[] = canCreate ? [...shown, { value: CREATE, label: `Yangi ${noun} yaratish: “${query.trim()}”` }] : shown;
   const firstEnabled = rows.findIndex((o) => !o.disabledReason);
   const at = active >= 0 && active < rows.length && !rows[active].disabledReason ? active : firstEnabled;
 
@@ -175,7 +175,7 @@ export function Combobox(props: Single | Multiple) {
                   <span className="truncate">{o.label}</span>
                   <button
                     type="button"
-                    aria-label={`Remove ${o.label}`}
+                    aria-label={`Olib tashlash: ${o.label}`}
                     onMouseDown={(e) => e.stopPropagation()}
                     onClick={() => props.onChange(props.value.filter((v) => v !== o.value))}
                     className="grid size-5 shrink-0 place-items-center rounded-full text-ms-fg-3 hover:bg-ms-surface-3 hover:text-ms-fg focus-visible:outline-2 focus-visible:outline-ms-ring"
@@ -199,7 +199,7 @@ export function Combobox(props: Single | Multiple) {
             disabled={disabled}
             autoComplete="off"
             value={text}
-            placeholder={props.multiple && pickedOptions.length ? `Add ${noun}…` : placeholder}
+            placeholder={props.multiple && pickedOptions.length ? `Yana ${noun} qo'shish…` : placeholder}
             onFocus={() => !disabled && setOpen(true)}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -213,7 +213,7 @@ export function Combobox(props: Single | Multiple) {
           {!props.multiple && single && !typing ? (
             <button
               type="button"
-              aria-label={`Clear ${single.label}`}
+              aria-label={`Tozalash: ${single.label}`}
               onMouseDown={(e) => e.stopPropagation()}
               onClick={() => props.onChange(null)}
               className="grid size-6 shrink-0 place-items-center rounded-full text-ms-fg-3 hover:bg-ms-surface-2 hover:text-ms-fg"
@@ -233,7 +233,7 @@ export function Combobox(props: Single | Multiple) {
             {heading ? <div className="px-2.5 pb-1 pt-2 text-[13px] font-semibold leading-[18px] text-ms-fg-3">{heading}</div> : null}
             {shown.length === 0 ? (
               <p className="px-2.5 py-2.5 text-[14px] text-ms-fg-2" role="status">
-                No {noun} matches “{query.trim()}”.
+                “{query.trim()}” bo&apos;yicha {noun} topilmadi.
               </p>
             ) : null}
             {rows.map((o, i) =>

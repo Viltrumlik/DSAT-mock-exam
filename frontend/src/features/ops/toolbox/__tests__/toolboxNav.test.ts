@@ -16,11 +16,11 @@ afterEach(() => {
 });
 
 describe("the Toolbox menu item", () => {
-  it("is listed under People & system with a TEST badge on the test copy", async () => {
+  it("is listed under Sozlamalar › Tizim with a TEST badge on the test copy", async () => {
     vi.stubEnv("NEXT_PUBLIC_STAGING_TOOLBOX", "1");
     const { OPS_CATEGORIES } = await loadNav();
-    const system = OPS_CATEGORIES.find((c) => c.id === "system");
-    const item = system?.groups.flatMap((g) => g.items).find((i) => i.href === "/ops/toolbox");
+    const system = OPS_CATEGORIES.find((c) => c.id === "settings")?.groups.find((g) => g.id === "system");
+    const item = system?.items.find((i) => i.href === "/ops/toolbox");
     expect(item?.label).toBe("Toolbox");
     expect(item?.badge).toBe("TEST");
   });

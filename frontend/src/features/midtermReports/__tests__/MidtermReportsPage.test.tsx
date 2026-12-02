@@ -107,24 +107,24 @@ describe("MidtermRecordsBrowser", () => {
     expect(out).toContain("Chilonzor 9-B");
     expect(out).toContain("Yunusobod 11-C");
     expect(classroomCall).toHaveBeenCalledWith(11);
-    expect(out).not.toContain("No midterm activity");
+    expect(out).not.toContain("Midterm faoliyati yo'q");
   });
 
   it("NEVER reports a failed list as a school with no midterms", async () => {
     classroomsCall.mockRejectedValue(new Error("boom"));
     const out = await render();
 
-    expect(out).toContain("Could not load classrooms");
-    expect(out).toContain("Nothing below is empty — it is unknown.");
-    expect(out).toContain("Classroom list unavailable");
-    expect(out).toContain("This is not an empty school");
+    expect(out).toContain("Xatolik yuz berdi: guruhlar yuklanmadi");
+    expect(out).toContain("Quyida hech narsa bo'sh emas — noma'lum.");
+    expect(out).toContain("Guruhlar ro'yxati mavjud emas");
+    expect(out).toContain("Bu bo'sh markaz emas");
 
     // The exact copy the empty state used to show under the banner.
-    expect(out).not.toContain("No midterm activity");
-    expect(out).not.toContain("Classrooms appear here once a midterm is assigned");
+    expect(out).not.toContain("Midterm faoliyati yo'q");
+    expect(out).not.toContain("Guruhga midterm berilishi yoki rejalashtirilishi bilan");
     // And the right-hand panel does not invite a pick from a list that failed to load.
-    expect(out).not.toContain("Select a classroom on the left");
-    expect(out).toContain("Nothing could be listed");
+    expect(out).not.toContain("chapdan guruhni tanlang");
+    expect(out).toContain("Hech narsa ro'yxatga olinmadi");
     // Nothing was selected, so no detail request should have gone out either.
     expect(classroomCall).not.toHaveBeenCalled();
   });
@@ -133,10 +133,10 @@ describe("MidtermRecordsBrowser", () => {
     classroomsCall.mockResolvedValue([]);
     const out = await render();
 
-    expect(out).toContain("No midterm activity");
-    expect(out).toContain("Classrooms appear here once a midterm is assigned");
-    expect(out).not.toContain("Could not load classrooms");
-    expect(out).not.toContain("Classroom list unavailable");
+    expect(out).toContain("Midterm faoliyati yo'q");
+    expect(out).toContain("Guruhga midterm berilishi yoki rejalashtirilishi bilan");
+    expect(out).not.toContain("Xatolik yuz berdi: guruhlar yuklanmadi");
+    expect(out).not.toContain("Guruhlar ro'yxati mavjud emas");
   });
 
   it("distinguishes a search with no match from a school with no midterms", async () => {
@@ -154,12 +154,12 @@ describe("MidtermRecordsBrowser", () => {
       search.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
-    expect(container?.textContent).toContain("No match");
-    expect(container?.textContent).not.toContain("No midterm activity");
+    expect(container?.textContent).toContain("Ma'lumot topilmadi");
+    expect(container?.textContent).not.toContain("Midterm faoliyati yo'q");
   });
 
   it("says how many retake papers a midterm has, now that the list endpoint counts them", async () => {
-    // "has a retake" was equally true of a paper with three, and the number changes how the
+    // "qayta topshirish bor" was equally true of a paper with three, and the number changes how the
     // table underneath has to be read.
     classroomsCall.mockResolvedValue([listRow()]);
     classroomCall.mockResolvedValue(
@@ -177,8 +177,8 @@ describe("MidtermRecordsBrowser", () => {
     );
     const out = await render();
 
-    expect(out).toContain("2 retake papers");
-    expect(out).not.toContain("has a retake");
+    expect(out).toContain("2 ta qayta topshirish imtihoni");
+    expect(out).not.toContain("qayta topshirish bor");
   });
 
   it("renders a failed DETAIL request as a failure, not as a classroom with no papers", async () => {
@@ -186,7 +186,7 @@ describe("MidtermRecordsBrowser", () => {
     classroomCall.mockRejectedValue(new Error("boom"));
     const out = await render();
 
-    expect(out).toContain("Could not load this classroom's midterms");
-    expect(out).not.toContain("No midterms in this classroom");
+    expect(out).toContain("Xatolik yuz berdi: guruhning midtermlari yuklanmadi");
+    expect(out).not.toContain("Bu guruhda midterm yo'q");
   });
 });

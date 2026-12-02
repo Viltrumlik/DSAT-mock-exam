@@ -10,7 +10,7 @@
 import { useState, type ReactNode } from "react";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { AVATAR_TONE, Badge, chipClass, initialsOf, toneOf, type BadgeTone } from "@/features/console/ui";
+import { AVATAR_TONE, Badge, chipClass, initialsOf, toneOf, uzDate, type BadgeTone } from "@/features/console/ui";
 import { cn } from "@/lib/cn";
 
 // ── look ─────────────────────────────────────────────────────────────────
@@ -18,7 +18,7 @@ import { cn } from "@/lib/cn";
 
 /** A console card. */
 export const CARD = "rounded-ms-card bg-ms-card shadow-ms-1";
-/** A small label over a group: "Classroom", "Recipients · 3". */
+/** A small label over a group: "Guruh", "Qabul qiluvchilar · 3". */
 export const EYEBROW = "text-ms-over flex items-center gap-1.5 text-ms-fg-3";
 /** A pickable row (a student, a test, a mode); `ROW_ON` once picked. */
 export const ROW = "ms-transition ms-press flex w-full items-center gap-3 rounded-ms-ctl border px-3.5 py-3 text-left";
@@ -28,12 +28,13 @@ export const ROW_ON = "border-ms-primary bg-ms-primary-soft";
 export const LINE = "flex min-w-0 items-center gap-3 rounded-ms-ctl border border-ms-border bg-ms-card px-3.5 py-2.5";
 /** Nothing to list, said in a dashed box. */
 export const EMPTY_BOX = "rounded-ms-ctl border border-dashed border-ms-border-strong p-6 text-center text-[14px] text-ms-fg-3";
-/** A plain text action ("Clear all"). */
+/** A plain text action ("Hammasini tozalash"). */
 export const TEXT_ACTION = "ms-transition rounded-[6px] text-[13px] font-medium text-ms-fg-3 hover:text-ms-fg";
 
 // Tables: the card clips (rows have a hover background), the inner div scrolls sideways.
 export const TABLE_CARD = "overflow-hidden rounded-ms-card bg-ms-card shadow-ms-1";
-export const TABLE = "w-full border-separate border-spacing-0 text-[14px] text-ms-fg";
+// `ms-strips`: lc-up's row strips in the admin console (globals.css).
+export const TABLE = "ms-strips w-full border-separate border-spacing-0 text-[14px] text-ms-fg";
 const TH_BASE = "h-10 whitespace-nowrap border-b border-ms-border bg-ms-card px-3 text-[13px] font-medium text-ms-fg-3 first:pl-5 last:pr-5";
 export const TH = `${TH_BASE} text-left`;
 export const TH_R = `${TH_BASE} text-right`;
@@ -48,13 +49,68 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   EXPIRED: "attention",
 };
 
-/** A grant's status, in its own word ("ACTIVE"), as a console pill. */
+/** A grant's status in Uzbek; a code the console does not know shows as it came. */
+const STATUS_WORD: Record<string, string> = {
+  ACTIVE: "Faol",
+  REVOKED: "Bekor qilingan",
+  EXPIRED: "Muddati o'tgan",
+};
+
+/** A grant's status as a console pill: "Faol", "Bekor qilingan", "Muddati o'tgan". */
 export function GrantStatus({ status }: { status: string }) {
   return (
     <Badge tone={STATUS_TONE[status] ?? "neutral"} dot>
-      {status}
+      {STATUS_WORD[status] ?? status}
     </Badge>
   );
+}
+
+// ── words ────────────────────────────────────────────────────────────────
+
+/** Where a grant came from (`ResourceAccessGrant.SOURCE_CHOICES`), in Uzbek. */
+const SOURCE_WORD: Record<string, string> = {
+  MANUAL: "Qo'lda",
+  BULK: "Ommaviy",
+  CLASSROOM: "Guruh",
+  PURCHASE: "Xarid",
+  SYSTEM: "Tizim",
+};
+
+export function grantSourceLabel(source: string): string {
+  return SOURCE_WORD[source] ?? source;
+}
+
+/** A grant's history step (`AccessGrantEvent.ACTION_CHOICES`), in Uzbek. */
+const ACTION_WORD: Record<string, string> = {
+  GRANTED: "Berildi",
+  REVOKED: "Bekor qilindi",
+  EXPIRED: "Muddati o'tdi",
+  EXTENDED: "Uzaytirildi",
+  RESTORED: "Tiklandi",
+  BACKFILLED: "Avtomatik qo'shildi",
+};
+
+export function grantActionLabel(action: string): string {
+  return ACTION_WORD[action] ?? action;
+}
+
+/** A kind of test the picker offers (`lib/accessApi` resource types), in Uzbek. */
+const TYPE_WORD: Record<string, string> = {
+  practice_test: "Past paper",
+  mock_exam: "Mock imtihon",
+  midterm: "Midterm",
+  practice_test_pack: "Amaliy testlar to'plami",
+  assessment_set: "Topshiriqlar to'plami",
+  module: "Modul",
+};
+
+export function accessTypeLabel(type: string): string {
+  return TYPE_WORD[type] ?? type;
+}
+
+/** When a grant runs out, as the console writes a day ("1-dekabr, 2026"); "—" for never. */
+export function expiryLabel(iso: string | null | undefined): string {
+  return uzDate(iso) || "—";
 }
 
 // ── avatar ───────────────────────────────────────────────────────────────
@@ -126,7 +182,7 @@ export function RemovableChip({ label, onRemove }: { label: string; onRemove: ()
       <span className="max-w-[220px] truncate">{label}</span>
       <button
         type="button"
-        aria-label="Remove"
+        aria-label="Olib tashlash"
         onClick={onRemove}
         className="ms-press grid size-[26px] shrink-0 place-items-center rounded-full hover:bg-ms-primary-soft-2"
       >

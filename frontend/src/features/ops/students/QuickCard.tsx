@@ -14,6 +14,9 @@ import {
   buttonClass,
   signedAmount,
   tashkentToday,
+  uzDateShort,
+  uzMonth,
+  UZ_WEEKDAYS_SHORT,
   type BadgeTone,
 } from "@/features/console/ui";
 import type { StudentGroupCell, StudentRow } from "@/features/ops/changelist/peopleApi";
@@ -30,19 +33,19 @@ import { groupLabel, groupLevel, shortDay, timeRange } from "./format";
  */
 
 const SEAT: Record<string, { label: string; tone: BadgeTone }> = {
-  active: { label: "Active", tone: "positive" },
+  active: { label: "Faol", tone: "positive" },
   trial: { label: "DEMO", tone: "demo" },
-  frozen: { label: "Frozen", tone: "frozen" },
+  frozen: { label: "Muzlatilgan", tone: "frozen" },
 };
 
 const MARK: Record<string, { label: string; icon: IconName; className: string }> = {
-  PRESENT: { label: "Present", icon: "check", className: "bg-ms-positive-soft text-ms-positive-fg" },
-  LATE: { label: "Late", icon: "clock", className: "bg-ms-attention-soft text-ms-attention-fg" },
-  ABSENT: { label: "Absent", icon: "x", className: "bg-ms-critical-soft text-ms-critical-fg" },
-  EXCUSED: { label: "Excused", icon: "minus", className: "bg-ms-surface-2 text-ms-fg-3" },
+  PRESENT: { label: "Keldi", icon: "check", className: "bg-ms-positive-soft text-ms-positive-fg" },
+  LATE: { label: "Kechikdi", icon: "clock", className: "bg-ms-attention-soft text-ms-attention-fg" },
+  ABSENT: { label: "Kelmadi", icon: "x", className: "bg-ms-critical-soft text-ms-critical-fg" },
+  EXCUSED: { label: "Sababli", icon: "minus", className: "bg-ms-surface-2 text-ms-fg-3" },
 };
 
-const WEEKDAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAY = UZ_WEEKDAYS_SHORT;
 /** The attendance part reaches back this far (`users/people_parts.attendance_part`). */
 const WINDOW_DAYS = 62;
 
@@ -64,9 +67,11 @@ export function coveredMonths(today: string): string[] {
   return out;
 }
 
+/** "2026-11" → "Noyabr 2026": a month on its own line, capitalised. */
 function monthTitle(key: string): string {
   const [y, m] = key.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const name = uzMonth(m);
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${y}`;
 }
 
 export function QuickCard({
@@ -100,9 +105,9 @@ export function QuickCard({
     .filter((r) => r.class_id === group.id && r.date.startsWith(month))
     .sort((a, b) => a.date.localeCompare(b.date));
   const facts = [
-    group.joined ? `Joined ${shortDay(group.joined)}` : "",
+    group.joined ? `Qo'shilgan: ${shortDay(group.joined)}` : "",
     [days, time].filter(Boolean).join(" "),
-    group.room ? `Room ${group.room}` : "",
+    group.room ? `${group.room}-xona` : "",
     group.teacher?.name ?? "",
   ].filter(Boolean);
 
@@ -115,7 +120,7 @@ export function QuickCard({
             {name}
           </h2>
           <p className="truncate text-[13px] tabular-nums text-ms-fg-2">
-            {[formatPhone(student.phone) || "No phone", parentPhone ? `parent ${parentPhone}` : ""].filter(Boolean).join(" · ")}
+            {[formatPhone(student.phone) || "Telefon yo'q", parentPhone ? `ota-ona ${parentPhone}` : ""].filter(Boolean).join(" · ")}
           </p>
         </div>
         {balance !== null && balance !== undefined ? (
@@ -127,7 +132,7 @@ export function QuickCard({
             <span data-balance>{signedAmount(balance)}</span>
           </Badge>
         ) : null}
-        <Button variant="ghost" size="sm" icon="x" aria-label="Close" tooltip={false} onClick={onClose} />
+        <Button variant="ghost" size="sm" icon="x" aria-label="Yopish" tooltip={false} onClick={onClose} />
       </div>
 
       <div className="flex flex-col gap-3 overflow-y-auto px-5 py-4">
@@ -136,7 +141,7 @@ export function QuickCard({
             variant="ghost"
             size="sm"
             icon="left"
-            aria-label="Previous month"
+            aria-label="Oldingi oy"
             disabled={monthIndex === 0}
             onClick={() => setMonthIndex((i) => Math.max(0, i - 1))}
           />
@@ -147,7 +152,7 @@ export function QuickCard({
             variant="ghost"
             size="sm"
             icon="right"
-            aria-label="Next month"
+            aria-label="Keyingi oy"
             disabled={monthIndex === months.length - 1}
             onClick={() => setMonthIndex((i) => Math.min(months.length - 1, i + 1))}
           />
@@ -163,19 +168,19 @@ export function QuickCard({
           {facts.length ? <p className="text-[13px] text-ms-fg-2">{facts.join(" · ")}</p> : null}
 
           {attendance.isPending ? (
-            <p className="text-[13px] text-ms-fg-3">Loading marks…</p>
+            <p className="text-[13px] text-ms-fg-3">Davomat yuklanmoqda…</p>
           ) : attendance.isError ? (
             <p role="alert" className="flex items-center gap-2 text-[13px] text-ms-critical-fg">
-              Could not load the marks.
+              Xatolik yuz berdi: davomat yuklanmadi.
               <Button variant="ghost" size="sm" icon="refresh" onClick={() => void attendance.refetch()}>
-                Retry
+                Qayta urinish
               </Button>
             </p>
           ) : marks.length ? (
-            <ul aria-label={`Marks in ${monthTitle(month)}`} className="flex flex-wrap gap-1">
+            <ul aria-label={`Davomat: ${monthTitle(month)}`} className="flex flex-wrap gap-1">
               {marks.map((r) => {
                 const look = MARK[r.status] ?? MARK.EXCUSED;
-                const day = shortDay(r.date).replace(/ \d{4}$/, "");
+                const day = uzDateShort(r.date);
                 return (
                   <li
                     key={`${r.date}-${r.class_id}`}
@@ -190,14 +195,14 @@ export function QuickCard({
               })}
             </ul>
           ) : (
-            <p className="text-[13px] text-ms-fg-3">No marks in {monthTitle(month)}.</p>
+            <p className="text-[13px] text-ms-fg-3">{monthTitle(month)}: davomat yo&apos;q.</p>
           )}
         </section>
       </div>
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-ms-border px-5 py-3">
         <Link href={`/ops/students/${student.id}`} prefetch={false} data-autofocus className={buttonClass({ variant: "primary" })}>
-          Open student page
+          Talaba sahifasini ochish
         </Link>
       </div>
     </Dialog>

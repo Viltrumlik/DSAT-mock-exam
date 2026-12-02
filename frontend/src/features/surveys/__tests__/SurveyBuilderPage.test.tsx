@@ -129,46 +129,46 @@ describe("the survey builder", () => {
   it("tells anyone but a super admin who manages surveys", async () => {
     me = { role: "admin" };
     await render();
-    expect(host.textContent).toContain("Surveys are managed by a super admin.");
-    expect(host.textContent).toContain("Ask a super admin to create or publish a survey.");
+    expect(host.textContent).toContain("So'rovnomalarni super admin boshqaradi.");
+    expect(host.textContent).toContain("So'rovnoma yaratish yoki nashr qilish uchun super adminga murojaat qiling.");
     expect(host.querySelector("#new-survey-title")).toBeNull();
   });
 
   it("shows the header, the list with each survey's state and counts, and the empty pane", async () => {
     await render();
-    expect(host.querySelector("h1")!.textContent).toBe("Surveys");
-    expect(host.textContent).toContain("Admin console · Super admin");
+    expect(host.querySelector("h1")!.textContent).toBe("So'rovnomalar");
+    expect(host.textContent).toContain("· Super admin");
     const first = host.querySelector('[data-survey="1"]')!;
     expect(first.textContent).toContain("Autumn feedback");
-    expect(first.textContent).toContain("Draft");
-    expect(first.textContent).toContain("2 q · 3 replies");
+    expect(first.textContent).toContain("Qoralama");
+    expect(first.textContent).toContain("2 ta savol · 3 ta javob");
     // Published but past its closing date reads as closed.
-    expect(host.querySelector('[data-survey="2"]')!.textContent).toContain("Closed by date");
-    expect(host.textContent).toContain("Pick a survey to start");
+    expect(host.querySelector('[data-survey="2"]')!.textContent).toContain("Muddati tugagan");
+    expect(host.textContent).toContain("So'rovnomani tanlang");
   });
 
   it("says so when there are no surveys, and when the list fails", async () => {
     api.adminList.mockResolvedValue([]);
     await render();
-    expect(host.textContent).toContain("No surveys yet");
-    expect(host.textContent).toContain("Create one above and it will show up here.");
+    expect(host.textContent).toContain("Hali so'rovnoma yo'q");
+    expect(host.textContent).toContain("Yuqorida yarating, u shu yerda paydo bo'ladi.");
 
     act(() => root.unmount());
     root = createRoot(host);
     api.adminList.mockRejectedValue(new Error("boom"));
     await render();
-    expect(host.textContent).toContain("Couldn’t load surveys");
-    expect(buttonIn(host, "Retry")).toBeDefined();
+    expect(host.textContent).toContain("Xatolik yuz berdi: so'rovnomalar yuklanmadi");
+    expect(buttonIn(host, "Qayta urinish")).toBeDefined();
   });
 
   it("creates a survey with the title only, then opens it", async () => {
     api.adminCreate.mockResolvedValue(survey(1, { title: "Autumn feedback" }));
     await render();
-    const create = buttonIn(host, "Create")!;
+    const create = buttonIn(host, "Yaratish")!;
     expect(create.disabled).toBe(true);
     await type(host.querySelector<HTMLInputElement>("#new-survey-title")!, "  Autumn feedback  ");
-    expect(buttonIn(host, "Create")!.disabled).toBe(false);
-    await click(buttonIn(host, "Create")!);
+    expect(buttonIn(host, "Yaratish")!.disabled).toBe(false);
+    await click(buttonIn(host, "Yaratish")!);
     expect(api.adminCreate).toHaveBeenCalledWith({ title: "Autumn feedback" });
     expect(host.querySelector<HTMLInputElement>("#new-survey-title")!.value).toBe("");
     expect(host.textContent).toContain("Question 11");
@@ -178,7 +178,7 @@ describe("the survey builder", () => {
     api.adminCreate.mockRejectedValue({ response: { data: { title: ["Ensure this field has no more than 200 characters."] } } });
     await render();
     await type(host.querySelector<HTMLInputElement>("#new-survey-title")!, "Long");
-    await click(buttonIn(host, "Create")!);
+    await click(buttonIn(host, "Yaratish")!);
     expect(host.textContent).toContain("title: Ensure this field has no more than 200 characters.");
   });
 
@@ -187,10 +187,10 @@ describe("the survey builder", () => {
     await render();
     await click(host.querySelector('[data-survey="1"]')!);
     expect(host.querySelector("h2")!.textContent).toBe("Autumn feedback");
-    expect(host.textContent).toContain("2 questions · 0 replies");
+    expect(host.textContent).toContain("2 ta savol · 0 ta javob");
     expect(host.querySelector('[data-question="11"]')!.textContent).toContain("1.Question 11");
     expect(host.querySelector('[data-question="12"]')!.textContent).toContain("2.Question 12*");
-    await click(buttonIn(host, "Publish")!);
+    await click(buttonIn(host, "Nashr qilish")!);
     expect(api.adminUpdate).toHaveBeenCalledWith(1, { status: "PUBLISHED" }, undefined);
   });
 
@@ -199,8 +199,8 @@ describe("the survey builder", () => {
     api.adminList.mockResolvedValue([survey(3)]);
     await render();
     await click(host.querySelector('[data-survey="3"]')!);
-    expect(buttonIn(host, "Publish")!.disabled).toBe(true);
-    expect(host.textContent).toContain("No questions yet");
+    expect(buttonIn(host, "Nashr qilish")!.disabled).toBe(true);
+    expect(host.textContent).toContain("Hali savol yo'q");
   });
 
   it("saves the audience with the narrowing cleared, and warns when it reaches nobody", async () => {
@@ -219,7 +219,7 @@ describe("the survey builder", () => {
     root = createRoot(host);
     await render();
     await click(host.querySelector('[data-survey="1"]')!);
-    expect(host.textContent).toContain("This survey currently reaches nobody");
+    expect(host.textContent).toContain("Bu so'rovnoma hozir hech kimga bormaydi");
     expect(host.querySelector("#survey-level")).not.toBeNull();
   });
 
@@ -227,14 +227,14 @@ describe("the survey builder", () => {
     api.addQuestion.mockResolvedValue(question(13));
     await render();
     await click(host.querySelector('[data-survey="1"]')!);
-    await click(buttonIn(host, "Add a question")!);
-    expect(host.textContent).toContain("New question");
+    await click(buttonIn(host, "Savol qo'shish")!);
+    expect(host.textContent).toContain("Yangi savol");
     // Nothing to ask yet: the reason shows and the button stays off.
-    expect(host.textContent).toContain("The question needs something to ask.");
-    expect(buttonIn(host, "Add question")!.disabled).toBe(true);
+    expect(host.textContent).toContain("Savolda so'raladigan narsa bo'lishi kerak.");
+    expect(buttonIn(host, "Savolni qo'shish")!.disabled).toBe(true);
     await type(host.querySelector<HTMLInputElement>("#q-new-prompt")!, "  How was it?  ");
-    expect(buttonIn(host, "Add question")!.disabled).toBe(false);
-    await click(buttonIn(host, "Add question")!);
+    expect(buttonIn(host, "Savolni qo'shish")!.disabled).toBe(false);
+    await click(buttonIn(host, "Savolni qo'shish")!);
     expect(api.addQuestion).toHaveBeenCalledTimes(1);
     const [surveyId, body, image] = api.addQuestion.mock.calls[0];
     expect(surveyId).toBe(1);
@@ -248,18 +248,18 @@ describe("the survey builder", () => {
       condition_operator: "",
       condition_value: null,
     });
-    expect(host.textContent).not.toContain("New question");
+    expect(host.textContent).not.toContain("Yangi savol");
   });
 
   it("asks before deleting a survey, and shows a refusal inside the dialog", async () => {
     api.adminDelete.mockRejectedValue({ response: { data: { detail: "This survey has replies." } } });
     await render();
     await click(host.querySelector('[data-survey="1"]')!);
-    await click(byLabel("Delete survey"));
+    await click(byLabel("So'rovnomani o'chirish"));
     const d = dialog()!;
-    expect(d.textContent).toContain("Delete this survey?");
-    expect(d.textContent).toContain("“Autumn feedback” and its questions will be permanently deleted. This cannot be undone.");
-    await click(buttonIn(d, "Delete survey")!);
+    expect(d.textContent).toContain("Bu so'rovnoma o'chirilsinmi?");
+    expect(d.textContent).toContain("“Autumn feedback” va uning savollari butunlay o'chiriladi. Buni ortga qaytarib bo'lmaydi.");
+    await click(buttonIn(d, "So'rovnomani o'chirish")!);
     expect(api.adminDelete).toHaveBeenCalledWith(1);
     expect(dialog()!.textContent).toContain("This survey has replies.");
   });
@@ -268,19 +268,19 @@ describe("the survey builder", () => {
     api.adminDetail.mockResolvedValue(survey(1, { title: "Autumn feedback", response_count: 2, questions: [question(11)], question_count: 1 }));
     await render();
     await click(host.querySelector('[data-survey="1"]')!);
-    await click(byLabel("Delete survey"));
+    await click(byLabel("So'rovnomani o'chirish"));
     const d = dialog()!;
-    expect(d.textContent).toContain("“Autumn feedback” has 2 replies. A survey with replies cannot be deleted — close it instead, and the answers stay.");
-    expect(buttonIn(d, "Delete survey")!.disabled).toBe(true);
+    expect(d.textContent).toContain("“Autumn feedback” so'rovnomasida 2 ta javob bor. Javobi bor so'rovnomani o'chirib bo'lmaydi — uning o'rniga uni yoping, javoblar saqlanib qoladi.");
+    expect(buttonIn(d, "So'rovnomani o'chirish")!.disabled).toBe(true);
   });
 
   it("opens the replies: the empty state, then the summaries", async () => {
     await render();
     await click(host.querySelector('[data-survey="1"]')!);
-    await click(buttonIn(host, "Replies")!);
-    expect(host.textContent).toContain("Replies — Autumn feedback");
-    expect(host.textContent).toContain("No replies yet");
-    expect(host.textContent).toContain("0 replies(sent to everyone — no fixed roster to count against)");
+    await click(buttonIn(host, "Javoblar")!);
+    expect(host.textContent).toContain("Javoblar — Autumn feedback");
+    expect(host.textContent).toContain("Hali javob yo'q");
+    expect(host.textContent).toContain("0 ta javob(hammaga yuborilgan — solishtiradigan aniq ro'yxat yo'q)");
     expect(buttonIn(host, "CSV")!.disabled).toBe(true);
 
     api.results.mockResolvedValue({
@@ -294,18 +294,18 @@ describe("the survey builder", () => {
     root = createRoot(host);
     await render();
     await click(host.querySelector('[data-survey="1"]')!);
-    await click(buttonIn(host, "Replies")!);
+    await click(buttonIn(host, "Javoblar")!);
     const first = host.querySelector('[data-summary="11"]')!;
-    expect(first.textContent).toContain("4 answered · 1 skipped");
+    expect(first.textContent).toContain("4 ta javob berdi · 1 ta o'tkazib yubordi");
     expect(first.textContent).toContain("Good3(75%)");
     const second = host.querySelector('[data-summary="12"]')!;
-    expect(second.textContent).toContain("shown to some");
-    expect(second.textContent).toContain("average out of 5");
-    expect(second.textContent).toContain("1 below 3");
-    expect(second.textContent).toContain("1 wrote more");
+    expect(second.textContent).toContain("ba'zilarga ko'rsatilgan");
+    expect(second.textContent).toContain("o'rtacha, 5 dan");
+    expect(second.textContent).toContain("1 tasi 3 dan past");
+    expect(second.textContent).toContain("1 kishi batafsil yozdi");
     expect(second.textContent).toContain("Too fast");
 
-    await click(Array.from(host.querySelectorAll<HTMLButtonElement>('[role="radio"]')).find((b) => b.textContent === "Each reply (1)")!);
+    await click(Array.from(host.querySelectorAll<HTMLButtonElement>('[role="radio"]')).find((b) => b.textContent === "Har bir javob (1)")!);
     expect(host.querySelector('[data-reply="7"]')!.textContent).toContain("Ali Valiyev");
   });
 
@@ -320,12 +320,12 @@ describe("the survey builder", () => {
     );
     await render();
     await click(host.querySelector('[data-survey="1"]')!);
-    await click(buttonIn(host, "Replies")!);
+    await click(buttonIn(host, "Javoblar")!);
     expect(api.results).toHaveBeenCalledWith(1, { level: undefined });
-    await choose(byLabel("Filter by level") as HTMLSelectElement, "junior");
+    await choose(byLabel("Daraja bo'yicha filtr") as HTMLSelectElement, "junior");
     expect(api.results).toHaveBeenCalledWith(1, { level: "junior" });
-    expect(text()).toContain(`No replies from ${levelLabel("junior")}`);
-    await click(buttonIn(host, "Clear filter")!);
-    expect(text()).toContain("Each reply (1)");
+    expect(text()).toContain(`${levelLabel("junior")} darajasidan javob yo'q`);
+    await click(buttonIn(host, "Filtrni tozalash")!);
+    expect(text()).toContain("Har bir javob (1)");
   });
 });

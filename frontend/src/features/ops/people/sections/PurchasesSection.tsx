@@ -12,12 +12,12 @@ import { usePersonPart, type PersonPurchases } from "../personApi";
  */
 
 const STATUS_TONE: Record<string, "attention" | "positive" | "neutral"> = { PENDING: "attention", FULFILLED: "positive", CANCELLED: "neutral" };
-const CURRENCY: Record<string, string> = { COIN: "coins", STRIKE: "strikes" };
+const CURRENCY: Record<string, string> = { COIN: "tanga", STRIKE: "strike" };
 
 export function PurchasesSection({ id }: { id: number }) {
   const query = usePersonPart<PersonPurchases>(id, "purchases");
   return (
-    <Fieldset title="Purchases" description="Bought in the shop with coins or strikes, newest first">
+    <Fieldset title="Xaridlar" description="Marketdan tanga yoki strike evaziga olinganlar, eng yangisi birinchi">
       <PartBody
         query={query}
         isEmpty={(d) => d.orders.length === 0}
@@ -27,10 +27,10 @@ export function PurchasesSection({ id }: { id: number }) {
               <table className="w-full min-w-[520px] text-[14px]">
                 <thead>
                   <tr>
-                    <th scope="col" className="px-3 text-left">Date</th>
-                    <th scope="col" className="px-3 text-left">Item</th>
-                    <th scope="col" className="px-3 text-right">Price</th>
-                    <th scope="col" className="px-3 text-left">Status</th>
+                    <th scope="col" className="px-3 text-left">Sana</th>
+                    <th scope="col" className="px-3 text-left">Mahsulot</th>
+                    <th scope="col" className="px-3 text-right">Narx</th>
+                    <th scope="col" className="px-3 text-left">Holat</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -53,7 +53,7 @@ export function PurchasesSection({ id }: { id: number }) {
                 </tbody>
               </table>
             </div>
-            {d.truncated ? <p className="mt-3 text-xs text-ms-fg-3">Showing the latest 100.</p> : null}
+            {d.truncated ? <p className="mt-3 text-xs text-ms-fg-3">Oxirgi 100 tasi ko&apos;rsatilgan.</p> : null}
           </>
         )}
       />

@@ -385,7 +385,7 @@ class WorkingHoursEndpoint(SupportWorkingHoursBase):
             format="json",
         )
         self.assertEqual(res.status_code, 400)
-        self.assertIn("Monday", res.json()["detail"])
+        self.assertIn("Dushanba", res.json()["detail"])
 
 
 class EligibilityConsistency(SupportWorkingHoursBase):

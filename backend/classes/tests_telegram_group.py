@@ -875,7 +875,7 @@ class AuditSweepTests(TelegramGroupBase):
         self.tg.bot_rights["can_restrict_members"] = False
         health = tg.group_health(self.classroom)
         self.assertFalse(health.ok)
-        self.assertIn("remove members", health.problem)
+        self.assertIn("guruhdan chiqara olmaydi", health.problem)
 
     def test_expired_tickets_are_cleared(self):
         link = self.issue_for(self.student)

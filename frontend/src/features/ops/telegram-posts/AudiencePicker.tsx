@@ -39,10 +39,10 @@ export function AudiencePicker({
       {allowSpecific ? (
         <div className="flex flex-wrap gap-2">
           <RadioPill checked={value.mode === "filter"} onChange={() => onChange({ ...value, mode: "filter" })}>
-            By subject and level
+            Fan va daraja bo&apos;yicha
           </RadioPill>
           <RadioPill checked={value.mode === "groups"} onChange={() => onChange({ ...value, mode: "groups" })}>
-            Specific groups
+            Tanlangan guruhlar
           </RadioPill>
         </div>
       ) : null}
@@ -88,7 +88,7 @@ export function AudiencePicker({
       <p className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ms-fg-2">
         <Icon name="ms-classpost" size="sm" className="text-ms-fg-3" />
         <span>
-          Goes to <span className="tabular-nums">{count}</span> Telegram group{count === 1 ? "" : "s"}.
+          <span className="tabular-nums">{count}</span> ta Telegram guruhga boradi.
         </span>
       </p>
     </div>

@@ -549,17 +549,19 @@ def read_weekly_schedule(support_teacher) -> tuple[list[dict], bool]:
     yet" rather than implying a decision somebody made.
     """
     from .models_support import SupportWorkingHours
+    from .uz_words import WEEKDAYS
 
     stored = weekly_hours_for(support_teacher)
     configured = bool(stored)
     out = []
-    for weekday, label in SupportWorkingHours.WEEKDAY_CHOICES:
+    for weekday, _ in SupportWorkingHours.WEEKDAY_CHOICES:
         is_working, start_hour, end_hour = stored.get(
             weekday, (True, CALENDAR_OPEN_HOUR, CALENDAR_CLOSE_HOUR)
         )
         out.append({
             "weekday": weekday,
-            "label": label,
+            # The admin console's own word for the day ("Dushanba"); the model's choices stay English.
+            "label": WEEKDAYS[weekday],
             # An unconfigured teacher is open by default; a configured one with no row for
             # this day is not working. Mirrors `_within_working_hours` exactly — the form has
             # to show the same answer the booking calendar will give.
@@ -592,26 +594,28 @@ def write_weekly_schedule(support_teacher, days) -> list[dict]:
         try:
             weekday = int(raw.get("weekday"))
         except (TypeError, ValueError):
-            raise ValidationError("Each day needs a weekday from 0 (Monday) to 6 (Sunday).")
+            raise ValidationError("Har bir kunda hafta kuni bo'lishi kerak: 0 (dushanba) dan 6 (yakshanba) gacha.")
         if not (0 <= weekday <= 6):
-            raise ValidationError("Weekday must be 0 (Monday) to 6 (Sunday).")
+            raise ValidationError("Hafta kuni 0 (dushanba) dan 6 (yakshanba) gacha bo'lishi kerak.")
 
         is_working = bool(raw.get("is_working", True))
         try:
             start_hour = int(raw.get("start_hour", CALENDAR_OPEN_HOUR))
             end_hour = int(raw.get("end_hour", CALENDAR_CLOSE_HOUR))
         except (TypeError, ValueError):
-            raise ValidationError("Working hours must be whole hours.")
+            raise ValidationError("Ish soatlari butun soat bo'lishi kerak.")
 
         start_hour = max(0, min(23, start_hour))
         end_hour = max(1, min(24, end_hour))
         if end_hour <= start_hour:
-            label = dict(SupportWorkingHours.WEEKDAY_CHOICES)[weekday]
-            raise ValidationError(f"{label}: the finish time must be after the start time.")
+            # The weekday in Uzbek for the admin console (the model's choices stay as they are).
+            from .uz_words import WEEKDAYS
+
+            raise ValidationError(f"{WEEKDAYS[weekday]}: tugash vaqti boshlanish vaqtidan keyin bo'lishi kerak.")
         by_weekday[weekday] = (is_working, start_hour, end_hour)
 
     if not by_weekday:
-        raise ValidationError("A schedule needs at least one day.")
+        raise ValidationError("Jadvalda kamida bitta kun bo'lishi kerak.")
 
     for weekday, (is_working, start_hour, end_hour) in by_weekday.items():
         SupportWorkingHours.objects.update_or_create(

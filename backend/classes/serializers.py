@@ -171,19 +171,19 @@ class ClassroomCreateSerializer(serializers.ModelSerializer):
     def validate_name(self, value):
         value = (value or "").strip()
         if not value:
-            raise serializers.ValidationError("Name is required.")
+            raise serializers.ValidationError("Guruh nomini kiriting.")
         if len(value) > 120:
-            raise serializers.ValidationError("Name must be at most 120 characters.")
+            raise serializers.ValidationError("Guruh nomi ko'pi bilan 120 ta belgi bo'lishi mumkin.")
         return value
 
     def validate_max_students(self, value):
         if value is not None and value < 1:
-            raise serializers.ValidationError("max_students must be at least 1.")
+            raise serializers.ValidationError("Talabalar soni kamida 1 bo'lishi kerak.")
         return value
 
     def validate_lesson_hours(self, value):
         if value is not None and value < 1:
-            raise serializers.ValidationError("lesson_hours must be at least 1.")
+            raise serializers.ValidationError("Dars soati kamida 1 bo'lishi kerak.")
         return value
 
     def validate(self, attrs):
@@ -196,7 +196,7 @@ class ClassroomCreateSerializer(serializers.ModelSerializer):
             allowed = Classroom.allowed_levels_for_subject(subject)
             if level not in allowed:
                 raise serializers.ValidationError(
-                    {"level": f"'{level}' is not a valid level for {subject} classrooms."}
+                    {"level": f"'{level}' darajasi {subject} guruhlariga to'g'ri kelmaydi."}
                 )
         return attrs
 
@@ -207,7 +207,7 @@ class ClassroomCreateSerializer(serializers.ModelSerializer):
         if value is None:
             return value
         if getattr(value, "is_frozen", False):
-            raise serializers.ValidationError("Teacher cannot be a frozen account.")
+            raise serializers.ValidationError("O'qituvchining akkaunti muzlatilgan.")
         subj = actor_subject_probe_for_domain_perm(value)
         if subj and authorize(
             value,
@@ -219,7 +219,7 @@ class ClassroomCreateSerializer(serializers.ModelSerializer):
         instance = getattr(self, "instance", None)
         if instance is not None and instance.teacher_id == value.pk:
             return value
-        raise serializers.ValidationError("Teacher must have user-management permission.")
+        raise serializers.ValidationError("O'qituvchida foydalanuvchilarni boshqarish ruxsati bo'lishi kerak.")
 
     def validate_branch(self, value):
         """A classroom may only be MOVED to a branch that is open.
@@ -239,7 +239,7 @@ class ClassroomCreateSerializer(serializers.ModelSerializer):
         instance = getattr(self, "instance", None)
         if instance is not None and instance.branch_id == value.pk:
             return value
-        raise serializers.ValidationError("That branch is closed.")
+        raise serializers.ValidationError("Bu filial yopilgan.")
 
     def validate_telegram_group_url(self, value):
         """Accept ``t.me/x`` by adding the scheme, refuse anything that is not Telegram.
@@ -264,7 +264,7 @@ class ClassroomCreateSerializer(serializers.ModelSerializer):
         host = (urlparse(value).hostname or "").lower().removeprefix("www.")
         if host not in ("t.me", "telegram.me", "telegram.dog"):
             raise serializers.ValidationError(
-                "That is not a Telegram link. It should start with https://t.me/"
+                "Bu Telegram havolasi emas. Havola https://t.me/ bilan boshlanishi kerak."
             )
         return value
 
@@ -305,7 +305,7 @@ class ClassroomAdminSerializer(ClassroomCreateSerializer):
 
     def validate_monthly_price(self, value):
         if value is not None and value < 1:
-            raise serializers.ValidationError("A monthly price is above zero, or empty for none yet.")
+            raise serializers.ValidationError("Oylik narx noldan katta bo'lishi kerak yoki hozircha bo'sh qoldiring.")
         return value
 
     class Meta(ClassroomCreateSerializer.Meta):

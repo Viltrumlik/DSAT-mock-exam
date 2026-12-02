@@ -75,7 +75,7 @@ describe("GrantPanel on a device outside Tashkent", () => {
       expiry.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
-    const grant = Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Grant access")!;
+    const grant = Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Ruxsat berish")!;
     await act(async () => grant.click());
 
     expect(grantResources).toHaveBeenCalledWith(

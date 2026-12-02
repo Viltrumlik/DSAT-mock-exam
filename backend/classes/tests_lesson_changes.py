@@ -54,7 +54,7 @@ class Case(TestCase):
 class ReasonTests(Case):
     def test_a_reason_is_required(self):
         for blank in ("", "   ", None):
-            with self.refused("A lesson change needs a reason."):
+            with self.refused("Sababni yozing."):
                 self.cancel(reason=blank)
         self.assertFalse(LessonChange.objects.exists())
 
@@ -62,7 +62,7 @@ class ReasonTests(Case):
         self.assertEqual(self.cancel(reason="  Teacher ill \n").reason, "Teacher ill")
 
     def test_a_reason_is_at_most_300_characters(self):
-        with self.refused("The reason is at most 300 characters."):
+        with self.refused("Sabab ko'pi bilan 300 ta belgi bo'lishi mumkin."):
             self.cancel(reason="x" * 301)
         self.assertEqual(len(self.cancel(reason="x" * 300).reason), 300)
 
@@ -75,31 +75,31 @@ class WindowTests(Case):
 
     def test_a_day_further_away_is_refused(self):
         for day in (date(2026, 11, 4), date(2027, 2, 8)):  # a Wednesday 33 days back, a Monday 63 ahead
-            with self.refused("Only a day from 6 Nov to 5 Feb can be changed."):
+            with self.refused("Faqat 6-noyabrdan 5-fevralgacha bo'lgan kunni o'zgartirish mumkin."):
                 self.cancel(day)
-        with self.refused("Only a day from 6 Nov to 5 Feb can be changed."):
+        with self.refused("Faqat 6-noyabrdan 5-fevralgacha bo'lgan kunni o'zgartirish mumkin."):
             self.holiday(date(2027, 2, 9))
 
     def test_the_new_day_too(self):
-        with self.refused("Only a day from 6 Nov to 5 Feb can be changed."):
+        with self.refused("Faqat 6-noyabrdan 5-fevralgacha bo'lgan kunni o'zgartirish mumkin."):
             self.move(MON, date(2027, 2, 6))
-        with self.refused("Only a day from 6 Nov to 5 Feb can be changed."):
+        with self.refused("Faqat 6-noyabrdan 5-fevralgacha bo'lgan kunni o'zgartirish mumkin."):
             self.move(MON, date(2026, 11, 5))
         self.assertEqual(self.move(MON, date(2027, 2, 4)).new_day, date(2027, 2, 4))
 
 
 class ClassDayTests(Case):
     def test_a_day_the_class_does_not_meet_is_refused(self):
-        with self.refused("Junior G1 has no lesson on 8 Dec."):
+        with self.refused("Junior G1 guruhida 8-dekabr kuni dars yo'q."):
             self.cancel(TUE)
-        with self.refused("Junior G1 has no lesson on 13 Dec."):
+        with self.refused("Junior G1 guruhida 13-dekabr kuni dars yo'q."):
             self.move(SUN, THU)
 
     def test_a_day_already_changed_is_refused(self):
         self.cancel(MON)
-        with self.refused("Junior G1's lesson on 7 Dec was already changed. Undo that first."):
+        with self.refused("Junior G1 guruhining 7-dekabr kungi darsi allaqachon o'zgartirilgan. Avval uni ortga qaytaring."):
             self.cancel(MON)
-        with self.refused("Junior G1's lesson on 7 Dec was already changed. Undo that first."):
+        with self.refused("Junior G1 guruhining 7-dekabr kungi darsi allaqachon o'zgartirilgan. Avval uni ortga qaytaring."):
             self.move(MON, TUE)
 
     def test_after_an_undo_the_day_can_be_changed_again(self):
@@ -127,7 +127,7 @@ class HolidayTests(Case):
 
     def test_one_holiday_a_day(self):
         self.holiday(TUE)
-        with self.refused("8 Dec is already a centre holiday."):
+        with self.refused("8-dekabr allaqachon dam olish kuni."):
             self.holiday(TUE)
 
     def test_the_database_keeps_one_live_holiday_a_day(self):
@@ -142,12 +142,12 @@ class HolidayTests(Case):
 
     def test_not_on_a_day_a_lesson_was_moved_to(self):
         self.move(MON, TUE)
-        with self.refused("A lesson of Junior G1 was moved to 8 Dec. Undo that move first."):
+        with self.refused("Junior G1 guruhining darsi 8-dekabrga ko'chirilgan. Avval o'sha ko'chirishni ortga qaytaring."):
             self.holiday(TUE)
 
     def test_a_class_cancel_on_a_holiday_is_refused(self):
         self.holiday(WED)
-        with self.refused("9 Dec is a centre holiday already."):
+        with self.refused("9-dekabr dam olish kuni."):
             self.cancel(WED)
 
     def test_a_lesson_on_a_holiday_can_still_be_moved(self):
@@ -161,22 +161,22 @@ class MoveTests(Case):
         self.assertEqual((change.classroom, change.day, change.kind, change.new_day), (self.room, MON, "move", TUE))
 
     def test_the_new_day_is_another_day(self):
-        with self.refused("Choose another day to move the lesson to."):
+        with self.refused("Darsni ko'chirish uchun boshqa kunni tanlang."):
             self.move(MON, MON)
 
     def test_not_to_a_centre_holiday(self):
         self.holiday(TUE)
-        with self.refused("8 Dec is a centre holiday."):
+        with self.refused("8-dekabr dam olish kuni."):
             self.move(MON, TUE)
 
     def test_not_to_a_day_the_class_already_meets(self):
         # One class has one register a day, so a second lesson on Wednesday would have nowhere to be marked.
-        with self.refused("Junior G1 already has a lesson on 9 Dec. Choose a day it does not meet."):
+        with self.refused("Junior G1 guruhida 9-dekabr kuni dars bor. Guruhning dars kuni bo'lmagan kunni tanlang."):
             self.move(MON, WED)
 
     def test_not_to_a_day_another_of_its_lessons_was_moved_to(self):
         self.move(MON, TUE)
-        with self.refused("Another lesson of Junior G1 was moved to 8 Dec already. Choose another day."):
+        with self.refused("Junior G1 guruhining boshqa darsi allaqachon 8-dekabrga ko'chirilgan. Boshqa kunni tanlang."):
             self.move(WED, TUE)
 
     def test_to_a_sunday(self):
@@ -196,12 +196,12 @@ class UndoTests(Case):
     def test_only_a_live_change_is_undone(self):
         change = self.cancel(MON)
         L.undo(change, by=self.admin, today=TODAY)
-        with self.refused("This change was undone already."):
+        with self.refused("Bu o'zgarish allaqachon ortga qaytarilgan."):
             L.undo(change, by=self.admin, today=TODAY)
 
     def test_a_day_now_outside_the_window_stays(self):
         change = self.cancel(MON)
-        with self.refused("Only a day from"):
+        with self.refused("gacha bo'lgan kunni o'zgartirish mumkin."):
             L.undo(change, by=self.admin, today=TODAY + timedelta(days=32))
 
 

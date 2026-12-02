@@ -160,7 +160,7 @@ describe("toast", () => {
     act(() => void toast.show({ tone: "error", message: "Couldn’t save" }));
     tick(60_000);
     expect(q('[role="alert"]')?.textContent).toContain("Couldn’t save");
-    click(q('button[aria-label="Dismiss"]'));
+    click(q('button[aria-label="Yopish"]'));
     expect(q('[role="alert"]')).toBeNull();
   });
 
@@ -178,7 +178,7 @@ describe("toast", () => {
     });
     tick(10_000);
     expect(q('[role="status"]')).not.toBeNull();
-    const undoButton = [...box.querySelectorAll("button")].find((b) => b.textContent?.includes("Undo"))!;
+    const undoButton = [...box.querySelectorAll("button")].find((b) => b.textContent?.includes("Ortga qaytarish"))!;
     await act(async () => undoButton.click());
     expect(undo).toHaveBeenCalledTimes(1);
     expect(q('[role="status"]')).toBeNull();
@@ -190,7 +190,7 @@ describe("toast pause", () => {
     render(<Toaster />);
     act(() => void toast.show({ message: "Cleared 2 filters", undo: () => undefined }));
     const box = q('[role="status"]')!;
-    const undoButton = [...box.querySelectorAll("button")].find((b) => b.textContent?.includes("Undo"))!;
+    const undoButton = [...box.querySelectorAll("button")].find((b) => b.textContent?.includes("Ortga qaytarish"))!;
     // Pointer in, then keyboard focus on Undo, then the pointer leaves.
     act(() => box.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, relatedTarget: document.body })));
     act(() => undoButton.focus());
@@ -199,7 +199,7 @@ describe("toast pause", () => {
     expect(q('[role="status"]')).not.toBeNull();
     expect(q<SVGElement>(".animate-ms-countdown")!.style.animationPlayState).toBe("paused");
     // Focus moving to Dismiss stays inside the toast: still paused.
-    act(() => q<HTMLButtonElement>('button[aria-label="Dismiss"]')!.focus());
+    act(() => q<HTMLButtonElement>('button[aria-label="Yopish"]')!.focus());
     tick(20_000);
     expect(q('[role="status"]')).not.toBeNull();
     // Focus leaves the toast: the clock runs out what is left.
@@ -310,6 +310,6 @@ describe("shortcuts", () => {
     expect(q('[role="dialog"]')).toBeNull();
     input.blur();
     act(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true })));
-    expect(q('[role="dialog"]')?.textContent).toContain("Keyboard shortcuts");
+    expect(q('[role="dialog"]')?.textContent).toContain("Tezkor tugmalar");
   });
 });

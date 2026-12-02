@@ -12,12 +12,12 @@ export const SMS_TAB_IDS: readonly SmsTab[] = ["overview", "journal", "campaigns
 
 /** The tabs' names — on the page and in the console panel's tree under SMS (Shell v0.4). */
 export const SMS_TAB_LABEL: Record<SmsTab, string> = {
-  overview: "Overview",
-  journal: "Journal",
-  campaigns: "Campaigns",
-  debt: "Debt warnings",
-  balance: "Balance",
-  templates: "Templates",
+  overview: "Umumiy",
+  journal: "Jurnal",
+  campaigns: "Kampaniyalar",
+  debt: "Qarz eslatmalari",
+  balance: "Balans",
+  templates: "Shablonlar",
 };
 
 /**

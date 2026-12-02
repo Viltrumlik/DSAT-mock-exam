@@ -106,7 +106,7 @@ describe("SessionHistory", () => {
     // The owner asked for the topic by name; it is a column, not a tooltip.
     expect(out).toContain("Quadratic word problems");
     expect(out).toContain("Held");
-    expect(out).toContain("1–1 of 1");
+    expect(out).toContain("1–1 / 1");
   });
 
   it("renders a past unsettled booking as an action, not as a neutral 'Booked'", async () => {
@@ -119,9 +119,9 @@ describe("SessionHistory", () => {
     );
     const out = await render();
 
-    expect(out).toContain("Not settled yet");
+    expect(out).toContain("Hali belgilanmagan");
     // The pill carries its own explanation, readable without a mouse.
-    expect(out).toContain("it paid nobody");
+    expect(out).toContain("hech kimga ball berilmagan");
   });
 
   it("never shows a raw enum", async () => {
@@ -139,40 +139,40 @@ describe("SessionHistory", () => {
       page({ results: [row({ invited_by_id: 22, invited_by: "Bekzod S" })] }),
     );
     const out = await render();
-    expect(out).toContain("Invited by Bekzod S");
+    expect(out).toContain("Taklif qilgan: Bekzod S");
   });
 
   it("says a topic is missing rather than leaving a blank cell", async () => {
     sessions.mockResolvedValue(page({ results: [row({ topic: "" })] }));
     const out = await render();
-    expect(out).toContain("No topic given");
+    expect(out).toContain("Mavzu ko'rsatilmagan");
   });
 
   it("renders a failed request as a failure — never as 'no sessions'", async () => {
     sessions.mockRejectedValue(new Error("boom"));
     const out = await render();
 
-    expect(out).toContain("Could not load the support report");
-    expect(out).toContain("Nothing here is empty — it is unknown");
-    expect(out).not.toContain("No support sessions yet");
-    expect(out).not.toContain("No sessions match these filters");
+    expect(out).toContain("Xatolik yuz berdi: support hisoboti yuklanmadi");
+    expect(out).toContain("Bu yerda hech narsa bo'sh emas — noma'lum");
+    expect(out).not.toContain("Hali support mashg'uloti yo'q");
+    expect(out).not.toContain("Bu filtrlarga mos mashg'ulot yo'q");
     // The filters survive the failure: they are how a reader gets out of it.
-    expect(out).toContain("Support teacher");
-    expect(out).toContain("Status");
+    expect(out).toContain("Yordamchi o'qituvchi");
+    expect(out).toContain("Holat");
   });
 
   it("tells an empty filter apart from an empty history", async () => {
     sessions.mockResolvedValue(page({ results: [], count: 0 }));
     const unfiltered = await render();
-    expect(unfiltered).toContain("No support sessions yet");
+    expect(unfiltered).toContain("Hali support mashg'uloti yo'q");
 
     act(() => root?.unmount());
     container?.remove();
 
     // Any filter set → the empty state is about the filter, and offers a way back.
     const filtered = await render({ initialFrom: "2026-09-01", initialTo: "2026-09-30" });
-    expect(filtered).toContain("No sessions match these filters");
-    expect(filtered).toContain("clear the filters");
+    expect(filtered).toContain("Bu filtrlarga mos mashg'ulot yo'q");
+    expect(filtered).toContain("filtrlarni tozalang");
   });
 
   it("passes the inclusive date range straight through to the endpoint", async () => {

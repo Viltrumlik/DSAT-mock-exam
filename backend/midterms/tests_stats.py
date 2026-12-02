@@ -587,10 +587,10 @@ class SchoolMonthStatsTests(TestCase):
         # rather than for the database — see the note above DEFINITION.
         self.assertEqual(
             payload["definition"]["pass_rate"],
-            "students who passed, out of every student who was due to sit the exam",
+            "imtihonni topshirishi kerak bo'lgan barcha talabalardan o'tganlar ulushi",
         )
-        self.assertEqual(payload["definition"]["absent_counts_as"], "not passed")
-        self.assertEqual(payload["definition"]["rollup"], "pooled")
+        self.assertEqual(payload["definition"]["absent_counts_as"], "o'tmagan")
+        self.assertEqual(payload["definition"]["rollup"], "jamlangan")
 
     def test_filters_narrow_every_level(self):
         payload = stats.school_month_stats("2026-09", branch_id=self.chilonzor.id)
@@ -1370,9 +1370,9 @@ class HierarchyTests(TestCase):
         definition = stats.school_month_stats("2026-09")["definition"]
         # Every level, end to end — a payload that named only the ends would let a reader
         # assume the two in the middle do not exist.
-        for level in ("region", "branch", "department", "teacher", "class"):
+        for level in ("hudud", "filial", "bo'lim", "o'qituvchi", "guruh"):
             self.assertIn(level, definition["hierarchy"])
-        self.assertEqual(definition["rollup"], "pooled")
+        self.assertEqual(definition["rollup"], "jamlangan")
 
 
 def rate(numerator, denominator):

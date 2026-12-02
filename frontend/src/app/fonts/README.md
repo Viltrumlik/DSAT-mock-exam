@@ -2,7 +2,7 @@
 
 Committed so `next build` needs no network. These used to come from `next/font/google`, which
 downloads them from Google Fonts during the build: a Google Fonts hiccup failed CI and could fail
-a release. The faces are wired up in `src/app/layout.tsx` (Geist, Plus Jakarta Sans, Baloo 2, Geist Mono) and
+a release. The faces are wired up in `src/app/layout.tsx` (Geist, Plus Jakarta Sans, Baloo 2, Geist Mono, Inter) and
 `src/components/access/fonts.ts` (Playfair Display, and Plus Jakarta Sans again for `/ops/access`).
 The layout comment explains why each family is split between a `next/font/local` call (latin) and
 `subsets.css` / `playfair-display-subsets.css` (every other subset, plus the fallback face).
@@ -29,7 +29,7 @@ and the matching `@font-face` blocks.
 
 ## Licence
 
-All five families are under the SIL Open Font License 1.1. The licence and copyright for each
+All six families (Inter included) are under the SIL Open Font License 1.1. The licence and copyright for each
 are in the `OFL-*.txt` files next to the fonts, which the licence requires when the fonts are
 redistributed. Playfair Display reserves its font name. These files are Google's, unmodified,
 so the name stays.
@@ -50,3 +50,23 @@ The latin file is not preloaded (`preload: false`): only console pages use it.
 | `geist-mono-latin.woff2` | 23108 | `5f3d6ad60f29d6cb708414ec6887163d63bf197377ef5417d2483ff31ace6c3b` |
 | `geist-mono-symbols2.woff2` | 5892 | `d67e4a94ba498635f764ddca7d1ec4271f5642f032eb24b426764480f66f8497` |
 | `geist-mono-vietnamese.woff2` | 7728 | `16e1d48b6dd29eb240aec5db36184eb182933c082cd43de7f35af686d58087d2` |
+
+## Inter (added 2026-12-02, the admin console only)
+
+lc-up's face. The admin console wears it since it took lc-up's look (`console-uz/PLAN.md`: "Font: Inter"); the student
+app and the builder keep Geist. Wired in `src/app/layout.tsx` as `--font-inter` and read by `--ms-font-sans` /
+`--ms-font-display` only under `[data-ms-temp="admin"]` in `globals.css`. Not preloaded (`preload: false`): a student
+page never sets text in it, so it never fetches it.
+
+Unlike the families above, these are not Google's per-subset files. They are Inter's static builds, one file per
+weight (400, 500, 600, 700), each covering Latin, Latin Extended and Cyrillic in full, so there is no
+`subsets.css` half and no `unicode-range`. They were copied unmodified from the Inter release that `django-unfold`
+ships (`unfold/static/unfold/fonts/inter/Inter-{Regular,Medium,SemiBold,Bold}.woff2`), and renamed by weight.
+Its licence (`LICENSE` there) is `OFL-inter.txt` here, unchanged.
+
+| File | Bytes | sha256 |
+| --- | ---: | --- |
+| `inter-400.woff2` | 111268 | `e06f6b1bc553aaea4e4668023ed0ab0a147129c3107f511bc7d03d361b0ae085` |
+| `inter-500.woff2` | 114348 | `0ff3e94614e1493eb556314fd247ae6c4a85a7783b4cc86be539940cf83f2a48` |
+| `inter-600.woff2` | 114812 | `5cb7103e4e605989afebc03d989c79201e54b21b5183db33981f70db9178a301` |
+| `inter-700.woff2` | 114840 | `fa888127b6da015b65569f0351f3b5c391ad928904951f1c20e9f8462a8d95ea` |

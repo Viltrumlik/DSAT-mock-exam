@@ -51,9 +51,9 @@ function NameCell({ t }: { t: EskizTemplate }) {
       {
         onSuccess: () => {
           setEditing(false);
-          push({ tone: "success", message: alias ? `Template #${t.eskiz_id} is now "${alias}".` : `Template #${t.eskiz_id} has no name now.` });
+          push({ tone: "success", message: alias ? `Shablon #${t.eskiz_id} endi "${alias}" deb ataladi.` : `Shablon #${t.eskiz_id} endi nomsiz.` });
         },
-        onError: (e) => push({ tone: "error", message: errorText(e, "Couldn't save the name. Try again.") }),
+        onError: (e) => push({ tone: "error", message: errorText(e, "Nom saqlanmadi. Qayta urinib ko'ring.") }),
         onSettled: () => {
           saving.current = false;
         },
@@ -65,20 +65,20 @@ function NameCell({ t }: { t: EskizTemplate }) {
     return (
       <button
         type="button"
-        aria-label={`Name template ${t.eskiz_id}`}
+        aria-label={`Shablon ${t.eskiz_id} nomi`}
         className={TEXT_BUTTON}
         onClick={() => {
           setValue(t.alias);
           setEditing(true);
         }}
       >
-        {t.alias || "Add a name"}
+        {t.alias || "Nom qo'shish"}
       </button>
     );
   }
   return (
     <Input
-      aria-label="Template name"
+      aria-label="Shablon nomi"
       autoFocus
       inputSize="sm"
       maxLength={80}
@@ -106,26 +106,26 @@ export function TemplatesPanel() {
       onSuccess: (r) =>
         push({
           tone: "success",
-          message: `Templates refreshed: ${r.added} added, ${r.updated} updated, ${r.gone} gone — ${r.total} in all.`,
+          message: `Shablonlar yangilandi: ${r.added} ta qo'shildi, ${r.updated} ta yangilandi, ${r.gone} ta o'chirildi — jami ${r.total} ta.`,
         }),
-      onError: (e) => push({ tone: "error", message: errorText(e, "Couldn't reach eskiz. Try again.") }),
+      onError: (e) => push({ tone: "error", message: errorText(e, "eskizga ulanib bo'lmadi. Qayta urinib ko'ring.") }),
     });
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-[13px] text-ms-fg-3">
-          {syncedAt ? `Last synced ${dateTime(syncedAt)}.` : "Never synced."} Only service and ad-price templates can be
-          sent.
+          {syncedAt ? `Oxirgi yangilanish: ${dateTime(syncedAt)}.` : "Hali yangilanmagan."} Faqat xizmat va reklama narxidagi
+          shablonlarni yuborish mumkin.
         </p>
         <div className="ml-auto flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onClick={refresh} loading={sync.isPending}>
             {sync.isPending ? null : <RefreshCw className="h-4 w-4" aria-hidden />}
-            Refresh from eskiz
+            eskizdan yangilash
           </Button>
           <Button size="sm" onClick={() => setSubmitting(true)}>
             <FileText className="h-4 w-4" aria-hidden />
-            New template
+            Yangi shablon
           </Button>
         </div>
       </div>
@@ -133,12 +133,12 @@ export function TemplatesPanel() {
       {templates.isPending ? (
         <Loading />
       ) : templates.isError ? (
-        <LoadError what="templates" onRetry={() => void templates.refetch()} />
+        <LoadError what="shablonlar" onRetry={() => void templates.refetch()} />
       ) : rows.length === 0 ? (
         <div className={`${BOX} px-3 py-10 text-center`}>
           <FileText className="mx-auto mb-2 h-7 w-7 text-ms-fg-3" aria-hidden />
-          <p className="text-[13px] font-semibold text-ms-fg">No templates yet</p>
-          <p className="mt-1 text-[13px] text-ms-fg-3">Refresh from eskiz to load the account&apos;s templates.</p>
+          <p className="text-[13px] font-semibold text-ms-fg">Hali shablon yo&apos;q</p>
+          <p className="mt-1 text-[13px] text-ms-fg-3">Akkaunt shablonlarini yuklash uchun eskizdan yangilang.</p>
         </div>
       ) : (
         <div className={`${BOX} overflow-x-auto`}>
@@ -146,15 +146,15 @@ export function TemplatesPanel() {
             <thead>
               <tr>
                 <th className={TH}>ID</th>
-                <th className={TH}>Name</th>
-                <th className={TH}>Status</th>
-                <th className={TH}>What eskiz approved</th>
-                <th className={TH}>As written</th>
-                <th className={TH}>Slots</th>
-                <th className={`${TH} text-right`}>Parts</th>
-                <th className={`${TH} text-right`} title="Messages in the last 90 days">Used</th>
-                <th className={TH}>Last used</th>
-                <th className={TH}>Notes</th>
+                <th className={TH}>Nomi</th>
+                <th className={TH}>Holat</th>
+                <th className={TH}>eskiz tasdiqlagan matn</th>
+                <th className={TH}>Yozilgan matn</th>
+                <th className={TH}>O&apos;zgaruvchilar</th>
+                <th className={`${TH} text-right`}>Qismlar</th>
+                <th className={`${TH} text-right`} title="Oxirgi 90 kundagi xabarlar">Ishlatilgan</th>
+                <th className={TH}>Oxirgi marta</th>
+                <th className={TH}>Izohlar</th>
               </tr>
             </thead>
             <tbody>
@@ -178,19 +178,20 @@ export function TemplatesPanel() {
                     <td className={`${TD} text-[12px]`}>{slotsSummary(t)}</td>
                     <td className={`${TD} text-right tabular-nums`}>{t.parts}</td>
                     <td className={`${TD} text-right tabular-nums`}>{t.used_count}</td>
-                    <td className={`${TD} whitespace-nowrap`}>{t.last_used_at ? dateTime(t.last_used_at) : "—"}</td>
+                    {/* Wraps after the date, so the table fits 1440 px without a sideways scroll. */}
+                    <td className={`${TD} min-w-[7.5rem]`}>{t.last_used_at ? dateTime(t.last_used_at) : "—"}</td>
                     <td className={`${TD} space-y-1 text-[12px]`}>
                       {t.ascii ? null : (
                         <span
                           className="block"
-                          title="One character outside plain Latin makes every SMS 70 characters a part instead of 160 — about twice the price."
+                          title="Oddiy lotindan tashqaridagi bitta belgi har bir SMS qismini 160 o'rniga 70 belgiga tushiradi — narx taxminan ikki baravar."
                         >
-                          <Badge variant="warning">Not plain Latin</Badge>
+                          <Badge variant="warning">Oddiy lotin emas</Badge>
                         </span>
                       )}
                       {t.submitted_by_name ? (
                         <span className="block text-ms-fg-3">
-                          Submitted by {t.submitted_by_name}
+                          Yuborgan: {t.submitted_by_name}
                           {t.submitted_at ? `, ${dateTime(t.submitted_at)}` : ""}
                         </span>
                       ) : null}

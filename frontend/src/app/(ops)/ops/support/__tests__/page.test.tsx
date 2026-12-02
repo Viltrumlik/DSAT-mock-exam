@@ -118,27 +118,27 @@ describe("/ops/support — Weekly hours", () => {
   it("lists the support teachers with their subject, the count and Off, and asks for a pick", async () => {
     await render();
 
-    expect(text()).toContain("Support hours");
-    expect(text()).toContain("Who teaches support, and the weekly hours students can book them for.");
+    expect(text()).toContain("Support soatlari");
+    expect(text()).toContain("Kim support o'tadi va talabalar unga haftaning qaysi soatlarida yozila oladi.");
     const tabs = [...host.querySelectorAll('[role="tab"]')].map((t) => t.textContent);
-    expect(tabs).toEqual(["Weekly hours", "Session report"]);
-    expect(text()).toContain("Support teachers2");
+    expect(tabs).toEqual(["Haftalik soatlar", "Mashg'ulotlar hisoboti"]);
+    expect(text()).toContain("Yordamchi o'qituvchilar2");
     expect(text()).toContain("Dilafruz Ibrokhimjonova");
-    expect(text()).toContain("Maths");
+    expect(text()).toContain("Math");
     // No name: the email stands in, and "both" reads as Both.
     expect(text()).toContain("nodir@example.com");
-    expect(text()).toContain("Both");
-    expect(text()).toContain("Off");
-    expect(text()).toContain("Pick a support teacher");
-    expect(text()).toContain("Choose someone on the left to set the hours students can book them for.");
+    expect(text()).toContain("Ikkalasi");
+    expect(text()).toContain("Faol emas");
+    expect(text()).toContain("Yordamchi o'qituvchini tanlang");
+    expect(text()).toContain("Talabalar unga yozila oladigan soatlarni belgilash uchun chapdagi ro'yxatdan birini tanlang.");
     expect(get).toHaveBeenCalledWith("/users/", { params: { role: "support_teacher" } });
   });
 
   it("says when the school has no support teachers yet", async () => {
     teachers = async () => ({ data: { results: [] } });
     await render();
-    expect(text()).toContain("No support teachers yet");
-    expect(text()).toContain("Create one in Users with the support teacher role.");
+    expect(text()).toContain("Hali yordamchi o'qituvchi yo'q");
+    expect(text()).toContain("Uni Xodimlar bo'limida yordamchi o'qituvchi lavozimi bilan yarating.");
   });
 
   it("says the list didn't load — never 'no support teachers' — and Try again asks again", async () => {
@@ -146,11 +146,11 @@ describe("/ops/support — Weekly hours", () => {
       throw new Error("boom");
     };
     await render();
-    expect(text()).toContain("The list didn't load.");
-    expect(text()).not.toContain("No support teachers yet");
+    expect(text()).toContain("Xatolik yuz berdi: ro'yxat yuklanmadi.");
+    expect(text()).not.toContain("Hali yordamchi o'qituvchi yo'q");
 
     teachers = async () => ({ data: { results: TEACHERS } });
-    await click(button("Try again"));
+    await click(button("Qayta urinish"));
     expect(text()).toContain("Dilafruz Ibrokhimjonova");
   });
 
@@ -160,19 +160,19 @@ describe("/ops/support — Weekly hours", () => {
 
     expect(teacherRow("Dilafruz Ibrokhimjonova")?.getAttribute("aria-pressed")).toBe("true");
     expect(teacherRow("nodir@example.com")?.getAttribute("aria-pressed")).toBe("false");
-    expect(text()).toContain("Weekly hours · Dilafruz Ibrokhimjonova");
+    expect(text()).toContain("Haftalik soatlar · Dilafruz Ibrokhimjonova");
     expect(get).toHaveBeenCalledWith("/classes/support/working-hours/", { params: { support_teacher: 7 } });
-    expect(text()).toContain("Set once — Dilafruz is bookable at these hours every week, until you change them.");
-    expect((select("Monday — first hour") as HTMLSelectElement).value).toBe("8");
-    expect((select("Monday — last hour") as HTMLSelectElement).value).toBe("18");
-    expect(text()).toContain("last session 17:00");
+    expect(text()).toContain("Bir marta belgilanadi: siz o'zgartirmaguningizcha talabalar har hafta shu soatlarda Dilafruz bilan mashg'ulotga yozila oladi.");
+    expect((select("Dushanba — boshlanish soati") as HTMLSelectElement).value).toBe("8");
+    expect((select("Dushanba — tugash soati") as HTMLSelectElement).value).toBe("18");
+    expect(text()).toContain("oxirgi mashg'ulot 17:00");
     // Sunday is off: no hours, the words instead.
-    expect(daySwitch("Sunday")?.getAttribute("aria-checked")).toBe("false");
-    expect(select("Sunday — first hour")).toBeNull();
-    expect(text()).toContain("Not working");
+    expect(daySwitch("Yakshanba")?.getAttribute("aria-checked")).toBe("false");
+    expect(select("Yakshanba — boshlanish soati")).toBeNull();
+    expect(text()).toContain("Ishlamaydi");
     // Nothing changed yet, so nothing to save.
-    expect((button("Save working hours") as HTMLButtonElement).disabled).toBe(true);
-    expect(button("Discard")).toBeNull();
+    expect((button("Ish soatlarini saqlash") as HTMLButtonElement).disabled).toBe(true);
+    expect(button("Bekor qilish")).toBeNull();
   });
 
   it("saves the whole week with the same PUT body, and says so", async () => {
@@ -180,14 +180,14 @@ describe("/ops/support — Weekly hours", () => {
     await render();
     await pickDilafruz();
 
-    await choose(select("Monday — first hour"), "10");
-    await choose(select("Monday — last hour"), "15");
-    expect(text()).toContain("last session 14:00");
-    await click(button("Same hours every day"));
-    await click(daySwitch("Saturday"));
-    expect(daySwitch("Saturday")?.getAttribute("aria-checked")).toBe("false");
+    await choose(select("Dushanba — boshlanish soati"), "10");
+    await choose(select("Dushanba — tugash soati"), "15");
+    expect(text()).toContain("oxirgi mashg'ulot 14:00");
+    await click(button("Barcha kunlarga qo'llash"));
+    await click(daySwitch("Shanba"));
+    expect(daySwitch("Shanba")?.getAttribute("aria-checked")).toBe("false");
 
-    await click(button("Save working hours"));
+    await click(button("Ish soatlarini saqlash"));
 
     expect(put).toHaveBeenCalledTimes(1);
     expect(put).toHaveBeenCalledWith("/classes/support/working-hours/", {
@@ -202,7 +202,7 @@ describe("/ops/support — Weekly hours", () => {
         { weekday: 6, is_working: false, start_hour: 8, end_hour: 18 },
       ],
     });
-    expect(text()).toContain("Working hours saved. They apply from now on.");
+    expect(text()).toContain("Ish soatlari saqlandi. Ular hozirdan boshlab amal qiladi.");
   });
 
   it("names the bookings a narrower week leaves outside it", async () => {
@@ -217,11 +217,11 @@ describe("/ops/support — Weekly hours", () => {
     });
     await render();
     await pickDilafruz();
-    await choose(select("Tuesday — last hour"), "12");
-    await click(button("Save working hours"));
+    await choose(select("Seshanba — tugash soati"), "12");
+    await click(button("Ish soatlarini saqlash"));
 
     expect(text()).toContain(
-      "Working hours saved. 2 existing bookings now sit outside these hours. They are still going ahead — Dilafruz can cancel them from the teacher portal if they should not.",
+      "Ish soatlari saqlandi. Mavjud 2 ta yozilish endi bu soatlardan tashqarida qoldi. Ular bekor qilinmaydi: kerak bo'lmasa, Dilafruz ularni o'qituvchi portalidan bekor qilishi mumkin.",
     );
   });
 
@@ -229,26 +229,26 @@ describe("/ops/support — Weekly hours", () => {
     put.mockRejectedValueOnce({ response: { data: { detail: "Hours must fall between 08:00 and 18:00." } } });
     await render();
     await pickDilafruz();
-    await choose(select("Monday — first hour"), "9");
-    await click(button("Save working hours"));
+    await choose(select("Dushanba — boshlanish soati"), "9");
+    await click(button("Ish soatlarini saqlash"));
     expect(text()).toContain("Hours must fall between 08:00 and 18:00.");
-    expect(text()).not.toContain("Working hours saved.");
+    expect(text()).not.toContain("Ish soatlari saqlandi.");
 
     put.mockRejectedValueOnce(new Error("network"));
-    await click(button("Save working hours"));
-    expect(text()).toContain("Those hours couldn't be saved.");
+    await click(button("Ish soatlarini saqlash"));
+    expect(text()).toContain("Xatolik yuz berdi: soatlar saqlanmadi.");
   });
 
   it("Discard puts the saved week back", async () => {
     await render();
     await pickDilafruz();
-    await choose(select("Monday — first hour"), "11");
-    expect((button("Save working hours") as HTMLButtonElement).disabled).toBe(false);
+    await choose(select("Dushanba — boshlanish soati"), "11");
+    expect((button("Ish soatlarini saqlash") as HTMLButtonElement).disabled).toBe(false);
 
-    await click(button("Discard"));
-    expect((select("Monday — first hour") as HTMLSelectElement).value).toBe("8");
-    expect(button("Discard")).toBeNull();
-    expect((button("Save working hours") as HTMLButtonElement).disabled).toBe(true);
+    await click(button("Bekor qilish"));
+    expect((select("Dushanba — boshlanish soati") as HTMLSelectElement).value).toBe("8");
+    expect(button("Bekor qilish")).toBeNull();
+    expect((button("Ish soatlarini saqlash") as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("says when nobody has set the week up, and when every day is switched off", async () => {
@@ -261,13 +261,13 @@ describe("/ops/support — Weekly hours", () => {
     await render();
     await pickDilafruz();
     expect(text()).toContain(
-      "No schedule has been set yet, so Dilafruz is currently bookable 08:00–18:00 every day — the platform default. Save below to replace it.",
+      "Jadval hali belgilanmagan, shuning uchun hozir talabalar har kuni 08:00–18:00 oralig'ida Dilafruz bilan mashg'ulotga yozila oladi (platforma standarti). Uni almashtirish uchun pastda saqlang.",
     );
 
-    await click(daySwitch("Monday"));
-    expect(text()).toContain("Every day is switched off. Saving this takes Dilafruz off the students' booking calendar entirely.");
+    await click(daySwitch("Dushanba"));
+    expect(text()).toContain("Barcha kunlar o'chirilgan. Saqlasangiz, Dilafruz talabalarning yozilish kalendaridan butunlay olib tashlanadi.");
     // With no working day there is nothing to copy across.
-    expect(button("Same hours every day")).toBeNull();
+    expect(button("Barcha kunlarga qo'llash")).toBeNull();
   });
 
   it("says the week didn't load — never 'works no days' — and Try again asks again", async () => {
@@ -276,23 +276,23 @@ describe("/ops/support — Weekly hours", () => {
     };
     await render();
     await pickDilafruz();
-    expect(text()).toContain("The weekly schedule didn't load.");
-    expect(button("Save working hours")).toBeNull();
+    expect(text()).toContain("Xatolik yuz berdi: haftalik jadval yuklanmadi.");
+    expect(button("Ish soatlarini saqlash")).toBeNull();
 
     hours = async () => ({ data: schedule() });
-    await click(button("Try again"));
-    expect(select("Monday — first hour")).not.toBeNull();
+    await click(button("Qayta urinish"));
+    expect(select("Dushanba — boshlanish soati")).not.toBeNull();
   });
 });
 
 describe("/ops/support — Session report", () => {
   it("opens the report under its own tab, with its own description", async () => {
     await render();
-    await click([...host.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Session report"));
+    await click([...host.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Mashg'ulotlar hisoboti"));
 
     expect(text()).toContain("session report body");
-    expect(text()).toContain("Every support session the desk has run: who was helped, when, on what, and how it ended.");
-    expect(text()).not.toContain("Pick a support teacher");
+    expect(text()).toContain("O'tkazilgan barcha support mashg'ulotlari: kimga, qachon, nima bo'yicha yordam berilgan va qanday yakunlangan.");
+    expect(text()).not.toContain("Yordamchi o'qituvchini tanlang");
     expect(host.querySelector('[role="tabpanel"]')?.getAttribute("aria-labelledby")).toBe("support-sessions");
   });
 });

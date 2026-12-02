@@ -168,11 +168,11 @@ class ExportTests(ApiFixture):
         self.assertEqual(response.status_code, 200)
         self.assertIn("sms-journal-", response["Content-Disposition"])
         body = response.content.decode("utf-8")
-        self.assertTrue(body.startswith("﻿Date,Name,Phone,Groups,Operator,Kind,Source,Template,Status,Reason,Parts,Cost,Text"))
+        self.assertTrue(body.startswith("﻿Sana,Ism,Telefon,Guruhlar,Operator,Turi,Manba,Shablon,Holat,Sabab,Qismlar,Narx,Matn"))
         lines = body.strip().splitlines()
         self.assertEqual(len(lines), 2)
         self.assertIn("Malika Karimova", lines[1])
-        self.assertIn("Operator rejected", lines[1])
+        self.assertIn("Operator rad etdi", lines[1])
         self.assertIn("Junior G21 | Math", lines[1])
 
     def test_teachers_are_refused(self):

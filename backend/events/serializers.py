@@ -120,12 +120,12 @@ class EventWriteSerializer(serializers.ModelSerializer):
     def validate_title(self, value):
         title = (value or "").strip()
         if not title:
-            raise serializers.ValidationError("Give the event a name — students see it first.")
+            raise serializers.ValidationError("Tadbir nomini yozing: talabalar avval shuni ko'radi.")
         return title
 
     def validate_seats(self, value):
         if int(value) < 1:
-            raise serializers.ValidationError("An event needs at least one seat.")
+            raise serializers.ValidationError("Tadbirda kamida bitta joy bo'lsin.")
         return value
 
     def validate_telegram_audience(self, value):
@@ -142,10 +142,10 @@ class EventWriteSerializer(serializers.ModelSerializer):
             return value
         max_b = int(getattr(settings, "EVENT_MAX_IMAGE_BYTES", 5 * 1024 * 1024))
         if int(getattr(value, "size", 0) or 0) > max_b:
-            raise serializers.ValidationError(f"That picture is too large. Maximum is {max_b} bytes.")
+            raise serializers.ValidationError(f"Rasm juda katta. Eng ko'pi {max_b} bayt.")
         content_type = str(getattr(value, "content_type", "") or "").lower()
         if content_type and not content_type.startswith("image/"):
-            raise serializers.ValidationError("That file isn't an image.")
+            raise serializers.ValidationError("Bu fayl rasm emas.")
         return value
 
     def validate(self, attrs):
@@ -154,7 +154,7 @@ class EventWriteSerializer(serializers.ModelSerializer):
         ends_at = attrs.get("ends_at", getattr(instance, "ends_at", None))
         if starts_at and ends_at and ends_at <= starts_at:
             raise serializers.ValidationError(
-                {"ends_at": "The event would end before it started. Move the end time later."}
+                {"ends_at": "Tadbir boshlanishidan oldin tugaydi. Tugash vaqtini keyinroqqa suring."}
             )
         return attrs
 

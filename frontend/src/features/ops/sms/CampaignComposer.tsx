@@ -86,7 +86,7 @@ function useLivePreview(question: Question | null) {
         },
         onError: (e: unknown) => {
           if (latestKey.current !== key) return;
-          setAnswer({ key, error: errorText(e, "Couldn't work it out. Try again.") });
+          setAnswer({ key, error: errorText(e, "Hisoblab bo'lmadi. Qayta urinib ko'ring.") });
         },
       };
       if (q.kind === "draft") previewDraft(q.body, done);
@@ -122,10 +122,10 @@ function whoWords(
   options: AudienceOptions | undefined,
   names: Record<number, string>,
 ): string {
-  if (who.audience === "debtors") return "Debtors";
+  if (who.audience === "debtors") return "Qarzdorlar";
   if (who.audience === "student") return who.ids.length === 1 ? names[who.ids[0]] ?? "" : "";
   if (who.audience === "group") {
-    if (who.ids.length !== 1) return plural(who.ids.length, "group");
+    if (who.ids.length !== 1) return plural(who.ids.length, "guruh");
     return classrooms?.find((c) => c.id === who.ids[0])?.name ?? "";
   }
   const labelOf = <V,>(values: V[], rows: { value: V; label: string }[] | undefined) =>
@@ -177,7 +177,7 @@ const BACK = (
     className="inline-flex items-center gap-1 text-[13px] font-medium text-ms-fg-3 hover:text-ms-fg"
   >
     <Icon name="left" size="sm" className="size-4" />
-    Campaigns
+    Kampaniyalar
   </Link>
 );
 
@@ -221,9 +221,9 @@ function ComposerForm({ start }: { start: ComposerDraft }) {
   for (const person of shown?.recipients ?? []) names[person.user_id] = person.name;
 
   const whoSummary = body
-    ? [shown ? plural(shown.count, "student") : "", whoWords(who, classrooms.data, options.data, names)].filter(Boolean).join(" · ")
-    : "Choose who gets it";
-  const messageSummary = template ? `${template.label} · ${firstLine(template.original || template.pattern, 60)}` : "Choose a template";
+    ? [shown ? plural(shown.count, "talaba") : "", whoWords(who, classrooms.data, options.data, names)].filter(Boolean).join(" · ")
+    : "Kimga yuborilishini tanlang";
+  const messageSummary = template ? `${template.label} · ${firstLine(template.original || template.pattern, 60)}` : "Shablonni tanlang";
 
   const reply = live.reply;
   const priced = reply && "cost" in reply ? reply : null;
@@ -235,8 +235,8 @@ function ComposerForm({ start }: { start: ComposerDraft }) {
 
   const send = () => {
     if (!draft || !priced || !canSend) return;
-    const moment = draft.scheduled_at ? `at ${tashkentDateTime(draft.scheduled_at)}` : "now";
-    if (!window.confirm(`Send ${priced.count} SMS, ~${money(priced.cost)}, ${moment}?`)) return;
+    const moment = draft.scheduled_at ? `${tashkentDateTime(draft.scheduled_at)} da` : "Hozir";
+    if (!window.confirm(`${moment} ${priced.count} ta SMS yuborilsinmi (~${money(priced.cost)})?`)) return;
     setRefused(null);
     creator.mutate(draft, {
       onSuccess: (campaign) => {
@@ -244,14 +244,14 @@ function ComposerForm({ start }: { start: ComposerDraft }) {
         push({
           tone: "success",
           message: draft.scheduled_at
-            ? `Campaign #${campaign.id} is scheduled for ${tashkentDateTime(campaign.scheduled_at ?? draft.scheduled_at)}.`
-            : `Campaign #${campaign.id} is sending now.`,
+            ? `Kampaniya #${campaign.id} ${tashkentDateTime(campaign.scheduled_at ?? draft.scheduled_at)} ga rejalashtirildi.`
+            : `Kampaniya #${campaign.id} hozir yuborilmoqda.`,
         });
         router.push(campaignHref(campaign.id));
       },
       onError: (e) => {
         if (mayHaveBeenSent(e)) setMaybeSent(true);
-        else setRefused({ key: live.key, text: paidErrorText(e, "Couldn't create the campaign. Try again.") });
+        else setRefused({ key: live.key, text: paidErrorText(e, "Kampaniya yaratilmadi. Qayta urinib ko'ring.") });
       },
     });
   };
@@ -259,21 +259,21 @@ function ComposerForm({ start }: { start: ComposerDraft }) {
   const sendButton = (
     <Button size="sm" fullWidth disabled={!canSend} loading={creator.isPending} onClick={send}>
       <Icon name="send" size="sm" className="size-4" />
-      {priced ? `Send ${priced.count} SMS` : "Send"}
+      {priced ? `${priced.count} ta SMS yuborish` : "Yuborish"}
     </Button>
   );
 
   return (
     <div className="space-y-4">
       {BACK}
-      <OpsPageHeader section="SMS" title="New campaign" description="Who, what and when, then the SMS as it will look." />
+      <OpsPageHeader section="SMS" title="Yangi kampaniya" description="Kimga, nima va qachon yuborilishi, so'ng SMS qanday ko'rinishi." />
       {maybeSent ? <Alert tone="danger">{MAYBE_SENT}</Alert> : null}
       {refused && refused.key === live.key ? <Alert tone="danger">{refused.text}</Alert> : null}
 
       {/* minmax(0,1fr) on a phone too: an auto column grows to a nowrap line and pushes the page sideways. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[minmax(0,1fr)_300px] md:items-start">
         <div className="min-w-0 space-y-3">
-          <Card mark="①" title="Who" summary={whoSummary} open={open === "who"} onOpen={() => setOpen("who")}>
+          <Card mark="①" title="Kimga" summary={whoSummary} open={open === "who"} onOpen={() => setOpen("who")}>
             <AudienceStep value={who} onChange={setWho} allowed={KINDS} names={names} />
             {body && shown ? (
               <div className="flex flex-wrap items-center gap-3">
@@ -281,23 +281,23 @@ function ComposerForm({ start }: { start: ComposerDraft }) {
                   {figuresLine({ count: shown.count, noPhone: shown.skipped.no_phone?.length ?? 0 })}
                 </p>
                 <button type="button" className={TEXT_BUTTON} onClick={() => setListOpen(true)}>
-                  See the list
+                  {"Ro'yxatni ko'rish"}
                 </button>
               </div>
             ) : null}
             <Button size="sm" variant="secondary" disabled={!body} onClick={() => setOpen("message")}>
-              Continue
+              Davom etish
             </Button>
           </Card>
 
-          <Card mark="②" title="Message" summary={messageSummary} open={open === "message"} onOpen={() => setOpen("message")}>
+          <Card mark="②" title="Xabar" summary={messageSummary} open={open === "message"} onOpen={() => setOpen("message")}>
             <MessageStep {...message} roleChoices={rolesFor} onChange={setMessage} />
             <Button size="sm" variant="secondary" disabled={!messageDone} onClick={() => setOpen("when")}>
-              Continue
+              Davom etish
             </Button>
           </Card>
 
-          <Card mark="③" title="When" summary={whenLabel(when)} open={open === "when"} onOpen={() => setOpen("when")}>
+          <Card mark="③" title="Qachon" summary={whenLabel(when)} open={open === "when"} onOpen={() => setOpen("when")}>
             <WhenStep value={when} onChange={setWhen} />
           </Card>
         </div>
@@ -346,7 +346,7 @@ function Composer() {
     return (
       <div className="space-y-3">
         {BACK}
-        <LoadError what="campaign to repeat" onRetry={() => void start.refetch()} />
+        <LoadError what="takrorlanadigan kampaniya" onRetry={() => void start.refetch()} />
       </div>
     );
   }

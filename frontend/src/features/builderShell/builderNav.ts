@@ -79,6 +79,9 @@ export const BUILDER_CONSOLE: ConsoleConfig = {
   visible: visibleByRole,
   // Rounded and roomy, not the dense Django-admin frame (owner 2026-10-15: "avvalgidek chiroyli").
   temp: "builder",
+  // The builder keeps its own look and words: the light sidebar, in English (console-uz/PLAN.md: out of scope).
+  rail: "sidebar",
+  lang: "en",
 };
 
 /**

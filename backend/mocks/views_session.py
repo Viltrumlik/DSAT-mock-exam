@@ -140,9 +140,9 @@ class StaffMockSessionViewSet(viewsets.ModelViewSet):
         try:
             ids = [int(i) for i in ids]
         except (TypeError, ValueError):
-            return Response({"detail": "participant_ids must be integers."}, status=http.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "participant_ids butun sonlar bo'lsin."}, status=http.HTTP_400_BAD_REQUEST)
         if not ids:
-            return Response({"detail": "Nothing to decide."}, status=http.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Hal qilinadigan so'rov yo'q."}, status=http.HTTP_400_BAD_REQUEST)
 
         rows = list(session.participants.filter(pk__in=ids).select_related("student"))
         for place in rows:
@@ -154,9 +154,9 @@ class StaffMockSessionViewSet(viewsets.ModelViewSet):
         """Open the paper for the whole approved room, on one clock."""
         session = self.get_object()
         if session.status == MockSession.STATUS_ENDED:
-            return Response({"detail": "This sitting has already ended."}, status=http.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Bu imtihon allaqachon tugagan."}, status=http.HTTP_400_BAD_REQUEST)
         if session.status == MockSession.STATUS_CANCELLED:
-            return Response({"detail": "This sitting was cancelled."}, status=http.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Bu imtihon bekor qilingan."}, status=http.HTTP_400_BAD_REQUEST)
         result = start_session(session, actor=request.user)
         payload = self.get_serializer(session).data
         payload.update(result)

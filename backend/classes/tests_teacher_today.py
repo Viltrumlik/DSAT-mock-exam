@@ -505,7 +505,7 @@ class LessonChangeTests(TeacherTodayFixture):
         self.assertEqual(row["state"], "upcoming")
         self.assertEqual(row["next_lesson_at"], iso(WEDNESDAY, 18))
         self.assertEqual(row["change"]["kind"], "cancel")
-        self.assertEqual(row["change"]["text"], "Lesson cancelled: Teacher ill")
+        self.assertEqual(row["change"]["text"], "Dars bekor qilindi: Teacher ill")
 
     def test_a_cancelled_lesson_leaves_no_homework_due_at_it(self):
         from classes import lesson_changes
@@ -521,7 +521,7 @@ class LessonChangeTests(TeacherTodayFixture):
         row = self.row(at(MONDAY, 21))
         self.assertEqual(row["state"], "upcoming")
         self.assertEqual(row["change"]["kind"], "holiday")
-        self.assertEqual(row["change"]["text"], "Centre holiday: New Year")
+        self.assertEqual(row["change"]["text"], "Dam olish kuni: New Year")
 
     def test_a_lesson_moved_away_says_where_it_went(self):
         from classes import lesson_changes
@@ -529,7 +529,7 @@ class LessonChangeTests(TeacherTodayFixture):
         lesson_changes.move(self.classroom, MONDAY, TUESDAY, "Room taken", by=self.admin, today=MONDAY)
         row = self.row(at(MONDAY, 9))
         self.assertEqual(row["change"]["kind"], "move")
-        self.assertEqual(row["change"]["text"], "Lesson moved to 22 Sep: Room taken")
+        self.assertEqual(row["change"]["text"], "Dars 22-sentabrga ko'chirildi: Room taken")
         self.assertEqual(row["state"], "upcoming")
         self.assertEqual(row["next_lesson_at"], iso(WEDNESDAY, 18))
 

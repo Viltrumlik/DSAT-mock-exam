@@ -34,18 +34,18 @@ export function SubmitTemplateModal({ onClose }: { onClose: () => void }) {
 
   const send = () => {
     setError(null);
-    if (!trimmed) return setError("Write the text first.");
-    if (length > TEMPLATE_MAX) return setError(`eskiz takes up to ${TEMPLATE_MAX} characters; this is ${length}.`);
-    if (!/\p{L}/u.test(trimmed)) return setError("The text needs at least one letter.");
+    if (!trimmed) return setError("Avval matnni yozing.");
+    if (length > TEMPLATE_MAX) return setError(`eskiz ko'pi bilan ${TEMPLATE_MAX} ta belgi qabul qiladi; bu matnda ${length} ta.`);
+    if (!/\p{L}/u.test(trimmed)) return setError("Matnda kamida bitta harf bo'lishi kerak.");
     submit.mutate(trimmed, {
       onSuccess: (r) => {
         push({
           tone: "success",
-          message: r?.template ? `Sent to eskiz moderation as #${r.template.eskiz_id}.` : "Sent to eskiz moderation.",
+          message: r?.template ? `eskiz moderatsiyasiga #${r.template.eskiz_id} sifatida yuborildi.` : "eskiz moderatsiyasiga yuborildi.",
         });
         onClose();
       },
-      onError: (e) => setError(errorText(e, "eskiz didn't take it. Try again.")),
+      onError: (e) => setError(errorText(e, "eskiz qabul qilmadi. Qayta urinib ko'ring.")),
     });
   };
 
@@ -53,15 +53,15 @@ export function SubmitTemplateModal({ onClose }: { onClose: () => void }) {
     <Modal
       open
       onClose={onClose}
-      title="New template"
-      description="eskiz moderates every new text before it can be sent."
+      title="Yangi shablon"
+      description="eskiz har bir yangi matnni yuborishdan oldin moderatsiyadan o'tkazadi."
       footer={
         <>
           <Button size="sm" variant="secondary" onClick={onClose}>
-            Cancel
+            Bekor qilish
           </Button>
           <Button size="sm" onClick={send} loading={submit.isPending}>
-            Send to moderation
+            Moderatsiyaga yuborish
           </Button>
         </>
       }
@@ -69,9 +69,9 @@ export function SubmitTemplateModal({ onClose }: { onClose: () => void }) {
       <div className="space-y-3">
         {error ? <Alert tone="danger">{error}</Alert> : null}
         <Field
-          label="Text"
+          label="Matn"
           htmlFor={`${uid}-text`}
-          hint={`${length}/${TEMPLATE_MAX} characters · ${plural(parts, "SMS part")}${latin ? "" : " · not plain Latin: 70 characters a part"}`}
+          hint={`${length}/${TEMPLATE_MAX} ta belgi · ${plural(parts, "SMS qismi")}${latin ? "" : " · oddiy lotin emas: bir qismda 70 ta belgi"}`}
         >
           <Textarea
             id={`${uid}-text`}
@@ -82,8 +82,8 @@ export function SubmitTemplateModal({ onClose }: { onClose: () => void }) {
           />
         </Field>
         <p className="text-[13px] text-ms-fg-3">
-          Write (STUDENT) where the student&apos;s name goes, as lc-up&apos;s texts do — the panel then fills it in for
-          each student. Plain Latin letters, with &apos; for oʻ and gʻ, keep an SMS at 160 characters a part.
+          Talaba ismi turadigan joyga (STUDENT) deb yozing, lc-up matnlaridagi kabi — panel uni har bir talaba uchun
+          to&apos;ldiradi. Oddiy lotin harflari (oʻ va gʻ uchun &apos; bilan) SMS qismini 160 belgida saqlaydi.
         </p>
       </div>
     </Modal>

@@ -139,7 +139,7 @@ describe("HierarchyPanel", () => {
     const tree = roots();
     render(panel(tree, collapseFrom(tree, [])));
     const trail = container?.querySelector("nav")?.textContent ?? "";
-    expect(trail).toContain("All regions");
+    expect(trail).toContain("Barcha hududlar");
     expect(trail).toContain("Fergana");
     expect(trail).toContain("Fergana city");
   });
@@ -149,20 +149,20 @@ describe("HierarchyPanel", () => {
     const out = render(panel(tree, collapseFrom(tree, [])));
     // The tiles above the page are the whole school wherever the reader is; the card has to
     // say what IT is, or a department's table reads as the school's own figures.
-    expect(out).toContain("Departments in Fergana city");
-    expect(out).toContain("branch total");
+    expect(out).toContain("Fergana city bo'limlari");
+    expect(out).toContain("filial bo'yicha jami");
     expect(out).toContain("75%");
-    expect(out).toContain("45 of 60 students");
+    expect(out).toContain("45 / 60 talaba");
   });
 
   it("names the level in the column header rather than showing a bare list", () => {
     const tree = roots();
     render(panel(tree, collapseFrom(tree, [])));
     const headers = [...(container?.querySelectorAll("thead th") ?? [])].map((h) => h.textContent);
-    expect(headers).toContain("Department");
-    expect(headers).toContain("Pass rate");
+    expect(headers).toContain("Bo'lim");
+    expect(headers).toContain("O'tish foizi");
     // The last column says what is one level further down.
-    expect(headers).toContain("Teachers");
+    expect(headers).toContain("O'qituvchilar");
   });
 
   it("descends when a row is clicked, and hands back the node that was clicked", () => {
@@ -184,7 +184,7 @@ describe("HierarchyPanel", () => {
     expect(onGo).not.toHaveBeenCalled();
     click(buttons().find((b) => b.textContent?.trim() === "Fergana"));
     expect(onGo).toHaveBeenCalledWith(1);
-    click(buttons().find((b) => b.textContent?.includes("All regions")));
+    click(buttons().find((b) => b.textContent?.includes("Barcha hududlar")));
     expect(onGo).toHaveBeenLastCalledWith(0);
   });
 
@@ -192,8 +192,8 @@ describe("HierarchyPanel", () => {
     const tree = roots();
     const out = render(panel(tree, collapseFrom(tree, [])));
     expect(out).toContain("70%");
-    expect(out).toContain("28 of 40");
-    expect(out).toContain("1 teacher");
+    expect(out).toContain("28 / 40");
+    expect(out).toContain("1 ta o'qituvchi");
   });
 
   it("shows the papers column at the class level, not a child count", () => {
@@ -201,8 +201,8 @@ describe("HierarchyPanel", () => {
     const path = [tree[0], tree[0].children![0], tree[0].children![0].children![0]];
     render(panel(tree, collapseFrom(tree, path)));
     const headers = [...(container?.querySelectorAll("thead th") ?? [])].map((h) => h.textContent);
-    expect(headers).toContain("Class");
-    expect(headers).toContain("Papers");
+    expect(headers).toContain("Guruh");
+    expect(headers).toContain("Imtihonlar");
     expect(container?.textContent).toContain("Fergana 12-A");
     expect(container?.textContent).toContain("Advanced");
   });
@@ -213,9 +213,10 @@ describe("HierarchyPanel", () => {
       node("department:X", "department", "Math", [], { id: null }),
     ], { id: null }));
     const out = render(panel(tree, [tree[0]]));
-    expect(out).toContain("Unassigned");
-    expect(out).toContain("Data gap");
-    expect(out).toContain("never backfilled");
+    expect(out).toContain("Belgilanmagan");
+    expect(out).not.toContain("Unassigned");
+    expect(out).toContain("Ma'lumot bo'shlig'i");
+    expect(out).toContain("keyin to'ldirilmagan");
   });
 
 
@@ -242,7 +243,7 @@ describe("HierarchyPanel", () => {
     });
     const out = render(panel(tree, collapseFrom(tree, [])));
     expect(out).toContain("—");
-    expect(out).toContain("due to sit an exam");
+    expect(out).toContain("imtihon topshirishi kerak emas edi");
     // A coloured bar beside an em dash is a picture of 0%, which is the claim the dash exists
     // to avoid. The row's bar is the split one (passed | failed | did not come), and for a
     // node nobody was due to sit under it must draw an empty track and no segments at all.
@@ -259,9 +260,9 @@ describe("HierarchyPanel", () => {
     const tree = roots();
     const out = render(panel(tree, collapseFrom(tree, [])));
     // 40 exams expected of 34 students: a student in two of these classes is counted in both.
-    expect(out).toContain("34 students");
-    expect(out).toContain("40 exams expected");
-    expect(out).toContain("sat more than one exam this month, and each exam counts");
+    expect(out).toContain("34 ta talaba");
+    expect(out).toContain("40 ta imtihon kutilgan");
+    expect(out).toContain("bittadan ko'p imtihon topshirgan va har bir imtihon hisoblanadi");
   });
 
   it("draws each row's bar just after the row it belongs to, and caps the wait", () => {
@@ -285,6 +286,6 @@ describe("HierarchyPanel", () => {
   it("says out loud when it had to rebuild the hierarchy itself", () => {
     const tree = roots();
     const out = render(panel(tree, collapseFrom(tree, []), { derived: true }));
-    expect(out).toContain("This hierarchy was rebuilt in the browser");
+    expect(out).toContain("Bu tuzilma brauzerda qayta tuzildi");
   });
 });

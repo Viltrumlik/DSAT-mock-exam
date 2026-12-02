@@ -169,23 +169,23 @@ class EndpointTests(ApiCase):
 class RefusalTests(ApiCase):
     def test_a_refusal_says_why_in_words(self):
         response = self.cancel("2026-12-08")
-        self.assertEqual((response.status_code, response.json()), (400, {"detail": "Junior G1 has no lesson on 8 Dec."}))
+        self.assertEqual((response.status_code, response.json()), (400, {"detail": "Junior G1 guruhida 8-dekabr kuni dars yo'q."}))
         self.assertFalse(LessonChange.objects.exists())
 
     def test_a_reason_and_real_dates_are_needed(self):
-        self.assertEqual(self.cancel(reason="  ").json(), {"detail": "A lesson change needs a reason."})
+        self.assertEqual(self.cancel(reason="  ").json(), {"detail": "Sababni yozing."})
         for bad in ("", "2026-02-30", "8 Dec"):
             with self.subTest(day=bad):
                 response = self.cancel(bad)
-                self.assertEqual((response.status_code, response.json()), (400, {"detail": "That is not a date."}))
-        self.assertEqual(self.move(new_day="soon").json(), {"detail": "That is not a date."})
+                self.assertEqual((response.status_code, response.json()), (400, {"detail": "Sana noto'g'ri."}))
+        self.assertEqual(self.move(new_day="soon").json(), {"detail": "Sana noto'g'ri."})
         self.assertEqual(self.listed(**{"from": "yesterday"}).status_code, 400)
         self.assertEqual(self.listed(classroom="x").status_code, 400)
 
     def test_undo_twice(self):
         change_id = self.cancel().json()["change"]["id"]
         self.undo(change_id)
-        self.assertEqual(self.undo(change_id).json(), {"detail": "This change was undone already."})
+        self.assertEqual(self.undo(change_id).json(), {"detail": "Bu o'zgarish allaqachon ortga qaytarilgan."})
 
 
 @LESSON_MODE
@@ -211,7 +211,7 @@ class DeleteTests(ApiCase):
     they are its money's history, and without them its seats would be charged the cancelled days again. It can still be
     archived."""
 
-    REFUSED = {"detail": "This class has cancelled or moved lessons on record; archive it instead.", "code": "lesson_changes"}
+    REFUSED = {"detail": "Bu guruhda bekor qilingan yoki ko'chirilgan darslar bor, uni o'chirib bo'lmaydi. Uning o'rniga arxivlang.", "code": "lesson_changes"}
 
     def test_deleting_is_refused_and_the_cancelled_day_is_never_charged_again(self):
         _, account = student("ali")

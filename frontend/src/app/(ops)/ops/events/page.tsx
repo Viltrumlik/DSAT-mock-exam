@@ -23,7 +23,7 @@ import type { LearningEvent } from "@/features/events/eventsApi";
 import { fromLocalInput, toLocalInput } from "@/lib/datetimeLocal";
 import { SCHOOL_TIME_ZONE } from "@/lib/schoolTime";
 import { AudiencePicker } from "@/features/ops/telegram-posts/AudiencePicker";
-import { draftChats, draftFrom, type AudienceDraft } from "@/features/ops/telegram-posts/audience";
+import { draftChats, draftFrom, tashkentDateTime, type AudienceDraft } from "@/features/ops/telegram-posts/audience";
 import {
   AREA,
   BOX,
@@ -62,16 +62,16 @@ const EMPTY = {
 /** Same date + time format the event list already prints, just for a registration's row. */
 function fmtRegisteredAt(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { timeZone: SCHOOL_TIME_ZONE });
+  return Number.isNaN(d.getTime()) ? iso : tashkentDateTime(iso);
 }
 
 function statusOf(event: LearningEvent): { tone: BadgeTone; label: string } {
-  if (event.status === "CANCELLED") return { tone: "neutral", label: "Cancelled" };
-  if (event.status === "DRAFT") return { tone: "attention", label: "Draft" };
+  if (event.status === "CANCELLED") return { tone: "neutral", label: "Bekor qilingan" };
+  if (event.status === "DRAFT") return { tone: "attention", label: "Qoralama" };
   if (new Date(event.ends_at).getTime() < Date.now()) {
-    return { tone: "neutral", label: "Finished" };
+    return { tone: "neutral", label: "Tugagan" };
   }
-  return { tone: "positive", label: "Published" };
+  return { tone: "positive", label: "Nashr qilingan" };
 }
 
 function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: () => void }) {
@@ -106,7 +106,7 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
   const submit = () => {
     setError(null);
     if (!form.starts_at || !form.ends_at) {
-      setError("An event needs a start and an end.");
+      setError("Tadbirga boshlanish va tugash vaqti kerak.");
       return;
     }
 
@@ -146,7 +146,7 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
           const detail = typeof data?.detail === "string" ? data.detail : null;
           setError(
             detail ??
-              (data ? Object.values(data).flat().join(" ") : "Couldn't save that. Try again."),
+              (data ? Object.values(data).flat().join(" ") : "Saqlanmadi. Qayta urinib ko'ring."),
           );
         },
       },
@@ -155,16 +155,16 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
 
   return (
     <FormDialog
-      title={event ? "Edit event" : "Add an event"}
+      title={event ? "Tadbirni tahrirlash" : "Tadbir qo'shish"}
       onClose={onClose}
       width={600}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            Bekor qilish
           </Button>
           <Button variant="primary" state={save.isPending ? "busy" : "idle"} disabled={save.isPending} onClick={submit}>
-            Save draft
+            Qoralamani saqlash
           </Button>
         </>
       }
@@ -173,7 +173,7 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
         {error ? <Notice tone="danger">{error}</Notice> : null}
         <div>
           <label htmlFor="event-title" className={FIELD_LABEL}>
-            Name
+            Nomi
           </label>
           <input
             id="event-title"
@@ -182,11 +182,11 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             className={CONTROL}
           />
-          <p className={HINT}>What students see first.</p>
+          <p className={HINT}>Talabalar birinchi ko&apos;radigan narsa.</p>
         </div>
         <div>
           <label htmlFor="event-description" className={FIELD_LABEL}>
-            About it
+            Tavsif
           </label>
           <textarea
             id="event-description"
@@ -195,11 +195,11 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
             onChange={(e) => setForm({ ...form, description: e.target.value })}
             className={AREA}
           />
-          <p className={HINT}>What happens, and what to bring.</p>
+          <p className={HINT}>Nima bo&apos;ladi va nima olib kelish kerak.</p>
         </div>
         <div>
           <label htmlFor="event-picture" className={FIELD_LABEL}>
-            Picture
+            Rasm
           </label>
           <input
             id="event-picture"
@@ -208,12 +208,12 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             className={FILE_INPUT}
           />
-          <p className={HINT}>{event ? "Leave empty to keep the current one." : "Optional."}</p>
+          <p className={HINT}>{event ? "Joriy rasmni qoldirish uchun bo'sh qoldiring." : "Ixtiyoriy."}</p>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="min-w-0">
             <label htmlFor="event-starts" className={FIELD_LABEL}>
-              Starts
+              Boshlanishi
             </label>
             <input
               id="event-starts"
@@ -225,7 +225,7 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
           </div>
           <div className="min-w-0">
             <label htmlFor="event-ends" className={FIELD_LABEL}>
-              Ends
+              Tugashi
             </label>
             <input
               id="event-ends"
@@ -238,7 +238,7 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
         </div>
         <div>
           <label htmlFor="event-location" className={FIELD_LABEL}>
-            Where
+            Joyi
           </label>
           <input
             id="event-location"
@@ -246,11 +246,11 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
             onChange={(e) => setForm({ ...form, location: e.target.value })}
             className={CONTROL}
           />
-          <p className={HINT}>The branch and the room.</p>
+          <p className={HINT}>Filial va xona.</p>
         </div>
         <div>
           <label htmlFor="event-seats" className={FIELD_LABEL}>
-            Seats
+            O&apos;rinlar
           </label>
           <div className="max-w-[10rem]">
             <input
@@ -261,14 +261,14 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
               className={CONTROL}
             />
           </div>
-          <p className={HINT}>How many students can sign up.</p>
+          <p className={HINT}>Nechta talaba yozila oladi.</p>
         </div>
         {telegramOn && unposted ? (
-          <p className="text-[13px] text-ms-fg-3">Published without Telegram posts — changing this posts nothing.</p>
+          <p className="text-[13px] text-ms-fg-3">Telegram postlarsiz nashr qilingan — buni o&apos;zgartirish hech narsa joylamaydi.</p>
         ) : null}
         {showTelegram ? (
           <div className="flex flex-col gap-2.5 rounded-ms-card border border-ms-border p-3.5">
-            <CheckRow label="Post to Telegram groups" checked={telegramPost} onChange={() => setTelegramPost(!telegramPost)} />
+            <CheckRow label="Telegram guruhlarga joylash" checked={telegramPost} onChange={() => setTelegramPost(!telegramPost)} />
             {telegramPost ? (
               <AudiencePicker
                 groups={groups.data?.groups ?? []}
@@ -279,8 +279,8 @@ function EventForm({ event, onClose }: { event: LearningEvent | null; onClose: (
             ) : null}
             <p className="text-[13px] text-ms-fg-3">
               {published
-                ? "Already published — this changes the evening-before reminder only."
-                : "Posted when you publish, with a reminder the evening before at 18:00."}
+                ? "Allaqachon nashr qilingan — bu faqat bir kun oldingi kechki eslatmani o'zgartiradi."
+                : "Nashr qilganingizda joylanadi, bir kun oldin soat 18:00 da eslatma bilan."}
             </p>
           </div>
         ) : null}
@@ -312,21 +312,21 @@ function AttendancePanel({ event, onClose }: { event: LearningEvent; onClose: ()
         : registrations;
 
   return (
-    <FormDialog title={event.title} description="Who signed up, and who came" onClose={onClose} width={760}>
+    <FormDialog title={event.title} description="Kim yozildi va kim keldi" onClose={onClose} width={760}>
       {list.isPending ? (
         <div role="status" aria-busy="true" className="flex flex-col gap-2">
-          <span className="sr-only">Loading…</span>
+          <span className="sr-only">Yuklanmoqda…</span>
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-12 animate-ms-shimmer rounded-ms-ctl bg-ms-surface-2" />
           ))}
         </div>
       ) : list.isError ? (
-        <LoadFailed onRetry={() => void list.refetch()}>The list didn&apos;t load.</LoadFailed>
+        <LoadFailed onRetry={() => void list.refetch()}>Xatolik yuz berdi: ro&apos;yxat yuklanmadi.</LoadFailed>
       ) : (
         <div className="flex flex-col gap-3">
           <div>
             <label htmlFor="event-ticket-code" className={FIELD_LABEL}>
-              Ticket code
+              Chipta kodi
             </label>
             <div className="max-w-xs font-ms-mono">
               <input
@@ -340,24 +340,24 @@ function AttendancePanel({ event, onClose }: { event: LearningEvent; onClose: ()
                 className={CONTROL}
               />
             </div>
-            <p className={HINT}>Type or paste it — dashes and case don&apos;t matter.</p>
+            <p className={HINT}>Yozing yoki qo&apos;ying — chiziqcha va harflarning katta-kichikligi ahamiyatsiz.</p>
           </div>
           {lookupCode ? (
             lookup.isPending ? (
-              <Notice tone="info">Checking the code…</Notice>
+              <Notice tone="info">Kod tekshirilmoqda…</Notice>
             ) : lookup.isError ? (
-              <Notice tone="danger">No ticket with that code.</Notice>
+              <Notice tone="danger">Bunday kodli chipta yo&apos;q.</Notice>
             ) : lookup.data && lookup.data.event.id !== event.id ? (
-              <Notice tone="warning">That ticket is for {lookup.data.event.title}.</Notice>
+              <Notice tone="warning">Bu chipta “{lookup.data.event.title}” tadbiri uchun.</Notice>
             ) : null
           ) : null}
           <p className={`${CAPTION} tabular-nums`}>
-            Registered {counts?.registered ?? 0} · Attended {counts?.attended ?? 0} · Missed{" "}
-            {counts?.missed ?? 0} · Not marked {counts?.not_marked ?? 0}
+            Yozilgan {counts?.registered ?? 0} · Keldi {counts?.attended ?? 0} · Kelmadi{" "}
+            {counts?.missed ?? 0} · Belgilanmagan {counts?.not_marked ?? 0}
           </p>
           {!open && opensAt ? (
             <Notice tone="info">
-              You can mark arrivals from {opensAt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", timeZone: SCHOOL_TIME_ZONE })}.
+              Kelganlarni {opensAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: SCHOOL_TIME_ZONE })} dan belgilash mumkin.
             </Notice>
           ) : null}
           <ul className="divide-y divide-ms-line overflow-hidden rounded-ms-ctl border border-ms-border">
@@ -366,14 +366,14 @@ function AttendancePanel({ event, onClose }: { event: LearningEvent; onClose: ()
                 <div className="min-w-0 flex-1 basis-[12rem]">
                   <p className="truncate text-[14px] font-semibold text-ms-fg">{row.student_name}</p>
                   <p className="truncate text-[13px] text-ms-fg-2">
-                    {row.phone || "No phone"}
-                    {row.status === "CANCELLED" ? " · cancelled" : ""}
+                    {row.phone || "Telefon yo'q"}
+                    {row.status === "CANCELLED" ? " · bekor qilingan" : ""}
                   </p>
                 </div>
-                <span className="font-ms-mono text-[13px] tracking-[.06em] text-ms-fg-2">{row.ticket_code || "No code"}</span>
+                <span className="font-ms-mono text-[13px] tracking-[.06em] text-ms-fg-2">{row.ticket_code || "Kod yo'q"}</span>
                 <span className="text-[13px] tabular-nums text-ms-fg-3">{fmtRegisteredAt(row.registered_at)}</span>
                 {row.status === "CANCELLED" ? (
-                  <span className="text-[13px] font-medium text-ms-fg-3">Gave the seat back</span>
+                  <span className="text-[13px] font-medium text-ms-fg-3">O&apos;rnini qaytardi</span>
                 ) : (
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Button
@@ -383,7 +383,7 @@ function AttendancePanel({ event, onClose }: { event: LearningEvent; onClose: ()
                       disabled={!open || mark.isPending}
                       onClick={() => mark.mutate({ id: row.id, attendance: "ATTENDED" })}
                     >
-                      Attended
+                      Keldi
                     </Button>
                     <Button
                       size="sm"
@@ -392,7 +392,7 @@ function AttendancePanel({ event, onClose }: { event: LearningEvent; onClose: ()
                       disabled={!open || mark.isPending}
                       onClick={() => mark.mutate({ id: row.id, attendance: "MISSED" })}
                     >
-                      Missed
+                      Kelmadi
                     </Button>
                   </div>
                 )}
@@ -400,7 +400,7 @@ function AttendancePanel({ event, onClose }: { event: LearningEvent; onClose: ()
             ))}
             {matches.length === 0 ? (
               <li className="px-3.5 py-6 text-center text-[14px] text-ms-fg-3">
-                {registrations.length === 0 ? "Nobody has signed up yet." : "No match for that code."}
+                {registrations.length === 0 ? "Hali hech kim yozilmagan." : "Bu kod bo'yicha hech narsa topilmadi."}
               </li>
             ) : null}
           </ul>
@@ -422,27 +422,27 @@ export default function OpsEventsPage() {
   return (
     <div className="flex flex-col gap-5">
       <OpsPageHeader
-        section="Events"
-        title="Events"
-        description="Workshops, talks and open days. Publishing one emails every student and, when ticked, posts it into the class Telegram groups."
+        section="Tadbirlar"
+        title="Tadbirlar"
+        description="Seminarlar, uchrashuvlar va ochiq eshiklar kunlari. Tadbir nashr qilinsa, har bir talabaga email yuboriladi va belgilangan bo'lsa, guruhlarning Telegram chatlariga joylanadi."
         actions={
           <Button variant="primary" icon="plus" onClick={() => setEditing(null)}>
-            Add an event
+            Tadbir qo&apos;shish
           </Button>
         }
       />
 
       <section className={`animate-ms-card-in ${BOX}`}>
         <div className={CAPTION_ROW}>
-          <p className={CAPTION}>All events</p>
+          <p className={CAPTION}>Barcha tadbirlar</p>
         </div>
 
         {events.isPending ? (
           <RowsLoading />
         ) : events.isError ? (
-          <LoadFailed onRetry={() => void events.refetch()}>The events didn&apos;t load.</LoadFailed>
+          <LoadFailed onRetry={() => void events.refetch()}>Xatolik yuz berdi: tadbirlar yuklanmadi.</LoadFailed>
         ) : (events.data?.length ?? 0) === 0 ? (
-          <EmptyState icon="cal" title="No events yet" detail="Add one, then publish it when it is ready." />
+          <EmptyState icon="cal" title="Hali tadbir yo'q" detail="Tadbir qo'shing, tayyor bo'lgach nashr qiling." />
         ) : (
           <ul className="divide-y divide-ms-line">
             {events.data?.map((event) => {
@@ -458,7 +458,7 @@ export default function OpsEventsPage() {
                       </Badge>
                       <span className="inline-flex items-center gap-1.5">
                         <Icon name="cal" size="sm" className="size-3.5 text-ms-fg-3" />
-                        {new Date(event.starts_at).toLocaleString(undefined, { timeZone: SCHOOL_TIME_ZONE })}
+                        {tashkentDateTime(event.starts_at)}
                       </span>
                       {event.location ? <span>{event.location}</span> : null}
                       <span className="inline-flex items-center gap-1.5 tabular-nums">
@@ -469,9 +469,9 @@ export default function OpsEventsPage() {
                         <Link href={`/ops/telegram-posts/${event.telegram.post_id}`} className={`inline-flex items-center gap-1.5 ${TEXT_LINK}`}>
                           <Icon name="ms-classpost" size="sm" className="size-3.5" />
                           {event.telegram.total === 0 && event.telegram.deleted > 0
-                            ? "Telegram post deleted"
+                            ? "Telegram post o'chirilgan"
                             : `Telegram ${event.telegram.sent}/${event.telegram.total}${
-                                event.telegram.failed ? ` · ${event.telegram.failed} failed` : ""
+                                event.telegram.failed ? ` · ${event.telegram.failed} ta yuborilmadi` : ""
                               }`}
                         </Link>
                       ) : null}
@@ -491,25 +491,25 @@ export default function OpsEventsPage() {
                           // the box is unticked. Groups that have not loaded (or failed to) are
                           // no reason to hide that the post will happen — only the count waits.
                           const tg = telegramGroups.data;
-                          let question = `Publish “${event.title}” and email every student? This can't be undone.`;
+                          let question = `“${event.title}” nashr qilinsin va har bir talabaga email yuborilsinmi? Buni ortga qaytarib bo'lmaydi.`;
                           if (event.telegram_post !== false && tg?.enabled !== false) {
                             const n = tg ? draftChats(tg.groups, draftFrom(event.telegram_audience)).length : null;
-                            const where = n === null ? "the Telegram groups" : `${n} Telegram group${n === 1 ? "" : "s"}`;
-                            question = `Publish “${event.title}”, email every student and post to ${where}? This can't be undone.`;
+                            const where = n === null ? "Telegram guruhlarga" : `${n} ta Telegram guruhga`;
+                            question = `“${event.title}” nashr qilinsin, har bir talabaga email yuborilsin va ${where} joylansinmi? Buni ortga qaytarib bo'lmaydi.`;
                           }
                           if (window.confirm(question)) publish.mutate(event.id);
                         }}
                       >
-                        Publish
+                        Nashr qilish
                       </Button>
                     ) : null}
                     {event.status === "PUBLISHED" ? (
                       <Button size="sm" variant="secondary" icon="users" onClick={() => setViewing(event)}>
-                        Who came
+                        Kim keldi
                       </Button>
                     ) : null}
                     <Button size="sm" variant="secondary" icon="pencil" onClick={() => setEditing(event)}>
-                      Edit
+                      Tahrirlash
                     </Button>
                     {event.status === "DRAFT" ? (
                       <Button
@@ -517,12 +517,12 @@ export default function OpsEventsPage() {
                         variant="ghost"
                         icon="trash"
                         onClick={() => {
-                          if (window.confirm(`Delete “${event.title}”? This cannot be undone.`)) {
+                          if (window.confirm(`“${event.title}” o'chirilsinmi? Buni ortga qaytarib bo'lmaydi.`)) {
                             remove.mutate(event.id);
                           }
                         }}
                       >
-                        Delete
+                        O&apos;chirish
                       </Button>
                     ) : null}
                     {event.status === "PUBLISHED" ? (
@@ -533,14 +533,14 @@ export default function OpsEventsPage() {
                         onClick={() => {
                           if (
                             window.confirm(
-                              `Call off “${event.title}”? Everyone who signed up will be emailed.`,
+                              `“${event.title}” bekor qilinsinmi? Yozilgan har bir kishiga email yuboriladi.`,
                             )
                           ) {
                             cancelEvent.mutate(event.id);
                           }
                         }}
                       >
-                        Call it off
+                        Bekor qilish
                       </Button>
                     ) : null}
                   </div>

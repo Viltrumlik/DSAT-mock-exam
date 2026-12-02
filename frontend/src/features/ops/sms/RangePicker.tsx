@@ -15,10 +15,10 @@ export type RangePreset = "7d" | "30d" | "90d" | "month";
 export type RangeValue = RangePreset | StatsRange;
 
 const PRESETS: { value: RangePreset; label: string }[] = [
-  { value: "7d", label: "7 days" },
-  { value: "30d", label: "30 days" },
-  { value: "90d", label: "90 days" },
-  { value: "month", label: "This month" },
+  { value: "7d", label: "7 kun" },
+  { value: "30d", label: "30 kun" },
+  { value: "90d", label: "90 kun" },
+  { value: "month", label: "Shu oy" },
 ];
 const DAYS: Record<Exclude<RangePreset, "month">, number> = { "7d": 7, "30d": 30, "90d": 90 };
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,7 +57,7 @@ export function RangePicker({ value, onChange }: { value: RangeValue; onChange: 
   const [to, setTo] = useState(custom ? value.to : "");
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Range">
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Davr">
       {PRESETS.map((p) => (
         <button
           key={p.value}
@@ -74,16 +74,16 @@ export function RangePicker({ value, onChange }: { value: RangeValue; onChange: 
       ))}
       {editing ? (
         <span className="inline-flex flex-wrap items-center gap-1.5 text-[12px]">
-          <input type="date" aria-label="From" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="ms-transition h-8 rounded-ms-ctl border border-ms-border-input bg-ms-card px-1.5 outline-none focus:border-ms-primary" />
+          <input type="date" aria-label="Dan" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="ms-transition h-8 rounded-ms-ctl border border-ms-border-input bg-ms-card px-1.5 outline-none focus:border-ms-primary" />
           <span className="text-ms-fg-3">–</span>
-          <input type="date" aria-label="To" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="ms-transition h-8 rounded-ms-ctl border border-ms-border-input bg-ms-card px-1.5 outline-none focus:border-ms-primary" />
+          <input type="date" aria-label="Gacha" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="ms-transition h-8 rounded-ms-ctl border border-ms-border-input bg-ms-card px-1.5 outline-none focus:border-ms-primary" />
           <button type="button" className={TEXT_BUTTON} disabled={!from || !to || from > to} onClick={() => onChange({ from, to })}>
-            Show
+            {"Ko'rsatish"}
           </button>
         </span>
       ) : (
         <button type="button" onClick={() => setEditing(true)} className={`${CHIP} border-ms-border text-ms-fg-3 hover:text-ms-fg`}>
-          Dates…
+          Sanalar…
         </button>
       )}
     </div>

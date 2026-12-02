@@ -82,8 +82,8 @@ def create_journal(*, subject: str, level: str, actor, title: str = "") -> tuple
     level = str(level or "").lower()
     if not structure.is_valid_course(subject, level):
         raise structure.InvalidCourse(
-            f"No course exists for subject={subject!r} level={level!r} "
-            f"(English has no Foundation)."
+            f"subject={subject!r} level={level!r} uchun kurs yo'q "
+            f"(English'da Foundation yo'q)."
         )
 
     existing = Journal.objects.filter(subject=subject, level=level).first()
@@ -120,7 +120,7 @@ def add_session(
     """
     lesson_type = (lesson_type or JournalLesson.TYPE_HOMEWORK).upper()
     if lesson_type not in (JournalLesson.TYPE_HOMEWORK, JournalLesson.TYPE_MIDTERM):
-        raise ValueError(f"Unknown session type {lesson_type!r}")
+        raise ValueError(f"Noma'lum dars turi: {lesson_type!r}")
 
     next_number = (
         journal.lessons.aggregate(m=Max("lesson_number"))["m"] or 0
@@ -177,7 +177,7 @@ def publish_journal(journal: Journal, actor) -> dict:
         return {
             "ok": False,
             "blocking_lessons": [],
-            "detail": "Journal has no sessions yet.",
+            "detail": "Jurnalda hali darslar yo'q.",
         }
 
     blocking = [
@@ -235,10 +235,10 @@ def duplicate_journal(
     """
     target, _created = create_journal(subject=target_subject, level=target_level, actor=actor)
     if target.id == source.id:
-        raise ValueError("Cannot duplicate a journal onto itself.")
+        raise ValueError("Jurnalni o'zining ustiga nusxalab bo'lmaydi.")
     if target.lessons.exists():
         raise ValueError(
-            f"{target.display_title} already has sessions — clear it before duplicating into it."
+            f"{target.display_title}: allaqachon darslar bor. Nusxalashdan oldin uni tozalang."
         )
 
     src_lessons = source.lessons.order_by("lesson_number").prefetch_related(

@@ -91,14 +91,14 @@ def _owes_now():
 
 def student_filters(*, money: bool) -> dict:
     defs = {
-        "classroom": ("Group", _group_choices, lambda v: Q(classroom_id=to_int(v)) if to_int(v) else None),
-        "teacher": ("Teacher", _teacher_choices, lambda v: Q(classroom__teacher_id=to_int(v)) if to_int(v) else None),
+        "classroom": ("Guruh", _group_choices, lambda v: Q(classroom_id=to_int(v)) if to_int(v) else None),
+        "teacher": ("O'qituvchi", _teacher_choices, lambda v: Q(classroom__teacher_id=to_int(v)) if to_int(v) else None),
     }
     if money:
         # Only with the money: a filter on a balance says the balance, even with the column hidden.
         defs["owing"] = (
-            "Owes money now",
-            lambda qs: [("1", "Owes money now", qs.filter(_owes_now()).count())],
+            "Hozir qarzi bor",
+            lambda qs: [("1", "Hozir qarzi bor", qs.filter(_owes_now()).count())],
             lambda v: _owes_now() if v == "1" else None,
         )
     return defs

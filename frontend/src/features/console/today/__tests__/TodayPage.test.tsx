@@ -16,6 +16,8 @@ vi.mock("@/lib/api", () => ({ default: { get: (...a: unknown[]) => get(...a) } }
 vi.mock("@/hooks/useMe", () => ({ useMe: () => ({ me }) }));
 
 const { TodayPage, todayDate } = await import("../TodayPage");
+// The dialog's day and count line are the timetable's own words (area B's), read from it rather than spelled here.
+const { dayCountLine, longDay } = await import("../../timetable/timetable");
 
 const LESSON = (id: number, name: string, phase: string, register: Record<string, unknown>, teacher: { id: number; name: string } | null = { id: 1, name: "Muxlisa" }) => ({
   classroom: { id, name, room: "3" },
@@ -90,43 +92,50 @@ describe("TodayPage", () => {
     me = { id: 4, role: "admin", permissions: ADMIN_ME.permissions, first_name: "Dilnoza" };
     await render();
     const text = host.textContent ?? "";
-    expect(host.querySelector("h1")?.textContent).toBe(`Today · ${todayDate()}`);
+    expect(host.querySelector("h1")?.textContent).toBe(`Bugun · ${todayDate()}`);
     expect(text).not.toMatch(/Good (morning|afternoon|evening)/);
     expect(host.querySelector("[data-needs-count]")?.textContent).toBe("6");
-    const order = ["Junior J6 · Math attendance not marked", "22 SMS did not arrive today", "13 students owe 9 450 000 so'm", "16 demo students to call back", "3 lc-up groups to pair", "1 class has no teacher"];
+    const order = [
+      "Junior J6 · Math: davomat qilinmagan",
+      "Bugun 22 ta SMS yetib bormadi",
+      "13 ta talaba 9,450,000 so'm qarzdor",
+      "16 ta demo talabaga qayta qo'ng'iroq qilish kerak",
+      "3 ta lc-up guruhi bog'lanmagan",
+      "1 ta guruhda o'qituvchi yo'q",
+    ];
     const at = order.map((t) => text.indexOf(t));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
 
     // The header: Lessons today with its count, and Mark attendance to the register still waiting.
     expect(host.querySelector("[data-lessons-count]")?.textContent).toBe("2");
-    expect([...host.querySelectorAll("a")].find((a) => a.textContent === "Mark attendance")?.getAttribute("href")).toBe("/ops/classrooms/6?tab=attendance");
+    expect([...host.querySelectorAll("a")].find((a) => a.textContent === "Davomatni belgilash")?.getAttribute("href")).toBe("/ops/classrooms/6?tab=attendance");
 
     // The four tiles.
     const tile = (label: string) => host.querySelector<HTMLElement>(`[data-stat="${label}"]`)?.textContent ?? "";
-    expect(tile("Came today")).toContain("8of 8");
-    expect(tile("Owe money")).toContain("2students");
-    expect(tile("Owe money")).toContain("2 000 000 so'm in total");
-    expect(tile("Lessons now")).toContain("No more lessons today");
-    expect(tile("Registers not marked")).toContain("from the 10:00 lesson");
-    expect(host.querySelector('[data-stat="Owe money"]')?.getAttribute("style")).toContain("--ms-critical");
+    expect(tile("Bugun keldi")).toContain("8/ 8");
+    expect(tile("Qarzdorlar")).toContain("2ta talaba");
+    expect(tile("Qarzdorlar")).toContain("Jami: 2,000,000 so'm");
+    expect(tile("Hozirgi darslar")).toContain("Bugun boshqa dars yo'q");
+    expect(tile("Davomat qilinmagan")).toContain("10:00 darsidan");
+    expect(host.querySelector('[data-stat="Qarzdorlar"]')?.getAttribute("style")).toContain("--ms-critical");
 
     // The daily lists, each with its real count and where it goes.
     const list = (label: string) => host.querySelector<HTMLAnchorElement>(`[data-list="${label}"]`);
-    expect(list("Students")?.getAttribute("href")).toBe("/ops/students");
-    expect(list("Students")?.textContent).toContain("47");
-    expect(list("Groups")?.textContent).toContain("14");
-    expect(list("Groups")?.textContent).toContain("0 in a lesson now");
-    expect(list("Debtors")?.getAttribute("href")).toBe("/ops/finance?tab=debtors");
-    expect(list("Debtors")?.textContent).toContain("1 frozen · 1 not in a group");
-    expect(list("Archive")?.getAttribute("href")).toBe("/ops/archive");
+    expect(list("Talabalar")?.getAttribute("href")).toBe("/ops/students");
+    expect(list("Talabalar")?.textContent).toContain("47");
+    expect(list("Guruhlar")?.textContent).toContain("14");
+    expect(list("Guruhlar")?.textContent).toContain("hozir darsda: 0 ta");
+    expect(list("Qarzdorlar")?.getAttribute("href")).toBe("/ops/finance?tab=debtors");
+    expect(list("Qarzdorlar")?.textContent).toContain("1 ta muzlatilgan · 1 tasi guruhda emas");
+    expect(list("Arxiv")?.getAttribute("href")).toBe("/ops/archive");
 
     // Lessons now, and every card the page had below.
-    expect(text).toContain("No lesson is on right now. No more lessons today.");
+    expect(text).toContain("Hozir dars yo'q. Bugun boshqa dars yo'q.");
     expect(host.querySelector('a[href="/ops/timetable"]')).not.toBeNull();
     expect(text).toContain("Senior S4 · English");
     expect(text).not.toContain("Paid group");
-    for (const card of ["Learners", "Recently opened", "Where debt sits", "SMS", "Shortcuts"]) expect(text).toContain(card);
+    for (const card of ["Talabalar", "Oxirgi ochilganlar", "Qarzlar qayerda", "SMS", "Tezkor havolalar"]) expect(text).toContain(card);
   });
 
   it("opens the timetable of today in a dialog from Lessons today", async () => {
@@ -135,15 +144,15 @@ describe("TodayPage", () => {
     try {
       me = { id: 4, role: "admin", permissions: ADMIN_ME.permissions };
       await render();
-      const open = [...host.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Lessons today"))!;
+      const open = [...host.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Bugungi darslar"))!;
       await act(async () => open.click());
       const dialog = document.querySelector('[role="dialog"]');
-      expect(dialog?.querySelector("h2")?.textContent).toBe("Lessons · Wednesday, 11 November");
-      expect(dialog?.textContent).toContain("2 lessons · 1 room");
-      expect(dialog?.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Today");
+      expect(dialog?.querySelector("h2")?.textContent).toBe(`Darslar · ${longDay("2026-11-11")}`);
+      expect(dialog?.textContent).toContain(dayCountLine(DATA["/classes/admin/lessons/today/"] as never));
+      expect(dialog?.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Bugun");
       expect(dialog?.querySelectorAll("a[data-lesson]")).toHaveLength(2);
       expect(dialog?.querySelector('a[data-lesson="6"]')?.getAttribute("href")).toBe("/ops/classrooms/6?tab=attendance");
-      expect(dialog?.querySelector('a[data-lesson="3"]')?.textContent).toContain("Came 8 of 8");
+      expect(dialog?.querySelector('a[data-lesson="3"]')?.textContent).toContain("Keldi: 8 / 8");
     } finally {
       vi.useRealTimers();
     }
@@ -152,9 +161,9 @@ describe("TodayPage", () => {
   it("shows money only to view_money: no Owe money tile, no Debtors list, no debtors asked", async () => {
     me = { id: 7, role: "admin", permissions: ["view_people"] };
     await render();
-    expect(host.querySelector('[data-stat="Owe money"]')).toBeNull();
-    expect(host.querySelector('[data-list="Debtors"]')).toBeNull();
-    expect(host.querySelector('[data-stat="Came today"]')).not.toBeNull();
+    expect(host.querySelector('[data-stat="Qarzdorlar"]')).toBeNull();
+    expect(host.querySelector('[data-list="Qarzdorlar"]')).toBeNull();
+    expect(host.querySelector('[data-stat="Bugun keldi"]')).not.toBeNull();
     expect(get.mock.calls.map(([url]) => url)).not.toContain("/lcup/finance/debtors/");
   });
 
@@ -166,11 +175,11 @@ describe("TodayPage", () => {
     });
     await render();
     const text = host.textContent ?? "";
-    expect(text).toContain("Couldn’t check debts.");
-    expect(text).toContain("Couldn’t load debts from lc-up");
-    expect(text).toContain("This is not zero.");
-    expect(text).toContain("22 SMS did not arrive today");
-    expect(text).not.toContain("No one owes");
+    expect(text).toContain("Tekshirib bo'lmadi: qarzlar.");
+    expect(text).toContain("Xatolik yuz berdi: lc-up qarzlari yuklanmadi");
+    expect(text).toContain("Bu nol degani emas.");
+    expect(text).toContain("Bugun 22 ta SMS yetib bormadi");
+    expect(text).not.toContain("Qarzdor yo'q");
   });
 
   it("says the debtors failed in their tile — never zero", async () => {
@@ -180,8 +189,8 @@ describe("TodayPage", () => {
       return { data: DATA[url] };
     });
     await render();
-    expect(host.querySelector('[data-stat="Owe money"]')?.textContent).toContain("Couldn’t load the debtors. This is not zero.");
-    expect(host.querySelector('[data-list="Debtors"]')?.textContent).toContain("Couldn’t load the count");
+    expect(host.querySelector('[data-stat="Qarzdorlar"]')?.textContent).toContain("Xatolik yuz berdi: qarzdorlar ro'yxati yuklanmadi. Bu nol degani emas.");
+    expect(host.querySelector('[data-list="Qarzdorlar"]')?.textContent).toContain("Soni yuklanmadi");
   });
 
   it("asks a teacher for nothing: every card is the desk's (teachers are sent to the portal anyway)", async () => {
@@ -189,14 +198,14 @@ describe("TodayPage", () => {
     await render();
     const asked = get.mock.calls.map(([url]) => url);
     expect(asked).toEqual([]);
-    expect(host.textContent).not.toContain("Needs you");
-    expect(host.textContent).not.toContain("Lessons today");
-    expect(host.textContent).not.toContain("Daily lists");
-    expect(host.textContent).toContain("Shortcuts");
+    expect(host.textContent).not.toContain("E'tibor talab qiladi");
+    expect(host.textContent).not.toContain("Bugungi darslar");
+    expect(host.textContent).not.toContain("Kunlik ro'yxatlar");
+    expect(host.textContent).toContain("Tezkor havolalar");
   });
 
   it("dates the title by the learning center's clock", () => {
-    expect(todayDate(new Date("2026-11-11T14:00:00Z"))).toBe("Wednesday, 11 November");
-    expect(todayDate(new Date("2026-11-21T20:30:00Z"))).toBe("Sunday, 22 November"); // 01:30 in Tashkent
+    expect(todayDate(new Date("2026-11-11T14:00:00Z"))).toBe("Chorshanba, 11-noyabr");
+    expect(todayDate(new Date("2026-11-21T20:30:00Z"))).toBe("Yakshanba, 22-noyabr"); // 01:30 in Tashkent
   });
 });

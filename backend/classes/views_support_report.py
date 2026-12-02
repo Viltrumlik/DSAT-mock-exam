@@ -49,7 +49,7 @@ def _date_or_error(raw, field: str):
         return None, None
     value = parse_date(str(raw))
     if value is None:
-        return None, Response({"detail": f"{field} should look like 2026-09-01."}, status=400)
+        return None, Response({"detail": f"{field}: sana 2026-09-01 ko'rinishida bo'lishi kerak."}, status=400)
     return value, None
 
 
@@ -67,7 +67,7 @@ class SupportReportSessionsView(APIView):
         if err:
             return err
         if date_from and date_to and date_to < date_from:
-            return Response({"detail": "The end date is before the start date."}, status=400)
+            return Response({"detail": "Tugash sanasi boshlanish sanasidan oldin."}, status=400)
 
         try:
             page = support_report.session_history(
@@ -89,7 +89,7 @@ class SupportReportSessionsView(APIView):
             "statuses": [
                 {"value": value, "label": support_report.STATUS_LABELS.get(value, value)}
                 for value in support_report.SESSION_STATUSES
-            ] + [{"value": support_report.STATUS_UNSETTLED, "label": "Not settled yet"}],
+            ] + [{"value": support_report.STATUS_UNSETTLED, "label": support_report.UNSETTLED_LABEL}],
         })
 
 

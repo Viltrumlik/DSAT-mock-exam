@@ -75,14 +75,14 @@ function RoomUsageTable({ data }: { data: LessonsToday }) {
   return (
     <div className="overflow-x-auto rounded-[10px] border border-ms-grid">
       <table className="w-full min-w-[420px] text-left">
-        <caption className="sr-only">Room usage</caption>
+        <caption className="sr-only">Xonalar bandligi</caption>
         <thead>
           <tr>
-            <th className="px-3.5">Room</th>
-            <th className="px-3.5 text-right">Lessons</th>
-            <th className="px-3.5 text-right">Busy</th>
+            <th className="px-3.5">Xona</th>
+            <th className="px-3.5 text-right">Darslar</th>
+            <th className="px-3.5 text-right">Band</th>
             <th className="px-3.5 text-right">
-              Of {clock(axis.start)}–{clock(axis.end)}
+              Ulush ({clock(axis.start)}–{clock(axis.end)})
             </th>
           </tr>
         </thead>
@@ -118,17 +118,17 @@ export function TimetableView({ t, idPrefix = "timetable" }: { t: Timetable; idP
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
         <Segmented<Parity>
-          label="Lesson days"
+          label="Dars kunlari"
           size="sm"
           options={[
-            { value: "even", label: "Even days" },
-            { value: "odd", label: "Odd days" },
+            { value: "even", label: "Juft kunlar" },
+            { value: "odd", label: "Toq kunlar" },
           ]}
           value={t.parity}
           onChange={t.chooseParity}
         />
         <Tabs<DayTabId>
-          label="Day"
+          label="Kun"
           idPrefix={dayPrefix}
           value={t.tab}
           onChange={t.choose}
@@ -137,39 +137,39 @@ export function TimetableView({ t, idPrefix = "timetable" }: { t: Timetable; idP
         />
         <div className="flex-1" />
         <Button variant={usage ? "secondary" : "ghost"} size="sm" icon="sigma" aria-pressed={usage} disabled={!timed} onClick={() => setUsage((v) => !v)}>
-          Room usage
+          Xonalar bandligi
         </Button>
         <Button
           variant="ghost"
           size="sm"
           icon="download"
           disabled={!data || !lessons.length}
-          onClick={() => data && downloadXlsx(`timetable-${data.date}.xlsx`, exportRows(data), "Timetable")}
+          onClick={() => data && downloadXlsx(`dars-jadvali-${data.date}.xlsx`, exportRows(data), "Dars jadvali")}
         >
-          Export to Excel
+          Excelga eksport qilish
         </Button>
       </div>
 
       <div role="tabpanel" id={`${dayPrefix}-${t.tab}-panel`} aria-labelledby={`${dayPrefix}-${t.tab}`} className="flex min-w-0 flex-col gap-3">
         {t.query.isPending ? (
           <>
-            <span className="sr-only">Loading the lessons…</span>
+            <span className="sr-only">Darslar yuklanmoqda…</span>
             <GridSkeleton />
           </>
         ) : t.query.isError ? (
-          <ErrorState what={`the lessons of ${t.current.long}`} onRetry={() => void t.query.refetch()} />
+          <ErrorState what={`${t.current.long} darslari`} onRetry={() => void t.query.refetch()} />
         ) : !lessons.length ? (
           <EmptyState
             icon="cal"
-            title={t.current.parity ? `No lessons on ${t.current.long}.` : "No lessons on Sundays."}
-            detail={t.current.parity ? undefined : "Groups meet on odd days (Mon, Wed, Fri) or even days (Tue, Thu, Sat)."}
+            title={t.current.parity ? `${t.current.long} kuni dars yo'q.` : "Yakshanba kunlari dars bo'lmaydi."}
+            detail={t.current.parity ? undefined : "Guruhlar toq kunlarda (Du, Ch, Ju) yoki juft kunlarda (Se, Pa, Sh) o'qiydi."}
           />
         ) : (
           <>
             {timed ? <RoomTimeline key={t.current.date} lessons={lessons} isToday={t.isToday} /> : null}
             {untimed.length ? (
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ms-fg-3">
-                <span>No time set:</span>
+                <span>Vaqti belgilanmagan:</span>
                 {untimed.map((l) => (
                   <Link key={l.classroom.id} href={`/ops/classrooms/${l.classroom.id}`} className="font-semibold text-ms-fg hover:underline">
                     {l.classroom.name}
@@ -180,7 +180,8 @@ export function TimetableView({ t, idPrefix = "timetable" }: { t: Timetable; idP
             {usage && timed ? <RoomUsageTable data={data!} /> : null}
             {timed ? (
               <p className="text-[13px] text-ms-fg-3">
-                {t.isToday ? "Red line = now. " : ""}Colour = course. A card opens its group; “Not marked” means the register is still open.
+                {t.isToday ? "Qizil chiziq — hozirgi vaqt. " : ""}
+                {"Rang — kurs. Karta o'z guruhini ochadi; “Belgilanmagan” — jurnal hali ochiq degani."}
               </p>
             ) : null}
           </>

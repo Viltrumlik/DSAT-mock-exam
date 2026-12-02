@@ -29,16 +29,16 @@ class AssignmentService:
     def _validate_subject(subject: str) -> str:
         s = (subject or "").strip().lower()
         if s not in constants.ALL_DOMAIN_SUBJECTS:
-            raise ValidationError(f"Invalid subject {subject!r}; expected math/english.")
+            raise ValidationError(f"Fan noto'g'ri: {subject!r}; math yoki english bo'lsin.")
         return s
 
     @staticmethod
     def _validate_resource(resource_type: str, resource_id: int, *, require_exists: bool = True):
         rt = resources.get(resource_type)
         if rt is None:
-            raise ValidationError(f"Unknown resource_type {resource_type!r}.")
+            raise ValidationError(f"Noma'lum resource_type: {resource_type!r}.")
         if require_exists and rt.get_instance(resource_id) is None:
-            raise ValidationError(f"{resource_type}#{resource_id} does not exist.")
+            raise ValidationError(f"{resource_type}#{resource_id} mavjud emas.")
         return rt
 
     # -- individual ------------------------------------------------------

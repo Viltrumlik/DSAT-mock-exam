@@ -100,21 +100,23 @@ describe("ReportsPanel", () => {
     expect(get.mock.calls[0][0]).toBe("/billing/report/");
     expect(params.from.endsWith("-01")).toBe(true);
     const text = host.textContent ?? "";
-    expect(text).toContain("Money in");
-    expect(text).toContain("660 000");
-    expect(text).toContain("−3 390 000"); // the net, below zero
-    expect(text).toContain("Money out by category");
+    expect(text).toContain("Kirim");
+    expect(text).toContain("660,000");
+    expect(text).toContain("2 ta to'lov");
+    expect(text).toContain("−3,390,000"); // the net, below zero
+    expect(text).toContain("Chiqim xarajat turlari bo'yicha");
     expect(text).toContain("Rent");
-    expect(text).toContain("923 000");
-    expect(text).toContain("Adjustments in this period, not counted above");
-    expect(text).toContain("Students in a paid seat, each day");
-    expect(text).toContain("1 student owes");
+    expect(text).toContain("923,000");
+    expect(text).toContain("Bu davrdagi tuzatishlar (yuqorida hisoblanmagan)");
+    expect(text).toContain("To'langan o'rindagi talabalar, har kuni");
+    expect(text).toContain("1 ta talaba qarzdor");
+    expect(text).toContain("Qarz (10-dekabr, 2026)");
   });
 
   it("asks again for today when the period changes", async () => {
     await mount();
     await act(async () => {
-      [...host.querySelectorAll("button")].find((b) => b.textContent === "Today")!.click();
+      [...host.querySelectorAll("button")].find((b) => b.textContent === "Bugun")!.click();
     });
     await flush();
     const last = get.mock.calls.at(-1)![1].params;
@@ -124,13 +126,13 @@ describe("ReportsPanel", () => {
   it("before the ledger opened there is no debt figure, and it says why", async () => {
     get.mockResolvedValue({ data: { ...REPORT, from: "2026-10-01", to: "2026-10-31", debt: { as_of: "2026-10-31", debtors: null, total: null } } });
     await mount();
-    expect(host.textContent).toContain("before the ledger opened");
-    expect(host.textContent).toContain("This period starts before the ledger opened on");
+    expect(host.textContent).toContain("kassa ochilishidan oldin");
+    expect(host.textContent).toContain("Bu davr kassa ochilgan kundan (4-noyabr, 2026) oldin boshlanadi");
   });
 
   it("a failed report says so", async () => {
     get.mockRejectedValue(Object.assign(new Error("boom"), { response: { status: 500, data: {} } }));
     await mount();
-    expect(host.textContent).toContain("The report did not load.");
+    expect(host.textContent).toContain("Xatolik yuz berdi: hisobot yuklanmadi.");
   });
 });

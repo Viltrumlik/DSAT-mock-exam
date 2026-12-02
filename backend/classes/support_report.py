@@ -48,16 +48,25 @@ from .models_support import SupportAvailability, SupportBooking
 
 # ── Vocabulary ────────────────────────────────────────────────────────────────
 #
-# No raw DB enum ever reaches a screen. ``NO_SHOW`` is "Did not attend" — the school's own
-# wording, chosen because it describes the hour rather than accusing the student. The labels
-# are the model's, read from its choices so the two cannot drift.
-STATUS_LABELS: dict[str, str] = dict(SupportBooking.STATUS_CHOICES)
+# No raw DB enum ever reaches a screen. ``NO_SHOW`` is "Kelmadi" ("Did not attend") — the school's own
+# wording, chosen because it describes the hour rather than accusing the student. The report is read in the admin
+# console, which is Uzbek (owner, 2026-12-02), so the words are Uzbek; the model's choices stay as they are. Keyed by
+# those choices, so a status added there shows its own label until it gets an Uzbek one here.
+_UZ_STATUS = {
+    SupportBooking.STATUS_BOOKED: "Band qilingan",
+    SupportBooking.STATUS_HELD: "O'tkazildi",
+    SupportBooking.STATUS_LATE: "Kechikib keldi",
+    SupportBooking.STATUS_NO_SHOW: "Kelmadi",
+    SupportBooking.STATUS_CANCELLED: "Bekor qilingan",
+}
+STATUS_LABELS: dict[str, str] = {value: _UZ_STATUS.get(value, label) for value, label in SupportBooking.STATUS_CHOICES}
 
 #: A pseudo-status the history accepts as ``?status=`` alongside the four real ones. The
 #: backlog is the headline of the monthly report, so a reader must be able to click straight
 #: through to the rows behind it; without this they would filter on BOOKED and get next
 #: week's appointments mixed in with August's unfinished ones.
 STATUS_UNSETTLED = "UNSETTLED"
+UNSETTLED_LABEL = "Hali yakunlanmagan"
 
 SESSION_STATUSES = tuple(s for s, _ in SupportBooking.STATUS_CHOICES)
 HISTORY_STATUSES = SESSION_STATUSES + (STATUS_UNSETTLED,)
@@ -78,7 +87,7 @@ def display_name(user) -> str:
     if user is None:
         return ""
     name = f"{getattr(user, 'first_name', '') or ''} {getattr(user, 'last_name', '') or ''}".strip()
-    return name or getattr(user, "username", None) or getattr(user, "email", None) or "Student"
+    return name or getattr(user, "username", None) or getattr(user, "email", None) or "Talaba"
 
 
 # ── Time, in the school's own timezone ────────────────────────────────────────
@@ -97,13 +106,13 @@ def month_bounds(month: str) -> tuple[datetime, datetime]:
     exclusive. Raises ``ValueError`` on anything that is not a month."""
     year, sep, mon = str(month or "").partition("-")
     if not sep:
-        raise ValueError("A month looks like 2026-09.")
+        raise ValueError("Oy 2026-09 ko'rinishida bo'lishi kerak.")
     try:
         y, m = int(year), int(mon)
     except (TypeError, ValueError):
-        raise ValueError("A month looks like 2026-09.") from None
+        raise ValueError("Oy 2026-09 ko'rinishida bo'lishi kerak.") from None
     if not (1 <= m <= 12) or not (2000 <= y <= 2999):
-        raise ValueError("A month looks like 2026-09.")
+        raise ValueError("Oy 2026-09 ko'rinishida bo'lishi kerak.")
     start = _local_midnight(date(y, m, 1))
     end = _local_midnight(date(y, m, monthrange(y, m)[1]) + timedelta(days=1))
     return start, end
@@ -302,7 +311,7 @@ def session_history(
             qs = qs.filter(status=status)
         else:
             raise ValueError(
-                "Unknown status. Use one of: " + ", ".join(HISTORY_STATUSES) + "."
+                "Noma'lum holat. Quyidagilardan birini tanlang: " + ", ".join(HISTORY_STATUSES) + "."
             )
 
     limit = max(1, min(int(limit or DEFAULT_PAGE_SIZE), MAX_PAGE_SIZE))
@@ -463,7 +472,7 @@ def monthly_summary(*, month: str | None = None, teacher_id=None, now=None) -> d
         back = backlog_by_teacher.get(tid, {"unsettled": 0, "oldest": None})
         rows.append({
             "support_teacher_id": tid,
-            "support_teacher": names.get(tid, "Support teacher"),
+            "support_teacher": names.get(tid, "Yordamchi o'qituvchi"),
             **counts,
             "attendance_rate": attendance_rate(
                 counts["held"] + counts["late"], counts["no_show"]
@@ -516,7 +525,7 @@ def monthly_summary(*, month: str | None = None, teacher_id=None, now=None) -> d
                 (
                     {
                         "support_teacher_id": tid,
-                        "support_teacher": names.get(tid, "Support teacher"),
+                        "support_teacher": names.get(tid, "Yordamchi o'qituvchi"),
                         "unsettled": b["unsettled"],
                         "oldest": b["oldest"],
                     }

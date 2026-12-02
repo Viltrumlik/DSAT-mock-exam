@@ -1,4 +1,5 @@
 import type { BadgeVariant } from "@/components/ui";
+import { UZ_WEEKDAYS_SHORT, uzDate } from "@/features/console/ui";
 import { SCHOOL_TIME_ZONE } from "@/lib/schoolTime";
 import type { Audience, GroupPost, PostState, TelegramGroup } from "./telegramPostsApi";
 
@@ -14,8 +15,16 @@ export const LEVELS = [
   { value: "senior", label: "Senior" },
 ] as const;
 
-/** `date.weekday()` order: 0 = Monday. */
-export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+/** `date.weekday()` order: 0 = Monday — "Du" … "Ya", as lc-up heads its week. */
+export const WEEKDAYS = UZ_WEEKDAYS_SHORT;
+
+/** A moment as the bot keeps it, by the school's clock: "9-noyabr, 2026, 16:00". */
+export function tashkentDateTime(iso: string): string {
+  const date = uzDate(iso);
+  if (!date) return "";
+  const time = new Date(iso).toLocaleTimeString("en-GB", { timeZone: SCHOOL_TIME_ZONE, hour: "2-digit", minute: "2-digit" });
+  return `${date}, ${time}`;
+}
 
 /**
  * The distinct chats an audience reaches — the server's rule (telegram_posts/audience.py),
@@ -34,31 +43,31 @@ export function targetChats(groups: TelegramGroup[], audience: Audience): string
 }
 
 export const STATE_BADGE: Record<PostState, { variant: BadgeVariant; label: string }> = {
-  scheduled: { variant: "info", label: "Scheduled" },
-  sending: { variant: "warning", label: "Sending" },
-  sent: { variant: "success", label: "Sent" },
-  failed: { variant: "danger", label: "Some failed" },
-  missed: { variant: "warning", label: "Missed" },
-  paused: { variant: "neutral", label: "Paused" },
-  deleted: { variant: "neutral", label: "Deleted" },
-  done: { variant: "neutral", label: "Nothing to send" },
-  event_cancelled: { variant: "neutral", label: "Event cancelled" },
+  scheduled: { variant: "info", label: "Rejalashtirilgan" },
+  sending: { variant: "warning", label: "Yuborilmoqda" },
+  sent: { variant: "success", label: "Yuborildi" },
+  failed: { variant: "danger", label: "Ba'zilari yuborilmadi" },
+  missed: { variant: "warning", label: "O'tkazib yuborildi" },
+  paused: { variant: "neutral", label: "To'xtatilgan" },
+  deleted: { variant: "neutral", label: "O'chirilgan" },
+  done: { variant: "neutral", label: "Yuboriladigan narsa yo'q" },
+  event_cancelled: { variant: "neutral", label: "Tadbir bekor qilingan" },
 };
 
 export function kindLabel(post: Pick<GroupPost, "kind" | "when">): string {
-  if (post.kind === "EVENT_ANNOUNCE") return "Event announcement";
-  if (post.kind === "EVENT_REMINDER") return "Event reminder";
-  if (post.when === "WEEKLY") return "Weekly";
-  return post.when === "ONCE" ? "Once" : "Now";
+  if (post.kind === "EVENT_ANNOUNCE") return "Tadbir e'loni";
+  if (post.kind === "EVENT_REMINDER") return "Tadbir eslatmasi";
+  if (post.when === "WEEKLY") return "Har hafta";
+  return post.when === "ONCE" ? "Bir marta" : "Hozir";
 }
 
 export function scheduleLabel(post: Pick<GroupPost, "when" | "weekdays" | "time_of_day" | "send_at">): string {
   if (post.when === "WEEKLY") {
     const days = post.weekdays.map((d) => WEEKDAYS[d]).join(", ");
-    return `Every ${days} at ${(post.time_of_day ?? "").slice(0, 5)}`;
+    return `Har hafta: ${days}, ${(post.time_of_day ?? "").slice(0, 5)}`;
   }
-  if (post.when === "EVENT") return "The evening before, 18:00";
-  return post.send_at ? new Date(post.send_at).toLocaleString(undefined, { timeZone: SCHOOL_TIME_ZONE }) : "";
+  if (post.when === "EVENT") return "Bir kun oldin kechqurun, 18:00";
+  return post.send_at ? tashkentDateTime(post.send_at) : "";
 }
 
 /** The message as plain text: tags dropped, the entities the server's `esc` writes decoded. */
@@ -78,9 +87,9 @@ export function firstLine(markup: string): string {
 export function sentLabel(post: Pick<GroupPost, "last_run">): string {
   const run = post.last_run;
   if (!run) return "";
-  const parts = [`Sent ${run.sent}/${run.total}`];
-  if (run.failed) parts.push(`${run.failed} failed`);
-  if (run.missed) parts.push(`${run.missed} missed`);
+  const parts = [`Yuborildi ${run.sent}/${run.total}`];
+  if (run.failed) parts.push(`${run.failed} ta yuborilmadi`);
+  if (run.missed) parts.push(`${run.missed} ta o'tkazib yuborildi`);
   return parts.join(" · ");
 }
 

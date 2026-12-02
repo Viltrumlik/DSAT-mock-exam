@@ -1,8 +1,7 @@
 /**
- * The consoles' frame (lc-up structure canvas, 22 Nov 2026 — Rail, TopBar and Shell boards): one light sidebar of
- * captioned sections that folds to icons (remembered), a top bar with lc-up's two searches, "+ New", the branch, the
- * timetable, the bell and the person, and the phone's tabs with More. Every page and role rule as before; counts
- * only on verdicts.
+ * The consoles' frame. The admin console (console-uz/PLAN.md, owner 2026-12-02): lc-up's 96 px rail of places with a
+ * flyout per place, lc-up's top bar, the phone's tabs with Yana — all in Uzbek, every page and role rule as before,
+ * counts only on verdicts. The builder: the light sidebar that folds to icons and its English bar, exactly as before.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -14,6 +13,7 @@ const logout = vi.fn();
 const get = vi.fn();
 const push = vi.fn();
 let mockPath = "/ops/students";
+let mockSearch = "";
 
 vi.mock("@/lib/api", () => ({
   authApi: { logout: (...args: unknown[]) => logout(...args) },
@@ -21,6 +21,7 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPath,
+  useSearchParams: () => new URLSearchParams(mockSearch),
   useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
 }));
 
@@ -38,18 +39,32 @@ const followups = (pending: number) => ({
 
 let container: HTMLDivElement;
 let root: Root;
+let client: QueryClient;
 
-function render(pathname: string, me: Record<string, unknown>, config?: typeof BUILDER_CONSOLE, page: React.ReactNode = <p>page body</p>) {
+function tree(pathname: string, me: Record<string, unknown>, config?: typeof BUILDER_CONSOLE, page: React.ReactNode = <p>page body</p>) {
+  return (
+    <QueryClientProvider client={client}>
+      <OpsShell pathname={pathname} me={me} config={config}>
+        {page}
+      </OpsShell>
+    </QueryClientProvider>
+  );
+}
+
+function render(pathname: string, me: Record<string, unknown>, config?: typeof BUILDER_CONSOLE, page?: React.ReactNode, search = "") {
   mockPath = pathname;
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  mockSearch = search;
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   act(() => {
-    root.render(
-      <QueryClientProvider client={client}>
-        <OpsShell pathname={pathname} me={me} config={config}>
-          {page}
-        </OpsShell>
-      </QueryClientProvider>,
-    );
+    root.render(tree(pathname, me, config, page));
+  });
+}
+
+/** The same shell, now at another address (a navigation, without remounting). */
+function go(pathname: string, me: Record<string, unknown>) {
+  mockPath = pathname;
+  act(() => {
+    root.render(tree(pathname, me));
   });
 }
 
@@ -65,13 +80,18 @@ async function settle() {
 const DEBTORS_URL = "/lcup/finance/debtors/";
 const debtorCalls = () => get.mock.calls.filter(([url]) => url === DEBTORS_URL);
 const shell = () => container.firstElementChild as HTMLElement;
+const rail = () => container.querySelector("#ops-rail") as HTMLElement;
 const sidebar = () => container.querySelector("#ops-sidebar") as HTMLElement;
 const tabbar = () => container.querySelector("#ops-tabbar") as HTMLElement;
+const place = (id: string) => rail().querySelector<HTMLElement>(`[data-rail-item="${id}"]`);
+const places = () => [...rail().querySelectorAll<HTMLElement>("[data-rail-item]")].map((el) => el.textContent?.replace(/\d+$/, ""));
+const flyout = () => rail().querySelector<HTMLElement>('[role="menu"]');
+const flyoutLinks = () => [...(flyout()?.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]') ?? [])].map((a) => [a.textContent, a.getAttribute("href")]);
 const item = (href: string) => sidebar().querySelector<HTMLAnchorElement>(`a[data-nav-item="${href}"]`);
-const crumbs = () => (container.querySelector('nav[aria-label="Breadcrumb"] ol') as HTMLElement).textContent;
+const pageCrumbs = () => container.querySelector('nav[aria-label="Joylashuv"] ol')?.textContent ?? null;
+const builderCrumbs = () => (container.querySelector('nav[aria-label="Breadcrumb"] ol') as HTMLElement).textContent;
 const button = (label: string, within: ParentNode = container) =>
   [...within.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === label || b.textContent?.trim() === label);
-const itemLabels = () => [...sidebar().querySelectorAll("a[data-nav-item]")].map((a) => a.textContent);
 const captions = () => [...sidebar().querySelectorAll("div.uppercase")].map((d) => d.textContent);
 const options = () => [...document.body.querySelectorAll('[role="option"]')].map((o) => o.textContent ?? "");
 const closePalette = () =>
@@ -81,6 +101,10 @@ const closePalette = () =>
 const key = (k: string, target: EventTarget = document) =>
   act(() => {
     target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+  });
+const click = (el: Element | null | undefined) =>
+  act(() => {
+    (el as HTMLElement).click();
   });
 
 beforeEach(() => {
@@ -100,115 +124,191 @@ afterEach(() => {
   container.remove();
 });
 
-describe("the sidebar", () => {
-  it("lists every page this person may open under its section, the current one marked", () => {
+describe("lc-up's rail", () => {
+  it("lists lc-up's places in lc-up's order, with Ta'lim after Market, and no sidebar", () => {
     render("/ops/students", SUPER_ADMIN);
-    expect(sidebar().getAttribute("aria-label")).toBe("Admin sections");
-    expect(captions()).toEqual(["Daily work", "Teaching", "Centre", "Content", "People & system"]);
-    expect(itemLabels()).toEqual([
-      "Today",
-      "Students",
-      "Groups",
-      "Finance",
-      "Archive",
-      "Journals",
-      "Midterm results",
-      "Mock sittings",
-      "Exam dates",
-      "Branches",
-      "Demo",
-      "SMS",
-      "Telegram posts",
-      "Support hours",
-      "Reward shop",
-      "lc-up link",
-      "Events",
-      "Surveys",
-      "Stories",
-      "Public users",
-      "Staff",
-      "Access",
-      "Mobile app",
-      "Broadcast",
-    ]);
-    expect(item("/ops/students")!.getAttribute("aria-current")).toBe("page");
-    expect(item("/ops")!.getAttribute("aria-current")).toBeNull();
-    // Timetable is routed and guarded, not listed.
-    expect(item("/ops/timetable")).toBeNull();
-    expect(sidebar().className).toContain("fixed");
+    expect(rail().getAttribute("aria-label")).toBe("Admin bo'limlari");
+    expect(places()).toEqual(["Dashboard", "Talabalar", "Guruhlar", "Moliya", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
+    expect(rail().className).toContain("w-24");
+    expect(rail().className).toContain("fixed");
+    expect(sidebar()).toBeNull();
     expect(container.textContent).toContain("page body");
   });
 
-  it("gives every page a small coloured tile, and the daily places a taller row", () => {
+  it("makes a one-page place a plain link and a place with more a menu button with ›", () => {
     render("/ops/students", SUPER_ADMIN);
-    const tile = item("/ops/finance")!.querySelector<HTMLElement>("span[aria-hidden]")!;
-    expect(tile.style.backgroundColor).not.toBe("");
-    expect(item("/ops/finance")!.className).toContain("min-h-[42px]");
-    expect(item("/ops/journals")!.className).toContain("min-h-9");
+    for (const [id, href] of [
+      ["dashboard", "/ops"],
+      ["groups", "/ops/classrooms"],
+      ["finance", "/ops/finance"],
+      ["market", "/ops/shop"],
+    ]) {
+      expect(place(id)!.tagName).toBe("A");
+      expect(place(id)!.getAttribute("href")).toBe(href);
+    }
+    // Arxiv opens a flyout of its kinds, as lc-up's does.
+    for (const id of ["students", "settings", "archive", "learning"]) {
+      expect(place(id)!.tagName).toBe("BUTTON");
+      expect(place(id)!.getAttribute("aria-haspopup")).toBe("menu");
+      expect(place(id)!.getAttribute("aria-expanded")).toBe("false");
+      expect(place(id)!.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+    }
+    // Each place draws its lucide icon over its label.
+    expect(place("finance")!.querySelector("svg.lucide-wallet")?.getAttribute("stroke-width")).toBe("1.7");
   });
 
-  it("lights Groups on a group's own page and on the timetable it opens", () => {
-    render("/ops/classrooms/12", ADMIN);
-    expect(item("/ops/classrooms")!.getAttribute("aria-current")).toBe("page");
+  it("opens Arxiv's flyout of its kinds — the archive's tabs — and marks the open one", () => {
+    render("/ops/archive", ADMIN, undefined, undefined, "tab=groups");
+    expect(place("archive")!.getAttribute("aria-current")).toBe("true");
+    click(place("archive"));
+    expect(flyout()!.getAttribute("aria-label")).toBe("Arxiv");
+    expect(flyoutLinks()).toEqual([
+      ["Talabalar", "/ops/archive?tab=students"],
+      ["Guruhlar", "/ops/archive?tab=groups"],
+    ]);
+    expect(flyout()!.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/archive?tab=groups");
+    click(place("archive"));
+    // With no tab in the address the archive opens on Talabalar, and the flyout says so.
+    go("/ops/students", ADMIN);
+    mockSearch = "";
+    go("/ops/archive", ADMIN);
+    click(place("archive"));
+    expect(flyout()!.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/archive?tab=students");
+  });
+
+  it("fills the place the page sits in, nested pages and Dars jadvali included", () => {
+    render("/ops/students/42", ADMIN);
+    expect(place("students")!.getAttribute("aria-current")).toBe("true");
+    expect(place("students")!.className).toContain("bg-ms-primary");
+    go("/ops/classrooms/12", ADMIN);
+    expect(place("groups")!.getAttribute("aria-current")).toBe("page");
+    expect(place("students")!.getAttribute("aria-current")).toBeNull();
+    go("/ops/timetable", ADMIN);
+    expect(place("groups")!.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("opens a flyout with the place's groups under lc-up's nested headings, focus on its first page", () => {
+    render("/ops/sms", SUPER_ADMIN);
+    click(place("settings"));
+    expect(place("settings")!.getAttribute("aria-expanded")).toBe("true");
+    expect(place("settings")!.getAttribute("aria-controls")).toBe(flyout()!.id);
+    expect(flyout()!.getAttribute("aria-label")).toBe("Sozlamalar");
+    expect([...flyout()!.querySelectorAll('[role="group"]')].map((g) => g.getAttribute("aria-label"))).toEqual(["Ofis", "SMS", "Tizim"]);
+    expect(flyoutLinks()).toEqual([
+      ["Xodimlar", "/ops/staff"],
+      ["Ruxsatlar", "/ops/access"],
+      ["Filiallar", "/ops/branches"],
+      ["SMS", "/ops/sms"],
+      ["Support soatlari", "/ops/support"],
+      ["lc-up bog'lanishi", "/ops/lcup"],
+      ["Mobil ilova", "/ops/mobile"],
+      ["E'lon yuborish", "/ops/broadcast"],
+    ]);
+    expect(flyout()!.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/sms");
+    expect(document.activeElement?.getAttribute("href")).toBe("/ops/staff");
+  });
+
+  it("moves with the arrows, closes on Esc and gives focus back to its place", () => {
+    render("/ops/students", SUPER_ADMIN);
+    click(place("students"));
+    expect(flyoutLinks().map(([label]) => label)).toEqual(["Talabalar", "Demo darslar", "Ommaviy foydalanuvchilar"]);
+    key("ArrowDown", document.activeElement!);
+    expect(document.activeElement?.getAttribute("href")).toBe("/ops/trials");
+    key("End", document.activeElement!);
+    expect(document.activeElement?.getAttribute("href")).toBe("/ops/public");
+    key("ArrowDown", document.activeElement!);
+    expect(document.activeElement?.getAttribute("href")).toBe("/ops/students");
+    key("Escape", document.activeElement!);
+    expect(flyout()).toBeNull();
+    expect(place("students")!.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(place("students"));
+  });
+
+  it("opens from the keyboard with ↓ on its place", () => {
+    render("/ops/students", SUPER_ADMIN);
+    act(() => place("learning")!.focus());
+    key("ArrowDown", place("learning")!);
+    expect(flyout()!.getAttribute("aria-label")).toBe("Ta'lim");
+    expect(document.activeElement?.getAttribute("href")).toBe("/ops/journals");
+  });
+
+  it("closes on a click outside, on choosing a page, and on going anywhere", () => {
+    render("/ops/students", SUPER_ADMIN);
+    click(place("learning"));
+    expect(flyout()).not.toBeNull();
+    act(() => {
+      document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    });
+    expect(flyout()).toBeNull();
+
+    click(place("learning"));
+    click(flyout()!.querySelector('a[href="/ops/events"]'));
+    expect(flyout()).toBeNull();
+
+    click(place("settings"));
+    expect(flyout()).not.toBeNull();
+    go("/ops/staff", SUPER_ADMIN);
+    expect(flyout()).toBeNull();
+  });
+
+  it("opens one flyout at a time, and a second click on its place closes it", () => {
+    render("/ops/students", SUPER_ADMIN);
+    click(place("students"));
+    click(place("settings"));
+    expect(flyout()!.getAttribute("aria-label")).toBe("Sozlamalar");
+    expect(place("students")!.getAttribute("aria-expanded")).toBe("false");
+    click(place("settings"));
+    expect(flyout()).toBeNull();
   });
 
   it("keeps from a desk admin the pages the desk may not open", () => {
     render("/ops/classrooms", ADMIN);
-    for (const href of ["/ops/journals", "/ops/midterms", "/ops/mobile", "/ops/broadcast", "/ops/surveys", "/ops/stories"]) expect(item(href)).toBeNull();
-    expect(captions()).toEqual(["Daily work", "Teaching", "Centre", "Content", "People & system"]);
+    expect(places()).toEqual(["Dashboard", "Talabalar", "Guruhlar", "Moliya", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
+    click(place("learning"));
+    expect(flyoutLinks()).toEqual([
+      ["Tadbirlar", "/ops/events"],
+      ["Telegram postlar", "/ops/telegram-posts"],
+    ]);
+    click(place("settings"));
+    expect(flyoutLinks().map(([label]) => label)).not.toContain("Mobil ilova");
+    expect(flyoutLinks().map(([label]) => label)).not.toContain("E'lon yuborish");
   });
 
   it("keeps a teacher's own pages and drops the desk's", () => {
     render("/ops/journals", TEACHER);
-    expect(captions()).not.toContain("Daily work");
-    expect(item("/ops/journals")!.getAttribute("aria-current")).toBe("page");
-    expect(item("/ops/finance")).toBeNull();
+    expect(places()).toEqual(["Dashboard", "Sozlamalar", "Ta'lim"]);
+    expect(place("learning")!.getAttribute("aria-current")).toBe("true");
+    expect(place("finance")).toBeNull();
   });
 
-  it("shows the centre's shield logo, not a letter tile, open and folded", () => {
+  it("never folds: no fold button, and [ does nothing", () => {
     render("/ops/students", ADMIN);
-    const home = () => sidebar().querySelector<HTMLAnchorElement>('a[aria-label="MasterSAT Admin — home"]')!;
-    expect(home().getAttribute("href")).toBe("/ops");
-    expect(home().querySelector("img")?.getAttribute("src")).toBe("/images/logo.png");
-    // The link carries the name; the picture is decoration.
-    expect(home().querySelector("img")?.getAttribute("alt")).toBe("");
-    expect(home().textContent).toBe("");
-    act(() => button("Collapse the sidebar")!.click());
-    expect(home().querySelector("img")?.getAttribute("src")).toBe("/images/logo.png");
-  });
-
-  it("switches console from the name under the logo — never for a test admin, whom AuthGuard keeps to the Builder", () => {
-    render("/ops/students", SUPER_ADMIN);
-    act(() => button("Admin console — switch", sidebar())!.click());
-    const menu = sidebar().querySelector('[role="menu"][aria-label="Console"]') as HTMLElement;
-    expect(menu.querySelector('[aria-current="true"]')?.textContent).toBe("Admin");
-    expect(menu.querySelector("a")?.getAttribute("href")).toBe("/builder");
-
-    act(() => root.unmount());
-    root = createRoot(container);
-    render("/builder", { role: "test_admin", permissions: ["*"], username: "author1" }, BUILDER_CONSOLE);
-    expect(button("Builder console — switch", sidebar())).toBeUndefined();
-    expect(sidebar().textContent).toContain("Builder");
+    expect(button("Collapse the sidebar")).toBeUndefined();
+    expect(shell().hasAttribute("data-sidebar")).toBe(false);
+    key("[");
+    expect(window.localStorage.getItem("mastersat.ops.sidebar.v2.folded")).toBeNull();
   });
 });
 
 describe("counts, only on verdicts", () => {
-  it("puts Needs you beside Today and the students who owe beside Finance", async () => {
+  it("draws no count on lc-up's rail, not even while Needs you and the debtors wait (they stay on the pages)", async () => {
     get.mockImplementation(async (url: string) => (url === DEBTORS_URL ? { data: [{ link_id: 1 }, { link_id: 2 }, { link_id: 3 }] } : followups(3)));
     render("/ops/students", ADMIN);
     await settle();
-    expect(item("/ops")!.querySelector("[data-nav-count]")?.textContent).toBe("1");
-    expect(item("/ops/finance")!.querySelector("[data-nav-count]")?.textContent).toBe("3");
-    // Demo students waiting is a "Needs you" item, not a count of its own.
-    expect(item("/ops/trials")!.querySelector("[data-nav-count]")).toBeNull();
-    expect(item("/ops/students")!.querySelector("[data-nav-count]")).toBeNull();
+    expect(debtorCalls().length).toBeGreaterThan(0);
+    expect(rail().querySelector("[data-nav-count]")).toBeNull();
+    expect(place("dashboard")!.textContent).toBe("Dashboard");
+    expect(place("finance")!.textContent).toBe("Moliya");
+    expect(place("finance")!.hasAttribute("aria-label")).toBe(false);
+    click(place("settings"));
+    expect(flyout()!.querySelector("[data-nav-count]")).toBeNull();
   });
 
   it("draws nothing when nothing waits", async () => {
     get.mockImplementation(async (url: string) => (url === DEBTORS_URL ? { data: [] } : followups(0)));
     render("/ops/students", ADMIN);
     await settle();
-    expect(sidebar().querySelector("[data-nav-count]")).toBeNull();
+    expect(rail().querySelector("[data-nav-count]")).toBeNull();
   });
 
   it("never asks for the debtors without view_money", async () => {
@@ -223,15 +323,178 @@ describe("counts, only on verdicts", () => {
   });
 });
 
-describe("folding the sidebar", () => {
-  it("folds to icons with its button and opens again with [ — remembered, and never while typing", () => {
+describe("lc-up's top bar", () => {
+  const header = () => container.querySelector('header[data-topbar="lcup"]') as HTMLElement;
+
+  it("runs logo · Qidirish · Bo'limlar ⌘K · + Yangi · Dars jadvali · the person, with no bell", () => {
     render("/ops/students", ADMIN);
+    const logo = header().querySelector<HTMLAnchorElement>("a[data-brand-logo]")!;
+    expect(logo.getAttribute("href")).toBe("/ops");
+    expect(logo.getAttribute("aria-label")).toBe("MasterSAT Admin — bosh sahifa");
+    expect(logo.querySelector("img")?.getAttribute("src")).toBe("/images/logo.png");
+    const order = [...header().querySelectorAll<HTMLElement>("a[data-brand-logo], button[data-search], button[aria-keyshortcuts], button[aria-haspopup], a[aria-label='Dars jadvali']")].map(
+      (el) => el.getAttribute("data-search") ?? el.getAttribute("aria-label") ?? el.textContent?.trim(),
+    );
+    expect(order).toEqual(["MasterSAT Admin — bosh sahifa", "data", "Bo'limlar (⌘K)", "Yangi", "Dars jadvali", expect.stringMatching(/^desk1, Administrator/)]);
+    expect(header().className).toContain("h-[66px]");
+    expect(header().querySelector('[aria-label*="Needs you"], [aria-label*="Notifications"]')).toBeNull();
+  });
+
+  it("has lc-up's two searches: Qidirish (people, groups, phones) and Bo'limlar ⌘K (pages)", () => {
+    render("/ops/students", ADMIN);
+    const data = header().querySelector<HTMLButtonElement>('button[data-search="data"]')!;
+    expect(data.textContent).toBe("Qidirish");
+    expect(data.getAttribute("aria-label")).toBe("Qidirish: talabalar, guruhlar, telefonlar");
+    click(data);
+    expect(document.body.querySelector('[role="combobox"]')?.getAttribute("placeholder")).toBe("Qidirish: talabalar, guruhlar, telefonlar…");
+    // The data search offers no pages: it looks people and groups up on the server.
+    expect(options().some((o) => o.includes("Moliya") || o.includes("Talabalar"))).toBe(false);
+    closePalette();
+
+    click(button("Bo'limlar (⌘K)"));
+    expect(document.body.querySelector('[role="combobox"]')?.getAttribute("placeholder")).toBe("Bo'lim nomini yozing…");
+    expect(options().some((o) => o.includes("Talabalar"))).toBe(true);
+    expect(options().some((o) => o.includes("E'lon yuborish"))).toBe(false);
+    expect([...document.body.querySelectorAll('[role="listbox"] [role="group"]')].map((g) => g.getAttribute("aria-label"))).toEqual(["Sahifalar", "Amallar"]);
+    expect(options()).toEqual(expect.arrayContaining([expect.stringContaining("Yorug' mavzu")]));
+    // A page in a nested heading says where it sits.
+    expect(options().find((o) => o.startsWith("Xodimlar"))).toContain("Sozlamalar › Ofis");
+    closePalette();
+  });
+
+  it("offers + Yangi with what this person may create, and the timetable", () => {
+    render("/ops/students", ADMIN);
+    const newButton = [...header().querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === "Yangi")!;
+    click(newButton);
+    const links = [...document.body.querySelectorAll('[role="menu"][aria-label="Yangi yaratish"] a')].map((a) => [a.textContent, a.getAttribute("href")]);
+    expect(links).toEqual([
+      ["Yangi guruh", "/ops/classrooms?new=1"],
+      ["SMS kampaniya", "/ops/sms/campaigns/new"],
+    ]);
+    expect(header().querySelector('a[aria-label="Dars jadvali"]')?.getAttribute("href")).toBe("/ops/timetable");
+  });
+
+  it("gives a teacher no + Yangi, no timetable and no data search for groups", () => {
+    render("/ops/journals", TEACHER);
+    expect([...header().querySelectorAll("button")].some((b) => b.textContent?.trim() === "Yangi")).toBe(false);
+    expect(header().querySelector('a[aria-label="Dars jadvali"]')).toBeNull();
+    expect(header().querySelector('button[data-search="data"]')?.getAttribute("aria-label")).toBe("Qidirish: talabalar, telefonlar");
+  });
+
+  it("has the person at the right, in Uzbek, with Chiqish in their menu", () => {
+    render("/ops/students", SUPER_ADMIN);
+    const person = header().querySelector<HTMLButtonElement>('button[aria-haspopup="menu"][aria-label^="Aziza Karimova"]')!;
+    expect(person.getAttribute("aria-label")).toBe("Aziza Karimova, Super admin");
+    click(person);
+    const menu = header().querySelector('[role="menu"][aria-label="Hisob"]') as HTMLElement;
+    expect(menu.textContent).toContain("Mavzu");
+    expect(menu.textContent).toContain("Yorug'");
+    expect(menu.textContent).not.toContain("Fold the menu");
+    click(button("Chiqish"));
+    expect(logout).toHaveBeenCalledTimes(1);
+  });
+
+  it("has a skip link in Uzbek", () => {
+    render("/ops/students", ADMIN);
+    expect(container.querySelector('a[href="#ops-main"]')?.textContent).toBe("Asosiy qismga o'tish");
+  });
+});
+
+describe("the breadcrumb under the bar", () => {
+  it("shows the way back only when there is one: Guruhlar › Dars jadvali, Moliya › Qarzdorlar", () => {
+    render("/ops/students", SUPER_ADMIN);
+    expect(pageCrumbs()).toBeNull();
+    go("/ops/timetable", SUPER_ADMIN);
+    expect(pageCrumbs()).toBe("GuruhlarDars jadvali");
+    expect(container.querySelector('nav[aria-label="Joylashuv"] a')?.getAttribute("href")).toBe("/ops/classrooms");
+    go("/ops/finance", SUPER_ADMIN);
+    expect(pageCrumbs()).toBe("MoliyaQarzdorlar");
+  });
+
+  it("keeps Admin › <page> for a page the map does not list, in Uzbek", () => {
+    render("/ops/assignments", SUPER_ADMIN);
+    expect(pageCrumbs()).toBe("AdminUy vazifalari");
+  });
+});
+
+describe("keys", () => {
+  it("G then a place's letter goes to its first page", () => {
+    render("/ops/students", SUPER_ADMIN);
+    key("g");
+    key("s");
+    expect(push).toHaveBeenCalledWith("/ops/staff");
+    key("g");
+    key("u");
+    expect(push).toHaveBeenLastCalledWith("/ops/classrooms");
+    key("g");
+    key("m");
+    expect(push).toHaveBeenLastCalledWith("/ops/finance");
+  });
+
+  it("never jumps to a place the person cannot open", () => {
+    render("/ops/journals", TEACHER);
+    key("g");
+    key("m");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("lists the jumps in Uzbek in the shortcuts dialog", () => {
+    render("/ops/students", SUPER_ADMIN);
+    key("?");
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.textContent).toContain("Tezkor tugmalar");
+    expect(dialog.textContent).toContain("G, keyin D Dashboard, T Talabalar, U Guruhlar, M Moliya, S Sozlamalar, A Arxiv, K Market, L Ta'lim");
+    expect(dialog.textContent).not.toContain("Fold the sidebar");
+  });
+});
+
+describe("the phone", () => {
+  it("has Dashboard, Talabalar, Guruhlar and Moliya as tabs with lc-up's icons, the rest under Yana", () => {
+    render("/ops/students", SUPER_ADMIN);
+    expect([...tabbar().querySelectorAll("a, button")].map((t) => t.textContent)).toEqual(["Dashboard", "Talabalar", "Guruhlar", "Moliya", "Yana"]);
+    expect(tabbar().querySelector('[aria-current="page"]')?.textContent).toBe("Talabalar");
+    expect(tabbar().querySelector('a[href="/ops/finance"] svg.lucide-wallet')).not.toBeNull();
+    expect(tabbar().getAttribute("aria-label")).toBe("Admin bo'limlari");
+  });
+
+  it("opens Yana's sheet with every other page under its place and heading, and closes on Escape", () => {
+    render("/ops/sms", SUPER_ADMIN);
+    expect(button("Yana", tabbar())!.getAttribute("aria-current")).toBe("true");
+    click(button("Yana", tabbar()));
+    const more = container.querySelector('[role="dialog"][aria-label="Boshqa bo\'limlar"]') as HTMLElement;
+    expect([...more.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Talabalar", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
+    expect([...more.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Ofis", "SMS", "Tizim"]);
+    expect(more.querySelector('a[href="/ops/archive"]')).not.toBeNull();
+    expect(more.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/sms");
+    key("Escape");
+    expect(container.querySelector('[role="dialog"][aria-label="Boshqa bo\'limlar"]')).toBeNull();
+  });
+});
+
+describe("the builder keeps its own frame", () => {
+  it("renders the light sidebar, not lc-up's rail, with its sections, name and home", () => {
+    render("/builder/question-bank/new", SUPER_ADMIN, BUILDER_CONSOLE);
+    expect(rail()).toBeNull();
+    expect(sidebar().getAttribute("aria-label")).toBe("Builder sections");
+    expect(captions()).toEqual(["Learning", "Simulation", "Archive"]);
+    expect(sidebar().querySelector('a[aria-label="MasterSAT Builder — home"]')?.getAttribute("href")).toBe("/builder");
+    // A question's own page lights the Question bank.
+    expect(sidebar().querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/builder/question-bank");
+    expect(builderCrumbs()).toBe("Question bank");
+    expect(container.querySelector('header[data-topbar="lcup"]')).toBeNull();
+    expect(container.querySelector('a[href="#ops-main"]')?.textContent).toBe("Skip to content");
+    expect(item("/builder/sets")!.querySelector<HTMLElement>("span[aria-hidden]")!.style.backgroundColor).not.toBe("");
+  });
+
+  it("folds to icons with its button and opens again with [ — remembered, and never while typing", () => {
+    render("/builder/sets", SUPER_ADMIN, BUILDER_CONSOLE);
     expect(sidebar().getAttribute("data-folded")).toBeNull();
     act(() => button("Collapse the sidebar")!.click());
     expect(sidebar().getAttribute("data-folded")).toBe("true");
-    expect(window.localStorage.getItem("mastersat.ops.sidebar.v2.folded")).toBe("1");
+    expect(window.localStorage.getItem("mastersat.builder.sidebar.v2.folded")).toBe("1");
+    expect(window.localStorage.getItem("mastersat.ops.sidebar.v2.folded")).toBeNull();
     // Folded, a page keeps its name for screen readers and as a tooltip.
-    expect(item("/ops/students")!.getAttribute("aria-label")).toBe("Students");
+    expect(item("/builder/sets")!.getAttribute("aria-label")).toBe("Assessments");
     expect(captions()).toEqual([]);
 
     const input = document.createElement("input");
@@ -240,13 +503,7 @@ describe("folding the sidebar", () => {
     expect(sidebar().getAttribute("data-folded")).toBe("true");
     key("[");
     expect(sidebar().getAttribute("data-folded")).toBeNull();
-    expect(window.localStorage.getItem("mastersat.ops.sidebar.v2.folded")).toBe("0");
-  });
-
-  it("ignores the old v0.4 panel's preference", () => {
-    window.localStorage.setItem("mastersat.ops.sidebar.collapsed", "1");
-    render("/ops/students", ADMIN);
-    expect(sidebar().getAttribute("data-folded")).toBeNull();
+    expect(window.localStorage.getItem("mastersat.builder.sidebar.v2.folded")).toBe("0");
   });
 
   it("still renders, open, when storage throws", () => {
@@ -254,149 +511,73 @@ describe("folding the sidebar", () => {
       throw new Error("blocked");
     });
     try {
-      render("/ops/students", ADMIN);
+      render("/builder", SUPER_ADMIN, BUILDER_CONSOLE);
       expect(sidebar().getAttribute("data-folded")).toBeNull();
     } finally {
       spy.mockRestore();
     }
   });
-});
 
-describe("the top bar", () => {
-  it("names the page, its open record, and puts the timetable under Groups", () => {
-    render("/ops/students", SUPER_ADMIN);
-    expect(crumbs()).toBe("Students");
+  it("switches console from the name under the logo — never for a test admin, whom AuthGuard keeps to the Builder", () => {
+    render("/builder", SUPER_ADMIN, BUILDER_CONSOLE);
+    act(() => button("Builder console — switch", sidebar())!.click());
+    const menu = sidebar().querySelector('[role="menu"][aria-label="Console"]') as HTMLElement;
+    expect(menu.querySelector('[aria-current="true"]')?.textContent).toBe("Builder");
+
     act(() => root.unmount());
     root = createRoot(container);
-    render("/ops/timetable", SUPER_ADMIN);
-    expect(crumbs()).toBe("GroupsTimetable");
+    render("/builder", { role: "test_admin", permissions: ["*"], username: "author1" }, BUILDER_CONSOLE);
+    expect(button("Builder console — switch", sidebar())).toBeUndefined();
+    expect(sidebar().textContent).toContain("Builder");
   });
 
-  it("keeps Admin › <page> for a page the map does not list", () => {
-    render("/ops/assignments", SUPER_ADMIN);
-    expect(crumbs()).toBe("AdminAssignments");
-  });
-
-  it("has lc-up's two searches: the data search and Sections ⌘K", () => {
-    render("/ops/students", ADMIN);
-    const data = container.querySelector<HTMLButtonElement>('header button[data-search="data"]')!;
-    expect(data.textContent).toBe("Search students, groups, phones");
-    act(() => data.click());
-    // The data search offers no pages: it looks people and groups up on the server.
-    expect(options().some((o) => o.includes("Broadcast") || o.includes("Finance"))).toBe(false);
-    closePalette();
-
-    act(() => button("Jump to a section")!.click());
-    expect(options().some((o) => o.includes("Students"))).toBe(true);
-    expect(options().some((o) => o.includes("Broadcast"))).toBe(false);
-    closePalette();
-  });
-
-  it("offers + New with what this person may create, and the timetable", () => {
-    render("/ops/students", ADMIN);
-    const newButton = [...container.querySelectorAll<HTMLButtonElement>("header button")].find((b) => b.textContent?.trim() === "New")!;
-    act(() => newButton.click());
-    const links = [...document.body.querySelectorAll('[role="menu"] a')].map((a) => [a.textContent, a.getAttribute("href")]);
-    expect(links).toEqual([
-      ["New group", "/ops/classrooms?new=1"],
-      ["SMS campaign", "/ops/sms/campaigns/new"],
-    ]);
-    expect(container.querySelector('header a[aria-label="Timetable of all groups"]')?.getAttribute("href")).toBe("/ops/timetable");
-  });
-
-  it("gives a teacher no + New, no timetable and no data search for groups", () => {
-    render("/ops/journals", TEACHER);
-    expect([...container.querySelectorAll("header button")].some((b) => b.textContent?.trim() === "New")).toBe(false);
-    expect(container.querySelector('header a[aria-label="Timetable of all groups"]')).toBeNull();
-  });
-
-  it("has the person at the right, with Log out in their menu", () => {
-    render("/ops/students", SUPER_ADMIN);
-    const person = container.querySelector<HTMLButtonElement>('header button[aria-haspopup="menu"][aria-label^="Aziza Karimova"]')!;
-    expect(person).toBeTruthy();
-    act(() => person.click());
-    act(() => button("Log out")!.click());
-    expect(logout).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("keys", () => {
-  it("G then a section's letter goes to its first page", () => {
-    render("/ops/students", SUPER_ADMIN);
-    key("g");
-    key("c");
-    expect(push).toHaveBeenCalledWith("/ops/trials");
-    key("g");
-    key("d");
-    expect(push).toHaveBeenLastCalledWith("/ops/students");
-  });
-
-  it("never jumps to a section the person cannot open", () => {
-    render("/ops/journals", TEACHER);
-    key("g");
-    key("d");
-    expect(push).not.toHaveBeenCalled();
-  });
-});
-
-describe("the phone", () => {
-  it("has Today, Students, Groups and Finance as tabs, the rest under More", () => {
-    render("/ops/students", SUPER_ADMIN);
-    expect([...tabbar().querySelectorAll("a, button")].map((t) => t.textContent)).toEqual(["Today", "Students", "Groups", "Finance", "More"]);
-    expect(tabbar().querySelector('[aria-current="page"]')?.textContent).toBe("Students");
-  });
-
-  it("opens More's sheet with every other page under its section, and closes on Escape", () => {
-    render("/ops/sms", SUPER_ADMIN);
-    expect(button("More", tabbar())!.getAttribute("aria-current")).toBe("true");
-    act(() => button("More", tabbar())!.click());
-    const more = container.querySelector('[role="dialog"][aria-label="More sections"]') as HTMLElement;
-    expect([...more.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Daily work", "Teaching", "Centre", "Content", "People & system"]);
-    expect(more.querySelector('a[href="/ops/archive"]')).not.toBeNull();
-    expect(more.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/sms");
-    key("Escape");
-    expect(container.querySelector('[role="dialog"][aria-label="More sections"]')).toBeNull();
-  });
-});
-
-describe("the builder", () => {
-  it("wears the same frame with its own sections, name and home", () => {
-    render("/builder/question-bank/new", SUPER_ADMIN, BUILDER_CONSOLE);
-    expect(sidebar().getAttribute("aria-label")).toBe("Builder sections");
-    expect(captions()).toEqual(["Learning", "Simulation", "Archive"]);
-    expect(sidebar().querySelector('a[aria-label="MasterSAT Builder — home"]')?.getAttribute("href")).toBe("/builder");
-    // A question's own page lights the Question bank.
-    expect(sidebar().querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/builder/question-bank");
-    expect(crumbs()).toBe("Question bank");
-    expect(container.querySelector('header a[aria-label="Timetable of all groups"]')).toBeNull();
-  });
-
-  it("wears the Builder temperature, on <html> too, and remembers its own fold", () => {
+  it("wears the Builder temperature, on <html> too", () => {
     render("/builder", SUPER_ADMIN, BUILDER_CONSOLE);
     expect(shell().getAttribute("data-ms-temp")).toBe("builder");
+    expect(shell().getAttribute("data-rail")).toBe("sidebar");
     expect(document.documentElement.getAttribute("data-ms-temp")).toBe("builder");
-    act(() => button("Collapse the sidebar")!.click());
-    expect(window.localStorage.getItem("mastersat.builder.sidebar.v2.folded")).toBe("1");
-    expect(window.localStorage.getItem("mastersat.ops.sidebar.v2.folded")).toBeNull();
   });
 
-  it("searches questions, and gives a test admin no Switch to Admin in ⌘K", () => {
+  it("searches questions in English, and gives a test admin no Switch to Admin in ⌘K", () => {
     render("/builder", { role: "test_admin", permissions: ["*"], username: "author1" }, BUILDER_CONSOLE);
     expect(container.querySelector('header button[data-search="data"]')?.textContent).toBe("Search questions");
     act(() => button("Jump to a section")!.click());
+    expect([...document.body.querySelectorAll('[role="listbox"] [role="group"]')].map((g) => g.getAttribute("aria-label"))).toEqual(["Pages", "Actions"]);
+    expect(options().some((o) => o.includes("Light theme"))).toBe(true);
     expect(options().some((o) => o.includes("Switch to Admin"))).toBe(false);
     closePalette();
+  });
+
+  it("keeps its English person menu and phone tabs", () => {
+    render("/builder", SUPER_ADMIN, BUILDER_CONSOLE);
+    const person = container.querySelector<HTMLButtonElement>('header button[aria-haspopup="menu"][aria-label^="Aziza Karimova"]')!;
+    click(person);
+    expect(container.querySelector('[role="menu"][aria-label="Account"]')?.textContent).toContain("Fold the menu");
+    expect(button("Log out")).toBeDefined();
+    expect([...tabbar().querySelectorAll("a, button")].map((t) => t.textContent).at(-1)).toBe("More");
   });
 });
 
 describe("the console surface", () => {
-  it("is `.ms` with the Admin temperature, put on <html> while mounted and taken off after", () => {
+  it("is `.ms` with the Admin temperature and lc-up's rail, put on <html> while mounted and taken off after", () => {
     render("/ops/students", SUPER_ADMIN);
     expect(shell().classList.contains("ms")).toBe(true);
     expect(shell().getAttribute("data-ms-temp")).toBe("admin");
+    expect(shell().getAttribute("data-rail")).toBe("lcup");
     expect(document.documentElement.getAttribute("data-ms-temp")).toBe("admin");
     act(() => root.unmount());
     expect(document.documentElement.hasAttribute("data-ms-temp")).toBe(false);
     root = createRoot(container);
+  });
+
+  it("says the page is Uzbek while the admin console is mounted, and leaves the builder's language alone", () => {
+    document.documentElement.setAttribute("lang", "en");
+    render("/ops/students", SUPER_ADMIN);
+    expect(document.documentElement.getAttribute("lang")).toBe("uz");
+    act(() => root.unmount());
+    expect(document.documentElement.getAttribute("lang")).toBe("en");
+    root = createRoot(container);
+    render("/builder", SUPER_ADMIN, BUILDER_CONSOLE);
+    expect(document.documentElement.getAttribute("lang")).toBe("en");
   });
 });

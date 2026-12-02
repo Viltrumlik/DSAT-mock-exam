@@ -21,7 +21,7 @@
  *    `passed / roster` at that node. A mean of percentages would let a 4-student class weigh
  *    the same as a 30-student one.
  */
-import { UNASSIGNED, plural } from "./format";
+import { UNASSIGNED, plural, shownName } from "./format";
 import type {
   ClassroomRow,
   GroupTally,
@@ -32,36 +32,33 @@ import type {
 
 /** The words each level goes by on screen. No raw enum, at any altitude. */
 export const LEVEL_NOUN: Record<TreeLevel, { one: string; many: string }> = {
-  region: { one: "region", many: "regions" },
-  branch: { one: "branch", many: "branches" },
-  department: { one: "department", many: "departments" },
-  teacher: { one: "teacher", many: "teachers" },
-  classroom: { one: "class", many: "classes" },
+  region: { one: "hudud", many: "hududlar" },
+  branch: { one: "filial", many: "filiallar" },
+  department: { one: "bo'lim", many: "bo'limlar" },
+  teacher: { one: "o'qituvchi", many: "o'qituvchilar" },
+  classroom: { one: "guruh", many: "guruhlar" },
 };
 
 const capitalise = (word: string) => word[0].toUpperCase() + word.slice(1);
 
-/** "Branches", "Classes" — the child-count column's header and the table's own title. */
+/** "Filiallar", "Guruhlar" — the child-count column's header and the table's own title. */
 export function levelHeading(level: TreeLevel): string {
   return capitalise(LEVEL_NOUN[level].many);
 }
 
-/** "Branch", "Class" — the name column's header, which describes one row. */
+/** "Filial", "Guruh" — the name column's header, which describes one row. */
 export function levelColumnHeading(level: TreeLevel): string {
   return capitalise(LEVEL_NOUN[level].one);
 }
 
 /**
- * How the table names its scope: "Departments in Fergana city", "Classes taught by Nodira".
- *
- * A teacher does not CONTAIN classes the way a branch contains departments, and a heading
- * that says so reads as the sentence the reader is actually inside.
+ * How the table names its scope: "Fergana city bo'limlari", "Nodira guruhlari" — the parent's name with
+ * the children's noun and its possessive "-i" (every plural noun here ends in "-lar").
  */
 export function scopeHeading(childLevel: TreeLevel, parent: TreeNode | null): string {
   const heading = levelHeading(childLevel);
   if (!parent) return heading;
-  if (parent.level === "teacher") return `${heading} taught by ${parent.name}`;
-  return `${heading} in ${parent.name}`;
+  return `${shownName(parent.name)} ${LEVEL_NOUN[childLevel].many}i`;
 }
 
 export const MAX_DEPTH = 5;
@@ -105,25 +102,25 @@ export function nodeSubline(node: TreeNode): string {
     if (node.level_label) parts.push(node.level_label);
     if (node.subject_label) parts.push(node.subject_label);
   } else {
-    parts.push(plural(node.classrooms, "class", "classes"));
+    parts.push(plural(node.classrooms, "guruh"));
   }
   // A derived interior node's `distinct_students` is a sum, and a student in two of its
   // classes has been counted twice in it. Printing that under the word "students" would be
   // the exact mistake the roster/headcount pair exists to prevent, so it is not printed.
   const headcountKnown = !node.derived || node.level === "classroom";
-  if (headcountKnown) parts.push(plural(node.distinct_students, "student"));
+  if (headcountKnown) parts.push(plural(node.distinct_students, "talaba"));
   if (node.roster !== node.distinct_students || !headcountKnown) {
-    parts.push(`${plural(node.roster, "exam")} expected`);
+    parts.push(`${plural(node.roster, "imtihon")} kutilgan`);
   }
   return parts.join(" · ");
 }
 
-/** "3 branches", "12 classes" — what descending into this row would show. */
+/** "3 ta filial", "12 ta guruh" — what descending into this row would show. */
 export function childCountLabel(node: TreeNode): string {
   const level = childLevel(node);
   const count = children(node).length;
   if (!level) return "";
-  return plural(count, LEVEL_NOUN[level].one, LEVEL_NOUN[level].many);
+  return plural(count, LEVEL_NOUN[level].one);
 }
 
 /* ── walking the tree ───────────────────────────────────────────────────────────────── */

@@ -16,12 +16,13 @@ export type Verdict = "critical" | "positive" | "attention";
 const MINUS = "−";
 
 /**
- * A balance as a signed number only — the owner (22 Nov 2026): no "owes / paid / ahead" words. "−153 846",
- * "3 000", "0". Digits grouped by spaces, a true minus sign. `plus` writes "+346 154" (a payment in a ledger).
+ * A balance as a signed number only — the owner (22 Nov 2026): no "owes / paid / ahead" words. "−153,846",
+ * "3,000", "0". Digits grouped by commas as lc-up writes them (owner 2026-12-02), a true minus sign. `plus` writes
+ * "+346,154" (a payment in a ledger).
  */
 export function signedAmount(amount: number, { plus = false }: { plus?: boolean } = {}): string {
   const n = Math.round(amount);
-  const digits = Math.abs(n).toLocaleString("en-US").replace(/,/g, " ");
+  const digits = Math.abs(n).toLocaleString("en-US");
   if (n < 0) return `${MINUS}${digits}`;
   if (n > 0 && plus) return `+${digits}`;
   return digits;

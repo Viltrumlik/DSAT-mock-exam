@@ -12,19 +12,19 @@ import { ROLE_LABELS, type CanonicalRole } from "@/lib/roles";
 import { PeopleList } from "@/features/ops/users/PeopleList";
 import { joinedColumn, lastSeenColumn, nameColumn, statusColumn } from "@/features/ops/users/peopleColumns";
 
-const SUBJECT_LABELS: Record<string, string> = { math: "Math", english: "English", both: "Both" };
+const SUBJECT_LABELS: Record<string, string> = { math: "Math", english: "English", both: "Ikkalasi" };
 
 /** Everyone who is not a learner: teachers, support teachers, test staff and admins. */
 const COLUMNS: ChangeListColumn<StaffRow>[] = [
   nameColumn<StaffRow>(),
   {
     key: "role",
-    label: "Role",
+    label: "Lavozim",
     render: (r) => ROLE_LABELS[r.role as CanonicalRole] ?? r.role,
   },
   {
     key: "subject",
-    label: "Subject",
+    label: "Fan",
     render: (r) =>
       r.subject ? SUBJECT_LABELS[r.subject] ?? r.subject : <span className="text-ms-fg-3">—</span>,
   },
@@ -48,13 +48,13 @@ export default function OpsStaffPage() {
     <>
       <PeopleList
         section="staff"
-        title="Staff"
-        noun={{ singular: "staff member", plural: "staff" }}
+        title="Xodimlar"
+        noun={{ singular: "xodim", plural: "xodimlar" }}
         columns={COLUMNS}
         // No delete here: a staff account usually owns classrooms or question banks.
         bulk={["freeze", "unfreeze"]}
-        searchPlaceholder="Search name, username, email or phone"
-        headerAction={mayAdd ? <Button onClick={() => setAdding(true)}>New staff account</Button> : undefined}
+        searchPlaceholder="Ism, login, email yoki telefon bo'yicha qidirish"
+        headerAction={mayAdd ? <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>{"Yangi xodim qo'shish"}</Button> : undefined}
       />
       {adding ? (
         <NewStaffModal me={me} onClose={() => setAdding(false)} onCreated={(id) => router.push(`/ops/staff/${id}`)} />

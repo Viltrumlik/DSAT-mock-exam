@@ -170,24 +170,25 @@ describe("the debtors list", () => {
     expect(rows[1]).toContain("Malika Saidova");
     expect(rows[2]).toContain("Bobur Aliev");
     expect(rows[0].startsWith("1")).toBe(true);
-    expect(host.textContent).toContain("Total: 1 600 000 so’m · 3 students");
+    expect(host.textContent).toContain("Jami: 1,600,000 so'm · 3 ta talaba");
   });
 
   it("counts students, and how many of them are in no group", async () => {
     await mount(<DebtorsPanel />, [AZIZ, MALIKA, BOBUR]);
-    const glance = host.querySelector('section[aria-label="Debt at a glance"]')!.textContent ?? "";
-    expect(glance).toContain("Students who owe3");
-    expect(glance).toContain("1 of them in no group");
-    expect(glance).toMatch(/Owed in total1 600 000\s*so’m/);
-    expect(glance).toContain("Frozen for debt1");
+    const glance = host.querySelector('section[aria-label="Qarz qisqacha"]')!.textContent ?? "";
+    expect(glance).toContain("Qarzdor talabalar3");
+    expect(glance).toContain("1 tasi guruhsiz");
+    expect(glance).toMatch(/Jami qarz1,600,000\s*so'm/);
+    expect(glance).toContain("Qarz uchun muzlatilgan1");
   });
 
   it("shows a balance as a signed number in a critical cell, with no words beside it", async () => {
     await mount(<DebtorsPanel />, [AZIZ]);
-    expect(byText("th", "Balance, so’m")).toBeTruthy();
-    const cell = byText("td", `${MINUS}900 000`);
+    // lc-up's "−900,000 so'm": the unit after the number in the cell, the head just "Balans".
+    expect(byText("th", "Balans")).toBeTruthy();
+    const cell = byText("td", `${MINUS}900,000 so'm`);
     expect(cell.getAttribute("data-verdict")).toBe("critical");
-    expect(tableText()[0]).not.toMatch(/Owes|Paid|In debt|Ahead/);
+    expect(tableText()[0]).not.toMatch(/Qarzi bor|To'langan|Qarzda|Oldindan/);
   });
 
   it("links the student, gives the parent's phone under the name and the student's own beside it", async () => {
@@ -196,9 +197,10 @@ describe("the debtors list", () => {
     expect(name.getAttribute("href")).toBe("/ops/students/9");
     // A learner who became public lives under /ops/public.
     expect(byText("table a", "Bobur Aliev").getAttribute("href")).toBe("/ops/public/10");
-    expect(tableText()[0]).toContain("Parent +998 90 777 88 99");
+    expect(tableText()[0]).toContain("Ota-ona +998 90 777 88 99");
     expect(tableText()[0]).toContain("+998 90 111 22 33");
-    const call = host.querySelector<HTMLAnchorElement>('table a[aria-label="Call Aziz Tursunov"]');
+    expect(tableText()[0]).toContain("4-sentabr, 2026"); // the last payment, as lc-up writes a date
+    const call = host.querySelector<HTMLAnchorElement>(`table a[aria-label="Qo'ng'iroq qilish: Aziz Tursunov"]`);
     expect(call?.getAttribute("href")).toBe("tel:+998901112233");
   });
 
@@ -207,37 +209,37 @@ describe("the debtors list", () => {
     const tag = host.querySelector<HTMLElement>('table [data-course="junior"]');
     expect(tag?.textContent).toBe("Junior G21 | Math | Vali");
     expect(tag?.closest("a")?.getAttribute("href")).toBe("/ops/classrooms/21");
-    expect(tableText()[1]).toContain("No group");
-    expect(tableText()[1]).toContain("No account");
+    expect(tableText()[1]).toContain("Guruhsiz");
+    expect(tableText()[1]).toContain("Akkaunti yo'q");
   });
 
   it("draws a card per student on a phone", async () => {
     await mount(<DebtorsPanel />, [AZIZ, MALIKA]);
-    const cards = [...host.querySelectorAll('ul[aria-label="Students who owe"] > li')];
+    const cards = [...host.querySelectorAll('ul[aria-label="Qarzdor talabalar"] > li')];
     expect(cards).toHaveLength(2);
-    expect(cards[0].textContent).toContain(`${MINUS}900 000`);
-    expect(cards[1].textContent).toContain("No group");
+    expect(cards[0].textContent).toContain(`${MINUS}900,000`);
+    expect(cards[1].textContent).toContain("Guruhsiz");
   });
 });
 
 describe("filters", () => {
   it("narrows by name, phone, group and teacher, and clears", async () => {
     await mount(<DebtorsPanel />, [AZIZ, MALIKA, BOBUR]);
-    await type("Name", "malika");
+    await type("Ism", "malika");
     expect(tableText()).toHaveLength(1);
     expect(tableText()[0]).toContain("Malika Saidova");
 
-    await click(byText("button", "Clear filters"));
-    await type("Phone", "90 777 88");
+    await click(byText("button", "Tozalash"));
+    await type("Telefon", "90 777 88");
     expect(tableText().map((r) => r.includes("Aziz Tursunov"))).toEqual([true]);
 
-    await click(byText("button", "Clear filters"));
-    await choose("Group", "Senior G5 | English");
+    await click(byText("button", "Tozalash"));
+    await choose("Guruh", "Senior G5 | English");
     expect(tableText()).toHaveLength(1);
-    expect(host.textContent).toContain("Total: 300 000 so’m · 1 student");
+    expect(host.textContent).toContain("Jami: 300,000 so'm · 1 ta talaba");
 
-    await click(byText("button", "Clear filters"));
-    await choose("Teacher", "Vali Karimov");
+    await click(byText("button", "Tozalash"));
+    await choose("O'qituvchi", "Vali Karimov");
     expect(tableText()[0]).toContain("Aziz Tursunov");
     expect(tableText()).toHaveLength(1);
   });
@@ -245,27 +247,31 @@ describe("filters", () => {
   it("counts each status chip against the other filters, and filters by it", async () => {
     await mount(<DebtorsPanel />, [AZIZ, MALIKA, BOBUR]);
     const chip = (label: string) =>
-      [...host.querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Status"] button')].find((b) => b.textContent?.startsWith(label))!;
-    expect(chip("All").textContent).toBe("All 3");
-    expect(chip("No group").textContent).toBe("No group 1");
-    expect(chip("Frozen for debt").textContent).toBe("Frozen for debt 1");
+      [...host.querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Holat"] button')].find((b) => b.textContent?.startsWith(label))!;
+    expect(chip("Barchasi").textContent).toBe("Barchasi 3");
+    expect(chip("Guruhsiz").textContent).toBe("Guruhsiz 1");
+    expect(chip("Qarz uchun muzlatilgan").textContent).toBe("Qarz uchun muzlatilgan 1");
 
-    await click(chip("No group"));
-    expect(chip("No group").getAttribute("aria-pressed")).toBe("true");
+    await click(chip("Guruhsiz"));
+    expect(chip("Guruhsiz").getAttribute("aria-pressed")).toBe("true");
     expect(tableText().map((r) => r.includes("Malika Saidova"))).toEqual([true]);
 
     // Another filter changes what the chips count.
-    await click(chip("No group"));
-    await choose("Teacher", "Vali Karimov");
-    expect(chip("All").textContent).toBe("All 1");
-    expect(chip("No group").textContent).toBe("No group 0");
+    await click(chip("Guruhsiz"));
+    await choose("O'qituvchi", "Vali Karimov");
+    expect(chip("Barchasi").textContent).toBe("Barchasi 1");
+    expect(chip("Guruhsiz").textContent).toBe("Guruhsiz 0");
   });
 
   it("says so when nothing matches, apart from nobody owing", async () => {
     await mount(<DebtorsPanel />, [AZIZ]);
-    await type("Name", "nobody like this");
-    expect(host.textContent).toContain("No debtor matches these filters");
-    expect(host.textContent).not.toContain("Nobody owes money");
+    await type("Ism", "nobody like this");
+    // lc-up's empty list: the table's head stays, with one red row.
+    const empty = host.querySelector("table tbody tr[data-empty-row]");
+    expect(empty?.textContent).toContain("Ma'lumot topilmadi");
+    expect(empty?.textContent).toContain("Ko'proq talabani ko'rish uchun filtrni tozalang.");
+    expect(host.querySelector("table thead")?.textContent).toContain("Talaba");
+    expect(host.textContent).not.toContain("Qarzdorlar yo'q");
   });
 
   it("matches a phone by its digits, whatever the spaces", () => {
@@ -280,8 +286,8 @@ describe("pages", () => {
     const many = Array.from({ length: 160 }, (_, i) => debtor({ link_id: 100 + i, lcup_student_id: 1000 + i, name: `Student ${i}`, debt: 1000 + i }));
     await mount(<DebtorsPanel />, many);
     expect(tableRows()).toHaveLength(150);
-    expect(host.querySelector('nav[aria-label="Pagination"]')?.textContent).toContain("1–150 of 160");
-    const size = host.querySelector<HTMLSelectElement>('nav[aria-label="Pagination"] select')!;
+    expect(host.querySelector('nav[aria-label="Sahifalar"]')?.textContent).toContain("1–150 / 160 ta talaba · eng katta qarz birinchi");
+    const size = host.querySelector<HTMLSelectElement>('nav[aria-label="Sahifalar"] select')!;
     await act(async () => {
       size.value = "50";
       size.dispatchEvent(new Event("change", { bubbles: true }));
@@ -295,65 +301,65 @@ describe("the row's ⋮ and the freeze", () => {
   it("asks first, then exempts the student from the freeze", async () => {
     post.mockResolvedValue({ data: { link_id: 3, exempt: true } });
     await mount(<DebtorsPanel />, [BOBUR]);
-    expect(tableText()[0]).toContain("Frozen");
+    expect(tableText()[0]).toContain("Muzlatilgan");
 
-    await click(host.querySelector<HTMLButtonElement>('table button[aria-label="More for Bobur Aliev"]')!);
-    await click(byText('[role="menuitem"]', "Exempt from freeze"));
+    await click(host.querySelector<HTMLButtonElement>('table button[aria-label="Amallar: Bobur Aliev"]')!);
+    await click(byText('[role="menuitem"]', "Muzlatishdan ozod qilish"));
     expect(post).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain("They are frozen now and will be unfrozen right away.");
+    expect(document.body.textContent).toContain("Hozir muzlatilgan — darhol muzdan chiqariladi.");
 
-    await click(byText("button", "Yes, exempt"));
+    await click(byText("button", "Ha, ozod qilish"));
     expect(post).toHaveBeenCalledWith("/lcup/finance/exempt/3/", { exempt: true });
   });
 
   it("removes an exemption", async () => {
     post.mockResolvedValue({ data: { link_id: 1, exempt: false } });
     await mount(<DebtorsPanel />, [debtor({ exempt: true })]);
-    expect(tableText()[0]).toContain("Exempt");
-    await click(host.querySelector<HTMLButtonElement>('table button[aria-label="More for Aziz Tursunov"]')!);
-    await click(byText('[role="menuitem"]', "Remove exemption"));
+    expect(tableText()[0]).toContain("Ozod");
+    await click(host.querySelector<HTMLButtonElement>('table button[aria-label="Amallar: Aziz Tursunov"]')!);
+    await click(byText('[role="menuitem"]', "Ozodlikni bekor qilish"));
     expect(post).toHaveBeenCalledWith("/lcup/finance/exempt/1/", { exempt: false });
   });
 
   it("offers an SMS to the student through the composer", async () => {
     await mount(<DebtorsPanel />, [AZIZ]);
-    await click(host.querySelector<HTMLButtonElement>('table button[aria-label="More for Aziz Tursunov"]')!);
-    expect(byText('[role="menuitem"]', "SMS…").getAttribute("href")).toBe("/ops/sms/campaigns/new?student=9");
+    await click(host.querySelector<HTMLButtonElement>('table button[aria-label="Amallar: Aziz Tursunov"]')!);
+    expect(byText('[role="menuitem"]', "SMS yuborish…").getAttribute("href")).toBe("/ops/sms/campaigns/new?student=9");
   });
 
   it("offers only what the viewer may do: no SMS without send_sms", async () => {
     state.me = { ...ACCOUNTANT_ME, permissions: ACCOUNTANT_ME.permissions.filter((p) => p !== "debt_freeze") };
     await mount(<DebtorsPanel />, [AZIZ]);
-    await click(host.querySelector<HTMLButtonElement>('table button[aria-label="More for Aziz Tursunov"]')!);
+    await click(host.querySelector<HTMLButtonElement>('table button[aria-label="Amallar: Aziz Tursunov"]')!);
     const items = [...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent);
-    expect(items).toEqual(["Open student page"]);
+    expect(items).toEqual(["Talaba sahifasini ochish"]);
   });
 });
 
 describe("SMS this list", () => {
   it("opens the composer on every debtor, for whoever may send", async () => {
     await mount(<SmsDebtorsLink />, []);
-    expect(byText("a", "SMS this list").getAttribute("href")).toBe("/ops/sms/campaigns/new?audience=debtors");
+    expect(byText("a", "Ro'yxatga SMS yuborish").getAttribute("href")).toBe("/ops/sms/campaigns/new?audience=debtors");
   });
 
   it("is not offered to someone the composer would refuse", async () => {
     state.me = ACCOUNTANT_ME;
     await mount(<SmsDebtorsLink />, []);
-    expect(host.textContent).not.toContain("SMS this list");
+    expect(host.textContent).not.toContain("SMS yuborish");
   });
 });
 
 describe("states", () => {
   it("shows an error with Retry, not the empty state, when the list does not load", async () => {
     await mount(<DebtorsPanel />, new Error("boom"));
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Could not load the debtors.");
-    expect(host.textContent).toContain("Retry");
-    expect(host.textContent).not.toContain("Nobody owes money");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Xatolik yuz berdi: qarzdorlar ro'yxati yuklanmadi.");
+    expect(host.textContent).toContain("Qayta urinish");
+    expect(host.textContent).not.toContain("Qarzdorlar yo'q");
   });
 
   it("is calm when nobody owes anything", async () => {
     await mount(<DebtorsPanel />, []);
-    expect(host.textContent).toContain("Nobody owes money");
+    expect(host.textContent).toContain("Qarzdorlar yo'q");
     expect(host.querySelector('[role="alert"]')).toBeNull();
   });
 });

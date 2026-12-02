@@ -113,33 +113,33 @@ afterEach(() => {
 describe("the list", () => {
   it("says which state each story is in, and how many are showing", async () => {
     await render();
-    expect(host.querySelector("h1")!.textContent).toBe("Stories");
-    expect(host.textContent).toContain("1 showing");
+    expect(host.querySelector("h1")!.textContent).toBe("Storilar");
+    expect(host.textContent).toContain("1 tasi ko'rinmoqda");
     expect(row(1).textContent).toContain("Mock exam Saturday");
-    expect(row(1).textContent).toContain("Showing now");
+    expect(row(1).textContent).toContain("Hozir ko'rinmoqda");
     expect(row(1).textContent).toContain("#1");
-    expect(row(2).textContent).toContain("Hidden");
-    expect(row(3).textContent).toContain("Scheduled");
-    expect(row(3).textContent).toContain("– open");
-    expect(row(4).textContent).toContain("Finished");
-    expect(row(4).textContent).toContain("now – ");
-    expect(row(5).textContent).toContain("Untitled");
-    expect(row(5).querySelector('[title="Saved without a picture"]')).not.toBeNull();
+    expect(row(2).textContent).toContain("Yashirilgan");
+    expect(row(3).textContent).toContain("Rejalashtirilgan");
+    expect(row(3).textContent).toContain("– muddatsiz");
+    expect(row(4).textContent).toContain("Tugagan");
+    expect(row(4).textContent).toContain("hozir – ");
+    expect(row(5).textContent).toContain("Nomsiz");
+    expect(row(5).querySelector('[title="Rasmsiz saqlangan"]')).not.toBeNull();
   });
 
   it("shows the empty state", async () => {
     api.adminStories.mockResolvedValue([]);
     await render();
-    expect(host.textContent).toContain("No stories yet");
-    expect(host.textContent).toContain("Add one and it appears on every student's dashboard.");
+    expect(host.textContent).toContain("Hali stori yo'q");
+    expect(host.textContent).toContain("Stori qo'shing — u har bir talabaning dashboardida chiqadi.");
   });
 
   it("never draws a failed load as no stories, and tries again", async () => {
     api.adminStories.mockRejectedValueOnce(new Error("boom"));
     await render();
-    expect(host.textContent).toContain("The stories didn't load.");
-    expect(host.textContent).not.toContain("No stories yet");
-    await click(buttonIn(host, "Try again"));
+    expect(host.textContent).toContain("Xatolik yuz berdi: storilar yuklanmadi.");
+    expect(host.textContent).not.toContain("Hali stori yo'q");
+    await click(buttonIn(host, "Qayta urinish"));
     expect(api.adminStories).toHaveBeenCalledTimes(2);
     expect(row(1)).not.toBeNull();
   });
@@ -148,23 +148,23 @@ describe("the list", () => {
 describe("add and edit", () => {
   it("will not add a story without a picture", async () => {
     await render();
-    await click(buttonIn(host, "Add a story"));
-    expect(dialog()!.querySelector("h2")!.textContent).toBe("Add a story");
-    await click(buttonIn(dialog()!, "Save"));
-    expect(dialog()!.textContent).toContain("Pick a picture — the picture is the story.");
+    await click(buttonIn(host, "Stori qo'shish"));
+    expect(dialog()!.querySelector("h2")!.textContent).toBe("Stori qo'shish");
+    await click(buttonIn(dialog()!, "Saqlash"));
+    expect(dialog()!.textContent).toContain("Rasm tanlang — stori aynan rasmdan iborat.");
     expect(api.createStory).not.toHaveBeenCalled();
   });
 
   it("adds a story as FormData, an empty window end as an empty string", async () => {
     await render();
-    await click(buttonIn(host, "Add a story"));
+    await click(buttonIn(host, "Stori qo'shish"));
     await type(inDialog<HTMLInputElement>("#story-title"), "Open day");
     await type(inDialog<HTMLTextAreaElement>("#story-caption"), "Come along.");
     await type(inDialog<HTMLInputElement>("#story-link"), "/events");
     await type(inDialog<HTMLInputElement>("#story-starts"), "2030-03-01T09:00");
     await type(inDialog<HTMLInputElement>("#story-sort"), "4");
     await pick(inDialog<HTMLInputElement>("#story-image"), new File(["x"], "open.png", { type: "image/png" }));
-    await click(buttonIn(dialog()!, "Save"));
+    await click(buttonIn(dialog()!, "Saqlash"));
     const body = api.createStory.mock.calls[0][0] as FormData;
     expect(body).toBeInstanceOf(FormData);
     expect(body.get("title")).toBe("Open day");
@@ -180,11 +180,11 @@ describe("add and edit", () => {
 
   it("edits a story as JSON, its window round-tripped unchanged", async () => {
     await render();
-    await click(buttonIn(row(3), "Edit"));
-    expect(dialog()!.querySelector("h2")!.textContent).toBe("Edit story");
+    await click(buttonIn(row(3), "Tahrirlash"));
+    expect(dialog()!.querySelector("h2")!.textContent).toBe("Storini tahrirlash");
     expect(inDialog<HTMLInputElement>("#story-title").value).toBe("Story 3");
     await click(inDialog<HTMLInputElement>("#story-active"));
-    await click(buttonIn(dialog()!, "Save"));
+    await click(buttonIn(dialog()!, "Saqlash"));
     expect(api.updateStory).toHaveBeenCalledWith(3, {
       title: "Story 3",
       caption: "",
@@ -199,8 +199,8 @@ describe("add and edit", () => {
   it("shows the server's words in the dialog when a save is refused", async () => {
     api.updateStory.mockRejectedValue({ response: { status: 400, data: { link_url: ["Enter a valid path."] } } });
     await render();
-    await click(buttonIn(row(1), "Edit"));
-    await click(buttonIn(dialog()!, "Save"));
+    await click(buttonIn(row(1), "Tahrirlash"));
+    await click(buttonIn(dialog()!, "Saqlash"));
     expect(dialog()!.querySelector('[role="alert"]')!.textContent).toContain("Enter a valid path.");
   });
 });
@@ -208,27 +208,27 @@ describe("add and edit", () => {
 describe("delete", () => {
   it("asks in the console dialog, then deletes", async () => {
     await render();
-    await click(buttonIn(row(1), "Delete"));
+    await click(buttonIn(row(1), "O'chirish"));
     const d = dialog()!;
-    expect(d.querySelector("h2")!.textContent).toBe('Delete "Mock exam Saturday"?');
-    expect(d.textContent).toContain("This cannot be undone.");
+    expect(d.querySelector("h2")!.textContent).toBe('"Mock exam Saturday" o\'chirilsinmi?');
+    expect(d.textContent).toContain("Buni ortga qaytarib bo'lmaydi.");
     expect(api.deleteStory).not.toHaveBeenCalled();
-    await click(buttonIn(d, "Delete"));
+    await click(buttonIn(d, "O'chirish"));
     expect(api.deleteStory).toHaveBeenCalledWith(1);
   });
 
   it("does nothing when the dialog is cancelled", async () => {
     await render();
-    await click(buttonIn(row(2), "Delete"));
-    await click(buttonIn(dialog()!, "Cancel"));
+    await click(buttonIn(row(2), "O'chirish"));
+    await click(buttonIn(dialog()!, "Bekor qilish"));
     expect(api.deleteStory).not.toHaveBeenCalled();
   });
 
   it("shows a refusal in the dialog in the server's words", async () => {
     api.deleteStory.mockRejectedValue({ response: { status: 403, data: { detail: "Only a super admin can delete stories." } } });
     await render();
-    await click(buttonIn(row(1), "Delete"));
-    await click(buttonIn(dialog()!, "Delete"));
+    await click(buttonIn(row(1), "O'chirish"));
+    await click(buttonIn(dialog()!, "O'chirish"));
     expect(dialog()!.querySelector('[role="alert"]')!.textContent).toContain("Only a super admin can delete stories.");
   });
 });

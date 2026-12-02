@@ -135,29 +135,29 @@ UNASSIGNED = "Unassigned"
 #: unchanged — passed over everyone who was due to sit, an absent student counting as not
 #: passed — only the words are.
 DEFINITION = {
-    "pass_rate": "students who passed, out of every student who was due to sit the exam",
-    "absent_counts_as": "not passed",
-    "rollup": "pooled",
+    "pass_rate": "imtihonni topshirishi kerak bo'lgan barcha talabalardan o'tganlar ulushi",
+    "absent_counts_as": "o'tmagan",
+    "rollup": "jamlangan",
     "denominator": (
-        "every student in the class, whether or not they turned up for the exam"
+        "imtihonga kelgan-kelmaganidan qat'i nazar, guruhdagi barcha talabalar"
     ),
-    "first_try_share": "of the students who passed, how many did it without a retake",
+    "first_try_share": "o'tgan talabalardan qanchasi qayta topshirmasdan o'tgani",
     "excluded": (
-        "practice exams, which are never graded, and retake papers, "
-        "which count towards the exam they are a second chance at"
+        "hech qachon baholanmaydigan mashq imtihonlari va qayta topshirish varaqalari; "
+        "qayta topshirish o'zi ikkinchi imkoniyat bo'lgan imtihonga qo'shib hisoblanadi"
     ),
     "month": (
-        "the month the class was booked to sit the exam, or, when it was never booked, "
-        "the month somebody first sat it"
+        "guruh imtihonga yozilgan oy yoki, yozilmagan bo'lsa, kimdir uni birinchi marta "
+        "topshirgan oy"
     ),
     "hierarchy": (
-        "region > branch > department (the class's subject) > teacher > class; "
-        "every level adds up the level below it"
+        "hudud > filial > bo'lim (guruhning fani) > o'qituvchi > guruh; "
+        "har bir daraja o'zidan pastdagi darajani qo'shib chiqadi"
     ),
-    "empty_denominator": "null, never 0",
+    "empty_denominator": "qiymat yo'q (—), hech qachon 0 emas",
     "default_month": (
-        "the most recent month the learning center has actually reached; a month scheduled ahead is "
-        "offered but never opened on, because nobody has sat it yet"
+        "o'quv markazi haqiqatda yetib kelgan eng so'nggi oy; oldindan rejalashtirilgan oy "
+        "ro'yxatda bor, lekin sahifa u bilan ochilmaydi, chunki uni hali hech kim topshirmagan"
     ),
 }
 

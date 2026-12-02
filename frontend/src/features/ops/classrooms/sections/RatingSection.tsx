@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { NotKept } from "@/features/ops/detail/NotKept";
-import { dayText } from "@/features/ops/detail/groupFacts";
+import { uzDate } from "@/features/console/ui";
 import { Fieldset, PartBody } from "@/features/ops/people/Fieldset";
 import { rateVerdict } from "@/features/ops/people/PersonHeader";
 import { useClassroomPart, type ClassroomRoster } from "../classroomsApi";
@@ -26,9 +26,9 @@ function rank(rows: ClassroomRoster["students"]) {
 export function RatingSection({ roomId }: { roomId: number }) {
   const query = useClassroomPart<ClassroomRoster>(roomId, "roster");
   return (
-    <Fieldset title="Rating" description="Ranked by attendance in this group, then homework handed in">
+    <Fieldset title="Reyting" description="Shu guruhdagi davomat, keyin topshirilgan uy vazifasi bo'yicha tartiblangan">
       <div className="flex flex-col gap-3">
-        <NotKept>Marks are not kept in this system yet, so lc-up&apos;s average-mark rating is not shown.</NotKept>
+        <NotKept>{"Baholar hozircha bu tizimda saqlanmaydi, shuning uchun lc-up'ning o'rtacha baho reytingi ko'rsatilmaydi."}</NotKept>
         <PartBody
           query={query}
           isEmpty={(d) => d.students.length === 0}
@@ -38,10 +38,10 @@ export function RatingSection({ roomId }: { roomId: number }) {
                 <thead>
                   <tr>
                     <th scope="col" className="w-0 px-3 text-right">#</th>
-                    <th scope="col" className="px-3 text-left">Student</th>
-                    <th scope="col" className="px-3 text-right">Attendance</th>
-                    <th scope="col" className="px-3 text-right">Homework</th>
-                    <th scope="col" className="px-3 text-left">In the group since</th>
+                    <th scope="col" className="px-3 text-left">Talaba</th>
+                    <th scope="col" className="px-3 text-right">Davomat</th>
+                    <th scope="col" className="px-3 text-right">Uy vazifasi</th>
+                    <th scope="col" className="px-3 text-left">Guruhda qachondan beri</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -65,7 +65,7 @@ export function RatingSection({ roomId }: { roomId: number }) {
                       >
                         {pct(s.homework_rate)}
                       </td>
-                      <td className="whitespace-nowrap px-3 tabular-nums text-ms-fg-2">{dayText(s.seat_start_date ?? s.joined_at)}</td>
+                      <td className="whitespace-nowrap px-3 tabular-nums text-ms-fg-2">{uzDate(s.seat_start_date ?? s.joined_at) || "—"}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -72,7 +72,7 @@ def _int_param(request, name):
     try:
         return int(raw)
     except (TypeError, ValueError):
-        raise InvalidFilter(f"'{name}' must be a numeric id.")
+        raise InvalidFilter(f"'{name}' raqamli id bo'lsin.")
 
 
 def _subject_param(request):
@@ -88,7 +88,7 @@ def _subject_param(request):
     subject = SUBJECT_ALIASES.get(raw)
     if subject is None:
         options = ", ".join(sorted({v for v in SUBJECT_ALIASES.values()}))
-        raise InvalidFilter(f"Unknown subject '{raw}'. Expected one of: {options}.")
+        raise InvalidFilter(f"Noma'lum fan '{raw}'. Quyidagilardan biri bo'lsin: {options}.")
     return subject
 
 
@@ -109,7 +109,7 @@ def _month_param(request, fallback):
     if not raw:
         return default_month(fallback)
     if not is_month_key(raw):
-        raise InvalidFilter(f"'{raw}' is not a month. Expected YYYY-MM, e.g. 2026-09.")
+        raise InvalidFilter(f"'{raw}' oy emas. YYYY-MM ko'rinishida yozing, masalan 2026-09.")
     return raw
 
 

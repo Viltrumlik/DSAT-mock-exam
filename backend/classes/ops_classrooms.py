@@ -37,7 +37,8 @@ PAIRED = Q(lcup_group_link__status="confirmed", lcup_group_link__deleted_in_lcup
 
 _SUBJECTS = dict(Classroom.SUBJECT_CHOICES)
 _LEVELS = dict(Classroom.LEVEL_CHOICES)
-_DAYS = dict(Classroom.DAYS_CHOICES)
+#: The Days filter's words, the console's own (the model's choices stay as they are; a new choice shows its own label).
+_DAYS = {**dict(Classroom.DAYS_CHOICES), Classroom.DAYS_ODD: "Toq kunlar", Classroom.DAYS_EVEN: "Juft kunlar"}
 
 
 def _present(qs, field, labels=None, blank=None):
@@ -77,19 +78,19 @@ def _branch_choices(qs):
 
 
 CLASS_FILTERS = {
-    "subject": ("Subject", lambda qs: _present(qs, "subject", _SUBJECTS), lambda v: Q(subject=v)),
-    "level": ("Level", lambda qs: _present(qs, "level", _LEVELS, blank=("untagged", "No level")),
+    "subject": ("Fan", lambda qs: _present(qs, "subject", _SUBJECTS), lambda v: Q(subject=v)),
+    "level": ("Daraja", lambda qs: _present(qs, "level", _LEVELS, blank=("untagged", "Darajasiz")),
               lambda v: (Q(level="") | Q(level__isnull=True)) if v == "untagged" else Q(level=v)),
-    "teacher": ("Teacher", _teacher_choices, lambda v: Q(teacher_id=to_int(v)) if to_int(v) else None),
-    "branch": ("Branch", _branch_choices, lambda v: Q(branch_id=to_int(v)) if to_int(v) else None),
-    "days": ("Days", lambda qs: _present(qs, "lesson_days", _DAYS), lambda v: Q(lesson_days=v)),
+    "teacher": ("O'qituvchi", _teacher_choices, lambda v: Q(teacher_id=to_int(v)) if to_int(v) else None),
+    "branch": ("Filial", _branch_choices, lambda v: Q(branch_id=to_int(v)) if to_int(v) else None),
+    "days": ("Dars kunlari", lambda qs: _present(qs, "lesson_days", _DAYS), lambda v: Q(lesson_days=v)),
     "lcup": ("lc-up",
-             lambda qs: [("paired", "Paired", qs.filter(PAIRED).count()),
-                         ("unpaired", "Not paired", qs.exclude(PAIRED).count())],
+             lambda qs: [("paired", "Bog'langan", qs.filter(PAIRED).count()),
+                         ("unpaired", "Bog'lanmagan", qs.exclude(PAIRED).count())],
              lambda v: {"paired": PAIRED, "unpaired": ~PAIRED}.get(v)),
-    "status": ("Status",
-               lambda qs: [("active", "Active", qs.filter(is_active=True).count()),
-                           ("archived", "Archived", qs.filter(is_active=False).count())],
+    "status": ("Holat",
+               lambda qs: [("active", "Faol", qs.filter(is_active=True).count()),
+                           ("archived", "Arxivlangan", qs.filter(is_active=False).count())],
                lambda v: {"active": Q(is_active=True), "archived": Q(is_active=False)}.get(v)),
 }
 
@@ -402,12 +403,13 @@ def homework_part(room, request=None) -> dict:
     }
 
 
-#: The class side of a membership event — the person page's ``MEMBERSHIP_ACTIONS`` read "Added to <class>".
+#: The class side of a membership event — the person page's ``MEMBERSHIP_ACTIONS`` read "Added to <class>". In the
+#: admin console's Uzbek (owner, 2026-12-02).
 CLASS_MEMBERSHIP_ACTIONS = {
-    "ADDED": "Added", "REMOVED": "Removed", "REINSTATED": "Back", "ROLE_CHANGED": "Role changed",
-    "STATUS_CHANGED": "Status changed", "DELETED": "Seat deleted",
+    "ADDED": "Qo'shildi", "REMOVED": "Chiqarildi", "REINSTATED": "Qaytdi", "ROLE_CHANGED": "Lavozimi o'zgardi",
+    "STATUS_CHANGED": "Holati o'zgardi", "DELETED": "O'rni o'chirildi",
 }
-_ROLE_WORDS = {"ADMIN": "owner", "OWNER": "owner", "TEACHER": "teacher", "TA": "support teacher"}
+_ROLE_WORDS = {"ADMIN": "ega", "OWNER": "ega", "TEACHER": "o'qituvchi", "TA": "yordamchi o'qituvchi"}
 
 
 def class_history_part(room, request=None) -> dict:

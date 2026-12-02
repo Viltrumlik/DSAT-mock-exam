@@ -1,13 +1,14 @@
 /**
- * The ops console's map (lc-up structure canvas, Rail board, 22 Nov 2026): six captioned sections, every page the
- * console had plus Archive and Timetable; who sees what by the permissions each page's API checks (plan
- * 2026-11-12-crm-roles, PR 3); the breadcrumb.
+ * The ops console's map (console-uz/PLAN.md, owner 2026-12-02): lc-up's places on the rail — Dashboard, Talabalar,
+ * Guruhlar, Moliya, Sozlamalar, Arxiv, Market, Ta'lim — holding every page the console listed before, each with the
+ * same rules; who sees what by the permissions each page's API checks (plan 2026-11-12-crm-roles, PR 3); the crumbs.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ICON_NAMES } from "@/components/ui/Icon";
 import {
   OPS_CATEGORIES,
+  OPS_CONSOLE,
   OPS_NAV_GROUPS,
   categoryOf,
   crumbsFor,
@@ -19,6 +20,7 @@ import {
   visibleNav,
   type ConsoleCategory,
   type OpsNavGroup,
+  type OpsNavItem,
 } from "../opsNav";
 
 const SUPER_ADMIN = { role: "super_admin", permissions: ["*"] };
@@ -28,12 +30,95 @@ const ADMIN = {
   role: "admin",
   permissions: ["adjust_balance", "assign_access", "create_classroom", "debt_freeze", "edit_people", "enroll", "events_shop", "lcup_tools", "manage_groups", "manage_seats", "manage_tests", "manage_users", "send_debt_sms", "send_sms", "set_prices", "submit_test", "take_payment", "view_dashboard", "view_money", "view_people", "view_reports", "void_payment"],
 };
-/** An accountant as PR 4 will make one: money only. */
+/** An accountant as PR 4 made one: money only. */
 const ACCOUNTANT = {
   role: "accountant",
   permissions: ["view_people", "view_money", "take_payment", "void_payment", "adjust_balance", "set_prices", "debt_freeze", "view_reports", "send_debt_sms"],
 };
 const TEACHER = { role: "teacher", permissions: ["assign_access"] };
+
+/**
+ * Every page the console listed on origin/main 9f490cc9 (before the lc-up move), with every rule that decides who
+ * sees it — copied from that commit's `opsNav.ts`, not computed from this one. The move may change places, names,
+ * icons and order; it may not add, drop or loosen a page. The test copy's Toolbox is listed only in that build.
+ */
+type Rules = Pick<OpsNavItem, "href" | "requires" | "superAdminOnly" | "roles" | "notForDesk" | "hidden" | "exact" | "countKey"> & {
+  tabs?: { id: string; requires?: readonly string[] }[];
+};
+const MONEY = ["view_money"];
+const SENDS = ["send_sms", "send_debt_sms"];
+const TODAY: readonly Rules[] = [
+  { href: "/ops", exact: true },
+  { href: "/ops/students", requires: ["view_people"] },
+  { href: "/ops/classrooms", requires: ["view_people"] },
+  { href: "/ops/timetable", requires: ["view_people"], hidden: true },
+  {
+    href: "/ops/finance",
+    requires: ["view_money", "view_reports"],
+    countKey: "debtors",
+    tabs: [
+      { id: "debtors", requires: MONEY },
+      { id: "payments", requires: MONEY },
+      { id: "expenses", requires: MONEY },
+      { id: "reports", requires: ["view_reports"] },
+      { id: "ledger", requires: MONEY },
+      { id: "overview", requires: ["view_reports"] },
+    ],
+  },
+  // Its tabs (lc-up's Arxiv kinds) are the one addition since 9f490cc9: the rail's Arxiv flyout lists them (2026-12-02).
+  { href: "/ops/archive", requires: ["view_people"], tabs: [{ id: "students" }, { id: "groups" }] },
+  { href: "/ops/journals", notForDesk: true },
+  { href: "/ops/midterms", notForDesk: true },
+  { href: "/ops/mock-sessions", notForDesk: true },
+  { href: "/ops/exam-dates", notForDesk: true },
+  { href: "/ops/branches", requires: ["manage_groups"] },
+  { href: "/ops/trials", requires: ["enroll"], tabs: [{ id: "trials" }, { id: "missing" }] },
+  {
+    href: "/ops/sms",
+    requires: SENDS,
+    tabs: [
+      { id: "overview", requires: SENDS },
+      { id: "journal", requires: SENDS },
+      { id: "campaigns", requires: ["send_sms"] },
+      { id: "debt", requires: ["send_debt_sms"] },
+      { id: "balance", requires: ["send_sms"] },
+      { id: "templates", requires: ["send_sms"] },
+    ],
+  },
+  { href: "/ops/telegram-posts", requires: ["events_shop"] },
+  { href: "/ops/support", requires: ["manage_groups"] },
+  { href: "/ops/shop", requires: ["events_shop"] },
+  {
+    href: "/ops/lcup",
+    requires: ["lcup_tools"],
+    tabs: ["status", "groups", "students", "teachers", "accounts", "attendance", "archive"].map((id) => ({ id })),
+  },
+  { href: "/ops/events", requires: ["events_shop"] },
+  { href: "/ops/surveys", superAdminOnly: true },
+  { href: "/ops/stories", requires: ["events_shop"], notForDesk: true },
+  { href: "/ops/public", requires: ["view_people"] },
+  { href: "/ops/staff", requires: ["manage_users"] },
+  { href: "/ops/access", requires: ["manage_users", "assign_access"] },
+  { href: "/ops/mobile", superAdminOnly: true },
+  { href: "/ops/broadcast", superAdminOnly: true },
+];
+const TOOLBOX: Rules = { href: "/ops/toolbox", roles: ["admin"] };
+
+/** An item's rules in the same shape, fields left out when unset, so the two sets compare as plain data. */
+function rulesOf(item: OpsNavItem): Rules {
+  const out: Rules = { href: item.href };
+  if (item.requires) out.requires = [...item.requires];
+  if (item.superAdminOnly) out.superAdminOnly = true;
+  if (item.roles) out.roles = [...item.roles];
+  if (item.notForDesk) out.notForDesk = true;
+  if (item.hidden) out.hidden = true;
+  if (item.exact) out.exact = true;
+  if (item.countKey) out.countKey = item.countKey;
+  if (item.tabs) out.tabs = item.tabs.map((t) => (t.requires ? { id: t.id, requires: [...t.requires] } : { id: t.id }));
+  return out;
+}
+const byHref = (a: Rules, b: Rules) => a.href.localeCompare(b.href);
+const listed = (groups: readonly OpsNavGroup[]) => groups.flatMap((g) => g.items);
 
 const hrefs = (groups: readonly OpsNavGroup[]) => groups.flatMap((g) => g.items.map((i) => i.href));
 const labels = (groups: readonly OpsNavGroup[]) => groups.flatMap((g) => g.items.map((i) => i.label));
@@ -45,82 +130,96 @@ const tabsFor = (me: Record<string, unknown>, href: string) =>
     .find((i) => i.href === href)
     ?.tabs?.map((t) => t.label);
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetModules();
+});
+
+describe("the lc-up move keeps every page and every rule", () => {
+  it("lists exactly the pages origin/main listed, each with the same requires / superAdminOnly / roles / notForDesk", () => {
+    expect(listed(OPS_NAV_GROUPS).map(rulesOf).sort(byHref)).toEqual([...TODAY].sort(byHref));
+  });
+
+  it("lists the test copy's Toolbox, with its role rule, only in the test copy's build", async () => {
+    expect(hrefs(OPS_NAV_GROUPS)).not.toContain("/ops/toolbox");
+    vi.stubEnv("NEXT_PUBLIC_STAGING_TOOLBOX", "1");
+    vi.resetModules();
+    const copy = await import("../opsNav");
+    expect(listed(copy.OPS_NAV_GROUPS).map(rulesOf).sort(byHref)).toEqual([...TODAY, TOOLBOX].sort(byHref));
+    // In Sozlamalar › Tizim, with its TEST mark.
+    const system = copy.OPS_CATEGORIES.find((c) => c.id === "settings")!.groups.find((g) => g.id === "system")!;
+    expect(system.items.at(-1)).toMatchObject({ href: "/ops/toolbox", label: "Toolbox", badge: "TEST" });
+  });
+
+  it("still does not list the routed pages it never listed", () => {
+    for (const href of ["/ops/users", "/ops/assignments", "/ops/design"]) expect(hrefs(OPS_NAV_GROUPS)).not.toContain(href);
+  });
+});
+
 describe("OPS_CATEGORIES", () => {
-  it("is the Rail board's map: Today, Daily work, Teaching, Centre, Content, People & system", () => {
-    expect(OPS_CATEGORIES.map((c) => c.label)).toEqual(["Today", "Daily work", "Teaching", "Centre", "Content", "People & system"]);
-    const [today, daily, teaching, centre, content, system] = OPS_CATEGORIES;
-    expect(map(today)).toEqual([[null, ["Today"]]]);
-    // lc-up's daily places first; Timetable is routed under Groups but not listed.
-    expect(map(daily)).toEqual([[null, ["Students", "Groups", "Timetable", "Finance", "Archive"]]]);
-    expect(daily.groups[0].items.filter((i) => i.hidden).map((i) => i.href)).toEqual(["/ops/timetable"]);
-    expect(map(teaching)).toEqual([[null, ["Journals", "Midterm results", "Mock sittings", "Exam dates", "Branches"]]]);
-    expect(map(centre)).toEqual([[null, ["Demo", "SMS", "Telegram posts", "Support hours", "Reward shop", "lc-up link"]]]);
-    expect(map(content)).toEqual([[null, ["Events", "Surveys", "Stories"]]]);
-    expect(map(system)).toEqual([[null, ["Public users", "Staff", "Access", "Mobile app", "Broadcast"]]]);
+  it("is lc-up's places in lc-up's order, with Ta'lim after Market", () => {
+    expect(OPS_CATEGORIES.map((c) => c.label)).toEqual(["Dashboard", "Talabalar", "Guruhlar", "Moliya", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
+    const [dashboard, students, groups, finance, settings, archive, market, learning] = OPS_CATEGORIES;
+    expect(map(dashboard)).toEqual([[null, ["Bugun"]]]);
+    expect(map(students)).toEqual([[null, ["Talabalar", "Demo darslar", "Ommaviy foydalanuvchilar"]]]);
+    // Dars jadvali is routed under Guruhlar but not listed: reached from Guruhlar and the top bar.
+    expect(map(groups)).toEqual([[null, ["Guruhlar", "Dars jadvali"]]]);
+    expect(groups.groups[0].items.filter((i) => i.hidden).map((i) => i.href)).toEqual(["/ops/timetable"]);
+    expect(map(finance)).toEqual([[null, ["Moliya"]]]);
+    // lc-up's nested headings: Sozlamalar › Ofis › Xodimlar.
+    expect(map(settings)).toEqual([
+      ["Ofis", ["Xodimlar", "Ruxsatlar", "Filiallar"]],
+      ["SMS", ["SMS"]],
+      ["Tizim", ["Support soatlari", "lc-up bog'lanishi", "Mobil ilova", "E'lon yuborish"]],
+    ]);
+    expect(map(archive)).toEqual([[null, ["Arxiv"]]]);
+    // Its flyout lists the archive's tabs, as lc-up's Arxiv lists its kinds.
+    expect(archive.tabsFlyout).toBe(true);
+    expect(archive.groups[0].items[0].tabs?.map((t) => t.label)).toEqual(["Talabalar", "Guruhlar"]);
+    expect(map(market)).toEqual([[null, ["Market"]]]);
+    expect(map(learning)).toEqual([
+      [null, ["Jurnallar", "Midterm natijalari", "Mock imtihonlar", "Imtihon sanalari", "Tadbirlar", "So'rovnomalar", "Storilar", "Telegram postlar"]],
+    ]);
   });
 
-  it("keeps every page the console had, adds Archive and Timetable, and keeps every rule", () => {
-    const pages = OPS_NAV_GROUPS.flatMap((g) => g.items);
-    expect(pages.map((p) => p.href).sort()).toEqual(
-      [
-        "/ops",
-        "/ops/students",
-        "/ops/public",
-        "/ops/staff",
-        "/ops/access",
-        "/ops/classrooms",
-        "/ops/timetable",
-        "/ops/archive",
-        "/ops/branches",
-        "/ops/journals",
-        "/ops/midterms",
-        "/ops/mock-sessions",
-        "/ops/exam-dates",
-        "/ops/trials",
-        "/ops/finance",
-        "/ops/sms",
-        "/ops/lcup",
-        "/ops/support",
-        "/ops/shop",
-        "/ops/events",
-        "/ops/telegram-posts",
-        "/ops/stories",
-        "/ops/surveys",
-        "/ops/mobile",
-        "/ops/broadcast",
-      ].sort(),
-    );
-    expect(pages.filter((p) => p.superAdminOnly).map((p) => p.href).sort()).toEqual(["/ops/broadcast", "/ops/mobile", "/ops/surveys"]);
-    expect(pages.filter((p) => p.notForDesk).map((p) => p.href).sort()).toEqual(["/ops/exam-dates", "/ops/journals", "/ops/midterms", "/ops/mock-sessions", "/ops/stories"]);
-    // Counts only on verdicts: Finance's debtors (Today's comes from "Needs you").
-    expect(pages.filter((p) => p.countKey).map((p) => [p.href, p.countKey])).toEqual([["/ops/finance", "debtors"]]);
-    expect(pages.filter((p) => p.main).map((p) => p.href)).toEqual(["/ops", "/ops/students", "/ops/classrooms", "/ops/finance", "/ops/archive"]);
-    for (const item of pages) expect(ICON_NAMES).toContain(item.icon);
-    for (const item of pages) expect(item.tone).toMatch(/^#[0-9a-f]{6}$/);
+  it("draws each place with lc-up's lucide icon, and keeps a design icon for ⌘K and the phone", () => {
+    expect(OPS_CATEGORIES.map((c) => c.railIcon?.displayName)).toEqual([
+      "LayoutGrid",
+      "GraduationCap",
+      "Layers",
+      "Wallet",
+      "Settings",
+      "Archive",
+      "ShoppingBag",
+      "BookOpen",
+    ]);
     for (const c of OPS_CATEGORIES) expect(ICON_NAMES).toContain(c.icon);
+    for (const item of listed(OPS_NAV_GROUPS)) expect(ICON_NAMES).toContain(item.icon);
+    for (const item of listed(OPS_NAV_GROUPS)) expect(item.tone).toMatch(/^#[0-9a-f]{6}$/);
   });
 
-  it("never paints a section tile in a verdict colour (red, green, amber)", () => {
-    const verdicts = ["#dc2626", "#059669", "#d97706"];
-    for (const item of OPS_NAV_GROUPS.flatMap((g) => g.items)) expect(verdicts).not.toContain(item.tone);
+  it("marks the four daily places and Arxiv as main (the phone's tabs), and Dashboard as the one home", () => {
+    expect(listed(OPS_NAV_GROUPS).filter((p) => p.main).map((p) => p.href)).toEqual(["/ops", "/ops/students", "/ops/classrooms", "/ops/finance", "/ops/archive"]);
+    expect(OPS_CATEGORIES.filter((c) => c.home).map((c) => c.id)).toEqual(["dashboard"]);
   });
 
-  it("gives every section its own G-letter, and Today is the one home", () => {
-    expect(OPS_CATEGORIES.map((c) => c.letter)).toEqual(["T", "D", "E", "C", "O", "S"]);
-    expect(OPS_CATEGORIES.filter((c) => c.home).map((c) => c.id)).toEqual(["today"]);
+  it("gives every place its own G-letter, never G itself", () => {
+    const letters = OPS_CATEGORIES.map((c) => c.letter);
+    expect(letters).toEqual(["D", "T", "U", "M", "S", "A", "K", "L"]);
+    expect(new Set(letters).size).toBe(letters.length);
+    expect(letters).not.toContain("G");
   });
 
-  it("carries the tab pages' own tabs, in their own words", () => {
-    // lc-up's Moliya opens on Qarzdorlar: Debtors is Finance's first tab.
-    expect(tabsFor(SUPER_ADMIN, "/ops/finance")?.[0]).toBe("Debtors");
-    expect(tabsFor(SUPER_ADMIN, "/ops/finance")).toEqual(expect.arrayContaining(["Overview", "Debtors", "Payments", "Ledger"]));
-    expect(tabsFor(SUPER_ADMIN, "/ops/sms")).toEqual(["Overview", "Journal", "Campaigns", "Debt warnings", "Balance", "Templates"]);
-    expect(tabsFor(SUPER_ADMIN, "/ops/lcup")).toEqual(["Status", "Groups", "Students", "Teachers", "Accounts", "Attendance", "Archive"]);
-    expect(tabsFor(SUPER_ADMIN, "/ops/trials")).toEqual(["Demo students", "Not on class list"]);
+  it("carries the tab pages' own tabs, in Uzbek", () => {
+    // lc-up's Moliya opens on Qarzdorlar.
+    expect(tabsFor(SUPER_ADMIN, "/ops/finance")).toEqual(["Qarzdorlar", "To'lovlar", "Xarajatlar", "Hisobotlar", "Kassa", "Umumiy"]);
+    expect(tabsFor(SUPER_ADMIN, "/ops/sms")).toEqual(["Umumiy", "Jurnal", "Kampaniyalar", "Qarz eslatmalari", "Balans", "Shablonlar"]);
+    expect(tabsFor(SUPER_ADMIN, "/ops/lcup")).toEqual(["Holat", "Guruhlar", "Talabalar", "O'qituvchilar", "Akkauntlar", "Davomat", "Arxiv"]);
+    expect(tabsFor(SUPER_ADMIN, "/ops/trials")).toEqual(["Demo talabalar", "Ro'yxatda yo'q"]);
   });
 
-  it("no longer lists the old single Users page", () => {
-    expect(hrefs(OPS_NAV_GROUPS)).not.toContain("/ops/users");
+  it("is the admin console's config: lc-up's rail, in Uzbek", () => {
+    expect(OPS_CONSOLE).toMatchObject({ root: "/ops", temp: "admin", rail: "lcup", lang: "uz" });
   });
 });
 
@@ -129,7 +228,7 @@ describe("visibleNav / visibleCategories", () => {
     expect(hrefs(visibleNav(OPS_NAV_GROUPS, SUPER_ADMIN))).toEqual(hrefs(OPS_NAV_GROUPS));
     // A Django superuser counts too, whatever the role field says.
     expect(hrefs(visibleNav(OPS_NAV_GROUPS, DJANGO_SUPERUSER))).toEqual(hrefs(OPS_NAV_GROUPS));
-    expect(ids(visibleCategories(OPS_CATEGORIES, SUPER_ADMIN))).toEqual(["today", "daily", "teaching", "centre", "content", "system"]);
+    expect(ids(visibleCategories(OPS_CATEGORIES, SUPER_ADMIN))).toEqual(["dashboard", "students", "groups", "finance", "settings", "archive", "market", "learning"]);
   });
 
   it("hides the super-admin-only items from everyone else", () => {
@@ -139,76 +238,82 @@ describe("visibleNav / visibleCategories", () => {
     for (const href of ["/ops/journals", "/ops/midterms", "/ops/exam-dates", "/ops/access"]) expect(seen).toContain(href);
   });
 
-  it("shows a section only to someone holding a permission its API checks", () => {
+  it("shows a page only to someone holding a permission its API checks", () => {
     const seen = hrefs(visibleNav(OPS_NAV_GROUPS, TEACHER));
     for (const href of ["/ops/classrooms", "/ops/timetable", "/ops/archive", "/ops/trials", "/ops/finance", "/ops/sms", "/ops/lcup", "/ops/shop", "/ops/events", "/ops/telegram-posts", "/ops/stories"]) {
       expect(seen).not.toContain(href);
     }
   });
 
-  it("drops a section with nothing the person may open — a teacher has no Daily work, Centre or Content", () => {
+  it("drops a place with nothing the person may open — a teacher keeps Dashboard, Ruxsatlar and Ta'lim", () => {
     const categories = visibleCategories(OPS_CATEGORIES, TEACHER);
-    // Support hours and Branches are group desks (manage_groups); Teaching keeps the academic pages.
-    expect(ids(categories)).toEqual(["today", "teaching", "system"]);
-    expect(map(categories.find((c) => c.id === "teaching")!)).toEqual([[null, ["Journals", "Midterm results", "Mock sittings", "Exam dates"]]]);
-    expect(map(categories.find((c) => c.id === "system")!)).toEqual([[null, ["Access"]]]);
+    expect(ids(categories)).toEqual(["dashboard", "settings", "learning"]);
+    expect(map(categories.find((c) => c.id === "settings")!)).toEqual([["Ofis", ["Ruxsatlar"]]]);
+    expect(map(categories.find((c) => c.id === "learning")!)).toEqual([[null, ["Jurnallar", "Midterm natijalari", "Mock imtihonlar", "Imtihon sanalari"]]]);
   });
 
-  it("shows an administrator the desk's pages: the same 15 as before, plus Timetable and Archive", () => {
+  it("shows an administrator the desk's pages, the same 17 as before", () => {
     const categories = visibleCategories(OPS_CATEGORIES, ADMIN);
-    expect(ids(categories)).toEqual(["today", "daily", "teaching", "centre", "content", "system"]);
-    expect(categories.flatMap((c) => hrefs(c.groups))).toEqual([
-      "/ops",
-      "/ops/students",
-      "/ops/classrooms",
-      "/ops/timetable",
-      "/ops/finance",
-      "/ops/archive",
-      "/ops/branches",
-      "/ops/trials",
-      "/ops/sms",
-      "/ops/telegram-posts",
-      "/ops/support",
-      "/ops/shop",
-      "/ops/lcup",
-      "/ops/events",
-      "/ops/public",
-      "/ops/staff",
-      "/ops/access",
+    expect(ids(categories)).toEqual(["dashboard", "students", "groups", "finance", "settings", "archive", "market", "learning"]);
+    expect(categories.flatMap((c) => hrefs(c.groups)).sort()).toEqual(
+      [
+        "/ops",
+        "/ops/students",
+        "/ops/classrooms",
+        "/ops/timetable",
+        "/ops/finance",
+        "/ops/archive",
+        "/ops/branches",
+        "/ops/trials",
+        "/ops/sms",
+        "/ops/telegram-posts",
+        "/ops/support",
+        "/ops/shop",
+        "/ops/lcup",
+        "/ops/events",
+        "/ops/public",
+        "/ops/staff",
+        "/ops/access",
+      ].sort(),
+    );
+    // Ta'lim keeps only what the desk runs (Jurnallar, Midterm natijalari, Mock imtihonlar, Imtihon sanalari and
+    // Storilar are not the desk's; So'rovnomalar is the owner's).
+    expect(labels(categories.find((c) => c.id === "learning")!.groups)).toEqual(["Tadbirlar", "Telegram postlar"]);
+    // Mobil ilova and E'lon yuborish stay the owner's.
+    expect(map(categories.find((c) => c.id === "settings")!)).toEqual([
+      ["Ofis", ["Xodimlar", "Ruxsatlar", "Filiallar"]],
+      ["SMS", ["SMS"]],
+      ["Tizim", ["Support soatlari", "lc-up bog'lanishi"]],
     ]);
-    // Teaching keeps only Branches (Journals, Midterm results, Mock sittings and Exam dates are not the desk's).
-    expect(labels(categories.find((c) => c.id === "teaching")!.groups)).toEqual(["Branches"]);
-    expect(labels(categories.find((c) => c.id === "content")!.groups)).toEqual(["Events"]);
-    // Mobile app and Broadcast stay the owner's.
-    expect(labels(categories.find((c) => c.id === "system")!.groups)).toEqual(["Public users", "Staff", "Access"]);
   });
 
-  it("shows an accountant the money, and none of the desk's other sections", () => {
-    // Branches and Support hours are group desks (manage_groups), not money.
+  it("shows an accountant the money, and none of the desk's other places", () => {
     const seen = hrefs(visibleNav(OPS_NAV_GROUPS, ACCOUNTANT));
     // The people pages are view_people's (PR 5): the accountant reads students to take their money.
-    expect(seen).toEqual(["/ops", "/ops/students", "/ops/classrooms", "/ops/timetable", "/ops/finance", "/ops/archive", "/ops/sms", "/ops/public"]);
+    expect(seen).toEqual(["/ops", "/ops/students", "/ops/public", "/ops/classrooms", "/ops/timetable", "/ops/finance", "/ops/sms", "/ops/archive"]);
     for (const href of ["/ops/branches", "/ops/support", "/ops/staff", "/ops/trials", "/ops/lcup", "/ops/shop", "/ops/events", "/ops/journals", "/ops/stories"]) {
       expect(seen).not.toContain(href);
     }
+    expect(ids(visibleCategories(OPS_CATEGORIES, ACCOUNTANT))).toEqual(["dashboard", "students", "groups", "finance", "settings", "archive"]);
   });
 
-  it("follows a per-person tick: an administrator without events_shop loses the three content desks", () => {
+  it("follows a per-person tick: an administrator without events_shop loses Market and the two content desks", () => {
     const noShop = { ...ADMIN, permissions: ADMIN.permissions.filter((p) => p !== "events_shop") };
     const seen = hrefs(visibleNav(OPS_NAV_GROUPS, noShop));
     for (const href of ["/ops/shop", "/ops/events", "/ops/telegram-posts"]) expect(seen).not.toContain(href);
     expect(seen).toContain("/ops/finance");
-    // …and with it, the whole Content category.
-    expect(ids(visibleCategories(OPS_CATEGORIES, noShop))).not.toContain("content");
+    // …and with them, the whole of Market and Ta'lim.
+    expect(ids(visibleCategories(OPS_CATEGORIES, noShop))).not.toContain("market");
+    expect(ids(visibleCategories(OPS_CATEGORIES, noShop))).not.toContain("learning");
   });
 
   it("cuts a page's tab tree to the tabs its own bar shows the person", () => {
     // Debt SMS only: the journal and the debt warnings, not campaigns or templates.
-    expect(tabsFor(ACCOUNTANT, "/ops/sms")).toEqual(["Overview", "Journal", "Debt warnings"]);
-    // The month's totals only: Finance keeps just its Overview.
+    expect(tabsFor(ACCOUNTANT, "/ops/sms")).toEqual(["Umumiy", "Jurnal", "Qarz eslatmalari"]);
+    // The month's totals only: Moliya keeps just its reports.
     const reportsOnly = { role: "admin", permissions: ["view_reports"] };
-    expect(tabsFor(reportsOnly, "/ops/finance")).toEqual(["Reports", "Overview"]);
-    expect(tabsFor(ADMIN, "/ops/finance")).toEqual(["Debtors", "Payments", "Expenses", "Reports", "Ledger", "Overview"]);
+    expect(tabsFor(reportsOnly, "/ops/finance")).toEqual(["Hisobotlar", "Umumiy"]);
+    expect(tabsFor(ADMIN, "/ops/finance")).toEqual(["Qarzdorlar", "To'lovlar", "Xarajatlar", "Hisobotlar", "Kassa", "Umumiy"]);
   });
 
   it("shows nothing super-admin-only before `me` has loaded", () => {
@@ -217,17 +322,17 @@ describe("visibleNav / visibleCategories", () => {
     expect(seen).toContain("/ops");
   });
 
-  it("goes to a section's first page the person may open", () => {
-    // An accountant's Centre starts at SMS: Demo is not theirs.
-    const centre = visibleCategories(OPS_CATEGORIES, ACCOUNTANT).find((c) => c.id === "centre")!;
-    expect(firstHref(centre)).toBe("/ops/sms");
-    expect(firstHref(OPS_CATEGORIES[3])).toBe("/ops/trials");
+  it("goes to a place's first page the person may open", () => {
+    // An accountant's Sozlamalar starts at SMS: Ofis is not theirs.
+    const settings = visibleCategories(OPS_CATEGORIES, ACCOUNTANT).find((c) => c.id === "settings")!;
+    expect(firstHref(settings)).toBe("/ops/sms");
+    expect(firstHref(OPS_CATEGORIES[4])).toBe("/ops/staff");
     expect(firstHref(OPS_CATEGORIES[1])).toBe("/ops/students");
   });
 });
 
 describe("opsPathAllowed", () => {
-  it("opens to an administrator the school's sections, nested pages included", () => {
+  it("opens to an administrator the school's pages, nested pages included", () => {
     for (const path of ["/ops", "/ops/classrooms/12", "/ops/students/42", "/ops/users", "/ops/users/5/edit", "/ops/sms/campaigns/7", "/ops/finance", "/ops/trials", "/ops/telegram-posts", "/ops/archive", "/ops/timetable"]) {
       expect(opsPathAllowed(path, ADMIN)).toBe(true);
     }
@@ -262,13 +367,13 @@ describe("opsPathAllowed", () => {
 });
 
 describe("categoryOf", () => {
-  it("finds a page's section, a record inside it, and a link with a query", () => {
-    expect(categoryOf("/ops/finance", OPS_CATEGORIES)?.category.id).toBe("daily");
-    expect(categoryOf("/ops/classrooms/12", OPS_CATEGORIES)?.item.label).toBe("Groups");
-    expect(categoryOf("/ops/classrooms?status=active", OPS_CATEGORIES)?.category.id).toBe("daily");
-    expect(categoryOf("/ops/timetable", OPS_CATEGORIES)?.item.label).toBe("Timetable");
-    expect(categoryOf("/ops/sms/campaigns/7", OPS_CATEGORIES)?.category.id).toBe("centre");
-    expect(categoryOf("/ops", OPS_CATEGORIES)?.category.id).toBe("today");
+  it("finds a page's place, a record inside it, and a link with a query", () => {
+    expect(categoryOf("/ops/finance", OPS_CATEGORIES)?.category.id).toBe("finance");
+    expect(categoryOf("/ops/classrooms/12", OPS_CATEGORIES)?.item.label).toBe("Guruhlar");
+    expect(categoryOf("/ops/classrooms?status=active", OPS_CATEGORIES)?.category.id).toBe("groups");
+    expect(categoryOf("/ops/timetable", OPS_CATEGORIES)?.item.label).toBe("Dars jadvali");
+    expect(categoryOf("/ops/sms/campaigns/7", OPS_CATEGORIES)?.category.id).toBe("settings");
+    expect(categoryOf("/ops", OPS_CATEGORIES)?.category.id).toBe("dashboard");
   });
 
   it("has nothing for a page the map does not list", () => {
@@ -283,57 +388,59 @@ describe("crumbsFor", () => {
 
   it("is page › the open tab", () => {
     const crumbs = crumbsFor("/ops/finance", { ...opts, tab: "debtors" });
-    expect(words(crumbs)).toEqual(["Finance", "Debtors"]);
+    expect(words(crumbs)).toEqual(["Moliya", "Qarzdorlar"]);
     expect(crumbs.map((c) => c.href)).toEqual(["/ops/finance", undefined]);
   });
 
   it("names the first tab when none is chosen, and prefers the page's own published tabs", () => {
-    expect(words(crumbsFor("/ops/sms", opts))).toEqual(["SMS", "Overview"]);
-    expect(words(crumbsFor("/ops/finance", { ...opts, tabs: [{ id: "x", label: "Published" }], tab: "x" }))).toEqual(["Finance", "Published"]);
+    expect(words(crumbsFor("/ops/sms", opts))).toEqual(["SMS", "Umumiy"]);
+    expect(words(crumbsFor("/ops/finance", { ...opts, tabs: [{ id: "x", label: "Published" }], tab: "x" }))).toEqual(["Moliya", "Published"]);
   });
 
   it("is just the page for a page without tabs", () => {
     const crumbs = crumbsFor("/ops/students", opts);
-    expect(words(crumbs)).toEqual(["Students"]);
+    expect(words(crumbs)).toEqual(["Talabalar"]);
     expect(crumbs[0].href).toBeUndefined();
   });
 
   it("names the open record when it is known, else stops at its page", () => {
-    expect(words(crumbsFor("/ops/classrooms/12", { ...opts, detail: "Middle M5" }))).toEqual(["Groups", "Middle M5"]);
-    expect(words(crumbsFor("/ops/classrooms/12", opts))).toEqual(["Groups"]);
+    expect(words(crumbsFor("/ops/classrooms/12", { ...opts, detail: "Middle M5" }))).toEqual(["Guruhlar", "Middle M5"]);
+    expect(words(crumbsFor("/ops/classrooms/12", opts))).toEqual(["Guruhlar"]);
   });
 
-  it("puts a page reached from another under it: Groups › Timetable", () => {
+  it("puts a page reached from another under it: Guruhlar › Dars jadvali", () => {
     const crumbs = crumbsFor("/ops/timetable", opts);
-    expect(words(crumbs)).toEqual(["Groups", "Timetable"]);
+    expect(words(crumbs)).toEqual(["Guruhlar", "Dars jadvali"]);
     expect(crumbs[0].href).toBe("/ops/classrooms");
   });
 
-  it("is just Today on the dashboard", () => {
-    expect(words(crumbsFor("/ops", opts))).toEqual(["Today"]);
+  it("is just Bugun on the dashboard", () => {
+    expect(words(crumbsFor("/ops", opts))).toEqual(["Bugun"]);
   });
 
-  it("keeps Admin › <page> for a page the map does not list", () => {
-    expect(crumbsFor("/ops/users", opts)).toEqual([{ label: "Admin", href: "/ops" }, { label: "Users" }]);
+  it("keeps Admin › <page> for a page the map does not list, named in Uzbek", () => {
+    expect(crumbsFor("/ops/users", opts)).toEqual([{ label: "Admin", href: "/ops" }, { label: "Foydalanuvchilar" }]);
+    expect(words(crumbsFor("/ops/assignments", opts))).toEqual(["Admin", "Uy vazifalari"]);
+    expect(words(crumbsFor("/ops/design", opts))).toEqual(["Admin", "Dizayn"]);
   });
 });
 
 describe("sectionLabel", () => {
   it("names a section after its nav item", () => {
-    expect(sectionLabel("/ops")).toBe("Today");
-    expect(sectionLabel("/ops/students")).toBe("Students");
-    expect(sectionLabel("/ops/public")).toBe("Public users");
-    expect(sectionLabel("/ops/finance")).toBe("Finance");
+    expect(sectionLabel("/ops")).toBe("Bugun");
+    expect(sectionLabel("/ops/students")).toBe("Talabalar");
+    expect(sectionLabel("/ops/public")).toBe("Ommaviy foydalanuvchilar");
+    expect(sectionLabel("/ops/finance")).toBe("Moliya");
     expect(sectionLabel("/ops/sms")).toBe("SMS");
     expect(sectionLabel("/ops/sms/campaigns/7")).toBe("SMS");
-    expect(sectionLabel("/ops/mock-sessions")).toBe("Mock sittings");
+    expect(sectionLabel("/ops/mock-sessions")).toBe("Mock imtihonlar");
   });
 
   it("resolves a deeper path to its section", () => {
-    expect(sectionLabel("/ops/classrooms/12")).toBe("Groups");
-    expect(sectionLabel("/ops/journals/3/lessons/9")).toBe("Journals");
-    expect(sectionLabel("/ops/students/42/edit")).toBe("Students");
-    expect(sectionFor("/ops/classrooms/12")).toEqual({ href: "/ops/classrooms", label: "Groups" });
+    expect(sectionLabel("/ops/classrooms/12")).toBe("Guruhlar");
+    expect(sectionLabel("/ops/journals/3/lessons/9")).toBe("Jurnallar");
+    expect(sectionLabel("/ops/students/42/edit")).toBe("Talabalar");
+    expect(sectionFor("/ops/classrooms/12")).toEqual({ href: "/ops/classrooms", label: "Guruhlar" });
   });
 
   it("does not let a look-alike prefix match", () => {
@@ -341,10 +448,10 @@ describe("sectionLabel", () => {
     expect(sectionFor("/ops/shopping")?.href).toBe("/ops/shopping");
   });
 
-  it("names an ops page the nav does not list after its path", () => {
-    expect(sectionLabel("/ops/users")).toBe("Users");
-    expect(sectionLabel("/ops/users/5")).toBe("Users");
-    expect(sectionFor("/ops/users/5")).toEqual({ href: "/ops/users", label: "Users" });
+  it("names an ops page the nav does not list in Uzbek", () => {
+    expect(sectionLabel("/ops/users")).toBe("Foydalanuvchilar");
+    expect(sectionLabel("/ops/users/5")).toBe("Foydalanuvchilar");
+    expect(sectionFor("/ops/users/5")).toEqual({ href: "/ops/users", label: "Foydalanuvchilar" });
   });
 
   it("has nothing to say outside the console", () => {

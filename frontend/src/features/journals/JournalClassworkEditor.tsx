@@ -15,12 +15,14 @@ import {
   CHIP_SM,
   FileDrop,
   JField,
+  LINK_INPUT_UZ,
   LoadingLine,
   Medallion,
   PANEL,
   PendingFile,
   PickTick,
   StoredFile,
+  VIDEO_FIELD_UZ,
 } from "@/features/journals/journalParts";
 import { cn } from "@/lib/cn";
 
@@ -43,11 +45,11 @@ type Props = {
 
 /** The five lesson blocks, in running order — mirrors the classroom timetable. */
 const BLOCK_META: Record<string, { label: string; icon: IconName }> = {
-  HOMEWORK_REVIEW: { label: "Homework", icon: "clipboard" },
-  NEW_TOPIC: { label: "New topic", icon: "book" },
-  BREAK: { label: "Break", icon: "timer" },
-  EXERCISES: { label: "Exercises", icon: "pencil" },
-  REVISION: { label: "Revision", icon: "refresh" },
+  HOMEWORK_REVIEW: { label: "Uy vazifasi", icon: "clipboard" },
+  NEW_TOPIC: { label: "Yangi mavzu", icon: "book" },
+  BREAK: { label: "Tanaffus", icon: "timer" },
+  EXERCISES: { label: "Mashqlar", icon: "pencil" },
+  REVISION: { label: "Takrorlash", icon: "refresh" },
 };
 
 export default function JournalClassworkEditor({
@@ -124,7 +126,7 @@ export default function JournalClassworkEditor({
       setExVocabIds(new Set(data.exercise_vocabulary_set_ids || []));
       setRevisionNotes(data.revision_notes || "");
     } catch {
-      setError("Could not load the classwork plan.");
+      setError("Xatolik yuz berdi: sinf ishi rejasi yuklanmadi.");
     } finally {
       setLoading(false);
     }
@@ -162,10 +164,10 @@ export default function JournalClassworkEditor({
         setTopicFiles([]);
       }
       setCw(saved);
-      setSavedAt(new Date().toLocaleTimeString());
+      setSavedAt(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
       onSaved?.(saved);
     } catch {
-      setError("Could not save the classwork plan.");
+      setError("Xatolik yuz berdi: sinf ishi rejasi saqlanmadi.");
     } finally {
       setSaving(false);
     }
@@ -184,7 +186,7 @@ export default function JournalClassworkEditor({
   const totalMinutes = timetable.reduce((s, b) => s + (b.minutes || 0), 0);
 
   if (loading) {
-    return <LoadingLine card>Loading classwork…</LoadingLine>;
+    return <LoadingLine card>Sinf ishi yuklanmoqda…</LoadingLine>;
   }
 
   const review = cw?.homework_review ?? null;
@@ -197,15 +199,15 @@ export default function JournalClassworkEditor({
       {/* ── Lesson timetable (reminder only) ───────────────────────────────── */}
       <section className={cn(PANEL, "animate-ms-card-in p-4 sm:p-5")}>
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-[16px] font-semibold text-ms-fg">Lesson timetable</h2>
-          <span className="text-[13px] font-medium tabular-nums text-ms-fg-2">{totalMinutes} min total</span>
+          <h2 className="text-[16px] font-semibold text-ms-fg">Dars jadvali</h2>
+          <span className="text-[13px] font-medium tabular-nums text-ms-fg-2">Jami: {totalMinutes} daqiqa</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-center">
             <thead>
               <tr>
                 <th className={cn(TH, "text-left text-[12px] font-semibold uppercase tracking-[0.04em] text-ms-fg-3")}>
-                  Stage
+                  Bosqich
                 </th>
                 {timetable.map((b) => (
                   <th key={b.key} className={cn(TH, "text-[13px] font-semibold text-ms-fg")}>
@@ -220,12 +222,12 @@ export default function JournalClassworkEditor({
             <tbody>
               <tr>
                 <td className="border border-ms-line px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-[0.04em] text-ms-fg-3">
-                  Time
+                  Vaqt
                 </td>
                 {timetable.map((b) => (
                   <td key={b.key} className="border border-ms-line px-2 py-2">
                     <span className="text-[14px] font-semibold tabular-nums text-ms-fg">{b.minutes}</span>
-                    <span className="text-[13px] text-ms-fg-3"> min</span>
+                    <span className="text-[13px] text-ms-fg-3"> daqiqa</span>
                   </td>
                 ))}
               </tr>
@@ -233,7 +235,7 @@ export default function JournalClassworkEditor({
           </table>
         </div>
         <p className="mt-2.5 text-[13px] text-ms-fg-3">
-          A reminder for the teacher during the lesson — adjust any stage below.
+          Dars paytida o&apos;qituvchi uchun eslatma — istalgan bosqichni quyida o&apos;zgartiring.
         </p>
       </section>
 
@@ -242,12 +244,12 @@ export default function JournalClassworkEditor({
         blockKey="HOMEWORK_REVIEW"
         minutes={mins.homework_review_minutes}
         onMinutes={(v) => setMins((m) => ({ ...m, homework_review_minutes: v }))}
-        subtitle="Go over the homework set last lesson — open each item to analyse mistakes."
+        subtitle="O'tgan darsda berilgan uy vazifasini ko'rib chiqing — xatolarni tahlil qilish uchun har bir bandni oching."
       >
         {review ? (
           <div className="flex flex-col gap-2">
             <div className="text-[14px] font-semibold text-ms-fg">
-              Session {review.lesson_number}: {review.title || "Homework"}
+              {review.lesson_number}-dars: {review.title || "Uy vazifasi"}
             </div>
             {review.instructions && (
               <p className="whitespace-pre-wrap text-[13px] text-ms-fg-2">
@@ -256,13 +258,13 @@ export default function JournalClassworkEditor({
             )}
             <ul className="flex flex-col gap-1.5">
               {review.assessments.map((a) => (
-                <ReviewItem key={`a-${a.id}`} icon="clipboard" label={a.title} kind="Assessment" />
+                <ReviewItem key={`a-${a.id}`} icon="clipboard" label={a.title} kind="Test" />
               ))}
               {review.practice_test_ids.map((id) => (
                 <ReviewItem key={`p-${id}`} icon="ms-pastpaper" label={`Past paper #${id}`} kind="Past paper" />
               ))}
               {review.attachment_urls.map((f, i) => (
-                <ReviewItem key={`f-${i}`} icon="file" label={f.name} kind="File" href={f.url} />
+                <ReviewItem key={`f-${i}`} icon="file" label={f.name} kind="Fayl" href={f.url} />
               ))}
               {(review.external_urls?.length
                 ? toLinkRows(review.external_urls, review.external_url_labels)
@@ -274,7 +276,7 @@ export default function JournalClassworkEditor({
                   key={`l-${i}`}
                   icon="external"
                   label={l.label || l.url}
-                  kind="Link"
+                  kind="Havola"
                   href={l.url}
                 />
               ))}
@@ -285,13 +287,13 @@ export default function JournalClassworkEditor({
               !review.external_urls?.length &&
               !review.external_url && (
                 <p className="text-[13px] text-ms-fg-2">
-                  That session has no attached content yet.
+                  Bu darsga hali material biriktirilmagan.
                 </p>
               )}
           </div>
         ) : (
           <p className="text-[13px] text-ms-fg-2">
-            This is the first session — there is no previous homework to review.
+            Bu birinchi dars — ko&apos;rib chiqiladigan oldingi uy vazifasi yo&apos;q.
           </p>
         )}
       </BlockCard>
@@ -301,38 +303,39 @@ export default function JournalClassworkEditor({
         blockKey="NEW_TOPIC"
         minutes={mins.new_topic_minutes}
         onMinutes={(v) => setMins((m) => ({ ...m, new_topic_minutes: v }))}
-        subtitle="Taught exactly like a homework brief: title, instructions, resources, files and links."
+        subtitle="Uy vazifasi kabi to'ldiriladi: sarlavha, ko'rsatmalar, resurslar, fayllar va havolalar."
       >
         <div className="flex flex-col gap-4">
-          <JField label="Title *" htmlFor="cw-title">
+          <JField label="Sarlavha *" htmlFor="cw-title">
             <input
               id="cw-title"
               value={topicTitle}
               onChange={(e) => setTopicTitle(e.target.value)}
-              placeholder="e.g. Linear equations"
+              placeholder="Masalan: Chiziqli tenglamalar"
               className={CONTROL}
             />
           </JField>
-          <JField label="Instructions *" htmlFor="cw-inst">
+          <JField label="Ko'rsatmalar *" htmlFor="cw-inst">
             <textarea
               id="cw-inst"
               value={topicInstructions}
               onChange={(e) => setTopicInstructions(e.target.value)}
-              placeholder="What you will teach and how"
+              placeholder="Nimani va qanday o'rgatasiz"
               rows={6}
               className={AREA}
             />
           </JField>
-          <JField label="External links" hint="Give a link a name and students see the name instead of the address.">
+          <JField label="Tashqi havolalar" hint="Havolaga nom bersangiz, talabalar manzil o'rniga nomni ko'radi.">
             <MultiLinkInput
               value={topicLinks}
               onChange={setTopicLinks}
               inputClassName={CONTROL}
               placeholder="https://example.com/slides"
               idPrefix="cw-url"
+              words={LINK_INPUT_UZ}
             />
           </JField>
-          <JField label="Lesson video" hint="Upload the recording from your computer, or paste a YouTube/Vimeo/Loom/Drive link.">
+          <JField label="Dars videosi" hint="Yozuvni kompyuteringizdan yuklang yoki YouTube/Vimeo/Loom/Drive havolasini qo'ying.">
             <LessonVideoField
               url={topicVideoUrl}
               onUrlChange={setTopicVideoUrl}
@@ -344,10 +347,11 @@ export default function JournalClassworkEditor({
               requestUpload={(filename) => journalsApi.videoUploadUrl(filename)}
               inputClassName={CONTROL}
               idPrefix="cw-video"
+              words={VIDEO_FIELD_UZ}
             />
           </JField>
 
-          <JField label="Files">
+          <JField label="Fayllar">
             <FileDrop htmlFor="cw-files" />
             <input
               id="cw-files"
@@ -376,18 +380,18 @@ export default function JournalClassworkEditor({
           </JField>
 
           <PickList
-            title="Assessments for the new topic"
+            title="Yangi mavzu uchun testlar"
             items={(options?.assessment_sets ?? []).map((a) => ({
               id: a.id,
               label: a.title,
-              meta: `${a.category ? a.category + " · " : ""}${a.question_count} questions`,
+              meta: `${a.category ? a.category + " · " : ""}${a.question_count} ta savol`,
             }))}
             selected={topicAssessmentIds}
             onToggle={(id) => toggle(setTopicAssessmentIds, id)}
-            emptyText="No assessment sets for this level yet."
+            emptyText="Bu daraja uchun hali test to'plami yo'q."
           />
           <PickList
-            title="Past papers for the new topic"
+            title="Yangi mavzu uchun past paperlar"
             items={(options?.practice_tests ?? []).map((p) => ({
               id: p.id,
               label: String(p.title || `Past paper #${p.id}`),
@@ -395,7 +399,7 @@ export default function JournalClassworkEditor({
             }))}
             selected={topicTestIds}
             onToggle={(id) => toggle(setTopicTestIds, id)}
-            emptyText="No past papers for this subject."
+            emptyText="Bu fan uchun past paper yo'q."
           />
         </div>
       </BlockCard>
@@ -405,9 +409,9 @@ export default function JournalClassworkEditor({
         blockKey="BREAK"
         minutes={mins.break_minutes}
         onMinutes={(v) => setMins((m) => ({ ...m, break_minutes: v }))}
-        subtitle="Nothing to prepare — the teacher runs the break. It only appears in the timetable."
+        subtitle="Tayyorlanadigan narsa yo'q — tanaffusni o'qituvchi o'tkazadi. U faqat jadvalda ko'rinadi."
       >
-        <p className="text-[13px] text-ms-fg-2">No setup needed.</p>
+        <p className="text-[13px] text-ms-fg-2">Sozlash shart emas.</p>
       </BlockCard>
 
       {/* ── 4. Exercises ───────────────────────────────────────────────────── */}
@@ -415,22 +419,22 @@ export default function JournalClassworkEditor({
         blockKey="EXERCISES"
         minutes={mins.exercises_minutes}
         onMinutes={(v) => setMins((m) => ({ ...m, exercises_minutes: v }))}
-        subtitle="In-class practice. During the lesson the teacher grants the class access to each item."
+        subtitle="Darsdagi mashqlar. Dars paytida o'qituvchi guruhga har bir bandga ruxsat beradi."
       >
         <div className="flex flex-col gap-4">
           <PickList
-            title="Assessments"
+            title="Testlar"
             items={(options?.assessment_sets ?? []).map((a) => ({
               id: a.id,
               label: a.title,
-              meta: `${a.category ? a.category + " · " : ""}${a.question_count} questions`,
+              meta: `${a.category ? a.category + " · " : ""}${a.question_count} ta savol`,
             }))}
             selected={exAssessmentIds}
             onToggle={(id) => toggle(setExAssessmentIds, id)}
-            emptyText="No assessment sets for this level yet."
+            emptyText="Bu daraja uchun hali test to'plami yo'q."
           />
           <PickList
-            title="Past papers & practice tests"
+            title="Past paperlar va amaliy testlar"
             items={(options?.practice_tests ?? []).map((p) => ({
               id: p.id,
               label: String(p.title || `Past paper #${p.id}`),
@@ -438,10 +442,10 @@ export default function JournalClassworkEditor({
             }))}
             selected={exTestIds}
             onToggle={(id) => toggle(setExTestIds, id)}
-            emptyText="No past papers for this subject."
+            emptyText="Bu fan uchun past paper yo'q."
           />
           <div>
-            <p className="mb-2 text-[14px] font-semibold text-ms-fg">Vocabulary</p>
+            <p className="mb-2 text-[14px] font-semibold text-ms-fg">Lug&apos;at</p>
             <VocabPicker
               sections={options?.vocabulary_sections ?? []}
               selectedIds={exVocabIds}
@@ -458,25 +462,24 @@ export default function JournalClassworkEditor({
         blockKey="REVISION"
         minutes={mins.revision_minutes}
         onMinutes={(v) => setMins((m) => ({ ...m, revision_minutes: v }))}
-        subtitle="Work through mistakes on the exercises above — the teacher re-opens them in class."
+        subtitle="Yuqoridagi mashqlardagi xatolar ustida ishlash — o'qituvchi ularni darsda qayta ochadi."
       >
         <div className="flex flex-col gap-3">
           {exAssessmentIds.size + exTestIds.size === 0 ? (
             <p className="text-[13px] text-ms-fg-2">
-              Add exercises above — revision re-opens them.
+              Yuqorida mashq qo&apos;shing — takrorlash ularni qayta ochadi.
             </p>
           ) : (
             <p className="text-[13px] text-ms-fg-2">
-              Revision covers the {exAssessmentIds.size + exTestIds.size} item
-              {exAssessmentIds.size + exTestIds.size === 1 ? "" : "s"} selected in Exercises.
+              Takrorlash Mashqlar bo&apos;limida tanlangan {exAssessmentIds.size + exTestIds.size} ta bandni qamraydi.
             </p>
           )}
-          <JField label="Revision notes" htmlFor="cw-rev">
+          <JField label="Takrorlash uchun izohlar" htmlFor="cw-rev">
             <textarea
               id="cw-rev"
               value={revisionNotes}
               onChange={(e) => setRevisionNotes(e.target.value)}
-              placeholder="Common mistakes to focus on, worked examples to show…"
+              placeholder="E'tibor qaratiladigan xatolar, ko'rsatiladigan yechilgan misollar…"
               rows={4}
               className={AREA}
             />
@@ -487,11 +490,11 @@ export default function JournalClassworkEditor({
       {/* Save bar */}
       <div className="sticky bottom-0 z-[5] flex flex-wrap items-center gap-3 rounded-ms-card border border-ms-border bg-ms-card px-4 py-3 shadow-ms-2">
         <span className="min-w-0 flex-1 basis-[14rem] text-[13px] font-medium text-ms-fg-2">
-          {cw?.is_ready ? "Classwork ready." : "Add a new-topic title and instructions to finish."}
-          {savedAt ? ` Saved ${savedAt}.` : ""}
+          {cw?.is_ready ? "Sinf ishi tayyor." : "Tugatish uchun yangi mavzu sarlavhasi va ko'rsatmalarini yozing."}
+          {savedAt ? ` Saqlandi: ${savedAt}.` : ""}
         </span>
         <Button variant="primary" onClick={save} state={saving ? "busy" : "idle"}>
-          Save classwork
+          Sinf ishini saqlash
         </Button>
       </div>
     </div>
@@ -530,7 +533,7 @@ function BlockCard({
           <p className="text-[13px] text-ms-fg-2">{subtitle}</p>
         </div>
         <label className="flex items-center gap-2">
-          <span className="text-[13px] font-medium text-ms-fg-2">Minutes</span>
+          <span className="text-[13px] font-medium text-ms-fg-2">Daqiqa</span>
           <span className="block w-20">
             <input
               type="number"
@@ -539,7 +542,7 @@ function BlockCard({
               value={minutes}
               onChange={(e) => onMinutes(Math.max(0, Number(e.target.value) || 0))}
               className={cn(CONTROL, "text-center tabular-nums")}
-              aria-label={`${meta.label} minutes`}
+              aria-label={`${meta.label}: daqiqa`}
             />
           </span>
         </label>
@@ -609,7 +612,7 @@ function PickList({
     <div data-picklist={title}>
       <div className="mb-2 flex items-center gap-2">
         <h4 className="text-[14px] font-semibold text-ms-fg">{title}</h4>
-        <span className={CHIP_SM}>{selected.size} selected</span>
+        <span className={CHIP_SM}>{selected.size} ta tanlandi</span>
       </div>
       {/* Search appears once the list is long enough to be worth filtering. */}
       {items.length > 5 && (
@@ -618,7 +621,7 @@ function PickList({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search ${title.toLowerCase()}…`}
+            placeholder="Qidirish…"
             className={cn(CONTROL, "pl-9")}
           />
         </div>
@@ -629,7 +632,7 @@ function PickList({
         </p>
       ) : shown.length === 0 ? (
         <p className="rounded-ms-ctl border border-dashed border-ms-border-strong px-3 py-3 text-[13px] text-ms-fg-2">
-          No matches for “{query}”.
+          “{query}” bo&apos;yicha hech narsa topilmadi.
         </p>
       ) : (
         <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto pr-1">

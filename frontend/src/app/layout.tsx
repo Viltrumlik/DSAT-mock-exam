@@ -110,6 +110,26 @@ const geistMono = localFont({
   ],
 });
 
+/**
+ * lc-up's face, for the admin console only (console-uz/PLAN.md, 2026-12-02: "Font: Inter"). `globals.css` reads
+ * `--font-inter` inside `[data-ms-temp="admin"]` and nowhere else, so the student app and the builder keep Geist.
+ * Inter's own static builds, one file per weight, each with every script it has (./fonts/README.md), so unlike the
+ * faces above there is no `unicode-range` and no "… Subsets" half. Not preloaded: no student page sets text in it,
+ * so only a console page fetches it. The metric-matched Arial fallback is next/font's own (`adjustFontFallback`).
+ */
+const inter = localFont({
+  src: [
+    { path: "./fonts/inter-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/inter-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/inter-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/inter-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-inter",
+  preload: false,
+  adjustFontFallback: "Arial",
+  fallback: ["system-ui", "Arial", "sans-serif"],
+});
+
 /** Set only when building the test copy beside prod (shared/frontend.env.production there); empty on prod. */
 const STAGING_LABEL = (process.env.NEXT_PUBLIC_STAGING_LABEL || "").trim();
 /** The test copy's toolbox and time machine: "1" only in the copy's build. */
@@ -142,7 +162,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${plusJakarta.variable} ${baloo.variable} ${geistMono.variable}`}
+      className={`${geistSans.variable} ${plusJakarta.variable} ${baloo.variable} ${geistMono.variable} ${inter.variable}`}
     >
       <head>
         {/* The test copy only: moves `Date` to the time machine's test date. Plain (no async/defer) and first, so it

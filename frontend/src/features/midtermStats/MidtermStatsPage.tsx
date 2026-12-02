@@ -55,8 +55,8 @@ import type { MonthKey, MonthlyStats, TreeNode, TrendPoint } from "./types";
 type TabKey = "statistics" | "records";
 
 const TABS: { id: TabKey; label: string }[] = [
-  { id: "statistics", label: "Results" },
-  { id: "records", label: "Class records" },
+  { id: "statistics", label: "Natijalar" },
+  { id: "records", label: "Guruh yozuvlari" },
 ];
 
 /** All the drill-down panel needs of a class to open it: an id and something to call it. */
@@ -94,7 +94,7 @@ export default function MidtermStatsPage() {
       // Never fall back to an empty payload: a failed request that renders as "no midterms
       // this month" is a lie about the school, and this page is read to judge people.
       setStats(null);
-      setError(errText(e, "Could not load this month's results."));
+      setError(errText(e, "Xatolik yuz berdi: oy natijalari yuklanmadi."));
     } finally {
       setLoading(false);
     }
@@ -112,7 +112,7 @@ export default function MidtermStatsPage() {
         const points = await midtermStatsApi.trend();
         if (alive) setTrend(points);
       } catch (e) {
-        if (alive) setTrendError(errText(e, "Could not load the earlier months."));
+        if (alive) setTrendError(errText(e, "Xatolik yuz berdi: oldingi oylar yuklanmadi."));
       } finally {
         if (alive) setTrendLoading(false);
       }
@@ -165,7 +165,7 @@ export default function MidtermStatsPage() {
    * contains its classes anyway — so it falls back rather than offering a broken download.
    */
   const branchNode = path.find((n) => n.level === "branch" && n.id != null) ?? null;
-  const pdfLabel = branchNode ? branchNode.name : "All branches";
+  const pdfLabel = branchNode ? branchNode.name : "Barcha filiallar";
 
   const downloadPdf = useCallback(async () => {
     setPdfBusy(true);
@@ -173,7 +173,7 @@ export default function MidtermStatsPage() {
     try {
       await midtermStatsApi.downloadBranchPdf(branchNode?.id ?? 0, shownMonth ?? null, pdfLabel);
     } catch (e) {
-      setPdfError(errText(e, "Could not build the PDF."));
+      setPdfError(errText(e, "Xatolik yuz berdi: PDF tayyorlanmadi."));
     } finally {
       setPdfBusy(false);
     }
@@ -201,7 +201,7 @@ export default function MidtermStatsPage() {
     months.length > 0 ? (
       <label className="flex min-w-0 items-center gap-2 text-[14px] font-medium text-ms-fg-2">
         <Icon name="cal" size="sm" className="text-ms-fg-3" />
-        <span className="sr-only sm:not-sr-only">Month</span>
+        <span className="sr-only sm:not-sr-only">Oy</span>
         {/* Wide enough for "October 2026 (scheduled)" to be read WHILE CLOSED. At w-44 the
             marker was clipped to "October 2026 (sch", which is the one word that had to
             survive. */}
@@ -210,12 +210,12 @@ export default function MidtermStatsPage() {
             className={CONTROL}
             value={pickerMonth}
             onChange={(e) => openMonth(e.target.value || null)}
-            aria-label="Month"
+            aria-label="Oy"
           >
             {/* With no month to open on there is nothing to select, and a control whose value
                 matches no option renders blank — which reads as a broken picker rather than as
                 the honest answer it is. */}
-            {pickerMonth ? null : <option value="">No month with results</option>}
+            {pickerMonth ? null : <option value="">Natijali oy yo&apos;q</option>}
             {/* A month nobody has sat says so in the option itself. It sorts first, right
                 under the cursor, and picking one must be a choice rather than a discovery. */}
             {months.map((m) => (
@@ -231,9 +231,9 @@ export default function MidtermStatsPage() {
   return (
     <div className="flex flex-col gap-5">
       <OpsPageHeader
-        section="Midterms"
-        title="Midterm results"
-        description="How every class did this month — open a row to go from the whole learning center down to one student."
+        section="Midtermlar"
+        title="Midterm natijalari"
+        description="Har bir guruh bu oy qanday natija ko'rsatdi — butun o'quv markazdan bitta talabagacha borish uchun qatorni oching."
         actions={
           tab === "statistics" && selected == null ? (
             <>
@@ -245,20 +245,20 @@ export default function MidtermStatsPage() {
                 icon="download"
                 onClick={() => void downloadPdf()}
                 state={pdfBusy ? "busy" : "idle"}
-                busyLabel="Preparing…"
-                title={`Download ${pdfLabel} for ${monthLabel(shownMonth) || "this month"} as one PDF — every department, teacher, class and student.`}
+                busyLabel="Tayyorlanmoqda…"
+                title={`${pdfLabel}, ${monthLabel(shownMonth) || "bu oy"}: barcha bo'lim, o'qituvchi, guruh va talabalar bitta PDF faylda.`}
               >
-                Download PDF
+                PDF yuklab olish
               </Button>
               <Button variant="secondary" icon="refresh" onClick={() => void load(month)}>
-                Refresh
+                Yangilash
               </Button>
             </>
           ) : null
         }
       />
 
-      <Tabs label="Midterm views" tabs={TABS} value={tab} onChange={setTab} idPrefix="midterms" />
+      <Tabs label="Midterm bo'limlari" tabs={TABS} value={tab} onChange={setTab} idPrefix="midterms" />
 
       <TabPanel idPrefix="midterms" id={tab}>
         {tab === "records" ? (
@@ -269,7 +269,7 @@ export default function MidtermStatsPage() {
             initialMonth={shownMonth}
             fallbackName={selected.name}
             onBack={() => setSelected(null)}
-            backLabel={`Back to ${monthLabel(shownMonth) || "the"} results`}
+            backLabel={`${monthLabel(shownMonth) || "Oy"} natijalariga qaytish`}
           />
         ) : error ? (
           <ErrorPanel message={error} onRetry={() => void load(month)} />
@@ -295,7 +295,7 @@ export default function MidtermStatsPage() {
                 thisMonth={stats.this_month}
                 latestMonth={latestSatMonth(months, futureMonths)}
                 onOpenLatest={() => openMonth(latestSatMonth(months, futureMonths))}
-                detail={`${plural(stats.totals.midterms, "exam")} booked for ${plural(stats.totals.classrooms, "class", "classes")}, and ${plural(stats.totals.distinct_students, "student")} due to sit them.`}
+                detail={`${plural(stats.totals.classrooms, "guruh")} uchun ${plural(stats.totals.midterms, "imtihon")} rejalashtirilgan, ularni ${plural(stats.totals.distinct_students, "talaba")} topshirishi kerak.`}
               />
             ) : null}
 
@@ -315,8 +315,8 @@ export default function MidtermStatsPage() {
                  ordering classes "best first" over a month nobody has sat would be read as a
                  finding about the classes at the bottom. */
               <SectionCard
-                title={`Booked for ${monthLabel(shownMonth) || "this month"}`}
-                description="What is timetabled, not how it went. Open a class to see which exams it has coming."
+                title={`${monthLabel(shownMonth) || "Bu oy"} uchun rejalashtirilgan`}
+                description="Bu — natija emas, reja. Guruhda qaysi imtihonlar kutilayotganini ko'rish uchun uni oching."
               >
                 <ScheduledClassroomTable rows={stats.classrooms} onSelect={setSelected} />
               </SectionCard>
@@ -324,8 +324,8 @@ export default function MidtermStatsPage() {
               <SectionCard>
                 <div className="px-5">
                   <EmptyPanel
-                    title="No results yet"
-                    body={`Nobody has sat an exam under this view. Every month it has is still ahead: ${titleList(futureMonths.map(monthLabel))}. Pick one above — marked "scheduled" — to see what is booked.`}
+                    title="Hali natija yo'q"
+                    body={`Bu ko'rinishda hali hech kim imtihon topshirmagan. Undagi barcha oylar hali oldinda: ${titleList(futureMonths.map(monthLabel))}. Nima rejalashtirilganini ko'rish uchun yuqorida "rejalashtirilgan" deb belgilangan oyni tanlang.`}
                   />
                 </div>
               </SectionCard>
@@ -336,13 +336,13 @@ export default function MidtermStatsPage() {
                     /* The month is not empty — it is empty OF THINGS THAT COUNT, and the reason
                        is sitting in the builder under a name the reader can search for. */
                     <EmptyPanel
-                      title={`No exams counted in ${monthLabel(shownMonth) || "this month"}`}
-                      body={`The only ${orphans.length === 1 ? "paper" : plural(orphans.length, "paper")} dating into this month ${orphans.length === 1 ? "is a retake" : "are retakes"} with no parent exam — ${titleList(orphans.map((p) => p.title))} — and a retake with no parent is counted nowhere. Nothing else was booked here.`}
+                      title={`Hisobga olingan imtihon yo'q (${monthLabel(shownMonth) || "bu oy"})`}
+                      body={`Bu oyga tushadigan ${orphans.length === 1 ? "yagona imtihon — asosiy imtihoni yo'q qayta topshirish" : `${plural(orphans.length, "imtihon")} — asosiy imtihoni yo'q qayta topshirishlar`}: ${titleList(orphans.map((p) => p.title))}. Asosiy imtihoni yo'q qayta topshirish hech qayerda hisoblanmaydi. Bu yerda boshqa hech narsa rejalashtirilmagan.`}
                     />
                   ) : (
                     <EmptyPanel
-                      title={`No exams in ${monthLabel(shownMonth) || "this month"}`}
-                      body="No class sat an exam that counts in this month. Pick another month above — an exam falls in the month it was booked for, or, when it was never booked, the month somebody first sat it."
+                      title={`Imtihon yo'q (${monthLabel(shownMonth) || "bu oy"})`}
+                      body="Hech bir guruh bu oyda hisobga olinadigan imtihon topshirmagan. Yuqorida boshqa oyni tanlang — imtihon u rejalashtirilgan oyga, rejalashtirilmagan bo'lsa, kimdir uni birinchi topshirgan oyga tushadi."
                     />
                   )}
                 </div>
@@ -383,9 +383,9 @@ export default function MidtermStatsPage() {
               <SplitLegend />
               {!scheduled && stats.totals.pending > 0 && (
                 <Note>
-                  {plural(stats.totals.pending, "result")} in {monthLabel(shownMonth)}{" "}
-                  {stats.totals.pending === 1 ? "is" : "are"} still to come. They count as not
-                  passed for now, so every rate here can only go up.
+                  {monthLabel(shownMonth)}: {plural(stats.totals.pending, "natija")} hali kutilmoqda.
+                  Hozircha ular o&apos;tmagan deb hisoblanadi, shuning uchun bu yerdagi har bir foiz
+                  faqat oshishi mumkin.
                 </Note>
               )}
               <OrphanRetakeNote month={shownMonth ?? null} papers={orphans} />

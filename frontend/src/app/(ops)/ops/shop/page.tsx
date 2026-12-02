@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
-import { Badge, Button, EmptyState } from "@/features/console/ui";
+import { Badge, Button, EmptyState, uzDate } from "@/features/console/ui";
 import { OpsPageHeader } from "@/features/ops/OpsPageHeader";
 import {
   AREA,
@@ -90,7 +90,7 @@ function ItemForm({
         onError: (e) => {
           const data = (e as { response?: { data?: Record<string, string[]> } })?.response?.data;
           setError(
-            data ? Object.values(data).flat().join(" ") : "Couldn't save that. Try again.",
+            data ? Object.values(data).flat().join(" ") : "Saqlanmadi. Qayta urinib ko'ring.",
           );
         },
       },
@@ -101,11 +101,11 @@ function ItemForm({
     <FormDialog
       open
       onClose={onClose}
-      title={item ? "Edit item" : "Add an item"}
+      title={item ? "Mahsulotni tahrirlash" : "Mahsulot qo'shish"}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            Bekor qilish
           </Button>
           <Button
             variant="primary"
@@ -113,14 +113,14 @@ function ItemForm({
             disabled={save.isPending}
             onClick={submit}
           >
-            Save
+            Saqlash
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         {error ? <Notice tone="danger">{error}</Notice> : null}
-        <FormField label="Name" htmlFor="shop-item-name">
+        <FormField label="Nomi" htmlFor="shop-item-name">
           <input
             id="shop-item-name"
             className={CONTROL}
@@ -128,7 +128,7 @@ function ItemForm({
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
         </FormField>
-        <FormField label="Description" htmlFor="shop-item-description">
+        <FormField label="Tavsif" htmlFor="shop-item-description">
           <textarea
             id="shop-item-description"
             className={AREA}
@@ -138,9 +138,9 @@ function ItemForm({
           />
         </FormField>
         <FormField
-          label="Picture"
+          label="Rasm"
           htmlFor="shop-item-image"
-          hint={item?.image_url ? "Leave empty to keep the current one." : undefined}
+          hint={item?.image_url ? "Joriy rasmni qoldirish uchun bo'sh qoldiring." : undefined}
         >
           <input
             id="shop-item-image"
@@ -151,18 +151,18 @@ function ItemForm({
           />
         </FormField>
         <div className="grid grid-cols-2 gap-3">
-          <FormField label="Currency" htmlFor="shop-item-currency" hint="An item is priced in one currency, never both.">
+          <FormField label="Valyuta" htmlFor="shop-item-currency" hint="Mahsulot narxi faqat bitta valyutada bo'ladi, ikkalasida emas.">
             <select
               id="shop-item-currency"
               className={CONTROL}
               value={form.currency}
               onChange={(e) => setForm({ ...form, currency: e.target.value })}
             >
-              <option value="COIN">Coins</option>
+              <option value="COIN">Tangalar</option>
               <option value="STRIKE">Strikes</option>
             </select>
           </FormField>
-          <FormField label="Price" htmlFor="shop-item-price">
+          <FormField label="Narx" htmlFor="shop-item-price">
             <input
               id="shop-item-price"
               type="number"
@@ -174,7 +174,7 @@ function ItemForm({
           </FormField>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <FormField label="In stock" htmlFor="shop-item-stock" hint="Drops by one on each purchase.">
+          <FormField label="Omborda" htmlFor="shop-item-stock" hint="Har bir xariddan keyin bittaga kamayadi.">
             <input
               id="shop-item-stock"
               type="number"
@@ -183,7 +183,7 @@ function ItemForm({
               onChange={(e) => setForm({ ...form, stock: e.target.value })}
             />
           </FormField>
-          <FormField label="Sort order" htmlFor="shop-item-sort" hint="Lower shows first.">
+          <FormField label="Tartib" htmlFor="shop-item-sort" hint="Kichigi birinchi chiqadi.">
             <input
               id="shop-item-sort"
               type="number"
@@ -198,7 +198,7 @@ function ItemForm({
           checked={form.is_active}
           onChange={(checked) => setForm({ ...form, is_active: checked })}
         >
-          Show in the shop
+          Marketda ko&apos;rsatish
         </CheckRow>
       </div>
     </FormDialog>
@@ -215,18 +215,18 @@ export default function OpsShopPage() {
   return (
     <div className="flex flex-col gap-5">
       <OpsPageHeader
-        section="Shop"
-        title="Reward shop"
-        description="Stock, prices and the collection queue."
+        section="Market"
+        title="Market"
+        description="Mahsulotlar, narxlar va topshirish navbati."
         actions={
           <Button variant="primary" icon="plus" onClick={() => setEditing(null)}>
-            Add an item
+            Mahsulot qo&apos;shish
           </Button>
         }
       />
 
       <Panel
-        title="Waiting to be handed over"
+        title="Topshirilishi kutilmoqda"
         icon="gift"
         aside={orders.data && orders.data.length > 0 ? <CaptionCount tone="primary">{orders.data.length}</CaptionCount> : null}
       >
@@ -236,9 +236,9 @@ export default function OpsShopPage() {
         {orders.isPending ? (
           <SkeletonRows count={2} />
         ) : orders.isError ? (
-          <LoadFailed onRetry={() => void orders.refetch()}>The queue didn&apos;t load.</LoadFailed>
+          <LoadFailed onRetry={() => void orders.refetch()}>Xatolik yuz berdi: navbat yuklanmadi.</LoadFailed>
         ) : orders.data.length === 0 ? (
-          <EmptyState icon="check" title="Nothing waiting" detail="Every order has been collected." />
+          <EmptyState icon="check" title="Kutayotgan buyurtma yo'q" detail="Barcha buyurtmalar olib ketilgan." />
         ) : (
           // Two equally-weighted buttons on every row made a wall of blue down the card and
           // gave the destructive option the same pull as the routine one. Handing the prize
@@ -259,8 +259,8 @@ export default function OpsShopPage() {
                       {order.item_name}
                     </p>
                     <p className="text-[13px] tabular-nums text-ms-fg-2">
-                      {order.price} {order.currency === "COIN" ? "coins" : "strikes"} ·{" "}
-                      {new Date(order.created_at).toLocaleDateString()}
+                      {order.price} {order.currency === "COIN" ? "tanga" : "strike"} ·{" "}
+                      {uzDate(order.created_at)}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -272,7 +272,7 @@ export default function OpsShopPage() {
                       disabled={settle.isPending && !handing}
                       onClick={() => settle.mutate({ id: order.id, action: "fulfil" })}
                     >
-                      Handed over
+                      Topshirildi
                     </Button>
                     <button
                       type="button"
@@ -280,7 +280,7 @@ export default function OpsShopPage() {
                       onClick={() => settle.mutate({ id: order.id, action: "cancel" })}
                       className={REFUND_BUTTON}
                     >
-                      Refund
+                      Qaytarish
                     </button>
                   </div>
                 </li>
@@ -291,16 +291,16 @@ export default function OpsShopPage() {
       </Panel>
 
       <Panel
-        title="Stock"
+        title="Ombor"
         icon="layers"
         aside={items.data && items.data.length > 0 ? <CaptionCount>{items.data.length}</CaptionCount> : null}
       >
         {items.isPending ? (
           <SkeletonRows count={4} thumb="square" />
         ) : items.isError ? (
-          <LoadFailed onRetry={() => void items.refetch()}>The item list didn&apos;t load.</LoadFailed>
+          <LoadFailed onRetry={() => void items.refetch()}>Xatolik yuz berdi: mahsulotlar yuklanmadi.</LoadFailed>
         ) : items.data.length === 0 ? (
-          <EmptyState icon="gift" title="Nothing stocked yet" detail="Add an item and it appears in the students' shop." />
+          <EmptyState icon="gift" title="Hali mahsulot yo'q" detail="Mahsulot qo'shing — u talabalar marketida chiqadi." />
         ) : (
           // A grid, not a row of flex children: fixed columns keep price, stock and the
           // controls in the same place on every line. As flex with a `flex-1` name, the
@@ -327,7 +327,7 @@ export default function OpsShopPage() {
                 <div className="min-w-0">
                   <p className="flex min-w-0 items-center gap-2">
                     <span className="truncate text-[15px] font-semibold leading-[22px] text-ms-fg">{item.name}</span>
-                    {!item.is_active ? <Badge tone="neutral">Hidden</Badge> : null}
+                    {!item.is_active ? <Badge tone="neutral">Yashirilgan</Badge> : null}
                   </p>
                   {item.description ? (
                     <p className="truncate text-[13px] text-ms-fg-2">{item.description}</p>
@@ -337,7 +337,7 @@ export default function OpsShopPage() {
                 <p className="hidden text-[15px] font-semibold tabular-nums text-ms-fg sm:block">
                   {item.price}{" "}
                   <span className="text-[13px] font-medium text-ms-fg-3">
-                    {item.currency === "COIN" ? "coins" : "strikes"}
+                    {item.currency === "COIN" ? "tanga" : "strike"}
                   </span>
                 </p>
 
@@ -349,7 +349,7 @@ export default function OpsShopPage() {
                     dot={item.stock <= 5}
                     className="tabular-nums"
                   >
-                    {item.stock === 0 ? "Out of stock" : `${item.stock} left`}
+                    {item.stock === 0 ? "Tugagan" : `${item.stock} ta qoldi`}
                   </Badge>
                 </p>
 
@@ -358,8 +358,8 @@ export default function OpsShopPage() {
                     variant="ghost"
                     size="sm"
                     icon="pencil"
-                    aria-label={`Edit ${item.name}`}
-                    title="Edit"
+                    aria-label={`Tahrirlash: ${item.name}`}
+                    title="Tahrirlash"
                     tooltip={false}
                     onClick={() => setEditing(item)}
                   />
@@ -367,8 +367,8 @@ export default function OpsShopPage() {
                     variant="ghost"
                     size="sm"
                     icon="trash"
-                    aria-label={`Delete ${item.name}`}
-                    title="Delete"
+                    aria-label={`O'chirish: ${item.name}`}
+                    title="O'chirish"
                     tooltip={false}
                     disabled={remove.isPending}
                     onClick={() => remove.mutate(item.id)}

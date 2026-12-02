@@ -94,12 +94,15 @@ describe("CommandPalette", () => {
     render(consoleCommands(visibleNav(OPS_NAV_GROUPS, SUPER_ADMIN), [extra]));
     key({ key: "k", metaKey: true });
     type("lcup");
-    expect(options().some((o) => o.includes("lc-up link"))).toBe(true);
-    expect(options().some((o) => o.includes("Students"))).toBe(false);
+    expect(options().some((o) => o.includes("lc-up bog'lanishi"))).toBe(true);
+    expect(options().some((o) => o.includes("Talabalar"))).toBe(false);
     type("o'quv");
     expect(options().some((o) => o.includes("Oʻquv markazi"))).toBe(true);
-    type("SUPPORT hours");
-    expect(options().some((o) => o.includes("Support hours"))).toBe(true);
+    type("SUPPORT soatlari");
+    expect(options().some((o) => o.includes("Support soatlari"))).toBe(true);
+    // "e'lon", "eʻlon" and "elon" all find E'lon yuborish.
+    type("elon");
+    expect(options().some((o) => o.includes("E'lon yuborish"))).toBe(true);
   });
 
   it("says so when nothing matches, rather than showing an empty box", () => {
@@ -107,7 +110,7 @@ describe("CommandPalette", () => {
     key({ key: "k", metaKey: true });
     type("zzzz");
     expect(options()).toHaveLength(0);
-    expect(document.body.textContent).toContain("Nothing called “zzzz”");
+    expect(document.body.textContent).toContain("“zzzz” topilmadi. Bo'lim nomini yozing — Talabalar, Moliya, Guruhlar.");
   });
 
   it("moves with the arrows, goes with Enter, and gives focus back", () => {
@@ -131,10 +134,10 @@ describe("CommandPalette", () => {
     render(consoleCommands(visibleNav(OPS_NAV_GROUPS, ADMIN)));
     key({ key: "k", metaKey: true });
     const all = options().join("|");
-    expect(all).toContain("Students");
-    expect(all).not.toContain("Broadcast");
-    expect(all).not.toContain("Journals");
-    expect(all).not.toContain("Midterm results");
+    expect(all).toContain("Talabalar");
+    expect(all).not.toContain("E'lon yuborish");
+    expect(all).not.toContain("Jurnallar");
+    expect(all).not.toContain("Midterm natijalari");
   });
 
   it("keeps Tab and Shift+Tab inside the dialog while it is open", () => {

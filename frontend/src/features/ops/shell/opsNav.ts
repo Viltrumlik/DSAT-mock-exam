@@ -1,5 +1,8 @@
+import { Archive, BookOpen, GraduationCap, Layers, LayoutGrid, Settings, ShoppingBag, Wallet, type LucideIcon } from "lucide-react";
 import type { IconName } from "@/components/ui/Icon";
+import type { ConsoleLang } from "@/features/console/ui/lang";
 import { FINANCE_TAB_IDS, FINANCE_TAB_LABEL, FINANCE_TAB_NEEDS } from "@/features/finance/financeTabs";
+import { ARCHIVE_TAB_IDS, ARCHIVE_TAB_LABEL } from "@/features/ops/archive/archiveTabs";
 import { LCUP_TAB_IDS, LCUP_TAB_LABEL, TRIALS_TAB_IDS, TRIALS_TAB_LABEL } from "@/features/lcup/lcupTabs";
 import { P, holds, isDeskViewer, type MeLike } from "@/features/ops/permissions";
 import { SMS_TAB_IDS, SMS_TAB_LABEL, SMS_TAB_NEEDS } from "@/features/ops/sms/smsTabs";
@@ -21,10 +24,9 @@ export type OpsNavTab = {
 };
 
 /**
- * The ops console's navigation (lc-up structure canvas, 22 Nov 2026, Rail board option A): ONE light sidebar of
- * sections, each a caption over its pages — Today / Daily work / Teaching / Centre / Content / People & system.
- * The daily lc-up jobs (Students, Groups, Finance, Archive) come first and are a little taller; every other page the
- * console had stays reachable below them.
+ * The ops console's navigation (console-uz/PLAN.md, owner 2026-12-02): lc-up's places on a 96 px rail — Dashboard,
+ * Talabalar, Guruhlar, Moliya, Sozlamalar, Arxiv, Market, and our Ta'lim — each holding the pages that match it.
+ * The daily lc-up jobs (Talabalar, Guruhlar, Moliya, Arxiv) are `main`: the phone's tabs.
  *
  * Serves admin.mastersat.uz. The console is governance only — the teacher workspace lives on its
  * own subdomain (teacher.mastersat.uz) and is reached from there, not from here.
@@ -75,15 +77,22 @@ export type OpsNavGroup = {
   items: readonly OpsNavItem[];
 };
 
-/** One section of the sidebar: its caption over its pages. */
+/** One section of the sidebar: its caption over its pages. In the admin console, one of lc-up's places on the rail. */
 export type ConsoleCategory = {
   id: string;
   label: string;
   icon: IconName;
+  /** lc-up's rail icon (lucide, drawn 24 px at stroke 1.7 over the label); the builder's sidebar does not use it. */
+  railIcon?: LucideIcon;
   /** `G` then this letter jumps here from anywhere. */
   letter: string;
   /** A section that is one dashboard page (Today, Studio home): drawn without a caption, first. */
   home?: boolean;
+  /**
+   * The place's one page keeps lc-up's kinds as its tabs (Arxiv: Talabalar, Guruhlar): the rail opens a flyout of
+   * those tabs instead of linking straight to the page.
+   */
+  tabsFlyout?: boolean;
   groups: readonly OpsNavGroup[];
 };
 
@@ -102,37 +111,80 @@ const HUE = {
   slate: "#64748b",
 } as const;
 
-/** The Rail board's map: lc-up's daily places first, then every other page the console already had. */
+/**
+ * lc-up's places, in lc-up's order, each holding our pages that match it (console-uz/PLAN.md, owner 2026-12-02:
+ * "sidebarni ham deyarli bir xil … positionlari ham bir xil"). Our learning pages sit in one extra place, Ta'lim, after
+ * Market. lc-up's places whose pages do not exist here yet (Lidlar, O'qituvchilar, Hisobotlar, Xodimlar davomati) are not
+ * shown; each appears in its own slot when its part lands. A place with one page and no caption is a plain link on the
+ * rail; any other opens a flyout listing its groups, the captions being lc-up's nested headings (Sozlamalar › Ofis ›
+ * Xodimlar). Every page keeps the rules it had before the move, so nobody gains or loses one (`opsNav.test.ts` pins it).
+ */
 export const OPS_CATEGORIES: readonly ConsoleCategory[] = [
   {
-    id: "today",
-    label: "Today",
-    icon: "ms-today",
-    letter: "T",
+    id: "dashboard",
+    label: "Dashboard",
+    icon: "grid",
+    railIcon: LayoutGrid,
+    letter: "D",
     home: true,
-    groups: [{ id: "home", caption: null, items: [{ href: "/ops", label: "Today", icon: "ms-today", tone: HUE.blue, exact: true, main: true }] }],
+    groups: [{ id: "home", caption: null, items: [{ href: "/ops", label: "Bugun", icon: "ms-today", tone: HUE.blue, exact: true, main: true }] }],
   },
   {
-    // The lc-up desk's own places (owner 22 Nov 2026: "lc-up structure, our look"). `/ops/users` redirects to
-    // Students and is not listed.
-    id: "daily",
-    label: "Daily work",
-    icon: "users",
-    letter: "D",
+    id: "students",
+    label: "Talabalar",
+    icon: "cap",
+    railIcon: GraduationCap,
+    letter: "T",
     groups: [
       {
-        id: "daily",
+        id: "students",
         caption: null,
         items: [
-          { href: "/ops/students", label: "Students", icon: "users", tone: HUE.indigo, main: true, requires: [P.viewPeople] },
+          { href: "/ops/students", label: "Talabalar", icon: "users", tone: HUE.indigo, main: true, requires: [P.viewPeople] },
+          // Demo (trial) students and lc-up members missing from a class list (owner, 2026-10-20).
+          { href: "/ops/trials", label: "Demo darslar", icon: "ms-trial", tone: HUE.sky, requires: [P.enroll], tabs: tabsOf(TRIALS_TAB_IDS, TRIALS_TAB_LABEL) },
+          // Accounts from the public site — they see only Mock Exam and Events. `/ops/users` redirects to Students
+          // and is not listed.
+          { href: "/ops/public", label: "Ommaviy foydalanuvchilar", icon: "user", tone: HUE.indigo, requires: [P.viewPeople] },
+        ],
+      },
+    ],
+  },
+  {
+    id: "groups",
+    label: "Guruhlar",
+    icon: "layers",
+    railIcon: Layers,
+    // G is the jump's own key, so Guruhlar takes the U of gUruhlar.
+    letter: "U",
+    groups: [
+      {
+        id: "groups",
+        caption: null,
+        items: [
           // lc-up calls them groups; the pages are still `/ops/classrooms`.
-          { href: "/ops/classrooms", label: "Groups", icon: "layers", tone: HUE.violet, main: true, requires: [P.viewPeople] },
-          // The whole week's lessons, rooms × hours — opened from Groups and the top bar's calendar.
-          { href: "/ops/timetable", label: "Timetable", icon: "cal", tone: HUE.violet, hidden: true, requires: [P.viewPeople] },
-          // Money as lc-up keeps it, Debtors first. Its own page, not a tab of lc-up — the owner wanted them apart.
+          { href: "/ops/classrooms", label: "Guruhlar", icon: "layers", tone: HUE.violet, main: true, requires: [P.viewPeople] },
+          // The whole week's lessons, rooms × hours — opened from Guruhlar and the top bar's calendar.
+          { href: "/ops/timetable", label: "Dars jadvali", icon: "cal", tone: HUE.violet, hidden: true, requires: [P.viewPeople] },
+        ],
+      },
+    ],
+  },
+  {
+    id: "finance",
+    label: "Moliya",
+    icon: "wallet",
+    railIcon: Wallet,
+    letter: "M",
+    groups: [
+      {
+        id: "finance",
+        caption: null,
+        items: [
+          // Money as lc-up keeps it, Qarzdorlar first. One page with tabs until part 3 splits it into lc-up's pages.
           {
             href: "/ops/finance",
-            label: "Finance",
+            label: "Moliya",
             icon: "wallet",
             tone: HUE.sky,
             main: true,
@@ -140,47 +192,32 @@ export const OPS_CATEGORIES: readonly ConsoleCategory[] = [
             requires: [P.viewMoney, P.viewReports],
             tabs: tabsOf(FINANCE_TAB_IDS, FINANCE_TAB_LABEL, FINANCE_TAB_NEEDS),
           },
-          // Students who left a group, with the group, the date and the balance they left with.
-          { href: "/ops/archive", label: "Archive", icon: "archive", tone: HUE.slate, main: true, requires: [P.viewPeople] },
         ],
       },
     ],
   },
   {
-    id: "teaching",
-    label: "Teaching",
-    icon: "cap",
-    letter: "E",
+    id: "settings",
+    label: "Sozlamalar",
+    icon: "sliders",
+    railIcon: Settings,
+    letter: "S",
     groups: [
       {
-        id: "teaching",
-        caption: null,
+        id: "office",
+        caption: "Ofis",
         items: [
-          { href: "/ops/journals", label: "Journals", icon: "ms-journal", tone: HUE.cyan, notForDesk: true },
-          // Reports only — midterm authoring still lives in the Builder console.
-          { href: "/ops/midterms", label: "Midterm results", icon: "ms-midterm", tone: HUE.indigo, notForDesk: true },
-          // Invigilated full-mock sittings: mint the sitting + its code here, then a teacher runs the room on the day.
-          { href: "/ops/mock-sessions", label: "Mock sittings", icon: "ms-room", tone: HUE.violet, notForDesk: true },
-          { href: "/ops/exam-dates", label: "Exam dates", icon: "ms-examdate", tone: HUE.sky, notForDesk: true },
+          { href: "/ops/staff", label: "Xodimlar", icon: "shield", tone: HUE.slate, requires: [P.manageUsers] },
+          { href: "/ops/access", label: "Ruxsatlar", icon: "key", tone: HUE.slate, requires: [P.manageUsers, P.assignAccess] },
           // Regions, branches, and which branch each group meets at. Without it the branch leaderboard has nothing
           // to group by.
-          { href: "/ops/branches", label: "Branches", icon: "ms-branch", tone: HUE.slate, requires: [P.manageGroups] },
+          { href: "/ops/branches", label: "Filiallar", icon: "ms-branch", tone: HUE.slate, requires: [P.manageGroups] },
         ],
       },
-    ],
-  },
-  {
-    id: "centre",
-    label: "Centre",
-    icon: "building",
-    letter: "C",
-    groups: [
       {
-        id: "centre",
-        caption: null,
+        id: "sms",
+        caption: "SMS",
         items: [
-          // Demo (trial) students and lc-up members missing from a class list (owner, 2026-10-20).
-          { href: "/ops/trials", label: "Demo", icon: "ms-trial", tone: HUE.sky, requires: [P.enroll], tabs: tabsOf(TRIALS_TAB_IDS, TRIALS_TAB_LABEL) },
           // The eskiz SMS account: balance, the journal of every SMS, campaigns, the debt warning, templates.
           {
             href: "/ops/sms",
@@ -190,55 +227,20 @@ export const OPS_CATEGORIES: readonly ConsoleCategory[] = [
             requires: [P.sendSms, P.sendDebtSms],
             tabs: tabsOf(SMS_TAB_IDS, SMS_TAB_LABEL, SMS_TAB_NEEDS),
           },
-          // What the class bot posts into the class Telegram groups: event posts and written ones.
-          { href: "/ops/telegram-posts", label: "Telegram posts", icon: "ms-classpost", tone: HUE.sky, requires: [P.eventsShop] },
-          // Who teaches support, and which hours they are available.
-          { href: "/ops/support", label: "Support hours", icon: "ms-support", tone: HUE.cyan, requires: [P.manageGroups] },
-          // Stock, prices and the collection queue — a desk job, not super_admin-only.
-          { href: "/ops/shop", label: "Reward shop", icon: "ms-coins", tone: HUE.pink, requires: [P.eventsShop] },
-          // The centre's CRM: pair lc-up groups with our classes, settle unmatched students.
-          { href: "/ops/lcup", label: "lc-up link", icon: "ms-sync", tone: HUE.slate, requires: [P.lcupTools], tabs: tabsOf(LCUP_TAB_IDS, LCUP_TAB_LABEL) },
         ],
       },
-    ],
-  },
-  {
-    id: "content",
-    label: "Content",
-    icon: "ms-classpost",
-    letter: "O",
-    groups: [
-      {
-        id: "content",
-        caption: null,
-        items: [
-          // Workshops, talks and open days: the desk publishes them and marks who came.
-          { href: "/ops/events", label: "Events", icon: "cal", tone: HUE.pink, requires: [P.eventsShop] },
-          { href: "/ops/surveys", label: "Surveys", icon: "clipboard", tone: HUE.violet, superAdminOnly: true },
-          // The ring of circles across the top of every student's dashboard.
-          { href: "/ops/stories", label: "Stories", icon: "ms-story", tone: HUE.purple, requires: [P.eventsShop], notForDesk: true },
-        ],
-      },
-    ],
-  },
-  {
-    id: "system",
-    label: "People & system",
-    icon: "sliders",
-    letter: "S",
-    groups: [
       {
         id: "system",
-        caption: null,
+        caption: "Tizim",
         items: [
-          // Accounts from the public site — they see only Mock Exam and Events.
-          { href: "/ops/public", label: "Public users", icon: "user", tone: HUE.indigo, requires: [P.viewPeople] },
-          { href: "/ops/staff", label: "Staff", icon: "shield", tone: HUE.slate, requires: [P.manageUsers] },
-          { href: "/ops/access", label: "Access", icon: "key", tone: HUE.slate, requires: [P.manageUsers, P.assignAccess] },
+          // Who teaches support, and which hours they are available.
+          { href: "/ops/support", label: "Support soatlari", icon: "ms-support", tone: HUE.cyan, requires: [P.manageGroups] },
+          // The centre's CRM: pair lc-up groups with our classes, settle unmatched students.
+          { href: "/ops/lcup", label: "lc-up bog'lanishi", icon: "ms-sync", tone: HUE.slate, requires: [P.lcupTools], tabs: tabsOf(LCUP_TAB_IDS, LCUP_TAB_LABEL) },
           // Raising the minimum iOS version stops every older app at an update screen.
-          { href: "/ops/mobile", label: "Mobile app", icon: "ms-appversion", tone: HUE.cyan, superAdminOnly: true },
+          { href: "/ops/mobile", label: "Mobil ilova", icon: "ms-appversion", tone: HUE.cyan, superAdminOnly: true },
           // A broadcast cannot be recalled — super admins only, like the endpoint.
-          { href: "/ops/broadcast", label: "Broadcast", icon: "ms-broadcast", tone: HUE.purple, superAdminOnly: true },
+          { href: "/ops/broadcast", label: "E'lon yuborish", icon: "ms-broadcast", tone: HUE.purple, superAdminOnly: true },
           // The test copy's toolbox: its time machine, test students, the messages it would have sent. Only where the
           // build says so (NEXT_PUBLIC_STAGING_TOOLBOX=1); the owner and admins, by role, as its API allows.
           ...(process.env.NEXT_PUBLIC_STAGING_TOOLBOX === "1"
@@ -253,6 +255,77 @@ export const OPS_CATEGORIES: readonly ConsoleCategory[] = [
                 } satisfies OpsNavItem,
               ]
             : []),
+        ],
+      },
+    ],
+  },
+  {
+    id: "archive",
+    label: "Arxiv",
+    icon: "archive",
+    railIcon: Archive,
+    letter: "A",
+    // lc-up's Arxiv opens a flyout of its kinds; ours lists the page's tabs (owner 2026-12-02).
+    tabsFlyout: true,
+    groups: [
+      {
+        id: "archive",
+        caption: null,
+        // Students who left a group, with the group, the date and the balance they left with; the archived groups.
+        items: [
+          {
+            href: "/ops/archive",
+            label: "Arxiv",
+            icon: "archive",
+            tone: HUE.slate,
+            main: true,
+            requires: [P.viewPeople],
+            tabs: tabsOf(ARCHIVE_TAB_IDS, ARCHIVE_TAB_LABEL),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "market",
+    label: "Market",
+    icon: "ms-coins",
+    railIcon: ShoppingBag,
+    // M is Moliya's, so Market takes the K of marKet.
+    letter: "K",
+    groups: [
+      {
+        id: "market",
+        caption: null,
+        // Stock, prices and the collection queue — a desk job, not super_admin-only.
+        items: [{ href: "/ops/shop", label: "Market", icon: "ms-coins", tone: HUE.pink, requires: [P.eventsShop] }],
+      },
+    ],
+  },
+  {
+    id: "learning",
+    label: "Ta'lim",
+    icon: "book",
+    railIcon: BookOpen,
+    letter: "L",
+    groups: [
+      {
+        id: "learning",
+        caption: null,
+        items: [
+          { href: "/ops/journals", label: "Jurnallar", icon: "ms-journal", tone: HUE.cyan, notForDesk: true },
+          // Reports only — midterm authoring still lives in the Builder console.
+          { href: "/ops/midterms", label: "Midterm natijalari", icon: "ms-midterm", tone: HUE.indigo, notForDesk: true },
+          // Invigilated full-mock sittings: mint the sitting + its code here, then a teacher runs the room on the day.
+          { href: "/ops/mock-sessions", label: "Mock imtihonlar", icon: "ms-room", tone: HUE.violet, notForDesk: true },
+          { href: "/ops/exam-dates", label: "Imtihon sanalari", icon: "ms-examdate", tone: HUE.sky, notForDesk: true },
+          // Workshops, talks and open days: the desk publishes them and marks who came.
+          { href: "/ops/events", label: "Tadbirlar", icon: "cal", tone: HUE.pink, requires: [P.eventsShop] },
+          { href: "/ops/surveys", label: "So'rovnomalar", icon: "clipboard", tone: HUE.violet, superAdminOnly: true },
+          // The ring of circles across the top of every student's dashboard.
+          { href: "/ops/stories", label: "Storilar", icon: "ms-story", tone: HUE.purple, requires: [P.eventsShop], notForDesk: true },
+          // What the class bot posts into the class Telegram groups: event posts and written ones.
+          { href: "/ops/telegram-posts", label: "Telegram postlar", icon: "ms-classpost", tone: HUE.sky, requires: [P.eventsShop] },
         ],
       },
     ],
@@ -370,6 +443,13 @@ export function categoryOf(
   return category ? { category, item } : null;
 }
 
+/** The admin console's routed pages that no rail item lists, in Uzbek (their crumb would otherwise be the address). */
+const UNLISTED_LABEL: Readonly<Record<string, string>> = {
+  "/ops/users": "Foydalanuvchilar",
+  "/ops/assignments": "Uy vazifalari",
+  "/ops/design": "Dizayn",
+};
+
 /**
  * The section a path belongs to — the nav item whose href it sits under (longest match), so a
  * deeper page such as `/ops/classrooms/12/roster` resolves to Classrooms. A console path the nav
@@ -387,6 +467,8 @@ export function sectionFor(
 
   if (!pathname.startsWith(`${root}/`)) return null;
   const segment = pathname.slice(root.length + 1).split(/[/?#]/)[0];
+  const named = UNLISTED_LABEL[`${root}/${segment}`];
+  if (named) return { href: `${root}/${segment}`, label: named };
   const words = segment.replace(/[-_]+/g, " ").trim();
   if (!words) return null;
   return { href: `${root}/${segment}`, label: words.charAt(0).toUpperCase() + words.slice(1) };
@@ -401,10 +483,10 @@ export function sectionLabel(pathname: string): string | null {
 export type Crumb = { label: string; href?: string };
 
 /**
- * The top bar's breadcrumb (TopBar board): the page, then the open tab or the open record — "Finance › Debtors",
- * "Groups › Junior G21 · Math", "Students". A dashboard is its own name ("Today"). A page reached from another and
- * not listed (Timetable) sits under the listed page before it: "Groups › Timetable". A console path the map does
- * not list keeps "Admin › Users".
+ * The breadcrumb (TopBar board): the page, then the open tab or the open record — "Moliya › Qarzdorlar",
+ * "Guruhlar › Junior G21 · Math", "Talabalar". A dashboard is its own name ("Bugun"). A page reached from another and
+ * not listed (Dars jadvali) sits under the listed page before it: "Guruhlar › Dars jadvali". A console path the map
+ * does not list keeps "Admin › Foydalanuvchilar".
  *
  * `tabs` are the page's tabs as the page itself publishes them (or the map's), `tab` the open one;
  * `detail` names the record a deeper path shows (from the recently opened list), when known.
@@ -482,6 +564,14 @@ export type ConsoleConfig = {
    * qolmasligi kerak").
    */
   temp: "admin" | "builder";
+  /**
+   * How the frame lists the categories: "lcup" is lc-up's 96 px rail with a flyout per place and its top bar (the
+   * admin console, owner 2026-12-02); "sidebar" is the one-level light sidebar that folds to icons (the builder, which
+   * keeps its look).
+   */
+  rail: "lcup" | "sidebar";
+  /** The frame's words: Uzbek in the admin console ("ingliz tili kerak emas"), English kept only in the builder. */
+  lang: ConsoleLang;
 };
 
 export const OPS_CONSOLE: ConsoleConfig = {
@@ -493,4 +583,6 @@ export const OPS_CONSOLE: ConsoleConfig = {
   groups: OPS_NAV_GROUPS,
   visible: visibleNav,
   temp: "admin",
+  rail: "lcup",
+  lang: "uz",
 };

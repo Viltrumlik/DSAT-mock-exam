@@ -92,7 +92,7 @@ def _not_an_object(request) -> Response | None:
     """The refusal for a body that is not a JSON object; None when it is one (an empty body is ``{}``)."""
     if isinstance(request.data, dict):
         return None
-    return _refused("body", "Send a JSON object.")
+    return _refused("body", "JSON obyekt yuboring.")
 
 
 def _iso(value):
@@ -114,17 +114,30 @@ def _on_commit(fn) -> None:
 # ── rows ──────────────────────────────────────────────────────────────────
 
 
-_SOURCE_LABELS = {
-    SmsMessage.KIND_DEBT_WARNING: "Debt warning",
+#: The panel's words for a kind and a status. The model's ``choices`` keep their English labels (a migration
+#: records them); the console reads these.
+_KIND_WORDS = {
+    SmsMessage.KIND_DEBT_WARNING: "Qarz eslatmasi",
+    SmsMessage.KIND_CAMPAIGN: "Kampaniya",
     SmsMessage.KIND_TEST: "Test",
-    SmsMessage.KIND_BALANCE_LOW: "Balance low",
-    SmsMessage.KIND_BALANCE_FROZEN: "Frozen for debt",
+    SmsMessage.KIND_BALANCE_LOW: "Balans kam",
+    SmsMessage.KIND_BALANCE_FROZEN: "Qarz uchun muzlatilgan",
 }
+_STATUS_WORDS = {
+    SmsMessage.STATUS_PENDING: "Kutilmoqda",
+    SmsMessage.STATUS_SENT: "Yuborildi",
+    SmsMessage.STATUS_DELIVERED: "Yetkazildi",
+    SmsMessage.STATUS_UNDELIVERED: "Yetkazilmadi",
+    SmsMessage.STATUS_REJECTED: "Rad etildi",
+    SmsMessage.STATUS_FAILED: "Yuborilmadi",
+    SmsMessage.STATUS_UNCERTAIN: "Noaniq",
+}
+_SOURCE_LABELS = {kind: word for kind, word in _KIND_WORDS.items() if kind != SmsMessage.KIND_CAMPAIGN}
 
 
 def _source(msg, campaign_labels) -> dict:
     if msg.campaign_id:
-        label = f"Campaign #{msg.campaign_id}"
+        label = f"Kampaniya #{msg.campaign_id}"
         if msg.campaign_id in campaign_labels:
             label += f" · {campaign_labels[msg.campaign_id]}"
         return {"type": SmsMessage.KIND_CAMPAIGN, "id": msg.campaign_id, "label": label}
@@ -436,7 +449,7 @@ class StatsView(_JournalView):
             return _refused("range", str(exc))
         if campaign := params.get("campaign"):
             if not campaign.isdecimal():
-                return _refused("range", "A campaign is its id.")
+                return _refused("range", "Kampaniya id raqami bilan beriladi.")
             return Response({
                 "from": start.isoformat(),
                 "to": end.isoformat(),
@@ -466,19 +479,21 @@ def _fixed(qs, choices, to_q):
 
 _KINDS = dict(SmsMessage.KIND_CHOICES)
 _STATUSES = dict(SmsMessage.STATUS_CHOICES)
-_WHEN = (("today", "Today"), ("7d", "Last 7 days"), ("30d", "Last 30 days"))
+_KIND_OPTIONS = [(value, _KIND_WORDS.get(value, label)) for value, label in SmsMessage.KIND_CHOICES]
+_STATUS_OPTIONS = [(value, _STATUS_WORDS.get(value, label)) for value, label in SmsMessage.STATUS_CHOICES]
+_WHEN = (("today", "Bugun"), ("7d", "Oxirgi 7 kun"), ("30d", "Oxirgi 30 kun"))
 MESSAGE_FILTERS = {
     "kind": (
-        "Kind",
-        lambda qs: _fixed(qs, SmsMessage.KIND_CHOICES, lambda v: Q(kind=v)),
+        "Turi",
+        lambda qs: _fixed(qs, _KIND_OPTIONS, lambda v: Q(kind=v)),
         lambda v: Q(kind=v) if v in _KINDS else None,
     ),
     "status": (
-        "Status",
-        lambda qs: _fixed(qs, SmsMessage.STATUS_CHOICES, lambda v: Q(status=v)),
+        "Holat",
+        lambda qs: _fixed(qs, _STATUS_OPTIONS, lambda v: Q(status=v)),
         lambda v: Q(status=v) if v in _STATUSES else None,
     ),
-    "when": ("When", lambda qs: _fixed(qs, _WHEN, _when_q), _when_q),
+    "when": ("Qachon", lambda qs: _fixed(qs, _WHEN, _when_q), _when_q),
 }
 
 #: A message whose student holds an active seat now; the joins of one filter() call stay one row each.
@@ -553,10 +568,10 @@ def _campaign_choices(qs):
 
 MESSAGE_FILTERS.update({
     "operator": ("Operator", _operator_choices, operator_q),
-    "group": ("Group", _group_choices, _by_id(lambda pk: Q(user_id__in=_seat_users(classroom_id=pk)))),
-    "teacher": ("Teacher", _teacher_choices, _by_id(lambda pk: Q(user_id__in=_seat_users(classroom__teacher_id=pk)))),
-    "template": ("Template", _template_choices, _by_id(lambda pk: Q(template_eskiz_id=pk))),
-    "campaign": ("Campaign", _campaign_choices, _by_id(lambda pk: Q(campaign_id=pk))),
+    "group": ("Guruh", _group_choices, _by_id(lambda pk: Q(user_id__in=_seat_users(classroom_id=pk)))),
+    "teacher": ("O'qituvchi", _teacher_choices, _by_id(lambda pk: Q(user_id__in=_seat_users(classroom__teacher_id=pk)))),
+    "template": ("Shablon", _template_choices, _by_id(lambda pk: Q(template_eskiz_id=pk))),
+    "campaign": ("Kampaniya", _campaign_choices, _by_id(lambda pk: Q(campaign_id=pk))),
 })
 
 
@@ -601,8 +616,8 @@ class MessageListView(_JournalView):
 #: The most rows one export writes (a year of every SMS is far below it).
 EXPORT_MAX = 50_000
 EXPORT_CHUNK = 2_000
-EXPORT_COLUMNS = ("Date", "Name", "Phone", "Groups", "Operator", "Kind", "Source", "Template", "Status", "Reason",
-                  "Parts", "Cost", "Text")
+EXPORT_COLUMNS = ("Sana", "Ism", "Telefon", "Guruhlar", "Operator", "Turi", "Manba", "Shablon", "Holat", "Sabab",
+                  "Qismlar", "Narx", "Matn")
 _OPERATOR_REJECTED = frozenset({"REJECTED", "REJECTD"})
 
 
@@ -610,23 +625,23 @@ def _reason(msg) -> str:
     """Why it stands where it does, in the words the panel uses (frontend ``reasonOf``)."""
     eskiz_status = (msg.eskiz_status or "").upper()
     if msg.status == SmsMessage.STATUS_DELIVERED:
-        text = "Delivered"
+        text = "Yetkazildi"
     elif msg.status == SmsMessage.STATUS_UNDELIVERED:
         if eskiz_status in _OPERATOR_REJECTED:
-            text = "Operator rejected"
+            text = "Operator rad etdi"
         elif eskiz_status == "EXPIRED":
-            text = "Phone off or out of reach"
+            text = "Telefon o'chiq yoki aloqadan tashqarida"
         else:
-            text = "Not delivered"
+            text = "Yetkazilmadi"
     elif msg.status == SmsMessage.STATUS_REJECTED:
-        text = "Forbidden word" if "forbidden" in (msg.error or "").lower() else "eskiz refused"
+        text = "Taqiqlangan so'z" if "forbidden" in (msg.error or "").lower() else "eskiz rad etdi"
     elif msg.status == SmsMessage.STATUS_FAILED:
-        text = "No balance on eskiz" if eskiz.no_balance(msg.error) else "eskiz not reached"
+        text = "eskizda balans yo'q" if eskiz.no_balance(msg.error) else "eskizga ulanib bo'lmadi"
     elif msg.status == SmsMessage.STATUS_UNCERTAIN:
-        text = "Unknown — may have gone"
+        text = "Noma'lum — ketgan bo'lishi mumkin"
     else:
-        text = "Waiting for the operator"
-    return f"{text} · try {msg.attempts}" if msg.attempts > 1 else text
+        text = "Operator javobi kutilmoqda"
+    return f"{text} · {msg.attempts}-urinish" if msg.attempts > 1 else text
 
 
 class MessageExportView(_JournalView):
@@ -653,7 +668,7 @@ class MessageExportView(_JournalView):
                     msg.phone,
                     "; ".join(_groups(msg)),
                     operator_of(msg.phone),
-                    _KINDS.get(msg.kind, msg.kind),
+                    _KIND_WORDS.get(msg.kind, msg.kind),
                     _source(msg, labels)["label"],
                     _template_label(msg.template_eskiz_id, aliases),
                     msg.status,
@@ -686,7 +701,7 @@ class ResendView(_AdminView):
             return refused
         ids = campaigns._ints(request.data.get("ids"))
         if not ids or len(ids) > RESEND_MAX:
-            return _refused("ids", f"Send 1 to {RESEND_MAX} message ids.")
+            return _refused("ids", f"1 tadan {RESEND_MAX} tagacha xabar id sini yuboring.")
         today = timezone.localdate()
         resendable = {
             m.pk for m in SmsMessage.objects.filter(pk__in=ids, status__in=RESENDABLE) if resend.refusal(m, today) is None
@@ -782,7 +797,7 @@ class CampaignRetryView(_AdminView):
         try:
             campaigns.check_retryable(campaign)
             if not conf.is_configured():
-                return _refused("not_configured", "eskiz is not configured on the server.")
+                return _refused("not_configured", "Serverda eskiz sozlanmagan.")
             only_failed = campaign.status == SmsCampaign.STATUS_DONE  # ``retry`` claims it SENDING
             queued = campaigns.retry(campaign)
         except campaigns.CampaignRefused as exc:
@@ -813,14 +828,14 @@ def _debt_slots(pattern, raw, roles=_DEBT_ROLES) -> list[str]:
     if not isinstance(raw, list) or len(raw) != len(slots) or any(r not in roles for r in raw):
         raise SettingsRefused(
             "slots",
-            f"Choose {' or '.join(roles)} for each of the template's {len(slots)} slots: a warning types nothing in.",
+            f"Shablonning {len(slots)} ta joyining har biri uchun {' yoki '.join(roles)} ni tanlang: eslatma o'zi hech narsa yozmaydi.",
         )
     for number, (role, slot) in enumerate(zip(raw, slots), 1):
         if role == T.ROLE_STUDENT and slot["kind"] == "d":
-            raise SettingsRefused("slots", f"Slot {number} takes a number: it cannot hold a name.")
+            raise SettingsRefused("slots", f"{number}-joyga son yoziladi: unga ism sig'maydi.")
         if role == T.ROLE_BALANCE and (slot["kind"] == "d" or slot["max"] < _BALANCE_WORDS):
             raise SettingsRefused(
-                "slots", f"Slot {number} cannot hold the balance: it is written in groups of digits, up to {_BALANCE_WORDS} words."
+                "slots", f"{number}-joyga balans sig'maydi: balans raqam guruhlarida, {_BALANCE_WORDS} tagacha so'z bilan yoziladi."
             )
     return list(raw)
 
@@ -841,7 +856,7 @@ def _apply_template(row, prefix, data) -> list[str]:
             except (TypeError, ValueError):
                 template = None
         if template is None or not template.usable or not template.pattern:
-            raise SettingsRefused("template", "Pick a template eskiz has approved (service or ad price).")
+            raise SettingsRefused("template", "eskiz tasdiqlagan shablonni tanlang (xizmat yoki reklama narxida).")
         setattr(row, id_key, template.eskiz_id)
         setattr(row, f"{prefix}_pattern", template.pattern)
     pattern = getattr(row, f"{prefix}_pattern")
@@ -865,24 +880,24 @@ class SettingsView(_JournalView):
         try:
             if "debt_enabled" in data:
                 if not isinstance(data["debt_enabled"], bool):
-                    raise SettingsRefused("enabled", "debt_enabled is true or false.")
+                    raise SettingsRefused("enabled", "debt_enabled true yoki false bo'ladi.")
                 row.debt_enabled = data["debt_enabled"]
                 changed.append("debt_enabled")
             if "debt_hour" in data:
                 hour = data["debt_hour"]
                 if isinstance(hour, bool) or not isinstance(hour, int) or not 8 <= hour <= 20:
-                    raise SettingsRefused("hour", "The hour is a whole number from 8 to 20.")
+                    raise SettingsRefused("hour", "Soat 8 dan 20 gacha butun son bo'lsin.")
                 row.debt_hour = hour
                 changed.append("debt_hour")
             if "balance_enabled" in data:
                 if not isinstance(data["balance_enabled"], bool):
-                    raise SettingsRefused("enabled", "balance_enabled is true or false.")
+                    raise SettingsRefused("enabled", "balance_enabled true yoki false bo'ladi.")
                 row.balance_enabled = data["balance_enabled"]
                 changed.append("balance_enabled")
             if "balance_hour" in data:
                 hour = data["balance_hour"]
                 if isinstance(hour, bool) or not isinstance(hour, int) or not 8 <= hour <= 20:
-                    raise SettingsRefused("hour", "The hour is a whole number from 8 to 20.")
+                    raise SettingsRefused("hour", "Soat 8 dan 20 gacha butun son bo'lsin.")
                 row.balance_hour = hour
                 changed.append("balance_hour")
             changed += _apply_template(row, "warning", data)
@@ -908,7 +923,7 @@ class DebtPreviewView(_DebtView):
             try:
                 day = date.fromisoformat(raw)
             except ValueError:
-                return _refused("day", "day is YYYY-MM-DD.")
+                return _refused("day", "day YYYY-MM-DD ko'rinishida bo'lsin.")
         else:
             day = warnings.next_warning_day(_today()) or _today()
         planned = warnings.plan(now, today=day)
@@ -947,11 +962,11 @@ def _queue_send_now():
 class DebtSendNowView(_DebtView):
     def post(self, request):
         if not warnings.switched_on():
-            return _refused("disabled", "The debt warning is switched off (here, in the server's settings or the freeze).")
+            return _refused("disabled", "Qarz eslatmasi o'chirilgan (shu yerda, server sozlamalarida yoki muzlatishda).")
         if not warnings.is_warning_day(_today()):
-            return _refused("not_a_warning_day", f"Warnings go out on days 1 to {debt_freeze_day() - 1} only.")
+            return _refused("not_a_warning_day", f"Eslatmalar faqat oyning 1-kunidan {debt_freeze_day() - 1}-kunigacha yuboriladi.")
         if not conf.is_configured():
-            return _refused("not_configured", "eskiz is not configured on the server.")
+            return _refused("not_configured", "Serverda eskiz sozlanmagan.")
         _on_commit(_queue_send_now)
         return Response({"queued": True}, status=http.HTTP_202_ACCEPTED)
 
@@ -990,7 +1005,7 @@ class BalancePreviewView(_JournalView):
         if blocked := switchboard.balance_off_reason(row):
             pass
         elif not (row.low_pattern.strip() and row.frozen_pattern.strip()):
-            blocked = "both balance templates must be picked in /ops/sms first"
+            blocked = "avval /ops/sms da ikkala balans shablonini tanlang"
         return Response({
             "day": _today().isoformat(),
             "blocked": blocked,
@@ -1011,13 +1026,13 @@ def _queue_balance_now():
 class BalanceSendNowView(_AdminView):
     def post(self, request):
         if why := switchboard.balance_off_reason():
-            return _refused("disabled", f"The balance SMS cannot go out: {why}.")
+            return _refused("disabled", f"Balans SMS yuborilmaydi: {why}.")
         if not conf.is_configured():
-            return _refused("not_configured", "eskiz is not configured on the server.")
+            return _refused("not_configured", "Serverda eskiz sozlanmagan.")
         row = switchboard.current()
         if not (row.low_pattern.strip() and row.frozen_pattern.strip()):
             return _refused(
-                "templates", "Pick both balance templates first: nothing is sent without an approved text.",
+                "templates", "Avval ikkala balans shablonini tanlang: tasdiqlangan matnsiz hech narsa yuborilmaydi.",
                 status=http.HTTP_409_CONFLICT,
             )
         _on_commit(_queue_balance_now)
@@ -1063,7 +1078,7 @@ class TemplateDetailView(_AdminView):
         alias = request.data.get("alias")
         max_length = EskizTemplate._meta.get_field("alias").max_length
         if not isinstance(alias, str) or len(alias.strip()) > max_length:
-            return _refused("alias", f"A template's name is text of at most {max_length} characters.")
+            return _refused("alias", f"Shablon nomi ko'pi bilan {max_length} ta belgili matn bo'lsin.")
         row.alias = alias.strip()
         row.save(update_fields=["alias"])
         return Response({"template": template_row(row, _template_usage(template_eskiz_id=row.eskiz_id))})
@@ -1103,7 +1118,7 @@ class TestSmsView(_AdminView):
         data = request.data
         phone = normalize_phone(data.get("phone"))
         if not phone:
-            return _refused("phone", "Not an Uzbek phone number (998XXXXXXXXX).")
+            return _refused("phone", "Bu O'zbekiston telefon raqami emas (998XXXXXXXXX).")
         try:
             template = campaigns.usable_template(data.get("template_id"))
         except campaigns.CampaignRefused as exc:
@@ -1118,7 +1133,7 @@ class TestSmsView(_AdminView):
         except T.TemplateError as exc:
             return _refused("slots", str(exc))
         if not conf.is_configured():
-            return _refused("not_configured", "eskiz is not configured on the server.")
+            return _refused("not_configured", "Serverda eskiz sozlanmagan.")
         now = timezone.localtime(timezone.now())
         msg = deliver(
             eskiz.default_client(), kind=SmsMessage.KIND_TEST, run_on=now.date(),
@@ -1126,7 +1141,7 @@ class TestSmsView(_AdminView):
             created_by=request.user, template_eskiz_id=template.eskiz_id,
         )
         if msg is None:
-            return _refused("duplicate", "This test SMS was just sent: check the journal before sending it again.")
+            return _refused("duplicate", "Bu test SMS hozirgina yuborildi: qayta yuborishdan oldin jurnalni tekshiring.")
         return Response({"message": message_row(SmsMessage.objects.select_related("user", "created_by").get(pk=msg.pk))})
 
 

@@ -5,7 +5,7 @@ import { AreaChart, DonutChart, StackedBarChart } from "@/components/ui/charts";
 import { cn } from "@/lib/cn";
 import { OUTCOME_COLOR, outcomeSlicesMs } from "./look";
 import { OUTCOME } from "./outcome";
-import { monthLabel, plural } from "./format";
+import { monthLabel, plural, shownName } from "./format";
 import { LEVEL_NOUN, isGapNode } from "./tree";
 import type { MonthKey, MonthlyStats, TreeLevel, TreeNode, TrendPoint } from "./types";
 
@@ -91,19 +91,19 @@ export function ResultsDonut({ stats }: { stats: MonthlyStats }) {
   const slices = outcomeSlicesMs(t);
   return (
     <ChartCard
-      title="What happened this month"
-      description={`${monthLabel(stats.month)} · every student who was due to sit an exam.`}
+      title="Bu oy nima bo'ldi"
+      description={`${monthLabel(stats.month)} · imtihon topshirishi kerak bo'lgan har bir talaba.`}
     >
       <DonutChart
         data={slices}
         height={244}
         thickness={26}
-        centerLabel="Passed"
+        centerLabel="O'tdi"
         centerValue={t.pass_rate == null ? "—" : `${t.pass_rate}%`}
-        valueFormatter={(v) => `${v} student${v === 1 ? "" : "s"}`}
+        valueFormatter={(v) => `${v} ta talaba`}
         emptyMessage={{
-          title: "Nothing to show",
-          description: "Nobody was due to sit an exam in this month.",
+          title: "Ko'rsatadigan narsa yo'q",
+          description: "Bu oyda hech kim imtihon topshirishi kerak emas edi.",
         }}
       />
       <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5">
@@ -142,8 +142,8 @@ export function LevelBars({
   if (shown.length < MIN_BARS) return null;
 
   const data = shown.map((n) => ({
-    name: shortName(n.name),
-    full: n.name,
+    name: shortName(shownName(n.name)),
+    full: shownName(n.name),
     passed: n.passed ?? 0,
     failed: n.failed ?? 0,
     absent: (n.absent ?? 0) + (n.pending ?? 0),
@@ -151,14 +151,14 @@ export function LevelBars({
 
   return (
     <ChartCard
-      title={`Every ${noun}${scope ? ` in ${scope}` : ""}`}
+      title={`Barcha ${nounPlural}${scope ? ` (${shownName(scope)})` : ""}`}
       description={
         <>
-          {monthLabel(month)} · one bar per {noun}, as tall as the number of students it was
-          due to sit.
-          {hidden > 0 ? ` ${plural(hidden, noun, nounPlural)} left out: nobody was due to sit there.` : ""}
+          {monthLabel(month)} · har bir {noun} uchun bitta ustun, balandligi u yerda imtihon
+          topshirishi kerak bo&apos;lgan talabalar soniga teng.
+          {hidden > 0 ? ` ${plural(hidden, noun)} ko'rsatilmadi: u yerda hech kim imtihon topshirishi kerak emas edi.` : ""}
           {plottable.length > shown.length
-            ? ` Showing the first ${shown.length}; the rest are in the table below.`
+            ? ` Birinchi ${shown.length} tasi ko'rsatilgan; qolganlari quyidagi jadvalda.`
             : ""}
         </>
       }
@@ -169,7 +169,7 @@ export function LevelBars({
         xKey="name"
         series={STACK_SERIES}
         height={260}
-        valueFormatter={(v) => `${v} student${v === 1 ? "" : "s"}`}
+        valueFormatter={(v) => `${v} ta talaba`}
       />
     </ChartCard>
   );
@@ -187,7 +187,7 @@ export function TrendChart({
 }) {
   if (error) {
     return (
-      <ChartCard title="Month by month" description="Could not load the earlier months.">
+      <ChartCard title="Oyma-oy" description="Oldingi oylar yuklanmadi.">
         <p className="py-8 text-center text-[14px] text-ms-fg-3">{error}</p>
       </ChartCard>
     );
@@ -213,21 +213,23 @@ export function TrendChart({
 
   return (
     <ChartCard
-      title="Month by month"
+      title="Oyma-oy"
       description={
         move == null
-          ? "The share of students who passed, in every month the learning center has sat one."
-          : `${monthLabel(latest.month)} is ${move === 0 ? "the same as" : `${Math.abs(move)} points ${move > 0 ? "above" : "below"}`} ${monthLabel(previous.month)}.`
+          ? "O'quv markaz imtihon o'tkazgan har bir oyda o'tgan talabalar ulushi."
+          : move === 0
+            ? `${monthLabel(latest.month)} natijasi ${monthLabel(previous.month)} bilan bir xil.`
+            : `${monthLabel(latest.month)} natijasi ${monthLabel(previous.month)} ga nisbatan ${Math.abs(move)} punkt ${move > 0 ? "yuqori" : "past"}.`
       }
     >
       <AreaChart
         data={data}
         xKey="name"
-        series={[{ key: "rate", label: "Pass rate", color: "var(--ms-primary)" }]}
+        series={[{ key: "rate", label: "O'tish foizi", color: "var(--ms-primary)" }]}
         height={200}
         loading={loading}
         valueFormatter={(v) => `${v}%`}
-        emptyMessage={{ title: "No earlier months", description: "This is the first month with results." }}
+        emptyMessage={{ title: "Oldingi oylar yo'q", description: "Bu natijali birinchi oy." }}
       />
     </ChartCard>
   );

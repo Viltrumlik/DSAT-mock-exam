@@ -133,11 +133,11 @@ class AdminItemDetailView(_StaffView):
             item.is_active = False
             item.save(update_fields=["is_active", "updated_at"])
             return Response({
-                "detail": "Students have ordered this, so it was hidden rather than deleted.",
+                "detail": "Talabalar buni buyurtma qilgan, shuning uchun o'chirilmadi, yashirildi.",
                 "deleted": False,
             })
         item.delete()
-        return Response({"detail": "Deleted.", "deleted": True})
+        return Response({"detail": "O'chirildi.", "deleted": True})
 
 
 class AdminOrdersView(_StaffView):
@@ -150,7 +150,7 @@ class AdminOrdersView(_StaffView):
             orders = orders.filter(status=status_filter)
         return Response({
             "orders": ShopOrderSerializer(
-                orders[:200], many=True, context={"request": request}
+                orders[:200], many=True, context={"request": request, "admin": True}
             ).data
         })
 
@@ -166,4 +166,4 @@ class AdminOrderSettleView(_StaffView):
                 order = services.fulfil(order_id, actor=request.user, note=note)
         except ValidationError as exc:
             return Response({"detail": "; ".join(exc.messages)}, status=400)
-        return Response(ShopOrderSerializer(order, context={"request": request}).data)
+        return Response(ShopOrderSerializer(order, context={"request": request, "admin": True}).data)

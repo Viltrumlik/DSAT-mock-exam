@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { filterCommands, type Command } from "./commands";
 import { useEntitySearch, type EntityKind, type HitBadge } from "./entitySearch";
+import { useConsoleLang } from "./ui/lang";
 
 const BADGE: Record<HitBadge["tone"], string> = {
   critical: "bg-ms-critical-soft text-ms-critical-fg",
@@ -19,6 +20,16 @@ const BADGE: Record<HitBadge["tone"], string> = {
 };
 
 const NOUN: Record<EntityKind, string> = { Students: "students", Classes: "classes", Questions: "questions" };
+/** The admin console's words for what it searches, and for the result groups' headings. */
+const NOUN_UZ: Record<EntityKind, string> = { Students: "talabalar", Classes: "guruhlar", Questions: "savollar" };
+const GROUP_UZ: Record<Command["group"], string> = {
+  Pinned: "Saqlanganlar",
+  Pages: "Sahifalar",
+  Actions: "Amallar",
+  Students: "Talabalar",
+  Classes: "Guruhlar",
+  Questions: "Savollar",
+};
 
 function Highlight({ text, query }: { text: string; query: string }): ReactNode {
   const q = query.trim();
@@ -60,6 +71,8 @@ export function CommandPalette({
   hotkey?: boolean;
 }) {
   const router = useRouter();
+  // Uzbek in the admin console; the builder keeps its English (`useConsoleLang`).
+  const en = useConsoleLang() === "en";
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -170,7 +183,7 @@ export function CommandPalette({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Search"
+        aria-label={en ? "Search" : "Qidirish"}
         onKeyDown={trapTab}
         className={`${closing ? "animate-ms-dialog-out" : "animate-ms-dialog-in"} absolute inset-0 flex flex-col overflow-hidden bg-ms-card shadow-ms-3 sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-[12vh] sm:max-h-[min(560px,76vh)] sm:w-[min(640px,calc(100vw-32px))] sm:-translate-x-1/2 sm:rounded-ms-pop`}
       >
@@ -183,9 +196,26 @@ export function CommandPalette({
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={results.length ? optionId(current) : undefined}
-            aria-label={entityKinds.length ? `Search ${entityKinds.map((k) => NOUN[k]).join(", ")}, pages and actions` : "Search pages and actions"}
+            aria-label={
+              en
+                ? entityKinds.length
+                  ? `Search ${entityKinds.map((k) => NOUN[k]).join(", ")}, pages and actions`
+                  : "Search pages and actions"
+                : entityKinds.length
+                  ? `Qidirish: ${entityKinds.map((k) => NOUN_UZ[k]).join(", ")}, sahifalar va amallar`
+                  : "Qidirish: sahifalar va amallar"
+            }
             value={query}
-            placeholder={placeholder ?? (entityKinds.length ? `Search ${entityKinds.map((k) => NOUN[k]).join(", ")}, pages…` : "Search pages and actions…")}
+            placeholder={
+              placeholder ??
+              (en
+                ? entityKinds.length
+                  ? `Search ${entityKinds.map((k) => NOUN[k]).join(", ")}, pages…`
+                  : "Search pages and actions…"
+                : entityKinds.length
+                  ? `Qidirish: ${entityKinds.map((k) => NOUN_UZ[k]).join(", ")}, sahifalar…`
+                  : "Qidirish: sahifalar va amallar…")
+            }
             onChange={(e) => {
               setQuery(e.target.value);
               setActive(0);
@@ -209,28 +239,30 @@ export function CommandPalette({
                 <span className="animate-ms-spin inline-flex">
                   <Icon name="loader" size="sm" />
                 </span>
-                Searching {NOUN[g.kind]}…
+                {en ? `Searching ${NOUN[g.kind]}…` : `Qidirilmoqda: ${NOUN_UZ[g.kind]}…`}
               </>
             ) : (
               <>
                 <Icon name="alert" size="sm" className="text-ms-critical-fg" />
-                <span className="text-ms-critical-fg">Couldn’t search {NOUN[g.kind]}.</span>
+                <span className="text-ms-critical-fg">{en ? `Couldn’t search ${NOUN[g.kind]}.` : `Xatolik yuz berdi: ${NOUN_UZ[g.kind]} qidirilmadi.`}</span>
                 <button type="button" onClick={retry} className="ms-transition ml-auto min-h-9 rounded-[8px] px-2.5 font-semibold text-ms-primary-text hover:bg-ms-surface-2">
-                  Retry
+                  {en ? "Retry" : "Qayta urinish"}
                 </button>
               </>
             )}
           </div>
         ))}
-        <div id={listId} role="listbox" aria-label="Results" className="min-h-0 flex-1 overflow-y-auto p-1.5">
+        <div id={listId} role="listbox" aria-label={en ? "Results" : "Natijalar"} className="min-h-0 flex-1 overflow-y-auto p-1.5">
           {results.length === 0 && pending.length === 0 ? (
             <p className="px-4 py-10 text-center text-[14px] text-ms-fg-3">
-              Nothing called “{query.trim()}”. Try a page name — Students, Finance, Full mocks.
+              {en
+                ? `Nothing called “${query.trim()}”. Try a page name — Students, Finance, Full mocks.`
+                : `“${query.trim()}” topilmadi. Bo'lim nomini yozing — Talabalar, Moliya, Guruhlar.`}
             </p>
           ) : (
             groups.map((group) => (
-              <div key={group.name} role="group" aria-label={group.name}>
-                <div className="px-2.5 pb-1 pt-2.5 text-[13px] font-semibold text-ms-fg-3">{group.name}</div>
+              <div key={group.name} role="group" aria-label={en ? group.name : GROUP_UZ[group.name]}>
+                <div className="px-2.5 pb-1 pt-2.5 text-[13px] font-semibold text-ms-fg-3">{en ? group.name : GROUP_UZ[group.name]}</div>
                 {group.items.map(({ command, index }) => {
                   const selected = index === current;
                   return (
@@ -265,9 +297,9 @@ export function CommandPalette({
         </div>
 
         <div className="hidden shrink-0 items-center gap-4 border-t border-ms-border bg-ms-surface px-4 py-2 text-[12px] text-ms-fg-3 sm:flex">
-          <span><kbd className="font-ms-mono">↑ ↓</kbd> move</span>
-          <span><kbd className="font-ms-mono">Enter</kbd> open</span>
-          <span><kbd className="font-ms-mono">Esc</kbd> close</span>
+          <span><kbd className="font-ms-mono">↑ ↓</kbd> {en ? "move" : "tanlash"}</span>
+          <span><kbd className="font-ms-mono">Enter</kbd> {en ? "open" : "ochish"}</span>
+          <span><kbd className="font-ms-mono">Esc</kbd> {en ? "close" : "yopish"}</span>
         </div>
       </div>
     </div>,

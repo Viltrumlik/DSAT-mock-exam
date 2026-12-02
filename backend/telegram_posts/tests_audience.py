@@ -62,12 +62,12 @@ class ResolveTests(TestCase):
 
 class LabelTests(TestCase):
     def test_labels(self):
-        self.assertEqual(audience.label(), "All groups")
-        self.assertEqual(audience.label(subjects=[MATH]), "Math · all levels")
-        self.assertEqual(audience.label(levels=["senior", "middle"]), "All subjects · senior, middle")
+        self.assertEqual(audience.label(), "Barcha guruhlar")
+        self.assertEqual(audience.label(subjects=[MATH]), "Math · barcha darajalar")
+        self.assertEqual(audience.label(levels=["senior", "middle"]), "Barcha fanlar · senior, middle")
         self.assertEqual(audience.label(subjects=[MATH, ENGLISH], levels=["junior"]), "Math + English · junior")
-        self.assertEqual(audience.label(classroom_ids=[4, 9]), "2 chosen groups")
-        self.assertEqual(audience.label(classroom_ids=[4]), "1 chosen group")
+        self.assertEqual(audience.label(classroom_ids=[4, 9]), "2 ta tanlangan guruh")
+        self.assertEqual(audience.label(classroom_ids=[4]), "1 ta tanlangan guruh")
 
 
 class ForPostTests(TestCase):

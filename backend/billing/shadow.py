@@ -332,7 +332,7 @@ def watch(now, *, allow_mass: bool = False) -> Result:
     for membership in LcupMembership.objects.select_related("group", "student").iterator():
         state = _state_of(membership)
         if state is None:
-            result.alerts.append(f"Unknown lc-up status {membership.lcup_status!r} on membership {membership.pk}")
+            result.alerts.append(f"lc-up'ning noma'lum holati {membership.lcup_status!r}: a'zolik {membership.pk}")
             continue
         seat = seats.get((membership.student.lcup_student_id, membership.group.lcup_group_id))
         if seat is None and state == SeatState.LEFT:
@@ -342,7 +342,7 @@ def watch(now, *, allow_mass: bool = False) -> Result:
             plan.append((membership, seat, state, details))
     ended = sum(1 for _, seat, state, _ in plan if seat and seat.state == SeatState.ACTIVE and state != SeatState.ACTIVE)
     if ended > MAX_ENDS_PER_TICK and not allow_mass:
-        result.alerts.append(f"{ended} seats ended at once: waiting for a person (manage.py billing_tick --allow-mass)")
+        result.alerts.append(f"{ended} ta o'rin birdaniga tugadi: odam tasdig'i kutilmoqda (manage.py billing_tick --allow-mass)")
         return result
     for membership, seat, state, details in plan:
         try:
@@ -391,7 +391,7 @@ def compare(now=None) -> BillingRun:
     if not sync_healthy(now):
         return BillingRun.objects.create(
             kind=BillingRun.Kind.COMPARE, day=today, finished_at=timezone.now(), ok=False,
-            alerts=["The last lc-up sync failed or is too old, so nothing was compared."],
+            alerts=["lc-up bilan oxirgi sinxronlash xato bo'lgan yoki juda eski, shuning uchun hech narsa solishtirilmadi."],
         )
     people = lcup_people()
     ours = dict(

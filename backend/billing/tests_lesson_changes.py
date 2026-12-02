@@ -294,8 +294,13 @@ class MonthRuleTests(TestCase):
 
 class LabelTests(TestCase):
     def test_a_moved_lesson_reads_lesson_moved(self):
-        self.assertEqual(_row_label(Entry(key="moved:3:2026-12-07", kind=EntryKind.CHARGE)), "Lesson (moved)")
-        self.assertEqual(_row_label(Entry(key="lesson:3:2026-12-07", kind=EntryKind.CHARGE)), "Lesson")
+        self.assertEqual(_row_label(Entry(key="moved:3:2026-12-07", kind=EntryKind.CHARGE)), "Dars (ko'chirilgan)")
+        self.assertEqual(_row_label(Entry(key="lesson:3:2026-12-07", kind=EntryKind.CHARGE)), "Dars")
+
+    def test_every_other_row_reads_in_uzbek_as_the_console_shows_it(self):
+        self.assertEqual(_row_label(Entry(key="opening:3", kind=EntryKind.OPENING)), "Boshlang'ich balans")
+        self.assertEqual(_row_label(Entry(key="manual:x", kind=EntryKind.PAYMENT)), "To'lov")
+        self.assertEqual(_row_label(Entry(key="manual:y", kind=EntryKind.ADJUST)), "Tuzatish")
 
 
 class FirstMonthMoveTests(Case):

@@ -140,46 +140,46 @@ describe("the plan", () => {
     await render();
     expect(api.classwork).toHaveBeenCalledWith(3, 12);
     expect(api.contentOptions).toHaveBeenCalledWith("MATH", "junior", 12);
-    expect(host.textContent).toContain("Lesson timetable");
-    expect(host.textContent).toContain("110 min total");
+    expect(host.textContent).toContain("Dars jadvali");
+    expect(host.textContent).toContain("Jami: 110 daqiqa");
     expect(Array.from(host.querySelectorAll("thead th")).map((th) => th.textContent)).toEqual([
-      "Stage", "Homework", "New topic", "Break", "Exercises", "Revision",
+      "Bosqich", "Uy vazifasi", "Yangi mavzu", "Tanaffus", "Mashqlar", "Takrorlash",
     ]);
 
     const review = block("HOMEWORK_REVIEW");
-    expect(review.textContent).toContain("Session 1: Reading");
+    expect(review.textContent).toContain("1-dars: Reading");
     expect(review.textContent).toContain("Read page one.");
-    expect(review.textContent).toContain("Inference drillAssessment");
+    expect(review.textContent).toContain("Inference drillTest");
     expect(review.textContent).toContain("Past paper #77Past paper");
     expect(review.querySelector<HTMLAnchorElement>('a[href="https://files.test/notes.pdf"]')!.textContent).toContain("notes.pdf");
-    expect(review.querySelector<HTMLAnchorElement>('a[href="https://example.com/slides"]')!.textContent).toBe("SlidesLink");
+    expect(review.querySelector<HTMLAnchorElement>('a[href="https://example.com/slides"]')!.textContent).toBe("SlidesHavola");
 
     expect(host.querySelector<HTMLInputElement>("#cw-title")!.value).toBe("Linear equations");
-    expect(host.querySelector('label[for="cw-title"]')!.textContent).toBe("Title *");
+    expect(host.querySelector('label[for="cw-title"]')!.textContent).toBe("Sarlavha *");
     expect(host.querySelector<HTMLTextAreaElement>("#cw-inst")!.value).toBe("Teach slope.");
     expect(block("NEW_TOPIC").querySelector('a[href="https://files.test/slides.pdf"]')).not.toBeNull();
-    expect(pickList("Assessments for the new topic").textContent).toContain("1 selected");
-    expect(block("BREAK").textContent).toContain("No setup needed.");
-    expect(block("REVISION").textContent).toContain("Add exercises above — revision re-opens them.");
-    expect(host.textContent).toContain("Add a new-topic title and instructions to finish.");
+    expect(pickList("Yangi mavzu uchun testlar").textContent).toContain("1 ta tanlandi");
+    expect(block("BREAK").textContent).toContain("Sozlash shart emas.");
+    expect(block("REVISION").textContent).toContain("Yuqorida mashq qo'shing — takrorlash ularni qayta ochadi.");
+    expect(host.textContent).toContain("Tugatish uchun yangi mavzu sarlavhasi va ko'rsatmalarini yozing.");
   });
 
   it("says when the first session has nothing to review", async () => {
     api.classwork.mockResolvedValue(classwork({ homework_review: null }));
     await render();
-    expect(block("HOMEWORK_REVIEW").textContent).toContain("This is the first session — there is no previous homework to review.");
+    expect(block("HOMEWORK_REVIEW").textContent).toContain("Bu birinchi dars — ko'rib chiqiladigan oldingi uy vazifasi yo'q.");
   });
 
   it("adds up the minutes as a stage changes", async () => {
     await render();
-    await type(host.querySelector<HTMLInputElement>('input[aria-label="Break minutes"]')!, "15");
-    expect(host.textContent).toContain("115 min total");
+    await type(host.querySelector<HTMLInputElement>('input[aria-label="Tanaffus: daqiqa"]')!, "15");
+    expect(host.textContent).toContain("Jami: 115 daqiqa");
   });
 
   it("says when the plan could not load", async () => {
     api.classwork.mockRejectedValue(new Error("down"));
     await render();
-    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Could not load the classwork plan.");
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Xatolik yuz berdi: sinf ishi rejasi yuklanmadi.");
   });
 });
 
@@ -190,20 +190,20 @@ describe("pick lists", () => {
       assessment_sets: Array.from({ length: 6 }, (_, i) => ({ id: 40 + i, title: `Set ${i}`, subject: "math", category: "", description: "", question_count: 5 })),
     });
     await render();
-    const list = pickList("Assessments");
-    const search = list.querySelector<HTMLInputElement>('input[placeholder="Search assessments…"]')!;
+    const list = pickList("Testlar");
+    const search = list.querySelector<HTMLInputElement>('input[placeholder="Qidirish…"]')!;
     await type(search, "set 3");
     expect(list.querySelectorAll("button[aria-pressed]")).toHaveLength(1);
     await type(search, "zzz");
-    expect(list.textContent).toContain("No matches for “zzz”.");
+    expect(list.textContent).toContain("“zzz” bo'yicha hech narsa topilmadi.");
   });
 
   it("says when there is nothing to pick", async () => {
     api.contentOptions.mockResolvedValue({ ...OPTIONS, assessment_sets: [], practice_tests: [] });
     await render();
-    expect(pickList("Assessments").textContent).toContain("No assessment sets for this level yet.");
-    expect(pickList("Past papers & practice tests").textContent).toContain("No past papers for this subject.");
-    expect(block("EXERCISES").textContent).toContain("No published vocabulary sets yet.");
+    expect(pickList("Testlar").textContent).toContain("Bu daraja uchun hali test to'plami yo'q.");
+    expect(pickList("Past paperlar va amaliy testlar").textContent).toContain("Bu fan uchun past paper yo'q.");
+    expect(block("EXERCISES").textContent).toContain("Hali nashr qilingan lug'at to'plami yo'q.");
   });
 });
 
@@ -212,13 +212,13 @@ describe("saving", () => {
     const saved = classwork({ is_ready: true });
     api.saveClasswork.mockResolvedValue(saved);
     await render();
-    await click(buttonIn(pickList("Assessments"), "Grammar set"));
-    await click(buttonIn(pickList("Past papers & practice tests"), "May 2024"));
-    expect(block("REVISION").textContent).toContain("Revision covers the 2 items selected in Exercises.");
+    await click(buttonIn(pickList("Testlar"), "Grammar set"));
+    await click(buttonIn(pickList("Past paperlar va amaliy testlar"), "May 2024"));
+    expect(block("REVISION").textContent).toContain("Takrorlash Mashqlar bo'limida tanlangan 2 ta bandni qamraydi.");
     await type(host.querySelector<HTMLTextAreaElement>("#cw-rev")!, "Watch the signs.");
     await type(host.querySelector<HTMLInputElement>("#cw-title")!, "  Slope  ");
 
-    await click(buttonIn(host, "Save classwork"));
+    await click(buttonIn(host, "Sinf ishini saqlash"));
     expect(api.saveClasswork).toHaveBeenCalledTimes(1);
     expect(api.saveClasswork).toHaveBeenCalledWith(3, 12, {
       homework_review_minutes: 20,
@@ -239,15 +239,15 @@ describe("saving", () => {
       exercise_vocabulary_set_ids: [],
     });
     expect(onSaved).toHaveBeenCalledWith(saved);
-    expect(host.textContent).toContain("Classwork ready.");
-    expect(host.textContent).toMatch(/Classwork ready\. Saved .+\./);
+    expect(host.textContent).toContain("Sinf ishi tayyor.");
+    expect(host.textContent).toMatch(/Sinf ishi tayyor\. Saqlandi: \d{2}:\d{2}\./);
   });
 
   it("says when the plan could not be saved", async () => {
     api.saveClasswork.mockRejectedValue(new Error("down"));
     await render();
-    await click(buttonIn(host, "Save classwork"));
-    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Could not save the classwork plan.");
+    await click(buttonIn(host, "Sinf ishini saqlash"));
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Xatolik yuz berdi: sinf ishi rejasi saqlanmadi.");
     expect(onSaved).not.toHaveBeenCalled();
   });
 });

@@ -79,7 +79,7 @@ class AccountRankTests(TestCase):
     def test_refusal_says_who_may(self):
         res = self._patch(self.admin, self.owner, {"first_name": "Xavier"})
         self.assertEqual(res.status_code, 403)
-        self.assertIn("owner", str(res.data.get("detail", "")).lower())
+        self.assertIn("faqat ega", str(res.data.get("detail", "")).lower())
 
     # ── …and on an equal or hidden-owner account ──────────────────────────────────────────────────
     def test_admin_cannot_change_another_admin(self):

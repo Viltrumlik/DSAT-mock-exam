@@ -101,9 +101,9 @@ describe("MidtermEvidence", () => {
     const out = await render(
       <MidtermEvidence classroomId={11} midtermId={7} retakeCount={null} />,
     );
-    expect(out).toContain("This paper has 2 retakes");
-    expect(out).toContain("headed below by Midterm 12 Retake");
-    expect(out).toContain("counts a pass on any of them");
+    expect(out).toContain("Bu imtihonning 2 ta qayta topshirishi bor");
+    expect(out).toContain("quyidagi ustun Midterm 12 Retake nomi bilan");
+    expect(out).toContain("ulardan istalganida o'tish o'tgan deb hisoblanadi");
     // The hedge is gone: nothing on screen says the count is unknown.
     expect(out).not.toContain("if this one has a second retake");
   });
@@ -111,7 +111,7 @@ describe("MidtermEvidence", () => {
   it("says nothing extra when there is exactly one retake", async () => {
     midtermCall.mockResolvedValue(report());
     const out = await render(<MidtermEvidence classroomId={11} midtermId={7} retakeCount={1} />);
-    expect(out).not.toContain("retakes");
+    expect(out).not.toContain("ta qayta topshirishi bor");
     expect(out).not.toContain("first retake");
     expect(out).toContain("results table");
   });
@@ -122,8 +122,8 @@ describe("MidtermEvidence", () => {
       report({ retakes: [retake(), retake({ id: 9, title: "Retake B", score_ceiling: 100 })] }),
     );
     const out = await render(<MidtermEvidence classroomId={11} midtermId={7} />);
-    expect(out).toContain("not all scored out of the same total");
-    expect(out).toContain("against its own pass mark");
+    expect(out).toContain("bir xil umumiy balldan baholanmagan");
+    expect(out).toContain("o'z o'tish baliga solishtiring");
   });
 
   it("falls back to the caller's count only when the payload carries no list", async () => {
@@ -132,7 +132,7 @@ describe("MidtermEvidence", () => {
     delete legacy.retakes;
     midtermCall.mockResolvedValue(legacy);
     const out = await render(<MidtermEvidence classroomId={11} midtermId={7} retakeCount={3} />);
-    expect(out).toContain("This paper has 3 retakes");
+    expect(out).toContain("Bu imtihonning 3 ta qayta topshirishi bor");
   });
 
   it("says nothing about retakes on a paper that has none", async () => {
@@ -140,14 +140,14 @@ describe("MidtermEvidence", () => {
     const out = await render(
       <MidtermEvidence classroomId={11} midtermId={7} retakeCount={null} />,
     );
-    expect(out).not.toContain("retake");
+    expect(out).not.toContain("qayta topshirish");
     expect(out).toContain("results table");
   });
 
   it("renders a failed fetch as a failure, never as an empty roster", async () => {
     midtermCall.mockRejectedValue(new Error("boom"));
     const out = await render(<MidtermEvidence classroomId={11} midtermId={7} />);
-    expect(out).toContain("Could not load the per-student results for this paper");
+    expect(out).toContain("bu imtihonning talabalar bo'yicha natijalari yuklanmadi");
     expect(out).not.toContain("results table");
   });
 });

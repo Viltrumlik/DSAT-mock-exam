@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { inputShell } from "@/features/console/ui";
-import { shortDay } from "@/features/ops/detail/groupFacts";
+import { inputShell, uzDateShort } from "@/features/console/ui";
 import { ConfirmDialog } from "@/features/ops/people/ConfirmDialog";
 import { serverReason } from "../classroomsApi";
 import {
@@ -43,13 +42,13 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
 
 function ReasonField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
-    <Labelled label="Reason">
+    <Labelled label="Sabab">
       <textarea
         rows={2}
         maxLength={REASON_MAX}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Why, for the history and the ledger"
+        placeholder="Nima uchun — tarix va kassa uchun"
         className={INPUT}
       />
     </Labelled>
@@ -69,7 +68,7 @@ function useChange(send: () => Promise<LessonChangeResult>, ready: () => string 
     try {
       setDone(await send());
     } catch (e: unknown) {
-      setError(serverReason(e, "That did not go through. Try again."));
+      setError(serverReason(e, "Amalga oshmadi. Qayta urinib ko'ring."));
     } finally {
       setBusy(false);
     }
@@ -86,10 +85,10 @@ function Done({ title, lines, onDone }: { title: string; lines: string[]; onDone
       ))}
     </div>
   );
-  return <ConfirmDialog title={title} body={body} confirmLabel="Done" cancelLabel={null} busy={false} onCancel={onDone} onConfirm={onDone} />;
+  return <ConfirmDialog title={title} body={body} confirmLabel="Tayyor" cancelLabel={null} busy={false} onCancel={onDone} onConfirm={onDone} />;
 }
 
-const needReason = (reason: string) => (reason.trim() ? null : "A lesson change needs a reason.");
+const needReason = (reason: string) => (reason.trim() ? null : "Darsni o'zgartirish uchun sabab kiriting.");
 
 export function CancelLessonDialog({
   roomId,
@@ -106,19 +105,19 @@ export function CancelLessonDialog({
 }) {
   const [reason, setReason] = useState("");
   const change = useChange(() => cancelLesson(roomId, { day, reason: reason.trim() }), () => needReason(reason));
-  if (change.done) return <Done title={`Lesson of ${shortDay(day)} cancelled`} lines={[givenBackLine(change.done.money)]} onDone={onDone} />;
+  if (change.done) return <Done title={`${uzDateShort(day)} darsi bekor qilindi`} lines={[givenBackLine(change.done.money)]} onDone={onDone} />;
   return (
     <ConfirmDialog
-      title={`Cancel the lesson of ${shortDay(day)}?`}
-      confirmLabel="Cancel lesson"
-      cancelLabel="Back"
+      title={`${uzDateShort(day)} darsi bekor qilinsinmi?`}
+      confirmLabel="Darsni bekor qilish"
+      cancelLabel="Orqaga"
       danger
       busy={change.busy}
       onCancel={() => (change.busy ? undefined : onClose())}
       onConfirm={() => void change.submit()}
       body={
         <>
-          <p>That day is not charged. A lesson already charged for it is given back, and the reason stays on the row.</p>
+          <p>{"Bu kun uchun to'lov hisoblanmaydi. U uchun allaqachon hisoblangan dars puli qaytariladi, sabab esa yozuvda qoladi."}</p>
           <ReasonField value={reason} onChange={setReason} />
           <Refusal text={change.error} />
         </>
@@ -143,27 +142,27 @@ export function MoveLessonDialog({
   const [reason, setReason] = useState("");
   const change = useChange(
     () => moveLesson(roomId, { day, new_day: newDay, reason: reason.trim() }),
-    () => (newDay ? needReason(reason) : "Choose the day it moves to."),
+    () => (newDay ? needReason(reason) : "Dars ko'chiriladigan kunni tanlang."),
   );
   if (change.done) {
     const to = change.done.change.new_day ?? newDay;
     // Charged only when the money says so: a month-paid class, a new student's first month or a day still ahead is
     // only held there (charged on the day, if at all).
-    const when = change.done.money.charged ? `Charged on ${shortDay(to)}` : `Held on ${shortDay(to)}`;
-    return <Done title={`Lesson moved to ${shortDay(to)}`} lines={[when, netLine(change.done.money)]} onDone={onDone} />;
+    const when = change.done.money.charged ? `${uzDateShort(to)} kuni hisoblandi` : `${uzDateShort(to)} kuniga qoldirildi`;
+    return <Done title={`Dars ${uzDateShort(to)}ga ko'chirildi`} lines={[when, netLine(change.done.money)]} onDone={onDone} />;
   }
   return (
     <ConfirmDialog
-      title={`Move the lesson of ${shortDay(day)}?`}
-      confirmLabel="Move lesson"
-      cancelLabel="Back"
+      title={`${uzDateShort(day)} darsi ko'chirilsinmi?`}
+      confirmLabel="Darsni ko'chirish"
+      cancelLabel="Orqaga"
       busy={change.busy}
       onCancel={() => (change.busy ? undefined : onClose())}
       onConfirm={() => void change.submit()}
       body={
         <>
-          <p>It is charged once, on the new day. {shortDay(day)} is not charged, and a lesson already charged for it is given back.</p>
-          <Labelled label="New day">
+          <p>{`Dars bir marta, yangi kunda hisoblanadi. ${uzDateShort(day)} kuni hisoblanmaydi, u uchun allaqachon hisoblangan dars puli qaytariladi.`}</p>
+          <Labelled label="Yangi kun">
             <input type="date" value={newDay} onChange={(e) => setNewDay(e.target.value)} className={INPUT} />
           </Labelled>
           <ReasonField value={reason} onChange={setReason} />
@@ -188,21 +187,21 @@ export function HolidayDialog({
   const [reason, setReason] = useState("");
   const change = useChange(
     () => setHoliday({ day: date, reason: reason.trim() }),
-    () => (date ? needReason(reason) : "Choose the day."),
+    () => (date ? needReason(reason) : "Kunni tanlang."),
   );
-  if (change.done) return <Done title={`${shortDay(date)} is a centre holiday`} lines={[givenBackLine(change.done.money)]} onDone={onDone} />;
+  if (change.done) return <Done title={`${uzDateShort(date)} — markaz dam olish kuni`} lines={[givenBackLine(change.done.money)]} onDone={onDone} />;
   return (
     <ConfirmDialog
-      title="Set a centre holiday"
-      confirmLabel="Set holiday"
-      cancelLabel="Back"
+      title="Markaz dam olish kunini belgilash"
+      confirmLabel="Dam olish kunini belgilash"
+      cancelLabel="Orqaga"
       busy={change.busy}
       onCancel={() => (change.busy ? undefined : onClose())}
       onConfirm={() => void change.submit()}
       body={
         <>
-          <p>Every group with a lesson that day has it cancelled. Lessons already charged for it are given back.</p>
-          <Labelled label="Day">
+          <p>{"O'sha kuni darsi bor har bir guruhning darsi bekor qilinadi. Allaqachon hisoblangan darslar puli qaytariladi."}</p>
+          <Labelled label="Kun">
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} />
           </Labelled>
           <ReasonField value={reason} onChange={setReason} />
@@ -216,10 +215,10 @@ export function HolidayDialog({
 /** What an undo will do, in words: the day is held and charged again. */
 function undoWords(change: { kind: string; day: string; new_day?: string | null; holiday?: boolean }): string {
   if (change.kind === "move" && change.new_day) {
-    return `The lesson goes back to ${shortDay(change.day)} and is charged then, not on ${shortDay(change.new_day)}.`;
+    return `Dars ${uzDateShort(change.day)}ga qaytadi va ${uzDateShort(change.new_day)} kuni emas, o'sha kuni hisoblanadi.`;
   }
-  if (change.holiday) return `Every group's lesson on ${shortDay(change.day)} is held and charged again.`;
-  return `The lesson of ${shortDay(change.day)} is held and charged again.`;
+  if (change.holiday) return `${uzDateShort(change.day)} kuni barcha guruhlarning darsi qayta o'tadi va hisoblanadi.`;
+  return `${uzDateShort(change.day)} darsi qayta o'tadi va hisoblanadi.`;
 }
 
 export function UndoChangeDialog({
@@ -240,23 +239,23 @@ export function UndoChangeDialog({
     try {
       setDone(await undoLessonChange(change.id));
     } catch (e: unknown) {
-      setError(serverReason(e, "That did not go through. Try again."));
+      setError(serverReason(e, "Amalga oshmadi. Qayta urinib ko'ring."));
     } finally {
       setBusy(false);
     }
   };
-  if (done) return <Done title="Change undone" lines={[netLine(done.money)]} onDone={onDone} />;
+  if (done) return <Done title="O'zgarish bekor qilindi" lines={[netLine(done.money)]} onDone={onDone} />;
   return (
     <ConfirmDialog
-      title="Undo this change?"
-      confirmLabel="Undo"
-      cancelLabel="Back"
+      title="Bu o'zgarish bekor qilinsinmi?"
+      confirmLabel="Ortga qaytarish"
+      cancelLabel="Orqaga"
       busy={busy}
       onCancel={() => (busy ? undefined : onClose())}
       onConfirm={() => void undo()}
       body={
         <>
-          <p>{undoWords(change)} Nothing is deleted: the change and its reason stay in the history.</p>
+          <p>{`${undoWords(change)} Hech narsa o'chirilmaydi: o'zgarish va uning sababi tarixda qoladi.`}</p>
           <Refusal text={error} />
         </>
       }

@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import type { IconName } from "@/components/ui/Icon";
 import { toast } from "@/features/console/toast";
-import { ConfirmDialog } from "@/features/console/ui";
+import { ConfirmDialog, uzNumber } from "@/features/console/ui";
 import {
   ChangeList,
   type ChangeListAction,
@@ -21,7 +21,7 @@ import {
   type PeopleRowFor,
   type PeopleSection,
 } from "@/features/ops/changelist/peopleApi";
-import { ACTION_LABEL, ACTION_PAST, type BulkAction, type BulkResult } from "./ConfirmBulkModal";
+import { ACTION_ASK, ACTION_LABEL, ACTION_PAST, type BulkAction, type BulkResult } from "./ConfirmBulkModal";
 
 /**
  * One of the /ops people lists — Students, Public users or Staff — on the shared changelist,
@@ -66,22 +66,23 @@ const ICON: Record<BulkAction, IconName> = { freeze: "snow", unfreeze: "sun", de
  */
 function dialogCopy(p: Pending, noun: { singular: string; plural: string }) {
   const n = p.ids.length;
-  const who = n === 1 ? p.names[0] : `${n} ${noun.plural}`;
+  const who = n === 1 ? p.names[0] : `${n} ta ${noun.singular}`;
   const debt = p.debtFrozen;
   if (p.action === "freeze") {
     return {
-      title: `Freeze ${who}?`,
+      title: `${who} ${ACTION_ASK.freeze}?`,
       tone: "frozen" as const,
-      confirmLabel: n === 1 ? "Freeze" : `Freeze ${n}`,
-      busyLabel: "Freezing…",
-      doneLabel: "Frozen",
+      confirmLabel: n === 1 ? "Muzlatish" : `${n} tasini muzlatish`,
+      busyLabel: "Muzlatilmoqda…",
+      doneLabel: "Muzlatildi",
       body: (
         <ul className="flex list-disc flex-col gap-1.5 pl-5">
-          <li>They can’t open homework, tests or mocks until unfrozen.</li>
-          <li>They leave their classes’ Telegram groups; unfreezing makes the bot offer the groups back.</li>
+          <li>Muzdan chiqarilmaguncha uy vazifasi, testlar va mocklarni ocha olmaydi.</li>
+          <li>Guruhlarining Telegram guruhlaridan chiqariladi; muzdan chiqarilganda bot guruhlarni qayta taklif qiladi.</li>
           {debt ? (
             <li>
-              <b className="text-ms-fg">{debt} already frozen for debt</b> become a staff freeze: a payment will no longer lift it.
+              <b className="text-ms-fg">Qarz uchun muzlatilgan {debt} tasi</b> xodim muzlatishiga aylanadi: endi to&apos;lov uni
+              ochmaydi.
             </li>
           ) : null}
         </ul>
@@ -90,18 +91,18 @@ function dialogCopy(p: Pending, noun: { singular: string; plural: string }) {
   }
   if (p.action === "unfreeze") {
     return {
-      title: `Unfreeze ${who}?`,
+      title: `${who} ${ACTION_ASK.unfreeze}?`,
       tone: "info" as const,
-      confirmLabel: n === 1 ? "Unfreeze" : `Unfreeze ${n}`,
-      busyLabel: "Unfreezing…",
-      doneLabel: "Unfrozen",
+      confirmLabel: n === 1 ? "Muzdan chiqarish" : `${n} tasini muzdan chiqarish`,
+      busyLabel: "Muzdan chiqarilmoqda…",
+      doneLabel: "Muzdan chiqarildi",
       body: (
         <ul className="flex list-disc flex-col gap-1.5 pl-5">
-          <li>They can open homework, tests and mocks again at once.</li>
-          <li>The class bot messages them to offer their Telegram groups back. A message can’t be recalled.</li>
+          <li>Uy vazifasi, testlar va mocklarni darhol yana ocha oladi.</li>
+          <li>Guruh boti Telegram guruhlarini qayta taklif qilib xabar yuboradi. Yuborilgan xabarni qaytarib bo&apos;lmaydi.</li>
           {debt ? (
             <li>
-              <b className="text-ms-fg">{debt} frozen for debt</b> are let in although lc-up still shows the debt.
+              <b className="text-ms-fg">Qarz uchun muzlatilgan {debt} tasi</b> ham kira oladi, lc-up qarzni hali ko&apos;rsatsa ham.
             </li>
           ) : null}
         </ul>
@@ -109,20 +110,20 @@ function dialogCopy(p: Pending, noun: { singular: string; plural: string }) {
     };
   }
   return {
-    title: n === 1 ? `Delete ${who}’s account?` : `Delete ${n} accounts?`,
+    title: n === 1 ? `${who}ning akkaunti ${ACTION_ASK.delete}?` : `${n} ta akkaunt ${ACTION_ASK.delete}?`,
     tone: "critical" as const,
-    confirmLabel: n === 1 ? "Delete account" : `Delete ${n} accounts`,
-    busyLabel: "Deleting…",
-    doneLabel: "Deleted",
+    confirmLabel: n === 1 ? "Akkauntni o'chirish" : `${n} ta akkauntni o'chirish`,
+    busyLabel: "O'chirilmoqda…",
+    doneLabel: "O'chirildi",
     body: (
       <>
         <p>
-          Removes {n === 1 ? "their" : "these accounts’"} sign-in, results and history from MasterSAT. lc-up keeps its own record.{" "}
-          <b className="text-ms-fg">This cannot be undone.</b>
+          {n === 1 ? "Uning" : "Bu akkauntlarning"} kirish ma&apos;lumotlari, natijalari va tarixi MasterSAT&apos;dan o&apos;chiriladi. lc-up
+          o&apos;z yozuvini saqlab qoladi. <b className="text-ms-fg">Buni ortga qaytarib bo&apos;lmaydi.</b>
         </p>
         {p.attempts > 0 ? (
           <p className="font-semibold text-ms-critical-fg">
-            {p.attempts.toLocaleString("en-US")} exam {p.attempts === 1 ? "result is" : "results are"} deleted with {n === 1 ? "this account" : "these accounts"}.
+            {uzNumber(p.attempts)} ta imtihon natijasi {n === 1 ? "bu akkaunt" : "bu akkauntlar"} bilan birga o&apos;chiriladi.
           </p>
         ) : null}
       </>
@@ -167,7 +168,7 @@ function PeopleListInner<S extends PeopleSection>({
   const actions: ChangeListAction[] = [
     ...bulk.map((action): ChangeListAction => ({
       key: action,
-      label: `${ACTION_LABEL[action]} selected ${noun.plural}`,
+      label: `Tanlangan ${noun.plural}ni ${ACTION_LABEL[action].toLowerCase()}`,
       // The bulk bar's words; Delete asks first (the confirm dialog), so it ends in an ellipsis.
       short: action === "delete" ? `${ACTION_LABEL[action]}…` : ACTION_LABEL[action],
       icon: action === "freeze" ? "snow" : action === "delete" ? "trash" : undefined,
@@ -180,7 +181,7 @@ function PeopleListInner<S extends PeopleSection>({
             ids,
             resolve,
             attempts: picked.reduce((sum, r) => sum + (r.attempt_count ?? 0), 0),
-            names: picked.map((r) => r.name || r.username || `User ${r.id}`),
+            names: picked.map((r) => r.name || r.username || `Foydalanuvchi ${r.id}`),
             debtFrozen: picked.filter((r) => r.status === "frozen_debt").length,
           });
           setOpen(true);
@@ -198,7 +199,7 @@ function PeopleListInner<S extends PeopleSection>({
     try {
       data = (await api.post("/users/admin/bulk/", { action, ids })).data;
     } catch {
-      throw new Error("Couldn’t reach the server. Check the list, then try again.");
+      throw new Error("Serverga ulanib bo'lmadi. Ro'yxatni tekshirib, qayta urinib ko'ring.");
     }
     const list = data?.results;
     const results: BulkResult[] = Array.isArray(list) ? (list as BulkResult[]) : [];
@@ -208,13 +209,13 @@ function PeopleListInner<S extends PeopleSection>({
     // The server says why a row was skipped ("cannot delete: this account owns classrooms…").
     const why = failed[0]?.error ? ` (${failed[0].error})` : "";
     refresh();
-    if (okCount === 0) throw new Error(`Nothing ${verb} — ${failed.length} skipped${why}.`);
+    if (okCount === 0) throw new Error(`Bajarilmadi — ${failed.length} tasi o'tkazib yuborildi${why}.`);
     succeeded.current = true;
-    const who = okCount === 1 && ids.length === 1 ? names[0] : `${okCount} ${okCount === 1 ? noun.singular : noun.plural}`;
+    const who = okCount === 1 && ids.length === 1 ? names[0] : `${okCount} ta ${noun.singular}`;
     toast.show({
       icon: ICON[action],
       tone: failed.length ? "error" : "neutral",
-      message: failed.length ? `${okCount} ${verb}, ${failed.length} skipped${why}.` : `${who} ${verb}.`,
+      message: failed.length ? `${okCount} tasi ${verb}, ${failed.length} tasi o'tkazib yuborildi${why}.` : `${who} ${verb}.`,
     });
   };
 
@@ -242,6 +243,7 @@ function PeopleListInner<S extends PeopleSection>({
         headerAction={headerAction}
         rowLabel={(row) => row.name || row.username}
         board={board}
+        personLinks
       />
 
       {pending && copy ? (

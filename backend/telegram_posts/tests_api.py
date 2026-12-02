@@ -165,7 +165,7 @@ class CreateTests(ApiFixture):
         emoji = {"text": "\U0001F600" * 520, "when": "NOW", "image": SimpleUploadedFile("m.png", PNG_1PX, content_type="image/png")}
         refused = self.as_(self.admin).post(URL, emoji, format="multipart")
         self.assertEqual(refused.status_code, 400)
-        self.assertIn("this is 1040", refused.json()["text"][0])
+        self.assertIn("bu matn 1040", refused.json()["text"][0])
         plain = {"text": "x" * 1010, "when": "NOW", "image": SimpleUploadedFile("m.png", PNG_1PX, content_type="image/png")}
         with fake_api(), self.captureOnCommitCallbacks(execute=True):
             accepted = self.as_(self.admin).post(URL, plain, format="multipart")
@@ -176,7 +176,7 @@ class CreateTests(ApiFixture):
         with fake_api() as tg, self.captureOnCommitCallbacks(execute=True):
             response = self.as_(self.admin).post(URL, {"text": "Ertaga mock!"}, format="json")
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["when"], ["Choose when it goes out."])
+        self.assertEqual(response.json()["when"], ["Qachon yuborilishini tanlang."])
         self.assertEqual(GroupPost.objects.count(), 0)
         self.assertEqual((tg.messages, tg.photos), ([], []))
 
@@ -191,7 +191,7 @@ class CreateTests(ApiFixture):
         self.assertEqual(payload["subjects"], ["MATH", "ENGLISH"])
         self.assertEqual(payload["levels"], ["senior", "junior"])
         self.assertEqual(payload["classroom_ids"], [room.pk])
-        self.assertEqual(payload["audience_label"], "1 chosen group")  # not "2 chosen groups"
+        self.assertEqual(payload["audience_label"], "1 ta tanlangan guruh")  # not "2 ta tanlangan guruh"
 
     @override_settings(TELEGRAM_GROUP_POSTS_ENABLED=False)
     def test_with_the_flag_off_a_now_post_is_refused_and_a_scheduled_one_is_saved(self):
@@ -219,7 +219,7 @@ class ReadTests(ApiFixture):
         payload = self.as_(self.admin).get(URL).json()
         self.assertTrue(payload["enabled"])
         row = payload["posts"][0]
-        self.assertEqual(row["audience_label"], "All groups")
+        self.assertEqual(row["audience_label"], "Barcha guruhlar")
         self.assertEqual(row["state"], "scheduled")
         self.assertEqual(row["preview"], "Ertaga yakshanba mock!")
         self.assertIsNotNone(row["next_send_at"])

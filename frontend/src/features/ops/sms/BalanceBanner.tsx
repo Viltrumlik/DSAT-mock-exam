@@ -13,8 +13,8 @@ export function BalanceBanner({ forecast }: { forecast: Forecast }) {
   if (!forecast.short) return null;
   return (
     <Alert tone="danger">
-      {`Balance ${money(forecast.balance)} does not cover the next 24 hours (~${money(forecast.total)}): ` +
-        `debt warnings ${money(forecast.debt)}, campaigns ${money(forecast.campaigns)}, automations ${money(forecast.automations)}.`}
+      {`Balans ${money(forecast.balance)} keyingi 24 soatga yetmaydi (~${money(forecast.total)}): ` +
+        `qarz eslatmalari ${money(forecast.debt)}, kampaniyalar ${money(forecast.campaigns)}, avtomatik SMS ${money(forecast.automations)}.`}
     </Alert>
   );
 }

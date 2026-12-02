@@ -33,8 +33,8 @@ const META = {
     { id: 8, name: "Owner" },
   ],
   methods: [
-    { value: "Naqd pul", label: "Cash" },
-    { value: "Bank hisobi", label: "Bank transfer" },
+    { value: "Naqd pul", label: "Naqd pul" },
+    { value: "Bank hisobi", label: "Bank hisobi" },
   ],
   can_manage: true,
   open: true,
@@ -139,11 +139,12 @@ async function fill(label: string, value: string) {
 describe("ExpensesPanel", () => {
   it("lists the month's expenses with the total and each category's share", async () => {
     await mount();
-    expect(host.textContent).toContain("2 expenses");
-    expect(host.textContent).toContain("Total 5 500 000 so’m");
-    expect(host.textContent).toContain("Rent 4 000 000 · Salary 1 500 000");
+    expect(host.textContent).toContain("2 ta xarajat");
+    expect(host.textContent).toContain("Jami: 5,500,000 so'm");
+    expect(host.textContent).toContain("Rent 4,000,000 · Salary 1,500,000");
     expect(host.querySelectorAll("tbody tr")).toHaveLength(2);
-    expect(host.textContent).toContain("Bank transfer");
+    expect(host.textContent).toContain("Bank hisobi");
+    expect(host.textContent).toContain("5-dekabr, 2026");
     const asked = get.mock.calls.find(([url]) => url === "/billing/expenses/")?.[1];
     expect(asked).toMatchObject({ params: { from: expect.any(String), to: expect.any(String) } });
   });
@@ -151,15 +152,15 @@ describe("ExpensesPanel", () => {
   it("adds one: whoever is signed in spent it unless changed, and the form keeps one request id", async () => {
     post.mockResolvedValue({ data: ROW });
     await mount();
-    await click(button("Add an expense"));
-    await fill("Amount", "4 000 000");
-    await fill("Category", "1");
-    await fill("Method", "Bank hisobi");
-    await fill("What for", "December rent");
+    await click(button("Xarajat qo'shish"));
+    await fill("Summa", "4 000 000");
+    await fill("Xarajat turi", "1");
+    await fill("To'lov usuli", "Bank hisobi");
+    await fill("Nima uchun", "December rent");
     // A retired category is not offered for a new expense.
-    const offered = [...(host.querySelector('[aria-label="Category"]') as HTMLSelectElement).options].map((o) => o.textContent);
+    const offered = [...(host.querySelector('[aria-label="Xarajat turi"]') as HTMLSelectElement).options].map((o) => o.textContent);
     expect(offered).not.toContain("Old");
-    await click(button("Save expense"));
+    await click(button("Xarajatni saqlash"));
     expect(post).toHaveBeenCalledTimes(1);
     const [url, body] = post.mock.calls[0];
     expect(url).toBe("/billing/expenses/");
@@ -170,36 +171,37 @@ describe("ExpensesPanel", () => {
   it("voids one with a reason", async () => {
     post.mockResolvedValue({ data: { ...ROW, voided_at: "2026-12-06T09:00:00+05:00" } });
     await mount();
-    const voidButton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Void")!;
+    const voidButton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Bekor qilish")!;
     await click(voidButton);
-    await fill("Why is this expense being voided?", "Typed twice");
-    await click(button("Void this expense"));
+    await fill("Xarajat nega bekor qilinmoqda?", "Typed twice");
+    await click(button("Xarajatni bekor qilish"));
     expect(post).toHaveBeenCalledWith("/billing/expenses/11/void/", { reason: "Typed twice" });
   });
 
   it("the archive asks for the voided ones", async () => {
     await mount();
-    await click([...host.querySelectorAll("button")].find((b) => b.textContent === "Archive")!);
+    await click([...host.querySelectorAll("button")].find((b) => b.textContent === "Arxiv")!);
     const last = get.mock.calls.filter(([url]) => url === "/billing/expenses/").at(-1);
     expect(last?.[1]).toMatchObject({ params: { archived: "1" } });
   });
 
   it("someone without manage_expenses only reads", async () => {
     await mount({ ...META, can_manage: false });
-    expect(host.textContent).not.toContain("Add an expense");
-    expect(host.textContent).not.toContain("Categories");
-    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Void")).toBe(false);
+    expect(host.textContent).not.toContain("Xarajat qo'shish");
+    expect(host.textContent).not.toContain("Xarajat turlari");
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Bekor qilish")).toBe(false);
   });
 
   it("before the cutover the form waits, and the categories can be set up", async () => {
     patch.mockResolvedValue({ data: { id: 1, name: "Rent", retired: true, used: 1 } });
     await mount({ ...META, open: false });
-    expect(button("Add an expense").disabled).toBe(true);
-    expect(host.textContent).toContain("until then lc-up keeps them");
-    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Void")).toBe(false);
-    await click(button("Categories"));
+    expect(button("Xarajat qo'shish").disabled).toBe(true);
+    expect(host.textContent).toContain("ungacha lc-up'da yuritiladi");
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Bekor qilish")).toBe(false);
+    await click(button("Xarajat turlari"));
     const rent = [...host.querySelectorAll("li")].find((li) => li.textContent?.includes("Rent"))!;
-    await click([...rent.querySelectorAll("button")].find((b) => b.textContent === "Retire")!);
+    expect(rent.textContent).toContain("1 ta xarajat");
+    await click([...rent.querySelectorAll("button")].find((b) => b.textContent === "Arxivlash")!);
     expect(patch).toHaveBeenCalledWith("/billing/expense-categories/1/", { retired: true });
   });
 
@@ -217,6 +219,6 @@ describe("ExpensesPanel", () => {
       );
     });
     await flush();
-    expect(host.textContent).not.toContain("No expenses");
+    expect(host.textContent).not.toContain("xarajatlar yo'q");
   });
 });

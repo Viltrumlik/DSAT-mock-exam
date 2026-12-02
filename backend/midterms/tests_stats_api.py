@@ -124,10 +124,10 @@ class StatsApiTests(TestCase):
         self.assertEqual(body["totals"]["pass_rate"], 50.0)
         self.assertEqual(
             body["definition"]["pass_rate"],
-            "students who passed, out of every student who was due to sit the exam",
+            "imtihonni topshirishi kerak bo'lgan barcha talabalardan o'tganlar ulushi",
         )
-        self.assertEqual(body["definition"]["absent_counts_as"], "not passed")
-        self.assertEqual(body["definition"]["rollup"], "pooled")
+        self.assertEqual(body["definition"]["absent_counts_as"], "o'tmagan")
+        self.assertEqual(body["definition"]["rollup"], "jamlangan")
         self.assertEqual({row["name"] for row in body["branches"]}, {"Chilonzor", "Unassigned"})
 
     def test_a_month_with_no_data_is_an_empty_month_not_an_error(self):
@@ -187,7 +187,7 @@ class StatsApiTests(TestCase):
         self.assertEqual(body["rows"][0]["month_basis"], "schedule")
         self.assertEqual(body["summary"]["roster"], 4)
         self.assertEqual(body["summary"]["pass_rate"], 75.0)
-        self.assertEqual(body["definition"]["rollup"], "pooled")
+        self.assertEqual(body["definition"]["rollup"], "jamlangan")
 
     def test_a_classroom_defaults_to_its_own_newest_month(self):
         body = self.c.get(self.classroom_url()).json()

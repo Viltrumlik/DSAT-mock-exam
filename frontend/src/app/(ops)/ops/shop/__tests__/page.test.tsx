@@ -133,32 +133,32 @@ afterEach(() => {
 describe("the queue and the stock", () => {
   it("shows what is waiting and what is stocked", async () => {
     await render();
-    expect(host.querySelector("h1")!.textContent).toBe("Reward shop");
+    expect(host.querySelector("h1")!.textContent).toBe("Market");
     const order = host.querySelector('[data-order="7"]')!;
     expect(order.textContent).toContain("Aziza Karimova");
     expect(order.textContent).toContain("Notebook");
-    expect(order.textContent).toContain("4 strikes");
+    expect(order.textContent).toContain("4 strike");
 
     expect(host.querySelector('[data-item="1"]')!.textContent).toContain("A5, lined");
-    expect(host.querySelector('[data-item="1"]')!.textContent).toContain("Out of stock");
-    expect(host.querySelector('[data-item="2"]')!.textContent).toContain("Hidden");
-    expect(host.querySelector('[data-item="2"]')!.textContent).toContain("3 left");
-    expect(host.querySelector('[data-item="2"]')!.textContent).toContain("12 strikes");
-    expect(host.querySelector('[data-item="3"]')!.textContent).toContain("20 left");
-    expect(host.querySelector('[data-item="3"]')!.textContent).toContain("50 coins");
+    expect(host.querySelector('[data-item="1"]')!.textContent).toContain("Tugagan");
+    expect(host.querySelector('[data-item="2"]')!.textContent).toContain("Yashirilgan");
+    expect(host.querySelector('[data-item="2"]')!.textContent).toContain("3 ta qoldi");
+    expect(host.querySelector('[data-item="2"]')!.textContent).toContain("12 strike");
+    expect(host.querySelector('[data-item="3"]')!.textContent).toContain("20 ta qoldi");
+    expect(host.querySelector('[data-item="3"]')!.textContent).toContain("50 tanga");
   });
 
   it("hands an order over and refunds one with the same calls", async () => {
     await render();
-    await click(buttonIn(host.querySelector('[data-order="7"]')!, "Handed over"));
+    await click(buttonIn(host.querySelector('[data-order="7"]')!, "Topshirildi"));
     expect(api.settleOrder).toHaveBeenCalledWith(7, "fulfil", "");
-    await click(buttonIn(host.querySelector('[data-order="7"]')!, "Refund"));
+    await click(buttonIn(host.querySelector('[data-order="7"]')!, "Qaytarish"));
     expect(api.settleOrder).toHaveBeenLastCalledWith(7, "cancel", "");
   });
 
   it("deletes an item with the same call", async () => {
     await render();
-    await click(host.querySelector('[aria-label="Delete Pen"]')!);
+    await click(host.querySelector(`[aria-label="O'chirish: Pen"]`)!);
     expect(api.deleteItem).toHaveBeenCalledWith(3);
   });
 
@@ -166,20 +166,20 @@ describe("the queue and the stock", () => {
     api.adminOrders.mockResolvedValue([]);
     api.adminItems.mockResolvedValue([]);
     await render();
-    expect(host.textContent).toContain("Nothing waiting");
-    expect(host.textContent).toContain("Every order has been collected.");
-    expect(host.textContent).toContain("Nothing stocked yet");
-    expect(host.textContent).toContain("Add an item and it appears in the students' shop.");
+    expect(host.textContent).toContain("Kutayotgan buyurtma yo'q");
+    expect(host.textContent).toContain("Barcha buyurtmalar olib ketilgan.");
+    expect(host.textContent).toContain("Hali mahsulot yo'q");
+    expect(host.textContent).toContain("Mahsulot qo'shing — u talabalar marketida chiqadi.");
   });
 
   it("never draws a failed queue or list as empty, and tries again", async () => {
     api.adminOrders.mockRejectedValueOnce(new Error("boom"));
     api.adminItems.mockRejectedValueOnce(new Error("boom"));
     await render();
-    expect(host.textContent).toContain("The queue didn't load.");
-    expect(host.textContent).toContain("The item list didn't load.");
-    expect(host.textContent).not.toContain("Nothing waiting");
-    const retries = Array.from(host.querySelectorAll("button")).filter((b) => b.textContent === "Try again");
+    expect(host.textContent).toContain("Xatolik yuz berdi: navbat yuklanmadi.");
+    expect(host.textContent).toContain("Xatolik yuz berdi: mahsulotlar yuklanmadi.");
+    expect(host.textContent).not.toContain("Kutayotgan buyurtma yo'q");
+    const retries = Array.from(host.querySelectorAll("button")).filter((b) => b.textContent === "Qayta urinish");
     expect(retries).toHaveLength(2);
     await click(retries[0]);
     await click(retries[1]);
@@ -192,8 +192,8 @@ describe("the queue and the stock", () => {
 describe("add and edit", () => {
   it("adds an item with a JSON body, numbers as numbers", async () => {
     await render();
-    await click(buttonIn(host, "Add an item"));
-    expect(dialog()!.querySelector("h2")!.textContent).toBe("Add an item");
+    await click(buttonIn(host, "Mahsulot qo'shish"));
+    expect(dialog()!.querySelector("h2")!.textContent).toBe("Mahsulot qo'shish");
     await type(inDialog<HTMLInputElement>("#shop-item-name"), "Mug");
     await type(inDialog<HTMLTextAreaElement>("#shop-item-description"), "Ceramic");
     await choose(inDialog<HTMLSelectElement>("#shop-item-currency"), "STRIKE");
@@ -201,7 +201,7 @@ describe("add and edit", () => {
     await type(inDialog<HTMLInputElement>("#shop-item-stock"), "10");
     await type(inDialog<HTMLInputElement>("#shop-item-sort"), "2");
     await click(inDialog<HTMLInputElement>("#shop-item-active"));
-    await click(buttonIn(dialog()!, "Save"));
+    await click(buttonIn(dialog()!, "Saqlash"));
     expect(api.createItem).toHaveBeenCalledWith({
       name: "Mug",
       description: "Ceramic",
@@ -216,11 +216,11 @@ describe("add and edit", () => {
 
   it("edits an item from its own values", async () => {
     await render();
-    await click(host.querySelector('[aria-label="Edit Pen"]')!);
-    expect(dialog()!.querySelector("h2")!.textContent).toBe("Edit item");
+    await click(host.querySelector('[aria-label="Tahrirlash: Pen"]')!);
+    expect(dialog()!.querySelector("h2")!.textContent).toBe("Mahsulotni tahrirlash");
     expect(inDialog<HTMLInputElement>("#shop-item-name").value).toBe("Pen");
     await type(inDialog<HTMLInputElement>("#shop-item-price"), "55");
-    await click(buttonIn(dialog()!, "Save"));
+    await click(buttonIn(dialog()!, "Saqlash"));
     expect(api.updateItem).toHaveBeenCalledWith(3, {
       name: "Pen",
       description: "",
@@ -234,7 +234,7 @@ describe("add and edit", () => {
 
   it("sends FormData with the picture once one is picked", async () => {
     await render();
-    await click(buttonIn(host, "Add an item"));
+    await click(buttonIn(host, "Mahsulot qo'shish"));
     await type(inDialog<HTMLInputElement>("#shop-item-name"), "Cap");
     const picker = inDialog<HTMLInputElement>("#shop-item-image");
     const file = new File(["x"], "cap.png", { type: "image/png" });
@@ -242,7 +242,7 @@ describe("add and edit", () => {
       Object.defineProperty(picker, "files", { value: [file], configurable: true });
       picker.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    await click(buttonIn(dialog()!, "Save"));
+    await click(buttonIn(dialog()!, "Saqlash"));
     const body = api.createItem.mock.calls[0][0] as FormData;
     expect(body).toBeInstanceOf(FormData);
     expect(body.get("name")).toBe("Cap");
@@ -254,15 +254,15 @@ describe("add and edit", () => {
   it("shows the server's words in the dialog when a save is refused", async () => {
     api.createItem.mockRejectedValue({ response: { status: 400, data: { price: ["Ensure this value is greater than or equal to 1."] } } });
     await render();
-    await click(buttonIn(host, "Add an item"));
-    await click(buttonIn(dialog()!, "Save"));
+    await click(buttonIn(host, "Mahsulot qo'shish"));
+    await click(buttonIn(dialog()!, "Saqlash"));
     expect(dialog()!.querySelector('[role="alert"]')!.textContent).toContain("Ensure this value is greater than or equal to 1.");
   });
 
   it("closes without saving on Cancel", async () => {
     await render();
-    await click(buttonIn(host, "Add an item"));
-    await click(buttonIn(dialog()!, "Cancel"));
+    await click(buttonIn(host, "Mahsulot qo'shish"));
+    await click(buttonIn(dialog()!, "Bekor qilish"));
     expect(dialog()).toBeNull();
     expect(api.createItem).not.toHaveBeenCalled();
   });

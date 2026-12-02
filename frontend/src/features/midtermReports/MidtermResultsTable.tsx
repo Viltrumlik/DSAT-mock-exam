@@ -75,10 +75,10 @@ export function MidtermResultsTable({ report }: { report: MidtermReport }) {
   ];
   const ambiguousRetakeScale = retakeCeilings.length > 1;
   const retakeCeilingLabel = ambiguousRetakeScale
-    ? retakeCeilings.join(" or ")
+    ? retakeCeilings.join(" yoki ")
     : String(retake?.score_ceiling ?? "");
   const AMBIGUOUS_SCORE_REASON =
-    "This paper has retakes scored out of different totals, and the record does not say which one this score came from — read it against that paper's own pass mark.";
+    "Bu imtihonning qayta topshirishlari turli umumiy balldan baholangan va yozuvda bu ball qaysi biridan ekani aytilmagan — uni o'sha imtihonning o'z o'tish baliga solishtiring.";
 
   return (
     <div className="flex flex-col gap-3">
@@ -86,55 +86,56 @@ export function MidtermResultsTable({ report }: { report: MidtermReport }) {
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-ms-fg-3">
         <span className="inline-flex items-center gap-1.5">
           <Icon name="users" size="sm" className="size-3.5" />
-          {summary.students} student{summary.students === 1 ? "" : "s"} on the roster
+          Ro&apos;yxatda {summary.students} ta talaba
         </span>
         <span>
-          Pass mark:{" "}
+          O&apos;tish bali:{" "}
           <span className="font-medium text-ms-fg tabular-nums">
-            {graded ? formatScore(summary.pass_mark, ceiling) : "not graded"}
+            {graded ? formatScore(summary.pass_mark, ceiling) : "baholanmaydi"}
           </span>
         </span>
         <span>
-          Class average:{" "}
+          Guruh o&apos;rtachasi:{" "}
           <span className="font-medium text-ms-fg tabular-nums">
             {summary.average_score == null
-              ? "no scores yet"
+              ? "hali ball yo'q"
               : formatScore(summary.average_score, ceiling)}
           </span>
         </span>
         {retake && (
           <span>
-            Retake: <span className="font-medium text-ms-fg">{retake.title}</span>
+            Qayta topshirish: <span className="font-medium text-ms-fg">{retake.title}</span>
           </span>
         )}
       </div>
 
       {!graded && (
         <Notice icon="circle">
-          This is a pre-midterm: it is scored but never pass/fail graded, so no student here can
-          pass or fail it — and it is left out of every pass rate on the statistics page.
+          Bu pre-midterm: ball qo&apos;yiladi, lekin o&apos;tdi/yiqildi deb baholanmaydi, shuning uchun bu
+          yerda hech kim undan o&apos;tmaydi ham, yiqilmaydi ham — u statistika sahifasidagi barcha
+          o&apos;tish foizlaridan chiqarib tashlangan.
         </Notice>
       )}
 
       {mixedScales && (
         <Notice tone="attention">
-          The midterm is scored out of {ceiling} and the retake out of{" "}
-          {retake?.score_ceiling}. The two score columns are on different scales — compare each
-          against its own pass mark, not against each other.
+          Midterm {ceiling} balldan, qayta topshirish esa {retake?.score_ceiling} balldan
+          baholanadi. Ikki ball ustuni turli shkalada — har birini bir-biriga emas, o&apos;z o&apos;tish
+          baliga solishtiring.
         </Notice>
       )}
 
       {summary.mixed_scales && (
         <Notice>
-          Some students sat this midterm before its scale changed. Each row shows the score on the
-          scale it was sat on; the class average converts them to {ceiling} points.
+          Ba&apos;zi talabalar bu midtermni shkalasi o&apos;zgarishidan oldin topshirgan. Har bir qatorda ball
+          topshirilgan shkalada ko&apos;rsatilgan; guruh o&apos;rtachasi ularni {ceiling} ballga o&apos;giradi.
         </Notice>
       )}
 
       {rows.length === 0 ? (
         <EmptyRow
-          title="No students on this roster"
-          body="Nobody is enrolled in this classroom, so there is nothing to report."
+          title="Bu ro'yxatda talaba yo'q"
+          body="Bu guruhga hech kim yozilmagan, shuning uchun hisobot beradigan narsa yo'q."
         />
       ) : (
         <>
@@ -150,11 +151,11 @@ export function MidtermResultsTable({ report }: { report: MidtermReport }) {
                 )}
               >
                 <Icon name="filter" size="sm" className="size-3.5" />
-                Only students who failed ({failedCount})
+                Faqat yiqilgan talabalar ({failedCount})
               </button>
               {onlyFailed && (
                 <span className="text-[13px] text-ms-fg-3">
-                  Showing {visible.length} of {rows.length} students in this table.
+                  Jadvalda {rows.length} tadan {visible.length} ta talaba ko&apos;rsatilmoqda.
                 </span>
               )}
             </div>
@@ -162,15 +163,15 @@ export function MidtermResultsTable({ report }: { report: MidtermReport }) {
 
           {nobodySat && !onlyFailed && (
             <Notice icon="minus">
-              Nobody has sat this midterm yet — every student on the roster is marked absent, and
-              every one of them counts as not passed.
+              Bu midtermni hali hech kim topshirmagan — ro&apos;yxatdagi har bir talaba kelmadi deb
+              belgilangan va ularning har biri o&apos;tmagan deb hisoblanadi.
             </Notice>
           )}
 
           {visible.length === 0 ? (
             <EmptyRow
-              title="No failed students"
-              body="Nobody in this classroom failed this midterm. Clear the filter to see everyone."
+              title="Yiqilgan talaba yo'q"
+              body="Bu guruhda hech kim bu midtermdan yiqilmagan. Hammani ko'rish uchun filtrni olib tashlang."
             />
           ) : (
             <>
@@ -179,24 +180,24 @@ export function MidtermResultsTable({ report }: { report: MidtermReport }) {
                   <thead>
                     <tr className="border-b border-ms-border text-left text-[13px] font-medium text-ms-fg-3">
                       <th scope="col" className="py-2 pr-3 font-medium">
-                        Student
+                        Talaba
                       </th>
                       <th scope="col" className="px-3 py-2 text-right font-medium">
-                        Midterm score
+                        Midterm bali
                         <span className="block text-[12px] font-normal">
-                          out of {ceiling}
+                          {ceiling} balldan
                         </span>
                       </th>
                       {retake && (
                         <th scope="col" className="px-3 py-2 text-right font-medium">
-                          Retake score
+                          Qayta topshirish bali
                           <span className="block text-[12px] font-normal">
-                            out of {retakeCeilingLabel}
+                            {retakeCeilingLabel} balldan
                           </span>
                         </th>
                       )}
                       <th scope="col" className="px-3 py-2 font-medium">
-                        Outcome
+                        Natija
                       </th>
                     </tr>
                   </thead>

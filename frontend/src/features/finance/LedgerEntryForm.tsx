@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { formatApiErrorForToast } from "@/lib/apiError";
 import { cn } from "@/lib/cn";
-import { formatUzs } from "./financeApi";
+import { uzMoney } from "@/features/console/ui";
 import { Btn, CONTROL, BOX } from "./FinancePanels";
 import type { EnterableKind, LedgerSeat } from "./billingApi";
 import { useEnterMoney, useSetSeatPrice, useVoidEntry } from "./billingHooks";
@@ -17,22 +17,23 @@ import { useEnterMoney, useSetSeatPrice, useVoidEntry } from "./billingHooks";
  * this page exists to catch.
  */
 
+/** lc-up's own names: the stored value is the word the desk reads. */
 const METHODS = [
-  { value: "Naqd pul", label: "Cash" },
-  { value: "Plastik karta", label: "Card" },
-  { value: "Bank hisobi", label: "Bank transfer" },
+  { value: "Naqd pul", label: "Naqd pul" },
+  { value: "Plastik karta", label: "Plastik karta" },
+  { value: "Bank hisobi", label: "Bank hisobi" },
 ];
 
 const SAVE_LABEL: Record<EnterableKind, string> = {
-  payment: "Save payment",
-  refund: "Save refund",
-  adjust: "Save adjustment",
+  payment: "To'lovni saqlash",
+  refund: "Qaytarishni saqlash",
+  adjust: "Tuzatishni saqlash",
 };
 
 export const ENTER_LABEL: Record<EnterableKind, string> = {
-  payment: "Enter a payment",
-  refund: "Enter a refund",
-  adjust: "Enter an adjustment",
+  payment: "To'lov qabul qilish",
+  refund: "Qaytarish kiritish",
+  adjust: "Tuzatish kiritish",
 };
 
 const LABEL = "flex flex-col gap-1 text-[12px] text-ms-fg-3";
@@ -126,9 +127,9 @@ export function EntryForm({
     <form onSubmit={save} aria-label={ENTER_LABEL[kind]} className={cn(BOX, "space-y-2 px-3 py-3")}>
       <div className="flex flex-wrap items-end gap-3">
         <label className={LABEL}>
-          Amount, UZS
+          Summa, so&apos;m
           <input
-            aria-label="Amount"
+            aria-label="Summa"
             inputMode="numeric"
             autoComplete="off"
             className={cn(CONTROL, "w-40 tabular-nums")}
@@ -138,16 +139,16 @@ export function EntryForm({
         </label>
         {adjusting ? (
           <label className={LABEL}>
-            Direction
-            <select aria-label="Direction" className={CONTROL} value={direction} onChange={(event) => setDirection(event.target.value)}>
-              <option value="1">Raises the balance</option>
-              <option value="-1">Lowers the balance</option>
+            Yo&apos;nalish
+            <select aria-label="Yo'nalish" className={CONTROL} value={direction} onChange={(event) => setDirection(event.target.value)}>
+              <option value="1">Balansni oshiradi</option>
+              <option value="-1">Balansni kamaytiradi</option>
             </select>
           </label>
         ) : (
           <label className={LABEL}>
-            Method
-            <select aria-label="Method" className={CONTROL} value={method} onChange={(event) => setMethod(event.target.value)}>
+            To&apos;lov usuli
+            <select aria-label="To'lov usuli" className={CONTROL} value={method} onChange={(event) => setMethod(event.target.value)}>
               {METHODS.map((item) => (
                 <option key={item.value} value={item.value}>{item.label}</option>
               ))}
@@ -156,9 +157,9 @@ export function EntryForm({
         )}
         {asksGroup ? (
           <label className={LABEL}>
-            Group
-            <select aria-label="Group" className={CONTROL} value={seatId} onChange={(event) => setSeatId(event.target.value)}>
-              <option value="">Choose a group</option>
+            Guruh
+            <select aria-label="Guruh" className={CONTROL} value={seatId} onChange={(event) => setSeatId(event.target.value)}>
+              <option value="">Guruhni tanlang</option>
               {live.map((item) => (
                 <option key={item.id} value={String(item.id)}>{item.group_name}</option>
               ))}
@@ -166,13 +167,13 @@ export function EntryForm({
           </label>
         ) : null}
         <label className={LABEL}>
-          Date
-          <input aria-label="Date" type="date" max={today} className={CONTROL} value={day} onChange={(event) => setDay(event.target.value)} />
+          Sana
+          <input aria-label="Sana" type="date" max={today} className={CONTROL} value={day} onChange={(event) => setDay(event.target.value)} />
         </label>
         <label className={cn(LABEL, "min-w-[14rem] flex-1")}>
-          {adjusting ? "Reason (required)" : "Note"}
+          {adjusting ? "Sabab (majburiy)" : "Izoh"}
           <input
-            aria-label={adjusting ? "Reason" : "Note"}
+            aria-label={adjusting ? "Sabab" : "Izoh"}
             maxLength={300}
             className={CONTROL}
             value={note}
@@ -181,19 +182,19 @@ export function EntryForm({
         </label>
       </div>
       {change === null ? null : (
-        <p className="text-[13px] text-ms-fg">Balance after: {formatUzs(balance + change)}</p>
+        <p className="text-[13px] text-ms-fg">Saqlangandan keyingi balans: {uzMoney(balance + change)}</p>
       )}
       {kind === "payment" && leastPayment !== undefined ? (
         <p className={cn("text-[12px]", belowLeast ? "text-ms-critical-fg" : "text-ms-fg-3")}>
-          At least {formatUzs(leastPayment)} per payment.
+          Bir to&apos;lov kamida {uzMoney(leastPayment)}.
         </p>
       ) : null}
       <Refusal error={enter.error} />
       <div className="flex flex-wrap gap-1">
         <Btn primary type="submit" disabled={!canSave}>
-          {enter.isPending ? "Saving…" : SAVE_LABEL[kind]}
+          {enter.isPending ? "Saqlanmoqda…" : SAVE_LABEL[kind]}
         </Btn>
-        <Btn onClick={onClose} disabled={enter.isPending}>Cancel</Btn>
+        <Btn onClick={onClose} disabled={enter.isPending}>Bekor qilish</Btn>
       </div>
     </form>
   );
@@ -211,10 +212,10 @@ function parsePrice(raw: string): number | null {
  * per lesson, nothing already written (the first month neither); paying by the month, this month's charge. */
 function priceNote(rule: LedgerSeat["rule"]): string {
   if (rule === "lesson") {
-    return "Charges already written keep their price, the first month too. Lessons from the next one on are charged at the new price.";
+    return "Yozib bo'lingan summalar eski narxda qoladi, birinchi oy ham. Keyingi darsdan boshlab yangi narx olinadi.";
   }
-  if (rule === "month") return "This month's charge is written again at the new price.";
-  return "Nothing is charged yet: the first charge uses the new price.";
+  if (rule === "month") return "Shu oyning summasi yangi narxda qayta yoziladi.";
+  return "Hali hech narsa yechilmagan: birinchi yechishda yangi narx olinadi.";
 }
 
 /** A student's own price. Open while lc-up runs, unlike entering money: it only touches this ledger. */
@@ -238,9 +239,9 @@ export function SeatPriceForm({ seat, onClose }: { seat: LedgerSeat; onClose: ()
     <form onSubmit={submit} className={cn(BOX, "my-1 space-y-2 px-3 py-3")}>
       <div className="flex flex-wrap items-end gap-3">
         <label className={LABEL}>
-          Personal price, UZS (0 is a grant)
+          Shaxsiy narx, so&apos;m (0 — grant)
           <input
-            aria-label="Personal price, UZS"
+            aria-label="Shaxsiy narx, so'm"
             inputMode="numeric"
             autoComplete="off"
             className={cn(CONTROL, "w-40 tabular-nums")}
@@ -249,9 +250,9 @@ export function SeatPriceForm({ seat, onClose }: { seat: LedgerSeat; onClose: ()
           />
         </label>
         <label className={cn(LABEL, "min-w-[14rem] flex-1")}>
-          Reason (required)
+          Sabab (majburiy)
           <input
-            aria-label="Why this price?"
+            aria-label="Nega bu narx?"
             maxLength={300}
             className={CONTROL}
             value={reason}
@@ -263,12 +264,12 @@ export function SeatPriceForm({ seat, onClose }: { seat: LedgerSeat; onClose: ()
       <Refusal error={setPrice.error} />
       <div className="flex flex-wrap gap-1">
         <Btn primary type="submit" disabled={!hasReason || price === null}>
-          {setPrice.isPending ? "Saving…" : "Save price"}
+          {setPrice.isPending ? "Saqlanmoqda…" : "Narxni saqlash"}
         </Btn>
         {seat.personal_price === null ? null : (
-          <Btn onClick={() => save(null)} disabled={!hasReason}>Back to the group's price</Btn>
+          <Btn onClick={() => save(null)} disabled={!hasReason}>Guruh narxiga qaytarish</Btn>
         )}
-        <Btn onClick={onClose} disabled={setPrice.isPending}>Cancel</Btn>
+        <Btn onClick={onClose} disabled={setPrice.isPending}>Bekor qilish</Btn>
       </div>
     </form>
   );
@@ -288,8 +289,8 @@ export function VoidForm({ entryId, onClose }: { entryId: number; onClose: () =>
   return (
     <form onSubmit={save} className="space-y-2 whitespace-normal py-1">
       <input
-        aria-label="Why is this row being voided?"
-        placeholder="Why is this row being voided?"
+        aria-label="Yozuv nega bekor qilinmoqda?"
+        placeholder="Yozuv nega bekor qilinmoqda?"
         maxLength={300}
         className={cn(CONTROL, "w-full max-w-md")}
         value={reason}
@@ -298,9 +299,9 @@ export function VoidForm({ entryId, onClose }: { entryId: number; onClose: () =>
       <Refusal error={voidEntry.error} />
       <div className="flex flex-wrap gap-1">
         <Btn primary type="submit" disabled={!canSave}>
-          {voidEntry.isPending ? "Voiding…" : "Void this row"}
+          {voidEntry.isPending ? "Bekor qilinmoqda…" : "Yozuvni bekor qilish"}
         </Btn>
-        <Btn onClick={onClose} disabled={voidEntry.isPending}>Keep this row</Btn>
+        <Btn onClick={onClose} disabled={voidEntry.isPending}>Yozuvni qoldirish</Btn>
       </div>
     </form>
   );

@@ -73,20 +73,20 @@ describe("lc-up archive panel", () => {
           counts: { student: { new: 514, changed: 0, gone: 0 }, attendance: { new: 41000, changed: 3, gone: 1 } }, errors: [], alerts: [] },
       ],
     });
-    expect(host.textContent).toContain("Copied every night at 03:05");
-    expect(host.textContent).toContain("attendance: 4 of 6 older windows done");
+    expect(host.textContent).toContain("Har kecha 03:05 da nusxa olinadi");
+    expect(host.textContent).toContain("davomat: 6 ta eski oraliqdan 4 tasi tayyor");
     expect(host.textContent).toContain("Student514");
     expect(host.textContent).toContain("2026-01-10 – 2026-10-29");
-    expect(host.textContent).toContain("Failed");
+    expect(host.textContent).toContain("Xato");
     expect(host.textContent).toContain("payment: LcupUnavailable");
-    expect(host.textContent).toContain("OK (dry run)");
-    expect(host.textContent).toContain("41514 new · 3 changed · 1 gone");
+    expect(host.textContent).toContain("Muvaffaqiyatli (sinov)");
+    expect(host.textContent).toContain("41514 ta yangi · 3 ta o'zgargan · 1 ta yo'qolgan");
   });
 
   it("says when nothing is copied yet and the nightly switch is off", async () => {
     await mount({ enabled: false, since: "2025-01-01", backfill: {}, runs: [],
       entities: [{ ...ENTITY, entity: "student", label: "Student", total: 0 }] });
-    expect(host.textContent).toContain("The nightly copy is off");
-    expect(host.textContent).toContain("Nothing copied from lc-up yet.");
+    expect(host.textContent).toContain("Tungi nusxa o'chirilgan");
+    expect(host.textContent).toContain("lc-up'dan hali hech narsa nusxalanmagan.");
   });
 });

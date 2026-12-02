@@ -19,9 +19,9 @@ import type { PersonCore, PersonGroup } from "../personApi";
  */
 
 const SEAT: Record<string, { label: string; tone: "positive" | "demo" | "frozen" }> = {
-  active: { label: "Active", tone: "positive" },
+  active: { label: "Faol", tone: "positive" },
   trial: { label: "DEMO", tone: "demo" },
-  frozen: { label: "Frozen", tone: "frozen" },
+  frozen: { label: "Muzlatilgan", tone: "frozen" },
 };
 
 function serverDetail(err: unknown): string | null {
@@ -79,14 +79,14 @@ export function GroupCards({
       onAdding(false);
       onChanged();
     } catch (err) {
-      push({ tone: "error", message: serverDetail(err) ?? "That did not go through. Try again." });
+      push({ tone: "error", message: serverDetail(err) ?? "Bajarilmadi. Qayta urinib ko'ring." });
     } finally {
       setBusy(false);
     }
   };
 
   const remove = (g: PersonGroup) =>
-    void run(() => api.patch(`/classes/${g.id}/members/${person.id}/`, { status: "REMOVED" }), `Removed from ${g.name}.`);
+    void run(() => api.patch(`/classes/${g.id}/members/${person.id}/`, { status: "REMOVED" }), `${g.name} guruhidan olib tashlandi.`);
 
   const add = () => {
     const room = person.open_classes.find((c) => String(c.id) === pick);
@@ -96,21 +96,21 @@ export function GroupCards({
       setSeatIn({ id: room.id, name: room.name });
       return;
     }
-    void run(() => api.post(`/classes/${room.id}/members/`, { user_id: person.id }), `Added to ${room.name}.`);
+    void run(() => api.post(`/classes/${room.id}/members/`, { user_id: person.id }), `${room.name} guruhiga qo'shildi.`);
   };
 
   /** The card's ⋮: take payment, then the seat's own step (freeze / return / activate), then remove. */
   const itemsFor = (g: PersonGroup): MenuItem[] => {
     const items: MenuItem[] = [];
-    if (onPay) items.push({ label: "Take payment", icon: "ms-paid", onSelect: () => onPay(g.name) });
+    if (onPay) items.push({ label: "To'lov qabul qilish", icon: "ms-paid", onSelect: () => onPay(g.name) });
     const status = g.seat_status ?? "active";
     if (seatsOpen) {
-      if (status === "active") items.push({ label: "Freeze", icon: "snow", onSelect: () => setStep({ action: "freeze", group: g }) });
-      if (status === "frozen") items.push({ label: "Return", icon: "undo", onSelect: () => setStep({ action: "return", group: g }) });
-      if (status === "trial") items.push({ label: "Activate", icon: "check", onSelect: () => setStep({ action: "activate", group: g }) });
-      items.push({ label: "Remove from group", icon: "trash", danger: true, onSelect: () => setStep({ action: "leave", group: g }) });
+      if (status === "active") items.push({ label: "Muzlatish", icon: "snow", onSelect: () => setStep({ action: "freeze", group: g }) });
+      if (status === "frozen") items.push({ label: "Muzdan chiqarish", icon: "undo", onSelect: () => setStep({ action: "return", group: g }) });
+      if (status === "trial") items.push({ label: "Faollashtirish", icon: "check", onSelect: () => setStep({ action: "activate", group: g }) });
+      items.push({ label: "Guruhdan chiqarish", icon: "trash", danger: true, onSelect: () => setStep({ action: "leave", group: g }) });
     } else if (!g.lcup_managed) {
-      items.push({ label: "Remove from group", icon: "trash", danger: true, onSelect: () => remove(g) });
+      items.push({ label: "Guruhdan chiqarish", icon: "trash", danger: true, onSelect: () => remove(g) });
     }
     return items;
   };
@@ -118,8 +118,8 @@ export function GroupCards({
   const n = person.groups.length;
 
   return (
-    <section aria-label="Groups" className="flex flex-col gap-4">
-      {n === 0 ? <p className="rounded-ms-ctl bg-ms-surface px-4 py-3 text-ms-fg-2">Not in any class.</p> : null}
+    <section aria-label="Guruhlar" className="flex flex-col gap-4">
+      {n === 0 ? <p className="rounded-ms-ctl bg-ms-surface px-4 py-3 text-ms-fg-2">Hech qaysi guruhda emas.</p> : null}
       {person.groups.map((g) => {
         const seat = SEAT[g.seat_status ?? ""];
         const items = itemsFor(g);
@@ -140,34 +140,34 @@ export function GroupCards({
                   {seat.label}
                 </Badge>
               ) : null}
-              {g.lcup_managed ? <Badge tone="line" icon="ms-sync">Synced from lc-up</Badge> : null}
+              {g.lcup_managed ? <Badge tone="line" icon="ms-sync">lc-up&apos;dan sinxronlangan</Badge> : null}
               <span className="flex-1" />
               <Button size="sm" icon="calcheck" onClick={onAttendance}>
-                Attendance &amp; marks
+                Davomat va baholar
               </Button>
               {items.length ? (
-                <Menu label={`Group actions for ${g.name}`} items={items} disabled={busy} />
+                <Menu label={`Guruh amallari: ${g.name}`} items={items} disabled={busy} />
               ) : null}
             </div>
             <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-x-5 gap-y-3 text-[14px]">
-              <Fact label="Teacher">{g.teacher || "—"}</Fact>
-              {g.lesson_days ? <Fact label="Days">{daysText(g.lesson_days)}</Fact> : null}
-              {g.lesson_time ? <Fact label="Time">{g.lesson_time.replace("-", "–")}</Fact> : null}
-              {course ? <Fact label="Course">{course}</Fact> : null}
-              {g.monthly_price != null ? <Fact label="Group price">{signedAmount(g.monthly_price)} so&apos;m</Fact> : null}
-              {g.start_date ? <Fact label="Group starts">{dayText(g.start_date)}</Fact> : null}
-              <Fact label="Joined the group">{dayText(g.joined_at)}</Fact>
+              <Fact label="O'qituvchi">{g.teacher || "—"}</Fact>
+              {g.lesson_days ? <Fact label="Kunlar">{daysText(g.lesson_days)}</Fact> : null}
+              {g.lesson_time ? <Fact label="Vaqt">{g.lesson_time.replace("-", "–")}</Fact> : null}
+              {course ? <Fact label="Kurs">{course}</Fact> : null}
+              {g.monthly_price != null ? <Fact label="Guruh narxi">{signedAmount(g.monthly_price)} so&apos;m</Fact> : null}
+              {g.start_date ? <Fact label="Guruh boshlanishi">{dayText(g.start_date)}</Fact> : null}
+              <Fact label="Guruhga qo'shilgan sana">{dayText(g.joined_at)}</Fact>
               {g.seat_start_date || fixable ? (
                 <Fact
-                  label="Activated in the group"
+                  label="Guruhda faollashtirilgan sana"
                   edit={
                     fixable ? (
                       <Button
                         variant="ghost"
                         size="sm"
                         icon="pencil"
-                        aria-label="Change Activated in the group"
-                        onClick={() => setStep({ action: "fix-date", group: g, day: g.seat_start_date, dateLabel: "Activated in the group" })}
+                        aria-label="Guruhda faollashtirilgan sanani o'zgartirish"
+                        onClick={() => setStep({ action: "fix-date", group: g, day: g.seat_start_date, dateLabel: "Guruhda faollashtirilgan sana" })}
                       />
                     ) : null
                   }
@@ -176,7 +176,7 @@ export function GroupCards({
                 </Fact>
               ) : null}
             </dl>
-            {g.lcup_managed && !seatsOpen ? <p className="text-[13px] text-ms-fg-3">lc-up runs this seat: change it in lc-up.</p> : null}
+            {g.lcup_managed && !seatsOpen ? <p className="text-[13px] text-ms-fg-3">Bu o&apos;rinni lc-up boshqaradi: lc-up&apos;da o&apos;zgartiring.</p> : null}
           </article>
         );
       })}
@@ -186,41 +186,41 @@ export function GroupCards({
         adding ? (
           <div className="flex flex-col gap-3 rounded-ms-card border border-dashed border-ms-border-strong p-4 sm:flex-row sm:items-end">
             <div className="min-w-0 flex-1 space-y-1.5">
-              <span className="block text-[14px] font-medium leading-5 text-ms-fg">Add to another group</span>
+              <span className="block text-[14px] font-medium leading-5 text-ms-fg">Boshqa guruhga qo&apos;shish</span>
               <Select<string>
-                aria-label="Add to another group"
+                aria-label="Boshqa guruhga qo'shish"
                 value={pick}
                 onChange={setPick}
-                placeholder={seatsOpen ? "Choose a class" : "Choose a class not run by lc-up"}
+                placeholder={seatsOpen ? "Guruhni tanlang" : "lc-up boshqarmaydigan guruhni tanlang"}
                 options={person.open_classes.map((c) => ({ value: String(c.id), label: c.name }))}
               />
             </div>
             <div className="flex gap-2">
               <Button variant="ghost" onClick={() => onAdding(false)} disabled={busy}>
-                Cancel
+                Bekor qilish
               </Button>
               <Button variant="primary" icon="plus" disabled={busy || !pick} onClick={add}>
-                Add
+                Qo&apos;shish
               </Button>
             </div>
           </div>
         ) : (
           <Button variant="subtle" size="sm" icon="plus" className="self-start" onClick={() => onAdding(true)}>
-            Add to another group
+            Boshqa guruhga qo&apos;shish
           </Button>
         )
       ) : null}
 
       {person.past_groups.length > 0 ? (
         <div>
-          <h3 className="text-ms-over mb-2 text-ms-fg-3">Earlier groups</h3>
+          <h3 className="text-ms-over mb-2 text-ms-fg-3">Oldingi guruhlar</h3>
           <ul className="divide-y divide-ms-line rounded-ms-card border border-ms-border">
             {person.past_groups.map((g) => (
               <li key={g.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <Link href={`/ops/classrooms/${g.id}`} prefetch={false} className={`${LINK_CLASS} min-w-0 truncate`}>
                   {g.name}
                 </Link>
-                <span className="shrink-0 text-[13px] text-ms-fg-3">left {dayText(g.left_at)}</span>
+                <span className="shrink-0 text-[13px] text-ms-fg-3">chiqib ketgan: {dayText(g.left_at)}</span>
               </li>
             ))}
           </ul>
@@ -248,7 +248,7 @@ export function GroupCards({
           student={student}
           onClose={() => setSeatIn(null)}
           onDone={() => {
-            push({ tone: "success", message: `Added to ${seatIn.name}.` });
+            push({ tone: "success", message: `${seatIn.name} guruhiga qo'shildi.` });
             setSeatIn(null);
             setPick(null);
             onAdding(false);

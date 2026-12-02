@@ -62,14 +62,14 @@ describe("AudiencePicker", () => {
     await render();
     expect(box("Math").checked).toBe(true);
     expect(box("Senior").checked).toBe(true);
-    expect(text()).toContain("Goes to 3 Telegram groups.");
+    expect(text()).toContain("3 ta Telegram guruhga boradi.");
   });
 
   it("narrows by subject, and will not untick the last one", async () => {
     await render();
     await act(async () => box("English").click());
     expect(last).toMatchObject({ subjects: ["MATH"] });
-    expect(text()).toContain("Goes to 2 Telegram groups.");
+    expect(text()).toContain("2 ta Telegram guruhga boradi.");
     await act(async () => box("Math").click());
     // Unticking the last subject is refused: an empty list would read back as "all".
     expect(last).toMatchObject({ subjects: ["MATH"] });
@@ -78,17 +78,17 @@ describe("AudiencePicker", () => {
 
   it("picks specific groups, and counts one chat", async () => {
     await render();
-    await act(async () => radio("Specific groups").click());
-    expect(text()).toContain("Goes to 0 Telegram groups.");
+    await act(async () => radio("Tanlangan guruhlar").click());
+    expect(text()).toContain("0 ta Telegram guruhga boradi.");
     await act(async () => box("Junior G2 Math").click());
     expect(last).toMatchObject({ mode: "groups", classroom_ids: [2] });
-    expect(text()).toContain("Goes to 1 Telegram group.");
+    expect(text()).toContain("1 ta Telegram guruhga boradi.");
   });
 
   it("hides the specific-groups half for events", async () => {
     await render(false);
-    expect(text()).not.toContain("Specific groups");
-    expect(text()).not.toContain("By subject and level");
+    expect(text()).not.toContain("Tanlangan guruhlar");
+    expect(text()).not.toContain("Fan va daraja bo'yicha");
     expect(box("Math")).not.toBeNull();
   });
 });

@@ -5,9 +5,8 @@ import Link from "next/link";
 import { classesApi } from "@/lib/api";
 import { useToast } from "@/components/ToastProvider";
 import { cn } from "@/lib/cn";
-import { Button, DemoBadge, Menu, Sheet, signedAmount, type MenuItem } from "@/features/console/ui";
+import { Button, DemoBadge, Menu, Sheet, signedAmount, uzDate, type MenuItem } from "@/features/console/ui";
 import { formatPhone } from "@/features/ops/people/format";
-import { dayText } from "@/features/ops/detail/groupFacts";
 import { serverReason, useClassroomPart, type ClassroomCore, type ClassroomRoster } from "../classroomsApi";
 import type { SeatAction, SeatStatus } from "../seatsApi";
 import { AddSeatDialog, NewStudentDialog, SeatActionDialog } from "./SeatDialogs";
@@ -26,10 +25,10 @@ type Row = ClassroomRoster["students"][number];
 type Dot = "active" | "owes" | "trial" | "frozen";
 
 const DOT: Record<Dot, { label: string; colour: string }> = {
-  active: { label: "Active", colour: "bg-ms-positive" },
-  owes: { label: "Owes", colour: "bg-ms-critical" },
+  active: { label: "Faol", colour: "bg-ms-positive" },
+  owes: { label: "Qarzi bor", colour: "bg-ms-critical" },
   trial: { label: "Demo", colour: "bg-ms-attention" },
-  frozen: { label: "Frozen", colour: "bg-ms-frozen" },
+  frozen: { label: "Muzlatilgan", colour: "bg-ms-frozen" },
 };
 
 /** A frozen or demo seat says so first; a debt next; anyone else is active. */
@@ -77,10 +76,10 @@ export function RosterAside({
     setBusy(true);
     try {
       await classesApi.removeMember(room.id, id);
-      push({ tone: "success", message: `Removed ${name} from ${room.name}.` });
+      push({ tone: "success", message: `${name} ${room.name} guruhidan olib tashlandi.` });
       onChanged();
     } catch (e: unknown) {
-      push({ tone: "error", message: serverReason(e, "Could not remove the student.") });
+      push({ tone: "error", message: serverReason(e, "Talaba olib tashlanmadi.") });
     } finally {
       setBusy(false);
     }
@@ -88,7 +87,7 @@ export function RosterAside({
 
   const itemsFor = (s: Row): MenuItem[] => {
     const name = s.name || s.username;
-    const items: MenuItem[] = [{ label: "Open profile", icon: "user", href: `/ops/${s.section}/${s.id}` }];
+    const items: MenuItem[] = [{ label: "Profilni ochish", icon: "user", href: `/ops/${s.section}/${s.id}` }];
     if (managed) return items;
     if (seatsOpen) {
       const status: SeatStatus = s.seat_status ?? "active";
@@ -107,7 +106,7 @@ export function RosterAside({
         });
       }
     } else {
-      items.push({ label: "Remove", icon: "trash", danger: true, onSelect: () => void remove(s.id, name) });
+      items.push({ label: "Olib tashlash", icon: "trash", danger: true, onSelect: () => void remove(s.id, name) });
     }
     return items;
   };
@@ -124,9 +123,9 @@ export function RosterAside({
   for (const s of everyone) tally[canMoney ? dotOf(s) : dotOf({ ...s, owes: null })] += 1;
 
   return (
-    <aside aria-label="Students" className={cn("flex min-w-0 flex-col gap-1 rounded-ms-card border border-ms-border bg-ms-card px-3 pb-3 pt-4", className)}>
+    <aside aria-label="Talabalar" className={cn("flex min-w-0 flex-col gap-1 rounded-ms-card border border-ms-border bg-ms-card px-3 pb-3 pt-4", className)}>
       <div className="flex items-center gap-2 px-2 pb-2">
-        <h2 className="text-ms-h flex-1 text-ms-fg">Students</h2>
+        <h2 className="text-ms-h flex-1 text-ms-fg">Talabalar</h2>
         {query.data ? (
           <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-ms-surface-2 px-2 text-[13px] font-semibold tabular-nums text-ms-fg-2">
             {students.length}
@@ -137,12 +136,12 @@ export function RosterAside({
           variant="ghost"
           size="sm"
           icon="sort"
-          aria-label={descending ? "Sort A to Z" : "Sort Z to A"}
+          aria-label={descending ? "A dan Z gacha saralash" : "Z dan A gacha saralash"}
           onClick={() => setDescending((v) => !v)}
         />
         {managed ? null : (
           <Button variant="subtle" size="sm" icon="userplus" onClick={() => setStep({ kind: "add" })}>
-            Add
+            {"Qo'shish"}
           </Button>
         )}
       </div>
@@ -155,19 +154,19 @@ export function RosterAside({
           </span>
         ))}
       </div>
-      {managed ? <p className="px-2 pb-2 text-[13px] text-ms-fg-3">Students come from lc-up. Add or remove them there.</p> : null}
+      {managed ? <p className="px-2 pb-2 text-[13px] text-ms-fg-3">{"Talabalar lc-up'dan keladi. Ularni o'sha yerda qo'shing yoki olib tashlang."}</p> : null}
 
       {query.isPending ? (
-        <p className="px-2 py-2 text-[14px] text-ms-fg-3">Loading…</p>
+        <p className="px-2 py-2 text-[14px] text-ms-fg-3">Yuklanmoqda…</p>
       ) : query.isError ? (
         <p role="alert" className="mx-2 rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-3 py-2.5 text-[14px] text-ms-critical-fg">
-          Could not load.{" "}
+          Yuklanmadi.{" "}
           <button type="button" className="font-semibold underline-offset-2 hover:underline" onClick={() => void query.refetch()}>
-            Retry
+            Qayta urinish
           </button>
         </p>
       ) : everyone.length === 0 ? (
-        <p className="px-2 py-2 text-[14px] text-ms-fg-2">No students in this group.</p>
+        <p className="px-2 py-2 text-[14px] text-ms-fg-2">{"Bu guruhda talaba yo'q."}</p>
       ) : students.length === 0 ? null : (
         <ol className="m-0 flex list-none flex-col p-0">
           {shown.map((s) => {
@@ -187,7 +186,7 @@ export function RosterAside({
                 {canMoney && s.owes ? (
                   <span className="shrink-0 text-[13px] font-semibold tabular-nums text-ms-critical-fg">{signedAmount(-s.owes)}</span>
                 ) : null}
-                <Menu label={`More actions for ${name}`} items={itemsFor(s)} disabled={busy} />
+                <Menu label={`${name}: boshqa amallar`} items={itemsFor(s)} disabled={busy} />
               </li>
             );
           })}
@@ -211,10 +210,10 @@ export function RosterAside({
                       <DemoBadge className="shrink-0" />
                     </span>
                     <span className="block truncate text-[12.5px] tabular-nums text-ms-fg-3">
-                      added {dayText(s.seat_start_date ?? s.joined_at)} · {lessons} {lessons === 1 ? "lesson" : "lessons"}
+                      qo&apos;shilgan: {uzDate(s.seat_start_date ?? s.joined_at) || "—"} · {lessons} ta dars
                     </span>
                   </span>
-                  <Menu label={`More actions for ${name}`} items={itemsFor(s)} disabled={busy} />
+                  <Menu label={`${name}: boshqa amallar`} items={itemsFor(s)} disabled={busy} />
                 </li>
               );
             })}
@@ -225,34 +224,34 @@ export function RosterAside({
       <div className="mt-1.5 flex flex-wrap gap-1.5 px-1">
         {sorted.length > FIRST ? (
           <Button variant="ghost" size="sm" onClick={() => setAll((v) => !v)}>
-            {all ? "Show fewer" : `Show all ${sorted.length}`}
+            {all ? "Kamroq ko'rsatish" : `Hammasini ko'rsatish (${sorted.length})`}
           </Button>
         ) : null}
         {left.length ? (
           <Button variant="ghost" size="sm" icon="archive" aria-expanded={leftOpen} onClick={() => setLeftOpen((v) => !v)}>
-            Left the group · {left.length}
+            Guruhdan chiqqanlar · {left.length}
           </Button>
         ) : null}
       </div>
       {leftOpen && left.length ? (
-        <ul aria-label="Left the group" className="m-0 mt-1 flex list-none flex-col border-t border-ms-border p-0 pt-1">
+        <ul aria-label="Guruhdan chiqqanlar" className="m-0 mt-1 flex list-none flex-col border-t border-ms-border p-0 pt-1">
           {left.map((s) => (
             <li key={s.id} className="flex min-h-11 items-center gap-2.5 px-2">
               <span className="min-w-0 flex-1 leading-tight">
                 <Link href={`/ops/${s.section}/${s.id}`} prefetch={false} className="block truncate font-medium text-ms-fg hover:underline">
                   {s.name}
                 </Link>
-                <span className="block text-[12.5px] text-ms-fg-3">last day {dayText(s.seat_left_on)}</span>
+                <span className="block text-[12.5px] text-ms-fg-3">oxirgi kun: {uzDate(s.seat_left_on) || "—"}</span>
               </span>
               {seatsOpen ? (
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() =>
-                    setStep({ kind: "action", action: "fix-date", student: { id: s.id, name: s.name }, day: s.seat_left_on, dateLabel: "Last day" })
+                    setStep({ kind: "action", action: "fix-date", student: { id: s.id, name: s.name }, day: s.seat_left_on, dateLabel: "Oxirgi kun" })
                   }
                 >
-                  Fix date
+                  Sanani tuzatish
                 </Button>
               ) : null}
             </li>
@@ -260,9 +259,9 @@ export function RosterAside({
         </ul>
       ) : null}
 
-      <Sheet open={step?.kind === "add"} onClose={() => setStep(null)} title="Add a student">
+      <Sheet open={step?.kind === "add"} onClose={() => setStep(null)} title="Talaba qo'shish">
         <div className="flex flex-col gap-4">
-          <p className="text-[13px] text-ms-fg-3">to {room.name}</p>
+          <p className="text-[13px] text-ms-fg-3">{room.name} guruhiga</p>
           <AddStudent
             room={room}
             onAdded={() => {
@@ -273,7 +272,7 @@ export function RosterAside({
           />
           {seatsOpen ? (
             <Button variant="secondary" icon="userplus" className="self-start" onClick={() => setStep({ kind: "new" })}>
-              New student
+              Yangi talaba
             </Button>
           ) : null}
         </div>

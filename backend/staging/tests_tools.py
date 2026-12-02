@@ -95,7 +95,7 @@ class TestStudentTests(TestCase):
         [user] = self.make(status=M.SEAT_ACTIVE, count=1, first_payment=True)
         account = Account.objects.get(user=user)
         payment = account.entries.get(kind=EntryKind.PAYMENT)
-        self.assertEqual((payment.amount, payment.method, payment.note), (500_000, "Naqd pul", "TEST first payment"))
+        self.assertEqual((payment.amount, payment.method, payment.note), (500_000, "Naqd pul", "TEST: birinchi to'lov"))
         self.assertEqual(payment.seat.classroom_id, self.room.pk)
         self.assertEqual(ledger.balance(account), 0)  # the first month in full, then paid in full
         user.refresh_from_db()
@@ -110,7 +110,7 @@ class TestStudentTests(TestCase):
     def test_a_seat_refused_is_a_refusal_in_words_and_nothing_is_kept(self):
         self.room.monthly_price = None
         self.room.save()
-        with self.assertRaisesMessage(ToolboxRefused, "has no monthly price"):
+        with self.assertRaisesMessage(ToolboxRefused, "oylik narxi yo'q"):
             self.make(status=M.SEAT_ACTIVE)
         self.assertFalse(User.objects.filter(first_name__startswith="TEST").exists())
 
@@ -134,7 +134,7 @@ class SetBalanceTests(TestCase):
         self.assertEqual(ledger.balance(self.account), -1)
         row = self.account.entries.get()
         self.assertEqual(
-            (row.kind, row.amount, row.note, row.created_by), (EntryKind.ADJUST, -1, "TEST: balance set to -1", self.admin)
+            (row.kind, row.amount, row.note, row.created_by), (EntryKind.ADJUST, -1, "TEST: balans -1 so'm qilib qo'yildi", self.admin)
         )
         self.user.refresh_from_db()
         self.assertEqual((self.user.is_frozen, self.user.frozen_reason), (True, A.FROZEN_LCUP_DEBT))
@@ -142,7 +142,7 @@ class SetBalanceTests(TestCase):
     def test_back_above_zero_lifts_the_freeze_and_the_same_target_writes_nothing(self):
         tools.set_balance(self.user, -1, by=self.admin, today=TODAY)
         self.assertEqual(tools.set_balance(self.user, 38_500, by=self.admin, today=TODAY), 38_500)
-        self.assertEqual(self.account.entries.latest("id").note, "TEST: balance set to 38,500")
+        self.assertEqual(self.account.entries.latest("id").note, "TEST: balans 38 500 so'm qilib qo'yildi")
         self.user.refresh_from_db()
         self.assertFalse(self.user.is_frozen)
         self.assertEqual(tools.set_balance(self.user, 38_500, by=self.admin, today=TODAY), 38_500)
@@ -192,7 +192,7 @@ class FillRegisterTests(TestCase):
 })
 class TaskTests(TestCase):
     def test_the_beat_tasks_are_listed(self):
-        self.assertEqual(tools.beat_tasks(), [{"name": "stub-double", "task": "staging.tests_tools.double", "schedule": "every 60s"}])
+        self.assertEqual(tools.beat_tasks(), [{"name": "stub-double", "task": "staging.tests_tools.double", "schedule": "har 60 soniyada"}])
 
     def test_run_task_runs_the_entry_and_returns_its_value(self):
         result = tools.run_task("stub-double")
@@ -345,7 +345,7 @@ class SignInTests(ToolboxApiCase):
         with mock.patch("time.time", return_value=start - 86_400):
             response = self.redeem(url, refused=True)
         self.assertEqual(response.status_code, 403)
-        self.assertIn("not valid", response.data["detail"])
+        self.assertIn("yaroqsiz", response.data["detail"])
         self.assertFalse(ToolboxAction.objects.filter(action="sign_in").exists())
 
     def test_an_inactive_account_or_a_forged_link_is_refused(self):

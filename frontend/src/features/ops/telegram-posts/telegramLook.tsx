@@ -72,7 +72,7 @@ export function LoadFailed({ children, onRetry }: { children: ReactNode; onRetry
       <Icon name="alert" size="sm" className="text-ms-critical-fg" />
       <p className="min-w-0 flex-1 font-semibold text-ms-fg">{children}</p>
       <button type="button" onClick={onRetry} className={buttonClass({ variant: "ghost", size: "sm", className: "text-ms-primary-text" })}>
-        Try again
+        Qayta urinish
       </button>
     </div>
   );
@@ -163,7 +163,7 @@ export function FormDialog({
           </h2>
           {description ? <p className="mt-0.5 text-[14px] text-ms-fg-2">{description}</p> : null}
         </div>
-        <Button variant="ghost" size="sm" icon="x" aria-label="Close" tooltip={false} onClick={onClose} className="-mr-1.5" />
+        <Button variant="ghost" size="sm" icon="x" aria-label="Yopish" tooltip={false} onClick={onClose} className="-mr-1.5" />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px] py-4">{children}</div>
       {footer ? <div className="flex flex-wrap items-center justify-end gap-2 border-t border-ms-border bg-ms-surface px-5 py-3.5">{footer}</div> : null}

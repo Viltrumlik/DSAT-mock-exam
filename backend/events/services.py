@@ -160,11 +160,11 @@ def publish(event: Event, *, now=None) -> bool:
     """
     now = now or timezone.now()
     if event.status == Event.STATUS_CANCELLED:
-        raise EventRefused("cancelled", "That event was cancelled.")
+        raise EventRefused("cancelled", "Bu tadbir bekor qilingan.")
     if event.starts_at <= now:
         raise EventRefused(
             "started",
-            "That event has already started — publishing it would tell everybody too late.",
+            "Tadbir allaqachon boshlangan: endi nashr qilish kech.",
         )
 
     claimed = Event.objects.filter(pk=event.pk, status=Event.STATUS_DRAFT).update(
@@ -181,12 +181,12 @@ def update_event(event: Event, fields: dict, *, now=None):
     """Edit an event. Returns ``(event, moved)`` — `moved` when the time or place changed."""
     now = now or timezone.now()
     if event.status == Event.STATUS_CANCELLED:
-        raise EventRefused("cancelled", "That event was cancelled, so it cannot be edited.")
+        raise EventRefused("cancelled", "Tadbir bekor qilingan, uni tahrirlab bo'lmaydi.")
 
     starts_at = fields.get("starts_at", event.starts_at)
     ends_at = fields.get("ends_at", event.ends_at)
     if ends_at <= starts_at:
-        raise EventRefused("ends_before_start", "The event would end before it started.")
+        raise EventRefused("ends_before_start", "Tadbir boshlanishidan oldin tugaydi.")
 
     if "seats" in fields:
         seats = int(fields["seats"])
@@ -194,9 +194,7 @@ def update_event(event: Event, fields: dict, *, now=None):
         if seats < taken:
             raise EventRefused(
                 "seats_below_registered",
-                f"{taken} student{'' if taken == 1 else 's'} already "
-                f"{'holds' if taken == 1 else 'hold'} a seat, so there "
-                f"cannot be fewer than {taken}.",
+                f"{taken} ta talaba joy olgan, shuning uchun joylar {taken} tadan kam bo'lolmaydi.",
             )
 
     moved = any(
@@ -223,10 +221,10 @@ def cancel_event(event: Event, *, actor=None, now=None) -> Event:
     if event.status == Event.STATUS_CANCELLED:
         return event
     if event.status != Event.STATUS_PUBLISHED:
-        raise EventRefused("not_open", "Only a published event can be cancelled.")
+        raise EventRefused("not_open", "Faqat nashr qilingan tadbirni bekor qilish mumkin.")
     if event.starts_at <= now:
         # Attendance may already have paid, and there is no honest way to unwind that here.
-        raise EventRefused("started", "That event has already started, so it cannot be called off.")
+        raise EventRefused("started", "Tadbir allaqachon boshlangan, uni bekor qilib bo'lmaydi.")
 
     with transaction.atomic():
         event.status = Event.STATUS_CANCELLED
@@ -247,7 +245,7 @@ def delete_draft(event: Event) -> None:
     """A draft nobody has seen is deleted; anything published is cancelled instead."""
     if event.status != Event.STATUS_DRAFT:
         raise EventRefused(
-            "not_a_draft", "This event has been published — cancel it instead of deleting it."
+            "not_a_draft", "Bu tadbir nashr qilingan: uni o'chirmang, bekor qiling."
         )
     event.delete()
 
@@ -269,16 +267,16 @@ def mark_attendance(registration: EventRegistration, value, *, actor=None, now=N
     now = now or timezone.now()
     allowed = (None, EventRegistration.ATTENDANCE_ATTENDED, EventRegistration.ATTENDANCE_MISSED)
     if value not in allowed:
-        raise EventRefused("bad_value", "Mark a student as Attended or Missed.")
+        raise EventRefused("bad_value", 'Talabani "Keldi" yoki "Kelmadi" deb belgilang.')
 
     event = registration.event
     if event.status != Event.STATUS_PUBLISHED:
-        raise EventRefused("not_open", "That event isn't running.")
+        raise EventRefused("not_open", "Bu tadbir faol emas.")
     if registration.status != EventRegistration.STATUS_REGISTERED:
-        raise EventRefused("not_registered", "That student gave their seat back.")
+        raise EventRefused("not_registered", "Bu talaba joyidan voz kechgan.")
     if now < marking_opens_at(event):
         opens = timezone.localtime(marking_opens_at(event)).strftime("%H:%M")
-        raise EventRefused("too_early", f"You can mark arrivals from {opens}.")
+        raise EventRefused("too_early", f"Kelganlarni soat {opens} dan belgilash mumkin.")
 
     registration.attendance = value
     registration.marked_by = actor

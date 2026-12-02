@@ -127,7 +127,7 @@ class SweepTests(TestCase):
             sender.sweep(now=self.now)
         row = self.rows(post)["-1001"]
         self.assertEqual((row.status, row.attempts), (FAILED, 1))
-        self.assertIn("may have arrived", row.error)
+        self.assertIn("yetib borgan bo'lishi mumkin", row.error)
         self.assertIn("TimeoutError", row.error)
         self.assertEqual(self.sleeps, [])
         self.assertEqual([m[0] for m in tg.messages], ["-1002"])
@@ -207,7 +207,7 @@ class SweepTests(TestCase):
             sender.sweep(now=self.now)
         row.refresh_from_db()
         self.assertEqual(row.status, FAILED)
-        self.assertIn("Interrupted", row.error)
+        self.assertIn("uzilib qoldi", row.error)
         self.assertEqual(tg.messages, [])
 
     def test_a_weekly_post_goes_each_week(self):
@@ -326,7 +326,7 @@ class SweepTests(TestCase):
         self.assertEqual(len(bad_rows), 2)
         self.assertEqual({r.status for r in bad_rows}, {FAILED})
         self.assertEqual({r.error for r in bad_rows}, {sender.NEVER_SENT})
-        self.assertIn("Never sent", sender.NEVER_SENT)
+        self.assertIn("Yuborilmadi", sender.NEVER_SENT)
         self.assertEqual({r.status for r in good.deliveries.all()}, {SENT})
         self.assertEqual((stats["runs"], stats["sent"], stats["failed"]), (2, 2, 2))
 
@@ -408,7 +408,7 @@ class SweepTests(TestCase):
         self.assertEqual(stats["skipped"], 1)
         row = post.deliveries.get()
         self.assertEqual(row.status, MISSED)
-        self.assertEqual(row.error, "Nothing to send: the event was cancelled or has started.")
+        self.assertEqual(row.error, "Yuboradigan narsa yo'q: tadbir bekor qilingan yoki boshlangan.")
 
 
 class UncertainTests(SimpleTestCase):
@@ -418,13 +418,16 @@ class UncertainTests(SimpleTestCase):
         for error in (
             sender.INTERRUPTED,
             sender.NO_ANSWER.format("timed out"),
-            sender.NO_ANSWER.format("no details"),
+            sender.NO_ANSWER.format("tafsilot yo'q"),
+            # Rows written in English before 2026-12-02 are judged by the same rule.
+            "Interrupted while sending — it may or may not have arrived. Check the group before retrying.",
+            "No answer from Telegram — it may have arrived. Check the group before Retry. (timed out)",
         ):
             with self.subTest(error=error):
                 self.assertTrue(sender.is_uncertain(error))
         for error in (
-            "", None, sender.NEVER_SENT, sender.LATE, "403: Forbidden", "The bot is not in this group any more, or may not post. 403: Forbidden",
-            "URLError: refused", "Delete failed: x",
+            "", None, sender.NEVER_SENT, sender.LATE, "403: Forbidden", "Bot bu guruhda endi yo'q yoki unga yozishga ruxsat yo'q. 403: Forbidden",
+            "URLError: refused", "O'chirilmadi: x",
         ):
             with self.subTest(error=error):
                 self.assertFalse(sender.is_uncertain(error))

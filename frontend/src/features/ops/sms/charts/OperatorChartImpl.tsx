@@ -26,8 +26,8 @@ export function OperatorChartImpl({ data, height = 220 }: OperatorChartProps) {
           <CartesianGrid stroke={CHART_GRID} horizontal={false} />
           <XAxis type="number" domain={[0, 100]} tick={axisTick} axisLine={false} tickLine={false} unit="%" />
           <YAxis type="category" dataKey="name" tick={axisTick} axisLine={false} tickLine={false} width={112} />
-          <Tooltip content={<ChartTooltip valueFormatter={(v) => `${v}% delivered`} />} cursor={{ fill: CHART_GRID }} />
-          <Bar dataKey="percent" name="Delivered" radius={[0, 4, 4, 0]} maxBarSize={22}>
+          <Tooltip content={<ChartTooltip valueFormatter={(v) => `${v}% yetkazildi`} />} cursor={{ fill: CHART_GRID }} />
+          <Bar dataKey="percent" name="Yetkazilgan" radius={[0, 4, 4, 0]} maxBarSize={22}>
             {rows.map((d) => (
               <Cell key={d.operator} fill={operatorColor(d.operator)} />
             ))}

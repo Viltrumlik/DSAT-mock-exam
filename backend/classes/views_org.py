@@ -66,7 +66,7 @@ class _OrgStaffView(APIView):
 
     def _guard(self, request):
         if not (_is_org_staff(request.user) or is_global_scope_staff(request.user)):
-            return Response({"detail": "Staff only."}, status=http.HTTP_403_FORBIDDEN)
+            return Response({"detail": "Faqat xodimlar uchun."}, status=http.HTTP_403_FORBIDDEN)
         return None
 
 
@@ -86,12 +86,12 @@ class RegionListCreateView(_OrgStaffView):
             return denied
         name = (request.data.get("name") or "").strip()
         if not name:
-            return Response({"detail": "Give the region a name."}, status=400)
+            return Response({"detail": "Hudud nomini kiriting."}, status=400)
         if Region.objects.filter(name__iexact=name).exists():
             # Checked explicitly rather than left to the unique constraint: two regions
             # differing only by case would split a leaderboard and read as a database error
             # rather than as the duplicate it is.
-            return Response({"detail": f"“{name}” already exists."}, status=400)
+            return Response({"detail": f"“{name}” allaqachon mavjud."}, status=400)
         region = Region.objects.create(
             name=name, code=(request.data.get("code") or "").strip()[:16]
         )
@@ -107,7 +107,7 @@ class RegionDetailView(_OrgStaffView):
         if "name" in request.data:
             name = (request.data.get("name") or "").strip()
             if not name:
-                return Response({"detail": "Give the region a name."}, status=400)
+                return Response({"detail": "Hudud nomini kiriting."}, status=400)
             region.name = name
         if "code" in request.data:
             region.code = (request.data.get("code") or "").strip()[:16]
@@ -136,13 +136,13 @@ class BranchListCreateView(_OrgStaffView):
         name = (request.data.get("name") or "").strip()
         region_id = request.data.get("region")
         if not name:
-            return Response({"detail": "Give the branch a name."}, status=400)
+            return Response({"detail": "Filial nomini kiriting."}, status=400)
         region = Region.objects.filter(pk=region_id).first()
         if region is None:
-            return Response({"detail": "Choose a region for it."}, status=400)
+            return Response({"detail": "Hududni tanlang."}, status=400)
         if Branch.objects.filter(region=region, name__iexact=name).exists():
             return Response(
-                {"detail": f"“{name}” already exists in {region.name}."}, status=400
+                {"detail": f"“{name}” {region.name} hududida allaqachon mavjud."}, status=400
             )
         branch = Branch.objects.create(
             region=region,
@@ -162,12 +162,12 @@ class BranchDetailView(_OrgStaffView):
         if "name" in request.data:
             name = (request.data.get("name") or "").strip()
             if not name:
-                return Response({"detail": "Give the branch a name."}, status=400)
+                return Response({"detail": "Filial nomini kiriting."}, status=400)
             branch.name = name
         if "region" in request.data:
             region = Region.objects.filter(pk=request.data.get("region")).first()
             if region is None:
-                return Response({"detail": "Unknown region."}, status=400)
+                return Response({"detail": "Hudud topilmadi."}, status=400)
             branch.region = region
         for field, cap in (("code", 16), ("address", 240)):
             if field in request.data:
@@ -201,15 +201,15 @@ class ClassroomBranchView(_OrgStaffView):
             # its students on a board they no longer belong to.
             classroom.branch = None
             classroom.save(update_fields=["branch", "updated_at"])
-            return Response({"detail": "Branch cleared.", "branch": None})
+            return Response({"detail": "Filial olib tashlandi.", "branch": None})
 
         branch = Branch.objects.select_related("region").filter(pk=raw).first()
         if branch is None:
-            return Response({"detail": "Unknown branch."}, status=400)
+            return Response({"detail": "Filial topilmadi."}, status=400)
         classroom.branch = branch
         classroom.save(update_fields=["branch", "updated_at"])
         return Response({
-            "detail": f"{classroom.name} is now at {branch.name}.",
+            "detail": f"{classroom.name} guruhi endi {branch.name} filialida.",
             "branch": _branch_json(branch),
             # How many students this just moved onto a branch board — the number the
             # administrator actually wants to see after pressing it.

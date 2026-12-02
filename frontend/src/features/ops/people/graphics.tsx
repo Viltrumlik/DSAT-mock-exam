@@ -1,7 +1,7 @@
 "use client";
 
 import { AttendancePattern, ScoreTrend, type Mark, type WeekdayRow } from "@/features/console/graphics";
-import { Timeline, addDaysIso, tashkentToday, type TimelineEvent } from "@/features/console/ui";
+import { Timeline, UZ_WEEKDAYS_SHORT, addDaysIso, tashkentToday, uzDateShort, type TimelineEvent } from "@/features/console/ui";
 import type { IconName } from "@/components/ui/Icon";
 import { formatDateTime, formatDay } from "./format";
 import type { PersonAttendance, PersonHistory, PersonResults } from "./personApi";
@@ -10,12 +10,11 @@ import type { PersonAttendance, PersonHistory, PersonResults } from "./personApi
  * The student page's graphics (design handoff v0.3, Graphics board · 2; PR 10a): the attendance pattern per
  * class, the mock scores towards the student's own target, and the history as a timeline.
  */
-const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAY = UZ_WEEKDAYS_SHORT;
 const MARK: Record<string, Mark> = { PRESENT: "present", LATE: "late", ABSENT: "absent", EXCUSED: "excused" };
 
 const weekdayOf = (iso: string) => (new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7;
-const short = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+const short = (iso: string) => uzDateShort(iso);
 
 /**
  * Nine weeks × the days a class meets, ending this week: each cell its mark, a day still to come "coming", a
@@ -64,7 +63,7 @@ export function AttendancePatterns({ data, today = tashkentToday() }: { data: Pe
           <AttendancePattern
             key={c.id}
             title={c.name}
-            sub={`Last 9 weeks · ${days}${c.lesson_time ? ` · ${c.lesson_time}` : ""}`}
+            sub={`Oxirgi 9 hafta · ${days}${c.lesson_time ? ` · ${c.lesson_time}` : ""}`}
             weeks={grid.weeks}
             rows={grid.rows}
           />
@@ -84,8 +83,8 @@ export function MockScores({ mocks, target }: { mocks: PersonResults["mocks"]; t
   return (
     <div className="rounded-[16px] bg-ms-surface p-4">
       <ScoreTrend
-        title="Mock scores"
-        sub={target ? `Target ${target} · set by the student` : "No target set by the student"}
+        title="Mock natijalari"
+        sub={target ? `Maqsad ${target} · talaba belgilagan` : "Talaba maqsad belgilamagan"}
         points={points}
         target={target}
       />
@@ -107,19 +106,19 @@ export function historyEvents(items: PersonHistory["items"]): TimelineEvent[] {
     .map((item, i) => {
       const k = KIND[item.kind] ?? KIND.security;
       const when = item.all_day ? formatDay(item.at.slice(0, 10)) : formatDateTime(item.at);
-      return { id: `${item.at}-${i}`, kind: k.filter, icon: k.icon, tone: k.tone, title: item.title, meta: item.by ? `by ${item.by} · ${when}` : when };
+      return { id: `${item.at}-${i}`, kind: k.filter, icon: k.icon, tone: k.tone, title: item.title, meta: item.by ? `${item.by} tomonidan · ${when}` : when };
     });
 }
 
 export function HistoryTimeline({ items }: { items: PersonHistory["items"] }) {
   return (
     <Timeline
-      label="History"
+      label="Tarix"
       events={historyEvents(items)}
       filters={[
-        { id: "money", label: "Money" },
-        { id: "seat", label: "Seat" },
-        { id: "security", label: "Security" },
+        { id: "money", label: "Moliya" },
+        { id: "seat", label: "O'rin" },
+        { id: "security", label: "Xavfsizlik" },
         { id: "admin", label: "Admin" },
       ]}
     />

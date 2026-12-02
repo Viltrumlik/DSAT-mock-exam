@@ -44,28 +44,28 @@ class NewStudentTests(SeatCase):
         self.assertEqual(self.new_user().parent_phone, "+79161234567")
 
     def test_a_parents_number_that_is_no_number_is_refused(self):
-        with self.refused("Parent's phone"):
+        with self.refused("Ota-ona telefoni"):
             self.make(parent_phone="call mum")
         self.assertFalse(User.objects.filter(username=PHONE).exists())
 
     def test_a_name_is_needed(self):
-        with self.refused("full name"):
+        with self.refused("ism-familiyasini"):
             self.make(full_name="   ")
 
     def test_a_phone_that_is_no_uzbek_number_is_refused(self):
-        with self.refused("Uzbek"):
+        with self.refused("O'zbekiston telefon raqami emas"):
             self.make(phone="12345")
 
     def test_a_refused_seat_leaves_no_account_behind(self):
         free = self.make_room("Free", price=None)
-        with self.refused("no monthly price"):
+        with self.refused("oylik narxi yo'q"):
             self.make("active", room=free)
         self.assertFalse(User.objects.filter(username=PHONE).exists())
 
     def test_a_refused_seat_leaves_a_public_accounts_phone_where_it_was(self):
         free = self.make_room("Free", price=None)
         old = User.objects.create_user(None, password="x", username="old", role="public_student", phone_number=PHONE)
-        with self.refused("no monthly price"):
+        with self.refused("oylik narxi yo'q"):
             self.make("active", room=free)
         old.refresh_from_db()
         self.assertEqual(old.phone_number, PHONE)

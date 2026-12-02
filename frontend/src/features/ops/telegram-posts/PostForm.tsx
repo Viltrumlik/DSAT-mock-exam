@@ -18,14 +18,14 @@ const CAPTION_MAX = 1024;
 const TEXT_MAX = 4096;
 
 type When = Exclude<PostWhen, "EVENT">;
-const WHEN_LABEL: Record<When, string> = { NOW: "Now", ONCE: "Once, at a set time", WEEKLY: "Every week" };
+const WHEN_LABEL: Record<When, string> = { NOW: "Hozir", ONCE: "Bir marta, belgilangan vaqtda", WEEKLY: "Har hafta" };
 
 function errorText(e: unknown): string {
   const body = errorBody(e);
   if (typeof body?.detail === "string") return body.detail;
   // DRF field errors: { field: ["message", …] }. Only strings are words; anything else is noise.
   const messages = body ? Object.values(body).flat().filter((m): m is string => typeof m === "string") : [];
-  return messages.length ? messages.join(" ") : "Couldn't save that. Try again.";
+  return messages.length ? messages.join(" ") : "Saqlanmadi. Qayta urinib ko'ring.";
 }
 
 /**
@@ -57,20 +57,20 @@ export function PostForm({ post, onClose }: { post: GroupPostDetail | null; onCl
 
   const submit = () => {
     setError(null);
-    if (!length) return setError("Write the message first.");
+    if (!length) return setError("Avval xabarni yozing.");
     if (length > limit) {
-      return setError(`Telegram takes ${limit} characters${hasPicture ? " under a picture" : ""}; this is ${length}.`);
+      return setError(`Telegram${hasPicture ? " rasm ostida" : ""} ${limit} ta belgigacha qabul qiladi; bu ${length} ta.`);
     }
-    if (when === "ONCE" && !fromLocalInput(sendAt)) return setError("Pick when it goes out.");
-    if (when === "WEEKLY" && weekdays.length === 0) return setError("Pick at least one day.");
-    if (chats.length === 0) return setError("No connected group matches — pick at least one.");
+    if (when === "ONCE" && !fromLocalInput(sendAt)) return setError("Qachon chiqishini tanlang.");
+    if (when === "WEEKLY" && weekdays.length === 0) return setError("Kamida bitta kunni tanlang.");
+    if (chats.length === 0) return setError("Mos ulangan guruh yo'q — kamida bittasini tanlang.");
 
     const n = chats.length;
-    const groupsWord = `${n} Telegram group${n === 1 ? "" : "s"}`;
+    const groupsWord = `${n} ta Telegram guruh`;
     const question =
       when === "NOW"
-        ? `Post this to ${groupsWord} now? The bot can delete it from the groups for 48 hours.`
-        : `Schedule this for ${groupsWord}?`;
+        ? `Bu post hozir ${groupsWord}ga joylansinmi? Bot uni 48 soat davomida guruhlardan o'chira oladi.`
+        : `Bu post ${groupsWord} uchun rejalashtirilsinmi?`;
     if (!window.confirm(question)) return;
 
     const fields: Record<string, unknown> = {
@@ -99,13 +99,13 @@ export function PostForm({ post, onClose }: { post: GroupPostDetail | null; onCl
 
   return (
     <FormDialog
-      title={post ? "Edit post" : "New post"}
+      title={post ? "Postni tahrirlash" : "Yangi post"}
       onClose={onClose}
       width={600}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            Bekor qilish
           </Button>
           <Button
             variant="primary"
@@ -114,7 +114,7 @@ export function PostForm({ post, onClose }: { post: GroupPostDetail | null; onCl
             disabled={save.isPending}
             onClick={submit}
           >
-            {when === "NOW" ? "Post now" : "Schedule"}
+            {when === "NOW" ? "Hozir joylash" : "Rejalashtirish"}
           </Button>
         </>
       }
@@ -122,15 +122,15 @@ export function PostForm({ post, onClose }: { post: GroupPostDetail | null; onCl
       <div className="flex flex-col gap-4">
         {groups.data?.enabled === false ? (
           <Notice tone="warning">
-            Posting is switched off on this server — Now posts are refused; scheduled posts go out at their time once it
-            is on.
+            Bu serverda post joylash o&apos;chirilgan — “Hozir” postlari rad etiladi; rejalashtirilgan postlar yoqilgach
+            o&apos;z vaqtida chiqadi.
           </Notice>
         ) : null}
         {error ? <Notice tone="danger">{error}</Notice> : null}
 
         <div>
           <label htmlFor={`${uid}-text`} className={FIELD_LABEL}>
-            Message
+            Xabar
           </label>
           <textarea
             id={`${uid}-text`}
@@ -142,13 +142,13 @@ export function PostForm({ post, onClose }: { post: GroupPostDetail | null; onCl
             className={AREA}
           />
           <p className={cn(HINT, "tabular-nums", length > limit && "font-medium text-ms-critical-fg")}>
-            {`${length}/${limit} characters`}
+            {`${length}/${limit} belgi`}
           </p>
         </div>
 
         <div>
           <label htmlFor={`${uid}-picture`} className={FIELD_LABEL}>
-            Picture
+            Rasm
           </label>
           <input
             id={`${uid}-picture`}
@@ -158,14 +158,14 @@ export function PostForm({ post, onClose }: { post: GroupPostDetail | null; onCl
             className={FILE_INPUT}
           />
           <p className={HINT}>
-            {post?.image_url && !file ? "The current picture is kept." : "Optional. Under a picture Telegram takes 1024 characters."}
+            {post?.image_url && !file ? "Joriy rasm saqlanib qoladi." : "Ixtiyoriy. Rasm ostida Telegram 1024 ta belgigacha qabul qiladi."}
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="min-w-0">
             <label htmlFor={`${uid}-button-text`} className={FIELD_LABEL}>
-              Button label
+              Tugma matni
             </label>
             <input
               id={`${uid}-button-text`}
@@ -174,11 +174,11 @@ export function PostForm({ post, onClose }: { post: GroupPostDetail | null; onCl
               placeholder="Ro'yxatdan o'tish"
               className={CONTROL}
             />
-            <p className={HINT}>Optional.</p>
+            <p className={HINT}>Ixtiyoriy.</p>
           </div>
           <div className="min-w-0">
             <label htmlFor={`${uid}-button-url`} className={FIELD_LABEL}>
-              Button link
+              Tugma havolasi
             </label>
             <input id={`${uid}-button-url`} value={buttonUrl} onChange={(e) => setButtonUrl(e.target.value)} className={CONTROL} />
             <p className={HINT}>https://…</p>
@@ -186,12 +186,12 @@ export function PostForm({ post, onClose }: { post: GroupPostDetail | null; onCl
         </div>
 
         <fieldset className="min-w-0">
-          <legend className={FIELD_LABEL}>To</legend>
+          <legend className={FIELD_LABEL}>Kimga</legend>
           <AudiencePicker groups={groups.data?.groups ?? []} value={audience} onChange={setAudience} />
         </fieldset>
 
         <fieldset className="min-w-0">
-          <legend className={FIELD_LABEL}>When</legend>
+          <legend className={FIELD_LABEL}>Qachon</legend>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(WHEN_LABEL) as When[]).map((w) => (
               <RadioPill key={w} checked={when === w} disabled={timingLocked} onChange={() => setWhen(w)}>
@@ -199,24 +199,24 @@ export function PostForm({ post, onClose }: { post: GroupPostDetail | null; onCl
               </RadioPill>
             ))}
           </div>
-          {timingLocked ? <p className={HINT}>This post has already run — its timing can&apos;t change.</p> : null}
+          {timingLocked ? <p className={HINT}>Bu post allaqachon ishlagan — vaqtini o&apos;zgartirib bo&apos;lmaydi.</p> : null}
         </fieldset>
 
         {when === "ONCE" ? (
           <div>
             <label htmlFor={`${uid}-send-at`} className={FIELD_LABEL}>
-              Goes out at
+              Chiqish vaqti
             </label>
             <div className="max-w-[16rem]">
               <input id={`${uid}-send-at`} type="datetime-local" value={sendAt} onChange={(e) => setSendAt(e.target.value)} className={CONTROL} />
             </div>
-            <p className={HINT}>Tashkent time.</p>
+            <p className={HINT}>Toshkent vaqti.</p>
           </div>
         ) : null}
 
         {when === "WEEKLY" ? (
           <fieldset className="min-w-0">
-            <legend className={FIELD_LABEL}>Every week on</legend>
+            <legend className={FIELD_LABEL}>Har hafta, kunlari</legend>
             <div className="flex flex-wrap gap-x-4">
               {WEEKDAYS.map((day, i) => (
                 <CheckRow
@@ -230,14 +230,14 @@ export function PostForm({ post, onClose }: { post: GroupPostDetail | null; onCl
               ))}
             </div>
             <div className="mt-2 w-32">
-              <input type="time" aria-label="Time" value={timeOfDay} onChange={(e) => setTimeOfDay(e.target.value)} className={CONTROL} />
+              <input type="time" aria-label="Vaqt" value={timeOfDay} onChange={(e) => setTimeOfDay(e.target.value)} className={CONTROL} />
             </div>
-            <p className={HINT}>Tashkent time.</p>
+            <p className={HINT}>Toshkent vaqti.</p>
           </fieldset>
         ) : null}
 
         <div>
-          <p className={cn(CAPTION, "mb-1.5")}>Preview</p>
+          <p className={cn(CAPTION, "mb-1.5")}>Ko&apos;rinishi</p>
           <div className="rounded-ms-card bg-ms-surface-2 p-3">
             <div className="max-w-md whitespace-pre-wrap rounded-[14px] rounded-bl-[4px] bg-ms-card p-3 text-[14px] leading-5 text-ms-fg shadow-ms-1">
               {text.trim() || "…"}

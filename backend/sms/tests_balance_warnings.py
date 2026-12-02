@@ -212,9 +212,9 @@ class BalanceWarningsTests(TestCase):
         pay(self.account, 10_000)
         cases = [
             ({"SMS_BALANCE_WARNINGS_ENABLED": False}, "SMS_BALANCE_WARNINGS_ENABLED"),
-            ({"BILLING_PAYMENTS_OPEN": False}, "ledger"),
-            ({"BILLING_SHADOW_ENABLED": True}, "ledger"),
-            ({"BILLING_MODE": "month"}, "per lesson"),
+            ({"BILLING_PAYMENTS_OPEN": False}, "kassa"),
+            ({"BILLING_SHADOW_ENABLED": True}, "kassa"),
+            ({"BILLING_MODE": "month"}, "har dars"),
         ]
         for change, why in cases:
             fake = FakeEskiz()
@@ -228,7 +228,7 @@ class BalanceWarningsTests(TestCase):
             self.assertIn("/ops/sms", bw.daily(at(D1))["skipped"])
         configure(balance_enabled=True, low_pattern="", low_template_id=None, low_slots=[])
         with mock.patch("sms.eskiz.default_client", return_value=FakeEskiz()):
-            self.assertIn("template", bw.daily(at(D1))["skipped"])
+            self.assertIn("shablon", bw.daily(at(D1))["skipped"])
         self.assertEqual(SmsMessage.objects.count(), 0)
 
     def test_daily_sends_when_everything_is_on(self):

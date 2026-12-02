@@ -145,7 +145,7 @@ export function SurveyDialog({
           <h2 id={id} className="min-w-0 flex-1 text-[20px] font-bold leading-7 tracking-[-0.01em] text-ms-fg">
             {title}
           </h2>
-          <Button variant="ghost" size="sm" icon="x" aria-label="Close" tooltip={false} onClick={onClose} className="-mr-1.5 -mt-0.5" />
+          <Button variant="ghost" size="sm" icon="x" aria-label="Yopish" tooltip={false} onClick={onClose} className="-mr-1.5 -mt-0.5" />
         </div>
         {description ? <p className="text-[15px] leading-[23px] text-ms-fg-2">{description}</p> : null}
         {children}

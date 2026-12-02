@@ -1,4 +1,5 @@
 from datetime import date
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -9,7 +10,7 @@ from billing.ledger import EntryRefused
 from billing.models import EntryKind, Seat, SeatPriceChange
 from billing.tests_api import ADMIN_HOST
 from billing.tests_ledger import make_seat
-from billing.tests_shadow import Opened, at
+from billing.tests_shadow import NOW, Opened, at
 
 User = get_user_model()
 OCT_1 = date(2026, 10, 1)
@@ -89,7 +90,7 @@ class SetPersonalPriceTests(PersonalPriceCase):
         self.assertEqual(SeatPriceChange.objects.count(), 1)
 
     def test_a_reason_is_required(self):
-        with self.assertRaisesMessage(EntryRefused, "reason"):
+        with self.assertRaisesMessage(EntryRefused, "sababni yozing"):
             self.set_price(400_000, reason="  ")
         self.assertIsNone(Seat.objects.get(pk=self.seat.pk).personal_price)
 
@@ -140,7 +141,9 @@ class PersonalPriceApiTests(Opened, TestCase):
         api = APIClient()
         if authenticate:
             api.force_authenticate(user or self.boss)
-        with override_settings(ALLOWED_HOSTS=[host]):
+        # The ledger opened on NOW (4 Nov); the view's "today" is pinned there too, or from December on it would also
+        # charge the month between NOW and the real clock and the balance would no longer be the opened -500 000.
+        with override_settings(ALLOWED_HOSTS=[host]), mock.patch("billing.views.timezone.localdate", return_value=NOW.date()):
             return api.post(f"/api/billing/seats/{pk or self.seat().pk}/price/", body, format="json", HTTP_HOST=host)
 
     @override_settings(BILLING_SHADOW_ENABLED=True)

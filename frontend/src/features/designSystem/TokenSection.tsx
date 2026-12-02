@@ -54,15 +54,15 @@ export function TokenSection() {
       ))}
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-ms-h text-ms-fg">Contrast, measured in this theme</h3>
+        <h3 className="text-ms-h text-ms-fg">Kontrast, shu mavzuda o&apos;lchangan</h3>
         <div className="overflow-x-auto rounded-ms-card bg-ms-card shadow-ms-1">
           <table className="w-full border-separate border-spacing-0 text-[14px]">
             <thead>
               <tr className="text-left text-ms-fg-3">
-                <th className="h-11 border-b border-ms-border px-3 font-medium">Text</th>
-                <th className="h-11 border-b border-ms-border px-3 font-medium">On</th>
-                <th className="h-11 border-b border-ms-border px-3 text-right font-medium">Needs</th>
-                <th className="h-11 border-b border-ms-border px-3 text-right font-medium">Measured</th>
+                <th className="h-11 border-b border-ms-border px-3 font-medium">Matn</th>
+                <th className="h-11 border-b border-ms-border px-3 font-medium">Fon</th>
+                <th className="h-11 border-b border-ms-border px-3 text-right font-medium">Kerak</th>
+                <th className="h-11 border-b border-ms-border px-3 text-right font-medium">O&apos;lchangan</th>
               </tr>
             </thead>
             <tbody>
@@ -84,7 +84,7 @@ export function TokenSection() {
                           }`}
                         >
                           <Icon name={ok ? "check" : "alert"} size="sm" />
-                          {ratio.toFixed(1)}:1 {ok ? "passes" : "fails"}
+                          {ratio.toFixed(1)}:1 {ok ? "o'tadi" : "o'tmaydi"}
                         </span>
                       )}
                     </td>

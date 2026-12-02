@@ -341,7 +341,7 @@ class AdminTicketLookupView(_StaffView):
             "ticket_code": services.format_ticket_code(row.ticket_code or ""),
             "student_name": (row.student.get_full_name() or "").strip()
             or getattr(row.student, "username", "")
-            or "Student",
+            or "Talaba",
             "status": row.status,
             "attendance": row.attendance,
             "marked_at": row.marked_at,

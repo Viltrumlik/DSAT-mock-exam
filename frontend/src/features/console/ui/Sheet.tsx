@@ -25,7 +25,7 @@ export function Sheet({
   onClose: () => void;
   title: ReactNode;
   children: ReactNode;
-  /** The sheet's actions; by default only "Esc to close". */
+  /** The sheet's actions; by default only "Yopish uchun Esc". */
   footer?: ReactNode;
   wide?: boolean;
   /** Hide it from some width up, e.g. "min-[1600px]:hidden" where a column shows the same thing. */
@@ -60,7 +60,7 @@ export function Sheet({
       <button
         type="button"
         tabIndex={-1}
-        aria-label="Close"
+        aria-label="Yopish"
         onClick={onClose}
         className={cn("absolute inset-0 bg-ms-scrim", closing ? "animate-ms-scrim-out" : "animate-ms-scrim-in")}
       />
@@ -78,11 +78,11 @@ export function Sheet({
           <h2 id={id} className="text-[18px] font-bold text-ms-fg">
             {title}
           </h2>
-          <Button ref={close} variant="ghost" size="sm" icon="x" aria-label="Close" onClick={onClose} />
+          <Button ref={close} variant="ghost" size="sm" icon="x" aria-label="Yopish" onClick={onClose} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
         <div className="flex items-center justify-end gap-2 border-t border-ms-border bg-ms-surface px-5 py-3">
-          {footer ?? <span className="mr-auto text-[13px] text-ms-fg-3">Esc to close</span>}
+          {footer ?? <span className="mr-auto text-[13px] text-ms-fg-3">Yopish uchun Esc</span>}
         </div>
       </div>
     </div>,

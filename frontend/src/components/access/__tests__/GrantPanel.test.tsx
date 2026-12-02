@@ -117,89 +117,89 @@ describe("tests → students", () => {
     access.grantResources.mockResolvedValue({ requested: 1, created: 1, skipped: 0, grant_ids: [90] });
     await render(<GrantPanel onSuccess={onSuccess} />);
 
-    expect(text()).toContain("Step 1");
-    expect(text()).toContain("Recipients");
-    expect(text()).toContain("Tests → students");
-    expect(text()).toContain("Grant one or many tests to one or many students.");
-    expect(buttonIn(host, "Continue to tests").disabled).toBe(true);
+    expect(text()).toContain("1-qadam");
+    expect(text()).toContain("Qabul qiluvchilar");
+    expect(text()).toContain("Testlar → talabalar");
+    expect(text()).toContain("Bir yoki bir nechta talabaga bir yoki bir nechta testga ruxsat berish.");
+    expect(buttonIn(host, "Testlarga o'tish").disabled).toBe(true);
 
     await click(studentRow("Ali Valiyev"));
-    expect(buttonIn(host, "Continue to tests").disabled).toBe(false);
-    await click(buttonIn(host, "Continue to tests"));
+    expect(buttonIn(host, "Testlarga o'tish").disabled).toBe(false);
+    await click(buttonIn(host, "Testlarga o'tish"));
 
     // The Tests step keeps the recipient in view; the picker opens on Mock exams and hides module.
-    expect(text()).toContain("1 recipient selected");
-    expect(host.querySelector('[aria-label="Remove Ali Valiyev"]')).not.toBeNull();
-    expect(buttonIn(host, "Mock exam").getAttribute("aria-pressed")).toBe("true");
-    expect(buttonIn(host, "Practice test pack")).toBeTruthy();
-    expect(buttonIn(host, "Module")).toBeUndefined();
+    expect(text()).toContain("1 ta qabul qiluvchi tanlangan");
+    expect(host.querySelector('[aria-label="Olib tashlash: Ali Valiyev"]')).not.toBeNull();
+    expect(buttonIn(host, "Mock imtihon").getAttribute("aria-pressed")).toBe("true");
+    expect(buttonIn(host, "Amaliy testlar to'plami")).toBeTruthy();
+    expect(buttonIn(host, "Modul")).toBeUndefined();
     await searchDebounce();
     expect(access.searchResources).toHaveBeenCalledWith("mock_exam", "", 30);
-    expect(buttonIn(host, "Review grant").disabled).toBe(true);
+    expect(buttonIn(host, "Ko'rib chiqish").disabled).toBe(true);
 
     await click(buttonIn(host, "SAT Mock 1"));
     expect(buttonIn(host, "SAT Mock 1").getAttribute("aria-pressed")).toBe("true");
-    await click(buttonIn(host, "Review grant"));
+    await click(buttonIn(host, "Ko'rib chiqish"));
 
-    expect(text()).toContain("Review this grant");
-    expect(text()).toContain("Confirm the details below. Students are notified immediately.");
-    expect(text()).toContain("Recipients · 1");
-    expect(text()).toContain("Tests · 1");
-    expect(text()).toContain("1 student will get 1 test(s)");
-    expect(text()).toContain("with permanent access.");
-    expect(text()).not.toContain("Sections");
+    expect(text()).toContain("Ruxsatni ko'rib chiqing");
+    expect(text()).toContain("Quyidagi ma'lumotlarni tasdiqlang. Talabalarga darhol xabar boradi.");
+    expect(text()).toContain("Qabul qiluvchilar · 1");
+    expect(text()).toContain("Testlar · 1");
+    expect(text()).toContain("1 ta talaba 1 ta test oladi");
+    expect(text()).toContain("doimiy ruxsat bilan.");
+    expect(text()).not.toContain("Bo'limlar");
 
-    await click(buttonIn(host, "Grant access"));
+    await click(buttonIn(host, "Ruxsat berish"));
     expect(access.grantResources).toHaveBeenCalledWith({
       user_ids: [5],
       resources: [{ resource_type: "mock_exam", resource_id: 11, subject_scope: undefined }],
       expires_at: null,
     });
     expect(onSuccess).toHaveBeenCalledTimes(1);
-    expect(text()).toContain("Access granted");
-    expect(text()).toContain("1 created, 0 already had access (1 requested).");
+    expect(text()).toContain("Ruxsat berildi");
+    expect(text()).toContain("1 ta yaratildi, 0 tasida ruxsat allaqachon bor edi (so'ralgan: 1 ta).");
 
-    await click(buttonIn(host, "Grant more access"));
-    expect(text()).toContain("Tests → classroom");
-    expect(buttonIn(host, "Continue to tests").disabled).toBe(true);
+    await click(buttonIn(host, "Yana ruxsat berish"));
+    expect(text()).toContain("Testlar → guruh");
+    expect(buttonIn(host, "Testlarga o'tish").disabled).toBe(true);
   });
 
   it("shows the server's refusal in its own words and stays on the confirm step", async () => {
     access.grantResources.mockRejectedValue({ response: { data: { detail: "Ali Valiyev is frozen." } } });
     await render(<GrantPanel />);
     await click(studentRow("Ali Valiyev"));
-    await click(buttonIn(host, "Continue to tests"));
+    await click(buttonIn(host, "Testlarga o'tish"));
     await searchDebounce();
     await click(buttonIn(host, "SAT Mock 1"));
-    await click(buttonIn(host, "Review grant"));
-    await click(buttonIn(host, "Grant access"));
+    await click(buttonIn(host, "Ko'rib chiqish"));
+    await click(buttonIn(host, "Ruxsat berish"));
 
     expect(host.querySelector('[role="alert"]')!.textContent).toBe("Ali Valiyev is frozen.");
-    expect(text()).toContain("Review this grant");
-    expect(text()).not.toContain("Access granted");
+    expect(text()).toContain("Ruxsatni ko'rib chiqing");
+    expect(text()).not.toContain("Ruxsat berildi");
   });
 
   it("falls back to its own words when the refusal has none", async () => {
     access.grantResources.mockRejectedValue(new Error("network"));
     await render(<GrantPanel />);
     await click(studentRow("Ali Valiyev"));
-    await click(buttonIn(host, "Continue to tests"));
+    await click(buttonIn(host, "Testlarga o'tish"));
     await searchDebounce();
     await click(buttonIn(host, "SAT Mock 1"));
-    await click(buttonIn(host, "Review grant"));
-    await click(buttonIn(host, "Grant access"));
-    expect(host.querySelector('[role="alert"]')!.textContent).toBe("Could not grant access.");
+    await click(buttonIn(host, "Ko'rib chiqish"));
+    await click(buttonIn(host, "Ruxsat berish"));
+    expect(host.querySelector('[role="alert"]')!.textContent).toBe("Xatolik yuz berdi: ruxsat berilmadi.");
   });
 
   it("will not go on to Confirm once every recipient is taken off on the Tests step", async () => {
     await render(<GrantPanel />);
     await click(studentRow("Ali Valiyev"));
-    await click(buttonIn(host, "Continue to tests"));
+    await click(buttonIn(host, "Testlarga o'tish"));
     await searchDebounce();
     await click(buttonIn(host, "SAT Mock 1"));
-    expect(buttonIn(host, "Review grant").disabled).toBe(false);
-    await click(host.querySelector('[aria-label="Remove Ali Valiyev"]')!);
-    expect(buttonIn(host, "Review grant").disabled).toBe(true);
+    expect(buttonIn(host, "Ko'rib chiqish").disabled).toBe(false);
+    await click(host.querySelector('[aria-label="Olib tashlash: Ali Valiyev"]')!);
+    expect(buttonIn(host, "Ko'rib chiqish").disabled).toBe(true);
   });
 });
 
@@ -208,38 +208,38 @@ describe("tests → classroom", () => {
     access.grantClassroomResources.mockResolvedValue({ requested: 12, created: 10, skipped: 2, grant_ids: [] });
     await render(<GrantPanel />);
 
-    await click(buttonIn(host, "Tests → classroom"));
+    await click(buttonIn(host, "Testlar → guruh"));
     const select = host.querySelector<HTMLSelectElement>("select")!;
-    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["Select a classroom…", "Group A · MATH"]);
-    expect(buttonIn(host, "Continue to tests").disabled).toBe(true);
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["Guruhni tanlang…", "Group A · MATH"]);
+    expect(buttonIn(host, "Testlarga o'tish").disabled).toBe(true);
     await choose(select, "3");
-    await click(buttonIn(host, "Continue to tests"));
+    await click(buttonIn(host, "Testlarga o'tish"));
 
-    expect(text()).toContain("Recipient");
+    expect(text()).toContain("Qabul qiluvchi");
     expect(text()).toContain("Group A");
-    await click(buttonIn(host, "Practice test pack"));
+    await click(buttonIn(host, "Amaliy testlar to'plami"));
     await searchDebounce();
     expect(access.searchResources).toHaveBeenLastCalledWith("practice_test_pack", "", 30);
-    expect(text()).toContain("math · draft");
+    expect(text()).toContain("math · qoralama");
     await click(buttonIn(host, "Pack A"));
-    await click(buttonIn(host, "Review grant"));
+    await click(buttonIn(host, "Ko'rib chiqish"));
 
-    expect(text()).toContain("Confirm the details below. The classroom are notified immediately.");
-    expect(text()).toContain("Sections");
-    expect(text()).toContain("Math grants only the Math section, Reading only the Reading & Writing section.");
+    expect(text()).toContain("Quyidagi ma'lumotlarni tasdiqlang. Guruhga darhol xabar boradi.");
+    expect(text()).toContain("Bo'limlar");
+    expect(text()).toContain("Math faqat Math bo'limini, Reading esa faqat Reading & Writing bo'limini ochadi.");
     await click(buttonIn(host, "Math"));
     const expires = host.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
     await type(expires, "2026-12-01T10:00");
-    expect(text()).toContain("Group A will get 1 test(s)");
-    expect(text()).toContain(`with temporary access until ${new Date("2026-12-01T10:00").toLocaleDateString()}.`);
+    expect(text()).toContain("Group A 1 ta test oladi");
+    expect(text()).toContain("1-dekabr, 2026 gacha vaqtinchalik ruxsat bilan.");
 
-    await click(buttonIn(host, "Grant access"));
+    await click(buttonIn(host, "Ruxsat berish"));
     expect(access.grantClassroomResources).toHaveBeenCalledWith({
       classroom_id: 3,
       resources: [{ resource_type: "practice_test_pack", resource_id: 21, subject_scope: "math" }],
       expires_at: new Date("2026-12-01T10:00").toISOString(),
     });
-    expect(text()).toContain("10 created, 2 already had access (12 requested).");
+    expect(text()).toContain("10 ta yaratildi, 2 tasida ruxsat allaqachon bor edi (so'ralgan: 12 ta).");
   });
 });
 
@@ -248,16 +248,16 @@ describe("embedded (By user → Grant access)", () => {
     access.grantResources.mockResolvedValue({ requested: 1, created: 1, skipped: 0, grant_ids: [] });
     await render(<GrantPanel lockUserIds={[9]} />);
 
-    expect(text()).not.toContain("Tests → classroom");
-    expect(text()).toContain("1 student selected");
+    expect(text()).not.toContain("Testlar → guruh");
+    expect(text()).toContain("1 ta talaba tanlangan");
     await searchDebounce();
     await click(buttonIn(host, "SAT Mock 1"));
-    await click(buttonIn(host, "Review grant"));
-    expect(text()).toContain("1 selected student");
-    await click(buttonIn(host, "Back"));
-    expect(text()).toContain("1 student selected");
-    await click(buttonIn(host, "Review grant"));
-    await click(buttonIn(host, "Grant access"));
+    await click(buttonIn(host, "Ko'rib chiqish"));
+    expect(text()).toContain("1 ta talaba tanlangan");
+    await click(buttonIn(host, "Orqaga"));
+    expect(text()).toContain("1 ta talaba tanlangan");
+    await click(buttonIn(host, "Ko'rib chiqish"));
+    await click(buttonIn(host, "Ruxsat berish"));
     expect(access.grantResources).toHaveBeenCalledWith({
       user_ids: [9],
       resources: [{ resource_type: "mock_exam", resource_id: 11, subject_scope: undefined }],

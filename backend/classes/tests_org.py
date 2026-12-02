@@ -88,7 +88,7 @@ class OrgApiTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-        self.assertIn("already exists", response.json()["detail"])
+        self.assertIn("allaqachon mavjud", response.json()["detail"])
 
     def test_a_branch_needs_a_region(self):
         self.client.force_authenticate(self.admin)

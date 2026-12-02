@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { buttonClass } from "../ui";
+import { useConsoleLang } from "../ui/lang";
 
 /**
  * Marks a dashboard card for the console panel's "On this page" (Shell v0.4): its title, and an id to scroll to.
@@ -49,17 +50,22 @@ export function Card({
   );
 }
 
-/** What failed and Retry — never drawn as a zero. */
+/**
+ * What failed and "Qayta urinish" — never drawn as a zero. `what` is a nominative Uzbek noun ("lc-up qarzlari"):
+ * it reads "Xatolik yuz berdi: lc-up qarzlari yuklanmadi". Studio home in the builder draws it too, and the builder
+ * keeps its English (`useConsoleLang`), so there `what` is English and it reads "Couldn’t load …".
+ */
 export function Failed({ what, why, retry }: { what: string; why?: string; retry: () => void }) {
+  const en = useConsoleLang() === "en";
   return (
     <div className="animate-ms-fade-in flex items-start gap-3 rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-3.5 py-3 text-[14px]">
       <Icon name="alert" className="mt-0.5 shrink-0 text-ms-critical-fg" />
       <span className="flex flex-1 flex-col gap-0.5">
-        <b className="font-semibold text-ms-fg">Couldn’t load {what}</b>
-        <span className="text-ms-fg-2">{why ?? "This is not zero."}</span>
+        <b className="font-semibold text-ms-fg">{en ? `Couldn’t load ${what}` : `Xatolik yuz berdi: ${what} yuklanmadi`}</b>
+        <span className="text-ms-fg-2">{why ?? (en ? "This is not zero." : "Bu nol degani emas.")}</span>
       </span>
       <button type="button" onClick={retry} className={buttonClass({ variant: "ghost", size: "sm", className: "text-ms-primary-text" })}>
-        Retry
+        {en ? "Retry" : "Qayta urinish"}
       </button>
     </div>
   );

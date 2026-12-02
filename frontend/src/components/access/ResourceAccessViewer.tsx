@@ -22,6 +22,8 @@ import {
   TH,
   TH_R,
   TR,
+  expiryLabel,
+  grantSourceLabel,
 } from "./accessConsole";
 
 /** By resource: pick one resource, see who can access it and grant/revoke. */
@@ -52,7 +54,7 @@ export function ResourceAccessViewer({ onChanged }: { onChanged?: () => void }) 
       setGrants(res.results);
     } catch (e: unknown) {
       const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(typeof detail === "string" ? detail : "Could not load access for this resource.");
+      setError(typeof detail === "string" ? detail : "Xatolik yuz berdi: bu test ruxsatlari yuklanmadi.");
     } finally {
       setLoading(false);
     }
@@ -63,7 +65,7 @@ export function ResourceAccessViewer({ onChanged }: { onChanged?: () => void }) 
   }, [loadGrants]);
 
   const revoke = async (g: ResourceAccessGrant) => {
-    if (!confirm(`Revoke access for ${g.user_email}?`)) return;
+    if (!confirm(`${g.user_email} uchun ruxsat bekor qilinsinmi?`)) return;
     setBusyId(g.id);
     try {
       await accessApi.revoke(g.id);
@@ -79,7 +81,7 @@ export function ResourceAccessViewer({ onChanged }: { onChanged?: () => void }) 
       {/* Resource picker (single) */}
       <div className={cn(CARD, "p-4")}>
         <p className={cn(EYEBROW, "mb-2")}>
-          <Icon name="bookmark" size="sm" /> Pick a test / resource
+          <Icon name="bookmark" size="sm" /> Testni tanlang
         </p>
         <ResourcePicker value={picked} onChange={setPicked} single />
       </div>
@@ -95,12 +97,12 @@ export function ResourceAccessViewer({ onChanged }: { onChanged?: () => void }) 
               <div className="min-w-0">
                 <div className="truncate text-[16px] font-bold text-ms-fg">{active.label}</div>
                 <div className="text-[13px] text-ms-fg-3">
-                  {grants.length} user{grants.length === 1 ? "" : "s"} with active access
+                  {grants.length} ta foydalanuvchida faol ruxsat bor
                 </div>
               </div>
             </div>
             <Button variant="primary" icon="plus" onClick={() => setAdding((v) => !v)}>
-              Add users
+              Foydalanuvchi qo&apos;shish
             </Button>
           </div>
 
@@ -123,11 +125,11 @@ export function ResourceAccessViewer({ onChanged }: { onChanged?: () => void }) 
               <table className={TABLE}>
                 <thead>
                   <tr>
-                    <th scope="col" className={TH}>User</th>
-                    <th scope="col" className={TH}>Source</th>
-                    <th scope="col" className={TH}>Status</th>
-                    <th scope="col" className={TH}>Expires</th>
-                    <th scope="col" className={TH_R}>Actions</th>
+                    <th scope="col" className={TH}>Foydalanuvchi</th>
+                    <th scope="col" className={TH}>Manba</th>
+                    <th scope="col" className={TH}>Holat</th>
+                    <th scope="col" className={TH}>Muddati</th>
+                    <th scope="col" className={TH_R}>Amallar</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -136,7 +138,7 @@ export function ResourceAccessViewer({ onChanged }: { onChanged?: () => void }) 
                   ) : grants.length === 0 ? (
                     <tr>
                       <td colSpan={5}>
-                        <EmptyState icon="users" title="No one has access yet. Use “Add users”." />
+                        <EmptyState icon="users" title="Hali hech kimda ruxsat yo'q. «Foydalanuvchi qo'shish» tugmasidan foydalaning." />
                       </td>
                     </tr>
                   ) : (
@@ -151,16 +153,16 @@ export function ResourceAccessViewer({ onChanged }: { onChanged?: () => void }) 
                             </div>
                           </div>
                         </td>
-                        <td className={cn(TD, "text-[13px] font-medium text-ms-fg-3")}>{g.source}</td>
+                        <td className={cn(TD, "text-[13px] font-medium text-ms-fg-3")}>{grantSourceLabel(g.source)}</td>
                         <td className={TD}>
                           <GrantStatus status={g.status} />
                         </td>
                         <td className={cn(TD, "whitespace-nowrap text-[13px] text-ms-fg-3")}>
-                          {g.expires_at ? new Date(g.expires_at).toLocaleDateString() : "—"}
+                          {expiryLabel(g.expires_at)}
                         </td>
                         <td className={TD}>
                           <div className="flex items-center justify-end">
-                            <RowAction title="Revoke" danger onClick={() => void revoke(g)} icon="shield" busy={busyId === g.id} />
+                            <RowAction title="Bekor qilish" danger onClick={() => void revoke(g)} icon="shield" busy={busyId === g.id} />
                           </div>
                         </td>
                       </tr>

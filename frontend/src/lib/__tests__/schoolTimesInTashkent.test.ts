@@ -79,8 +79,8 @@ describe("school times on a device outside Tashkent", () => {
   });
 
   it("dates a midterm sitting on the report by the school's clock", () => {
-    expect(formatSitting(FOUR_PM)).toBe("9 Nov 2026, 16:00");
-    expect(formatSitting(AFTER_MIDNIGHT)).toBe("10 Nov 2026, 01:00");
+    expect(formatSitting(FOUR_PM)).toBe("9-noyabr, 2026, 16:00");
+    expect(formatSitting(AFTER_MIDNIGHT)).toBe("10-noyabr, 2026, 01:00");
   });
 
   it("says when a scheduled midterm opens on the desktop home by the school's clock", () => {
@@ -98,7 +98,7 @@ describe("school times on a device outside Tashkent", () => {
   });
 
   it("prints a moment on a person's record with the school's date and hour", () => {
-    expect(formatDateTime(FOUR_PM)).toBe("Nov 9, 2026 16:00");
-    expect(formatDateTime(AFTER_MIDNIGHT)).toBe("Nov 10, 2026 01:00");
+    expect(formatDateTime(FOUR_PM)).toBe("9-noyabr, 2026 16:00");
+    expect(formatDateTime(AFTER_MIDNIGHT)).toBe("10-noyabr, 2026 01:00");
   });
 });
