@@ -545,4 +545,15 @@ describe("the console surface", () => {
     expect(document.documentElement.hasAttribute("data-ms-temp")).toBe(false);
     root = createRoot(container);
   });
+
+  it("says the page is Uzbek while the admin console is mounted, and leaves the builder's language alone", () => {
+    document.documentElement.setAttribute("lang", "en");
+    render("/ops/students", SUPER_ADMIN);
+    expect(document.documentElement.getAttribute("lang")).toBe("uz");
+    act(() => root.unmount());
+    expect(document.documentElement.getAttribute("lang")).toBe("en");
+    root = createRoot(container);
+    render("/builder", SUPER_ADMIN, BUILDER_CONSOLE);
+    expect(document.documentElement.getAttribute("lang")).toBe("en");
+  });
 });

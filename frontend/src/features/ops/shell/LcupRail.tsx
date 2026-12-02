@@ -201,8 +201,8 @@ export function LcupRail({
           aria-label={openCategory.label}
           data-rail-flyout={openCategory.id}
           onKeyDown={onMenuKey}
-          style={{ top }}
-          className="animate-ms-dialog-in fixed left-[100px] z-50 flex max-h-[calc(100dvh-16px)] w-64 origin-top-left flex-col overflow-y-auto rounded-[10px] border border-ms-border bg-ms-card p-1.5 text-ms-fg shadow-ms-2"
+          style={{ top, maxHeight: `calc(100dvh - ${top}px - 8px)` }}
+          className="animate-ms-dialog-in fixed left-[100px] z-50 flex w-64 origin-top-left flex-col overflow-y-auto rounded-[10px] border border-ms-border bg-ms-card p-1.5 text-ms-fg shadow-ms-2"
         >
           <div role="none" className="mb-1 rounded-[6px] bg-ms-surface px-3 py-2 text-[14px] font-bold text-ms-fg">
             {openCategory.label}

@@ -133,6 +133,18 @@ function Frame({
     };
   }, [config.temp]);
 
+  // ── The page's language, for screen readers and hyphenation: Uzbek in the admin console ─────────────────────
+  useLayoutEffect(() => {
+    if (config.lang !== "uz") return;
+    const html = document.documentElement;
+    const before = html.getAttribute("lang");
+    html.setAttribute("lang", "uz");
+    return () => {
+      if (before === null) html.removeAttribute("lang");
+      else html.setAttribute("lang", before);
+    };
+  }, [config.lang]);
+
   // ── What this person may open, and where they are ────────────────────────────────────────────────────────────
   const categories = useMemo(() => visibleCategories(config.categories, me, config.visible), [config, me]);
   const found = categoryOf(pathname, categories);
