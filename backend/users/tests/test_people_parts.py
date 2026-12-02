@@ -90,9 +90,9 @@ class PersonPartsTests(TestCase):
         RoleChange.objects.create(user=self.kid, from_role="ghost", to_role="student", reason="x", source="admin")
         titles = {i["title"] for i in self.part("history").json()["items"] if i["kind"] == "role"}
         self.assertEqual(titles, {
-            "Role student → public user (left every group in lc-up)",
-            "Role public user → support teacher (promoted)",
-            "Role ghost → student (x)",  # a code with no name stays as it is
+            "Lavozim talaba → ommaviy foydalanuvchi (lc-up'dagi barcha guruhlardan chiqdi)",
+            "Lavozim ommaviy foydalanuvchi → yordamchi o'qituvchi (promoted)",
+            "Lavozim ghost → talaba (x)",  # a code with no name stays as it is
         })
 
     def test_history_payment_amounts_read_as_the_lcup_box_and_carry_no_time(self):

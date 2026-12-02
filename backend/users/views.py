@@ -1141,7 +1141,7 @@ class UserListView(generics.ListAPIView):
             )
             # Only reveal exception details to superusers / super_admin (staff console only).
             reveal = bool(getattr(actor, "is_superuser", False) or role == acc_const.ROLE_SUPER_ADMIN)
-            body = {"detail": "Could not load users."}
+            body = {"detail": "Xatolik yuz berdi: foydalanuvchilar yuklanmadi."}
             if reveal:
                 body["error"] = exc.__class__.__name__
                 body["message"] = str(exc)
@@ -1285,16 +1285,16 @@ class UserBulkActionView(APIView):
         skipped = 0
         for uid in ordered_ids:
             if uid == actor_id:
-                results.append({"id": uid, "ok": False, "error": "cannot act on your own account"})
+                results.append({"id": uid, "ok": False, "error": "o'z akkauntingizga bu amalni qo'llab bo'lmaydi"})
                 skipped += 1
                 continue
             target = allowed.filter(pk=uid).first()
             if target is None:
-                results.append({"id": uid, "ok": False, "error": "not found or out of scope"})
+                results.append({"id": uid, "ok": False, "error": "topilmadi yoki ruxsatingiz doirasida emas"})
                 skipped += 1
                 continue
             if not may_change_account(actor, target):
-                results.append({"id": uid, "ok": False, "error": "only the owner can change this account"})
+                results.append({"id": uid, "ok": False, "error": "bu akkauntni faqat ega o'zgartira oladi"})
                 skipped += 1
                 continue
             try:
@@ -1345,15 +1345,15 @@ class UserBulkActionView(APIView):
                     "id": uid,
                     "ok": False,
                     "error": (
-                        "cannot delete: this account owns "
-                        + (", ".join(blocking) if blocking else "protected records")
-                        + ". Freeze it instead."
+                        "o'chirib bo'lmaydi: bu akkauntga bog'langan yozuvlar bor ("
+                        + (", ".join(blocking) if blocking else "himoyalangan yozuvlar")
+                        + "). Uning o'rniga muzlating."
                     ),
                 })
                 skipped += 1
             except Exception:  # defensive: one bad row must not fail the batch
                 logger.exception("user_bulk_action item failed uid=%s action=%s", uid, action)
-                results.append({"id": uid, "ok": False, "error": "operation failed"})
+                results.append({"id": uid, "ok": False, "error": "amal bajarilmadi"})
                 skipped += 1
 
         logger.info(

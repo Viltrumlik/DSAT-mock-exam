@@ -18,7 +18,7 @@ from rest_framework.exceptions import PermissionDenied
 from access import constants as C
 from access.services import authorize, normalized_role
 
-OWNER_ONLY = "Only the owner can change this account."
+OWNER_ONLY = "Bu akkauntni faqat ega o'zgartira oladi."
 
 
 def _ranks() -> dict[str, int]:

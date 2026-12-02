@@ -85,11 +85,12 @@ def lcup_managed_response(fields: list[str] | None = None, detail: str | None = 
     """409 ``lcup_managed``. With no arguments it is the roster refusal, word for word as it always was;
     with ``fields`` it names what lc-up sets, so the form can say which of its fields to leave alone."""
     if not fields and not detail:
-        body = {"detail": "This class's students come from lc-up. Add or remove students there.", "code": "lcup_managed"}
+        body = {"detail": "Bu guruhning talabalari lc-up'dan keladi. Talabalarni o'sha yerda qo'shing yoki olib tashlang.", "code": "lcup_managed"}
     else:
         body = {
             "detail": detail
-            or "lc-up sets " + ", ".join(f.replace("_", " ") for f in fields) + " for this class. Change it in lc-up.",
+            or "Bu guruhda lc-up belgilaydigan maydonlar: " + ", ".join(f.replace("_", " ") for f in fields)
+            + ". Ularni lc-up'da o'zgartiring.",
             "code": "lcup_managed",
             "fields": list(fields or []),
         }

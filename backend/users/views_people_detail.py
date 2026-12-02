@@ -50,7 +50,7 @@ class PersonParentView(APIView):
         if user is None:
             return Response({"detail": "Not found."}, status=404)
         if user.role not in C.LEARNER_ROLES:
-            return Response({"detail": "Only a learner has a parent here."}, status=400)
+            return Response({"detail": "Ota-ona faqat talabaga biriktiriladi."}, status=400)
         changes = {}
         if "parent_name" in request.data:
             changes["parent_name"] = str(request.data["parent_name"] or "").strip()[:200]
@@ -58,7 +58,7 @@ class PersonParentView(APIView):
             try:
                 changes["parent_phone"] = clean_parent_phone(request.data["parent_phone"])
             except ValueError as refused:
-                return Response({"detail": f"Parent's phone: {refused}"}, status=400)
+                return Response({"detail": f"Ota-ona telefoni: {refused}"}, status=400)
         changes = {field: value for field, value in changes.items() if getattr(user, field) != value}
         if changes:
             for field, value in changes.items():
@@ -93,7 +93,7 @@ class PersonRevokeSessionsView(APIView):
         if user is None:
             return Response({"detail": "Not found."}, status=404)
         if user.pk == request.user.pk:
-            return Response({"detail": "Use your own account's sign-out instead."}, status=400)
+            return Response({"detail": "O'z akkauntingizdan chiqish uchun profilingizdagi chiqish tugmasidan foydalaning."}, status=400)
         if not may_change_account(request.user, user):
             return Response({"detail": OWNER_ONLY}, status=403)
         n = _revoke_session_rows(RefreshSession.objects.filter(user=user, revoked_at__isnull=True))
@@ -125,9 +125,9 @@ class PersonOneTimePasswordView(APIView):
         if user is None:
             return Response({"detail": "Not found."}, status=404)
         if user.pk == request.user.pk:
-            return Response({"detail": "Change your own password from your profile."}, status=400)
+            return Response({"detail": "O'z parolingizni profilingizdan o'zgartiring."}, status=400)
         if (user.role or "").strip().lower() not in ONE_TIME_PASSWORD_ROLES:
-            return Response({"detail": "An administrator's password is not reset from here."}, status=400)
+            return Response({"detail": "Administrator paroli bu yerdan tiklanmaydi."}, status=400)
         if not may_change_account(request.user, user):  # e.g. a Django superuser whose role string says teacher
             return Response({"detail": OWNER_ONLY}, status=403)
         try:
@@ -186,7 +186,7 @@ class PersonPermissionsView(APIView):
         if user is None:
             return None, Response({"detail": "Not found."}, status=404)
         if not is_staff_account(user) or _is_owner_account(user):
-            return None, Response({"detail": "Permissions are ticked for staff other than the owner."}, status=400)
+            return None, Response({"detail": "Ruxsatlar egadan boshqa xodimlar uchun belgilanadi."}, status=400)
         return user, None
 
     def get(self, request, pk: int):
@@ -199,12 +199,12 @@ class PersonPermissionsView(APIView):
             return refused
         ticks = request.data.get("ticks") if isinstance(request.data, dict) else None
         if not isinstance(ticks, dict) or not ticks:
-            return Response({"detail": "Send ticks: {permission: true, false or null}."}, status=400)
+            return Response({"detail": "ticks yuboring: {ruxsat: true, false yoki null}."}, status=400)
         unknown = sorted(code for code in ticks if code not in C.TICKABLE_PERMISSION_CODENAMES)
         if unknown:
-            return Response({"detail": f"These cannot be ticked: {', '.join(unknown)}."}, status=400)
+            return Response({"detail": f"Bularni belgilab bo'lmaydi: {', '.join(unknown)}."}, status=400)
         if any(value not in (True, False, None) for value in ticks.values()):
-            return Response({"detail": "Each tick is true, false or null."}, status=400)
+            return Response({"detail": "Har bir belgi true, false yoki null bo'lsin."}, status=400)
         preset = role_permissions_matrix().get(normalized_role(user), frozenset())
         before = permissions_state(user)["ticks"]
         with transaction.atomic():
@@ -238,11 +238,11 @@ class PersonAccessView(APIView):
             return Response({"detail": "Not found."}, status=404)
         active = request.data.get("active") if isinstance(request.data, dict) else None
         if not isinstance(active, bool):
-            return Response({"detail": "Send active: true or false."}, status=400)
+            return Response({"detail": "active true yoki false bo'lsin."}, status=400)
         if user.pk == request.user.pk:
-            return Response({"detail": "Not your own account."}, status=400)
+            return Response({"detail": "O'z akkauntingizga buni qilib bo'lmaydi."}, status=400)
         if not is_staff_account(user):
-            return Response({"detail": "A learner is frozen, not turned off."}, status=400)
+            return Response({"detail": "Talaba o'chirilmaydi, muzlatiladi."}, status=400)
         if not may_change_account(request.user, user):
             return Response({"detail": OWNER_ONLY}, status=403)
         revoked = 0

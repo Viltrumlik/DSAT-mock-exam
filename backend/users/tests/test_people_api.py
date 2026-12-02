@@ -95,7 +95,7 @@ class PeopleListTests(TestCase):
         self.assertEqual(self.facet(self.get(section="students").json(), "dupes"), {"yes": 2})
         # Short enough for the filter sidebar, which cut the longer label off.
         dupes = next(f for f in self.get(section="students").json()["filters"] if f["key"] == "dupes")
-        self.assertEqual([o["label"] for o in dupes["options"]], ["Same name"])
+        self.assertEqual([o["label"] for o in dupes["options"]], ["Bir xil ism"])
 
     def test_never_signed_in_means_no_session_at_all(self):
         from users.models import RefreshSession

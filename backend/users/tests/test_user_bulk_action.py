@@ -84,7 +84,7 @@ class UserBulkActionTests(TestCase):
         by_id = {r["id"]: r for r in res.data["results"]}
         self.assertTrue(by_id[self.s1.id]["ok"])
         self.assertFalse(by_id[999999]["ok"])
-        self.assertIn("not found or out of scope", by_id[999999]["error"])
+        self.assertIn("topilmadi yoki ruxsatingiz doirasida emas", by_id[999999]["error"])
 
     def test_cannot_act_on_self(self):
         res = self._post("freeze", [self.admin.id, self.s1.id])
@@ -140,7 +140,7 @@ class UserBulkActionTests(TestCase):
         by_id = {r["id"]: r for r in res.data["results"]}
         self.assertTrue(by_id[in_scope.id]["ok"])
         self.assertFalse(by_id[out_scope.id]["ok"])
-        self.assertIn("not found or out of scope", by_id[out_scope.id]["error"])
+        self.assertIn("topilmadi yoki ruxsatingiz doirasida emas", by_id[out_scope.id]["error"])
 
         in_scope.refresh_from_db()
         out_scope.refresh_from_db()

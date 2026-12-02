@@ -68,7 +68,7 @@ class ParentDetailsTests(TestCase):
     def test_a_bad_number_is_refused_in_words(self):
         response = self.patch(self.admin, {"parent_phone": "call mum"})
         self.assertEqual(response.status_code, 400)
-        self.assertIn("Parent's phone", response.json()["detail"])
+        self.assertIn("Ota-ona telefoni", response.json()["detail"])
 
     def test_the_change_is_logged_without_the_values(self):
         self.patch(self.admin, {"parent_name": "Salima"})
