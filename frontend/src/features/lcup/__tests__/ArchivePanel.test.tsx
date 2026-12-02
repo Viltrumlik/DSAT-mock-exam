@@ -74,7 +74,7 @@ describe("lc-up archive panel", () => {
       ],
     });
     expect(host.textContent).toContain("Har kecha 03:05 da nusxa olinadi");
-    expect(host.textContent).toContain("attendance: 6 ta eski oraliqdan 4 tasi tayyor");
+    expect(host.textContent).toContain("davomat: 6 ta eski oraliqdan 4 tasi tayyor");
     expect(host.textContent).toContain("Student514");
     expect(host.textContent).toContain("2026-01-10 – 2026-10-29");
     expect(host.textContent).toContain("Xato");

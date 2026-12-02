@@ -159,6 +159,39 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** lc-up match reasons are stored as the sync wrote them (English words); shown in Uzbek. Unknown text stays as is. */
+const REASON_PHRASES: Record<string, string> = {
+  "no match": "mosi yo'q",
+  "name only": "faqat ism",
+  "several candidates": "bir nechta nomzod",
+  "phone matches, name differs": "telefon mos, ism boshqa",
+  "phone, name differs": "telefon mos, ism boshqa",
+  "phone shared by siblings in lc-up": "lc-up'da telefon aka-uka/opa-singillarda umumiy",
+  "several accounts carry this phone": "bu telefon bir nechta akkauntda",
+  "exact name in paired class": "bog'langan guruhda aynan shu ism",
+  "name in paired class": "bog'langan guruhda shu ism",
+  "several names in paired class": "bog'langan guruhda bir nechta shu ism",
+};
+const REASON_WORDS: Record<string, string> = {
+  phone: "telefon",
+  name: "ism",
+  subject: "fan",
+  level: "daraja",
+  days: "kunlar",
+  time: "vaqt",
+  teacher: "o'qituvchi",
+  branch: "filial",
+  course: "kurs",
+};
+function reasonUz(reason: string | null | undefined): string {
+  if (!reason) return "";
+  if (REASON_PHRASES[reason]) return REASON_PHRASES[reason];
+  return reason
+    .split(", ")
+    .map((part) => REASON_PHRASES[part] ?? REASON_WORDS[part] ?? part)
+    .join(", ");
+}
+
 /** A sync run's counters in Uzbek; a key this list does not know is shown as the server named it. */
 const COUNT_LABELS: Record<string, string> = {
   groups: "guruhlar",
@@ -201,7 +234,13 @@ const COUNT_LABELS: Record<string, string> = {
   debt_unfrozen: "qarzdan ochilganlar",
   debt_freezes_held: "to'xtatilgan muzlatishlar",
   seat_fields: "o'rin maydonlari",
+  classes: "sayt guruhlari",
+  filials: "filiallar",
+  notified: "xabar berilgan",
+  debt_cleared: "qarzi yopilgan",
 };
+
+const ARCHIVE_ENTITY: Record<string, string> = { attendance: "davomat", payment: "to'lovlar" };
 
 function RunRow({ run }: { run: LcupRun }) {
   const counts = Object.entries(run.counts).filter(([, n]) => n);
@@ -450,7 +489,7 @@ function GroupRow({ group, freeRooms }: { group: LcupGroup; freeRooms: { id: num
           <>
             Taklif: <span className="font-medium">{group.suggestion.name}</span> ({group.suggestion.score}/14)
             {group.suggestion.reasons.length ? (
-              <span className="block text-[12px] text-ms-fg-3">{group.suggestion.reasons.join(", ")}</span>
+              <span className="block text-[12px] text-ms-fg-3">{group.suggestion.reasons.map(reasonUz).join(", ")}</span>
             ) : null}
           </>
         ) : group.notes.length ? null : (
@@ -579,7 +618,7 @@ function PersonRow({ person, kind }: { person: LcupPerson; kind: "students" | "t
       <td className={TD}>
         <Pill tone={LINK_TONE[person.status]}>{LINK_STATUS[person.status]}</Pill>
       </td>
-      <td className={cn(TD_WRAP, "text-ms-fg-3")}>{person.reason || "—"}</td>
+      <td className={cn(TD_WRAP, "text-ms-fg-3")}>{reasonUz(person.reason) || "—"}</td>
       <td className={cn(TD, !person.user && "text-ms-fg-3")}>
         {person.user ? `${person.user.name} (${person.user.username})` : "—"}
       </td>
@@ -589,7 +628,7 @@ function PersonRow({ person, kind }: { person: LcupPerson; kind: "students" | "t
             {person.candidates.map((candidate) => (
               <li key={candidate.user_id} className="flex items-center gap-2">
                 <span>{candidate.name}</span>
-                <span className="text-[12px] text-ms-fg-3">{candidate.reason}</span>
+                <span className="text-[12px] text-ms-fg-3">{reasonUz(candidate.reason)}</span>
                 <button
                   type="button"
                   className={TEXT_BUTTON}
@@ -912,7 +951,7 @@ export function ArchivePanel() {
         {enabled ? "Har kecha 03:05 da nusxa olinadi" : "Tungi nusxa o'chirilgan (LCUP_ARCHIVE_ENABLED)"} — davomat va
         to&apos;lovlar {since} dan boshlab.{" "}
         {Object.entries(backfill)
-          .map(([entity, b]) => `${entity}: ${b.total} ta eski oraliqdan ${b.done} tasi tayyor`)
+          .map(([entity, b]) => `${ARCHIVE_ENTITY[entity] ?? entity}: ${b.total} ta eski oraliqdan ${b.done} tasi tayyor`)
           .join(" · ")}
       </p>
       {held === 0 ? (
