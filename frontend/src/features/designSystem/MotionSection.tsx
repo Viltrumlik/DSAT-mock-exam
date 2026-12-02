@@ -13,7 +13,7 @@ const toast =
 const TILES: Tile[] = [
   {
     key: "press",
-    title: "Press",
+    title: "Bosish",
     spec: "ms-press · scale .97 · 100 ms",
     demo: () => (
       <button type="button" className="ms-press inline-flex h-12 items-center gap-2 rounded-ms-btn bg-ms-primary px-5 text-[15px] font-semibold text-white hover:bg-ms-primary-hover">
@@ -24,7 +24,7 @@ const TILES: Tile[] = [
   },
   {
     key: "fade-in",
-    title: "Appear",
+    title: "Paydo bo'lish",
     spec: "animate-ms-fade-in · 160 ms",
     demo: () => (
       <span className="animate-ms-fade-in inline-flex items-center gap-2 rounded-ms-chip bg-ms-positive-soft px-3 py-2 font-semibold text-ms-positive-fg">
@@ -35,7 +35,7 @@ const TILES: Tile[] = [
   },
   {
     key: "fade-out",
-    title: "Leave",
+    title: "Yo'qolish",
     spec: "animate-ms-fade-out · 120 ms ease-in",
     demo: () => (
       <span className="animate-ms-fade-out inline-flex items-center gap-2 rounded-ms-chip bg-ms-surface-2 px-3 py-2 font-medium text-ms-fg">
@@ -45,7 +45,7 @@ const TILES: Tile[] = [
   },
   {
     key: "check-draw",
-    title: "Done — check draws",
+    title: "Tayyor — belgi chiziladi",
     spec: "animate-ms-check-draw · 320 ms",
     demo: () => (
       <svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true" className="text-ms-positive">
@@ -56,7 +56,7 @@ const TILES: Tile[] = [
   },
   {
     key: "shake",
-    title: "Wrong — small shake",
+    title: "Xato — biroz silkinish",
     spec: "animate-ms-shake · 280 ms · on submit only",
     demo: () => (
       <div className="flex w-[230px] flex-col gap-2">
@@ -72,7 +72,7 @@ const TILES: Tile[] = [
   },
   {
     key: "celebration",
-    title: "Small celebration",
+    title: "Kichik bayram",
     spec: "animate-ms-burst + check-pop · 600 ms · a whole job done",
     demo: () => (
       <div className="relative grid size-16 place-items-center">
@@ -91,7 +91,7 @@ const TILES: Tile[] = [
   },
   {
     key: "pop",
-    title: "Attendance tap",
+    title: "Davomat belgisi",
     spec: "animate-ms-pop · 1.12 · 200 ms",
     demo: () => (
       <div className="flex gap-2">
@@ -106,7 +106,7 @@ const TILES: Tile[] = [
   },
   {
     key: "roll",
-    title: "Number rolls",
+    title: "Raqam aylanadi",
     spec: "animate-ms-roll-out / roll-in · 240 ms",
     demo: () => (
       <div className="flex w-[220px] flex-col gap-1 rounded-ms-card bg-ms-card px-4 py-3 shadow-ms-1">
@@ -120,7 +120,7 @@ const TILES: Tile[] = [
   },
   {
     key: "freeze",
-    title: "Freeze",
+    title: "Muzlatish",
     spec: "animate-ms-snow-in · 320 ms",
     demo: () => (
       <div className="flex w-[230px] items-center gap-3 rounded-ms-card bg-ms-frozen-soft px-4 py-3">
@@ -139,7 +139,7 @@ const TILES: Tile[] = [
   },
   {
     key: "ticks",
-    title: "Delivery ticks",
+    title: "Yetkazilish belgilari",
     spec: "animate-ms-tick-in · second tick on delivery",
     demo: () => (
       <span className="flex items-center gap-2 rounded-[18px_18px_6px_18px] bg-ms-primary-soft px-3.5 py-2.5 text-[15px] text-ms-fg">
@@ -155,7 +155,7 @@ const TILES: Tile[] = [
   },
   {
     key: "toast",
-    title: "Toast with Undo",
+    title: "Ortga qaytarishli bildirishnoma",
     spec: "animate-ms-rise-in · 240 ms · countdown ring 8 s",
     demo: () => (
       <div className={`animate-ms-rise-in ${toast}`}>
@@ -173,7 +173,7 @@ const TILES: Tile[] = [
   },
   {
     key: "toast-out",
-    title: "Toast leaves",
+    title: "Bildirishnoma yo'qoladi",
     spec: "animate-ms-sink-out · 120 ms ease-in",
     demo: () => (
       <div className={`animate-ms-sink-out ${toast}`}>
@@ -184,7 +184,7 @@ const TILES: Tile[] = [
   },
   {
     key: "sheet-bottom",
-    title: "Bottom sheet (phone)",
+    title: "Pastki panel (telefon)",
     spec: "animate-ms-sheet-in-bottom · 280 ms",
     demo: () => (
       <div className="absolute inset-0">
@@ -199,7 +199,7 @@ const TILES: Tile[] = [
   },
   {
     key: "sheet-bottom-out",
-    title: "Bottom sheet closes",
+    title: "Pastki panel yopiladi",
     spec: "animate-ms-sheet-out-bottom · 160 ms",
     demo: () => (
       <div className="absolute inset-0">
@@ -210,7 +210,7 @@ const TILES: Tile[] = [
   },
   {
     key: "side-sheet",
-    title: "Side sheet (desktop)",
+    title: "Yon panel (kompyuter)",
     spec: "animate-ms-sheet-in-right · 280 ms",
     demo: () => (
       <div className="absolute inset-0">
@@ -224,7 +224,7 @@ const TILES: Tile[] = [
   },
   {
     key: "side-sheet-out",
-    title: "Side sheet closes",
+    title: "Yon panel yopiladi",
     spec: "animate-ms-sheet-out-right · 160 ms",
     demo: () => (
       <div className="absolute inset-0">
@@ -248,7 +248,7 @@ const TILES: Tile[] = [
   },
   {
     key: "dialog-out",
-    title: "Dialog closes",
+    title: "Dialog yopiladi",
     spec: "animate-ms-dialog-out + scrim-out · 120 ms",
     demo: () => (
       <div className="absolute inset-0 grid place-items-center">
@@ -259,7 +259,7 @@ const TILES: Tile[] = [
   },
   {
     key: "skeleton",
-    title: "Skeleton",
+    title: "Skelet",
     spec: "animate-ms-shimmer · 1.4 s · same shape as the content",
     demo: () => (
       <div className="flex w-[220px] flex-col gap-2.5 rounded-ms-card bg-ms-card p-4">
@@ -271,7 +271,7 @@ const TILES: Tile[] = [
   },
   {
     key: "flash",
-    title: "“You are here” flash",
+    title: "«Siz shu yerdasiz» yonishi",
     spec: "animate-ms-flash · amber wash 1.2 s",
     demo: () => (
       <div className="w-[240px] rounded-ms-card bg-ms-card p-1.5">
@@ -283,7 +283,7 @@ const TILES: Tile[] = [
   },
   {
     key: "spin",
-    title: "Working",
+    title: "Ishlamoqda",
     spec: "animate-ms-spin · 1.1 s · always with words",
     demo: () => (
       <span className="flex items-center gap-2.5 text-[15px] font-semibold text-ms-fg">
@@ -296,7 +296,7 @@ const TILES: Tile[] = [
   },
   {
     key: "pulse",
-    title: "Live",
+    title: "Jonli",
     spec: "animate-ms-pulse · 1.8 s · only while live",
     demo: () => (
       <span className="inline-flex h-7 items-center gap-2.5 rounded-full bg-ms-positive-soft px-3 text-[14px] font-semibold text-ms-positive-fg">
@@ -310,7 +310,7 @@ const TILES: Tile[] = [
   },
   {
     key: "ring-turn",
-    title: "Next lesson ring",
+    title: "Keyingi dars halqasi",
     spec: "animate-ms-ring-turn · 9 s per turn",
     demo: () => (
       <span className="relative grid size-[84px] place-items-center">
@@ -323,7 +323,7 @@ const TILES: Tile[] = [
   },
   {
     key: "card-in",
-    title: "Page cards arrive",
+    title: "Sahifa kartalari keladi",
     spec: "animate-ms-card-in · 320 ms · in reading order",
     demo: () => (
       <span className="flex w-[220px] flex-col gap-2">
@@ -335,7 +335,7 @@ const TILES: Tile[] = [
   },
   {
     key: "wipe-in",
-    title: "Lesson fills its hours",
+    title: "Dars o'z soatlarini to'ldiradi",
     spec: "animate-ms-wipe-in · 420 ms · in time order",
     demo: () => (
       <span className="relative h-[62px] w-[240px]">
@@ -350,7 +350,7 @@ const TILES: Tile[] = [
   },
   {
     key: "hover-lift",
-    title: "Hover lift",
+    title: "Ustiga kelganda ko'tarilish",
     spec: "ms-hover-lift · −3 px · after an entrance too",
     demo: () => (
       <a
@@ -384,7 +384,7 @@ function MotionTile({ tile }: { tile: Tile }) {
           onClick={() => setRun((n) => n + 1)}
           className="ms-press ms-transition h-9 shrink-0 rounded-ms-btn bg-ms-surface-2 px-3 text-[14px] font-semibold text-ms-fg hover:bg-ms-surface-3"
         >
-          Replay
+          {"Qayta ko'rsatish"}
         </button>
       </div>
     </article>
@@ -412,7 +412,7 @@ export function MotionSection() {
         }`}
       >
         <Icon name={reduced ? "warn" : "check"} size="sm" />
-        {reduced ? "Reduced motion is on: every tile shows its end state" : "Full motion"}
+        {reduced ? "Kamaytirilgan harakat yoqilgan: har bir karta yakuniy holatini ko'rsatadi" : "To'liq harakat"}
       </span>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4">
         {TILES.map((tile) => (

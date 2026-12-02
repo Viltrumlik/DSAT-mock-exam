@@ -33,19 +33,19 @@ export function OverlaysSection() {
 
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
-      <Tile title="Dialog — consequence and count" spec="dialog-in/out + scrim · button shows progress">
+      <Tile title="Dialog — oqibat va soni" spec="dialog-in/out + scrim · button shows progress">
         <Button onClick={() => setDialog("ok")}>Send reminder…</Button>
         <Button variant="danger" icon="trash" onClick={() => setDialog("delete")}>
           Delete…
         </Button>
       </Tile>
-      <Tile title="Wrong — the dialog shakes and says why" spec="animate-ms-shake · on submit only">
+      <Tile title="Xato — dialog silkinadi va sababini aytadi" spec="animate-ms-shake · on submit only">
         <Button onClick={() => setDialog("fail")}>Try a failing action</Button>
       </Tile>
-      <Tile title="Side sheet" spec="480 px · sheet-in/out-right · Esc closes">
+      <Tile title="Yon panel" spec="480 px · sheet-in/out-right · Esc closes">
         <Button onClick={() => setSheet(true)}>Record payment…</Button>
       </Tile>
-      <Tile title="Menu" spec="dialog-in/out · ↑ ↓ Home End · reasons on disabled items">
+      <Tile title="Menyu" spec="dialog-in/out · ↑ ↓ Home End · reasons on disabled items">
         <Menu
           label="Actions for Bekzod Jo'rayev"
           text="Actions"
@@ -60,11 +60,11 @@ export function OverlaysSection() {
           ]}
         />
       </Tile>
-      <Tile title="Tooltip" spec="400 ms after hover or focus · names icon buttons + shortcut">
+      <Tile title="Maslahat" spec="400 ms after hover or focus · names icon buttons + shortcut">
         <Button icon="columns" aria-label="Choose columns" shortcut="C" />
         <Button icon="keyboard" aria-label="Keyboard shortcuts" shortcut="?" onClick={openShortcuts} />
       </Tile>
-      <Tile title="Toasts" spec="rise-in / sink-out · one at a time · Undo 8 s, pauses on hover">
+      <Tile title="Bildirishnomalar" spec="rise-in / sink-out · one at a time · Undo 8 s, pauses on hover">
         <Button size="sm" onClick={() => toast.show({ icon: "filter", message: "Cleared 2 filters", undo: () => undefined })}>
           With Undo
         </Button>
@@ -78,7 +78,7 @@ export function OverlaysSection() {
           Info
         </Button>
       </Tile>
-      <Tile title="Button shows progress" spec="label crossfades · blue → green · the tick draws">
+      <Tile title="Tugma jarayonni ko'rsatadi" spec="label crossfades · blue → green · the tick draws">
         <Button
           variant="primary"
           icon="snow"
@@ -96,7 +96,7 @@ export function OverlaysSection() {
           Freeze 2
         </Button>
       </Tile>
-      <Tile title="Small celebration" spec="8 dots · once a day per job in the product">
+      <Tile title="Kichik bayram" spec="8 dots · once a day per job in the product">
         <span className="relative inline-flex h-7 items-center gap-1.5 rounded-full bg-ms-positive-soft px-3 text-[13px] font-semibold text-ms-positive-fg">
           All registers marked
           {burst ? <Burst key={burst} id={`design-${burst}-${Date.now()}`} /> : null}

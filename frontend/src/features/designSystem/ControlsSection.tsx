@@ -35,55 +35,55 @@ export function ControlsSection() {
   const [ticks, setTicks] = useState({ a: true, b: false });
   return (
     <div className="flex flex-col gap-7 rounded-ms-card bg-ms-card p-6 shadow-ms-1">
-      <Row label="Buttons · 44 px">
-        <Button variant="primary" icon="plus">Add student</Button>
-        <Button icon="download">Export</Button>
-        <Button variant="ghost">Cancel</Button>
-        <Button variant="subtle">Open trials</Button>
-        <Button variant="danger" icon="trash">Delete 3 students</Button>
-        <Button variant="primary" disabled>Saving…</Button>
-        <Button icon="columns" aria-label="Choose columns" />
+      <Row label="Tugmalar · 44 px">
+        <Button variant="primary" icon="plus">{"Talaba qo'shish"}</Button>
+        <Button icon="download">Eksport qilish</Button>
+        <Button variant="ghost">Bekor qilish</Button>
+        <Button variant="subtle">Demo darslarni ochish</Button>
+        <Button variant="danger" icon="trash">{"3 ta talabani o'chirish"}</Button>
+        <Button variant="primary" disabled>Saqlanmoqda…</Button>
+        <Button icon="columns" aria-label="Ustunlarni tanlash" />
       </Row>
-      <Row label="Buttons · 36 px">
-        <Button variant="primary" size="sm">Mark now</Button>
-        <Button size="sm">Retry</Button>
-        <Button variant="ghost" size="sm">Clear all</Button>
-        <Button variant="ghost" size="sm" icon="more" aria-label="Actions for Bekzod Jo'rayev" />
+      <Row label="Tugmalar · 36 px">
+        <Button variant="primary" size="sm">Hozir belgilash</Button>
+        <Button size="sm">Qayta urinish</Button>
+        <Button variant="ghost" size="sm">Tozalash</Button>
+        <Button variant="ghost" size="sm" icon="more" aria-label="Bekzod Jo'rayev uchun amallar" />
       </Row>
-      <Row label="Badges · icon + word">
-        <Badge tone="positive" dot>Active</Badge>
-        <Badge tone="attention" icon="clock">Late 15:20</Badge>
-        <Badge tone="critical" icon="x">Absent</Badge>
-        <Badge tone="info" icon="userplus">Trial</Badge>
-        <Badge tone="frozen" icon="snow">Frozen for debt</Badge>
-        <Badge tone="neutral" icon="logout">Left</Badge>
-        <Badge tone="line" icon="link">lc-up linked</Badge>
-        <Badge tone="info" size="lg">Student</Badge>
+      <Row label={"Belgilar · ikonka + so'z"}>
+        <Badge tone="positive" dot>Faol</Badge>
+        <Badge tone="attention" icon="clock">Kechikdi 15:20</Badge>
+        <Badge tone="critical" icon="x">Kelmadi</Badge>
+        <Badge tone="info" icon="userplus">Demo</Badge>
+        <Badge tone="frozen" icon="snow">Qarz uchun muzlatilgan</Badge>
+        <Badge tone="neutral" icon="logout">Chiqib ketgan</Badge>
+        <Badge tone="line" icon="link">{"lc-up bilan bog'langan"}</Badge>
+        <Badge tone="info" size="lg">Talaba</Badge>
       </Row>
-      <Row label="Checkboxes">
-        <Checkbox label="Sample ticked" checked={ticks.a} onChange={() => setTicks((t) => ({ ...t, a: !t.a }))} />
-        <Checkbox label="Sample empty" checked={ticks.b} onChange={() => setTicks((t) => ({ ...t, b: !t.b }))} />
-        <Checkbox label="Sample some" checked={false} indeterminate onChange={() => undefined} />
-        <Checkbox label="Sample disabled" checked={false} disabled onChange={() => undefined} />
+      <Row label="Belgilash katakchalari">
+        <Checkbox label="Namuna: belgilangan" checked={ticks.a} onChange={() => setTicks((t) => ({ ...t, a: !t.a }))} />
+        <Checkbox label="Namuna: bo'sh" checked={ticks.b} onChange={() => setTicks((t) => ({ ...t, b: !t.b }))} />
+        <Checkbox label="Namuna: qisman" checked={false} indeterminate onChange={() => undefined} />
+        <Checkbox label="Namuna: o'chirilgan" checked={false} disabled onChange={() => undefined} />
       </Row>
-      <Row label="Chip bar">
+      <Row label="Chiplar qatori">
         <span className={chipClass(true)}>
-          All <ChipCount n={29} on />
+          Barchasi <ChipCount n={29} on />
         </span>
         <span className={chipClass(false)}>
           <Icon name="wallet" size="sm" className="text-ms-critical-fg" />
-          Owes <ChipCount n={9} />
+          Qarzi bor <ChipCount n={9} />
         </span>
         <span className={chipClass(false, true)}>
           Sergeli <ChipCount n={0} />
         </span>
-        <FilterChip label="Branch: Chilonzor" onRemove={() => undefined} />
+        <FilterChip label="Filial: Chilonzor" onRemove={() => undefined} />
       </Row>
-      <Row label="Search">
-        <SearchField value="" placeholder="Name, phone or username" onSearch={() => undefined} className="max-w-[340px]" />
+      <Row label="Qidirish">
+        <SearchField value="" placeholder="Ism, telefon yoki login" onSearch={() => undefined} className="max-w-[340px]" />
       </Row>
       <div className="flex flex-col gap-2.5">
-        <span className="text-ms-over text-ms-fg-3">Pages</span>
+        <span className="text-ms-over text-ms-fg-3">Sahifalar</span>
         <div className="rounded-ms-ctl border border-ms-border">
           <Pagination
             page={2}
@@ -91,35 +91,35 @@ export function ControlsSection() {
             count={219}
             pageSize={25}
             pageSizes={[25, 50, 100]}
-            noun={{ singular: "student", plural: "students" }}
+            noun={{ singular: "talaba", plural: "talabalar" }}
             hrefFor={(p) => `#page-${p}`}
             onPage={() => undefined}
             onPageSize={() => undefined}
           />
         </div>
       </div>
-      <Row label="Bulk bar">
+      <Row label="Ommaviy amallar paneli">
         <BulkBar count={2} onClear={() => undefined}>
           <button type="button" className={bulkButtonClass}>
             <Icon name="msg" size="sm" />
-            Send SMS
+            SMS yuborish
           </button>
           <button type="button" className={bulkButtonClass}>
             <Icon name="snow" size="sm" />
-            Freeze
+            Muzlatish
           </button>
           <button type="button" className={bulkButtonClass}>
             <Icon name="trash" size="sm" />
-            Delete…
+            {"O'chirish…"}
           </button>
         </BulkBar>
       </Row>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-ms-ctl border border-ms-border">
-          <EmptyState title="No students match" detail="Try another search, or clear the filters." action={<Button size="sm">Clear filters</Button>} />
+          <EmptyState title="Mos talaba topilmadi" detail="Boshqacha qidirib ko'ring yoki filtrlarni tozalang." action={<Button size="sm">Filtrlarni tozalash</Button>} />
         </div>
         <div className="self-start">
-          <ErrorState what="students" onRetry={() => undefined} />
+          <ErrorState what="talabalar ro'yxati" onRetry={() => undefined} />
         </div>
       </div>
     </div>
