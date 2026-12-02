@@ -151,21 +151,21 @@ describe("OpsEventsPage", () => {
     await render();
     expect(text()).toContain("Robotics open day");
     expect(text()).toContain("12/30");
-    expect(text()).toContain("Draft");
+    expect(text()).toContain("Qoralama");
   });
 
   it("asks before publishing, because publishing is the send", async () => {
     await render();
-    await act(async () => buttonLabelled("Publish")!.click());
+    await act(async () => buttonLabelled("Nashr qilish")!.click());
     expect(confirmSpy).toHaveBeenCalled();
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("email every student");
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("har bir talabaga email yuborilsin");
     expect(publish).toHaveBeenCalledWith(1);
   });
 
   it("publishes nothing when the confirmation is declined", async () => {
     confirmSpy.mockReturnValue(false);
     await render();
-    await act(async () => buttonLabelled("Publish")!.click());
+    await act(async () => buttonLabelled("Nashr qilish")!.click());
     expect(publish).not.toHaveBeenCalled();
   });
 
@@ -174,7 +174,7 @@ describe("OpsEventsPage", () => {
       data: [event({ status: "PUBLISHED" })], isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    expect(buttonLabelled("Publish")).toBeUndefined();
+    expect(buttonLabelled("Nashr qilish")).toBeUndefined();
   });
 
   it("names the Telegram groups in the Publish confirm", async () => {
@@ -183,8 +183,8 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Publish")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("post to 1 Telegram group");
+    await act(async () => buttonLabelled("Nashr qilish")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("1 ta Telegram guruhga joylansinmi");
   });
 
   it("still mentions Telegram in the confirm while the groups are loading", async () => {
@@ -194,9 +194,9 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Publish")!.click());
+    await act(async () => buttonLabelled("Nashr qilish")!.click());
     expect(String(confirmSpy.mock.calls[0][0])).toBe(
-      "Publish “Robotics open day”, email every student and post to the Telegram groups? This can't be undone.",
+      "“Robotics open day” nashr qilinsin, har bir talabaga email yuborilsin va Telegram guruhlarga joylansinmi? Buni ortga qaytarib bo'lmaydi.",
     );
   });
 
@@ -207,8 +207,8 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Publish")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("post to the Telegram groups");
+    await act(async () => buttonLabelled("Nashr qilish")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("Telegram guruhlarga joylansinmi");
   });
 
   it("leaves Telegram out of the confirm only when the server has posting switched off", async () => {
@@ -218,9 +218,9 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Publish")!.click());
+    await act(async () => buttonLabelled("Nashr qilish")!.click());
     expect(String(confirmSpy.mock.calls[0][0])).toBe(
-      "Publish “Robotics open day” and email every student? This can't be undone.",
+      "“Robotics open day” nashr qilinsin va har bir talabaga email yuborilsinmi? Buni ortga qaytarib bo'lmaydi.",
     );
   });
 
@@ -230,8 +230,8 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Publish")!.click());
-    expect(String(confirmSpy.mock.calls[0][0])).toContain("post to 0 Telegram groups");
+    await act(async () => buttonLabelled("Nashr qilish")!.click());
+    expect(String(confirmSpy.mock.calls[0][0])).toContain("0 ta Telegram guruhga joylansinmi");
   });
 
   it("leaves Telegram out of the confirm when the box is unticked", async () => {
@@ -240,7 +240,7 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Publish")!.click());
+    await act(async () => buttonLabelled("Nashr qilish")!.click());
     expect(String(confirmSpy.mock.calls[0][0])).not.toContain("Telegram");
   });
 
@@ -251,7 +251,7 @@ describe("OpsEventsPage", () => {
     });
     await render();
     const link = document.querySelector<HTMLAnchorElement>('a[href="/ops/telegram-posts/9"]');
-    expect(link?.textContent).toBe("Telegram post deleted");
+    expect(link?.textContent).toBe("Telegram post o'chirilgan");
   });
 
   it("keeps the counts when some of the announcement is still up", async () => {
@@ -270,22 +270,22 @@ describe("OpsEventsPage", () => {
     });
     await render();
     const link = document.querySelector<HTMLAnchorElement>('a[href="/ops/telegram-posts/9"]');
-    expect(link?.textContent).toBe("Telegram 25/26 · 1 failed");
+    expect(link?.textContent).toBe("Telegram 25/26 · 1 ta yuborilmadi");
   });
 
   it("offers the Telegram choice in the form", async () => {
     await render();
-    await act(async () => buttonLabelled("Add an event")!.click());
-    expect(text()).toContain("Post to Telegram groups");
-    expect(text()).toContain("Goes to 2 Telegram groups.");
+    await act(async () => buttonLabelled("Tadbir qo'shish")!.click());
+    expect(text()).toContain("Telegram guruhlarga joylash");
+    expect(text()).toContain("2 ta Telegram guruhga boradi.");
   });
 
   it("offers the Telegram choice when editing a draft, without the published hint", async () => {
     await render();
-    await act(async () => buttonLabelled("Edit")!.click());
-    expect(text()).toContain("Post to Telegram groups");
-    expect(text()).toContain("Posted when you publish");
-    expect(text()).not.toContain("Already published");
+    await act(async () => buttonLabelled("Tahrirlash")!.click());
+    expect(text()).toContain("Telegram guruhlarga joylash");
+    expect(text()).toContain("Nashr qilganingizda joylanadi");
+    expect(text()).not.toContain("Allaqachon nashr qilingan");
   });
 
   it("keeps the Telegram choice on a published event, and says it only moves the reminder", async () => {
@@ -297,12 +297,12 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Edit")!.click());
-    expect(text()).toContain("Post to Telegram groups");
-    expect(text()).toContain("Already published — this changes the evening-before reminder only.");
-    expect(text()).not.toContain("Published without Telegram posts");
-    expect(text()).not.toContain("Posted when you publish");
-    await act(async () => buttonLabelled("Save draft")!.click());
+    await act(async () => buttonLabelled("Tahrirlash")!.click());
+    expect(text()).toContain("Telegram guruhlarga joylash");
+    expect(text()).toContain("Allaqachon nashr qilingan — bu faqat bir kun oldingi kechki eslatmani o'zgartiradi.");
+    expect(text()).not.toContain("Telegram postlarsiz nashr qilingan");
+    expect(text()).not.toContain("Nashr qilganingizda joylanadi");
+    await act(async () => buttonLabelled("Qoralamani saqlash")!.click());
     expect(save.mock.calls[0][0].body).toMatchObject({
       telegram_post: true, telegram_audience: { subjects: [], levels: [] },
     });
@@ -316,12 +316,12 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Edit")!.click());
-    expect(text()).toContain("Edit event");
-    expect(text()).toContain("Published without Telegram posts — changing this posts nothing.");
-    expect(text()).not.toContain("Post to Telegram groups");
-    expect(text()).not.toContain("Already published");
-    expect(text()).not.toContain("Goes to");
+    await act(async () => buttonLabelled("Tahrirlash")!.click());
+    expect(text()).toContain("Tadbirni tahrirlash");
+    expect(text()).toContain("Telegram postlarsiz nashr qilingan — buni o'zgartirish hech narsa joylamaydi.");
+    expect(text()).not.toContain("Telegram guruhlarga joylash");
+    expect(text()).not.toContain("Allaqachon nashr qilingan");
+    expect(text()).not.toContain("guruhga boradi");
   });
 
   it("sends no Telegram fields when the form shows no Telegram choice", async () => {
@@ -330,8 +330,8 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Edit")!.click());
-    await act(async () => buttonLabelled("Save draft")!.click());
+    await act(async () => buttonLabelled("Tahrirlash")!.click());
+    await act(async () => buttonLabelled("Qoralamani saqlash")!.click());
     expect(save).toHaveBeenCalledTimes(1);
     const body = save.mock.calls[0][0].body as Record<string, unknown>;
     expect(body.title).toBe("Robotics open day");
@@ -345,8 +345,8 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Edit")!.click());
-    await act(async () => buttonLabelled("Save draft")!.click());
+    await act(async () => buttonLabelled("Tahrirlash")!.click());
+    await act(async () => buttonLabelled("Qoralamani saqlash")!.click());
     const body = save.mock.calls[0][0].body as Record<string, unknown>;
     expect(body).not.toHaveProperty("telegram_post");
     expect(body).not.toHaveProperty("telegram_audience");
@@ -354,10 +354,10 @@ describe("OpsEventsPage", () => {
 
   it("keeps the choice, and sends it, on a draft", async () => {
     await render();
-    await act(async () => buttonLabelled("Edit")!.click());
-    expect(text()).toContain("Post to Telegram groups");
-    expect(text()).not.toContain("Published without Telegram posts");
-    await act(async () => buttonLabelled("Save draft")!.click());
+    await act(async () => buttonLabelled("Tahrirlash")!.click());
+    expect(text()).toContain("Telegram guruhlarga joylash");
+    expect(text()).not.toContain("Telegram postlarsiz nashr qilingan");
+    await act(async () => buttonLabelled("Qoralamani saqlash")!.click());
     expect(save.mock.calls[0][0].body).toMatchObject({
       telegram_post: true, telegram_audience: { subjects: [], levels: [] },
     });
@@ -369,16 +369,16 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Edit")!.click());
-    expect(text()).toContain("Edit event");
-    expect(text()).not.toContain("Post to Telegram groups");
+    await act(async () => buttonLabelled("Tahrirlash")!.click());
+    expect(text()).toContain("Tadbirni tahrirlash");
+    expect(text()).not.toContain("Telegram guruhlarga joylash");
   });
 
   it("says the list failed rather than showing an empty console", async () => {
     useAdminEvents.mockReturnValue({ data: undefined, isPending: false, isError: true, refetch: vi.fn() });
     await render();
-    expect(text()).toContain("didn't load");
-    expect(text()).not.toContain("No events yet");
+    expect(text()).toContain("tadbirlar yuklanmadi");
+    expect(text()).not.toContain("Hali tadbir yo'q");
   });
 
   it("disables Attended and Missed before the marking window opens", async () => {
@@ -395,9 +395,9 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
-    expect((buttonLabelled("Attended") as HTMLButtonElement).disabled).toBe(true);
-    expect((buttonLabelled("Missed") as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => buttonLabelled("Kim keldi")!.click());
+    expect((buttonLabelled("Keldi") as HTMLButtonElement).disabled).toBe(true);
+    expect((buttonLabelled("Kelmadi") as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("enables marking once the door is open, and Attended calls the mutation", async () => {
@@ -414,8 +414,8 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
-    const attended = buttonLabelled("Attended") as HTMLButtonElement;
+    await act(async () => buttonLabelled("Kim keldi")!.click());
+    const attended = buttonLabelled("Keldi") as HTMLButtonElement;
     expect(attended.disabled).toBe(false);
     await act(async () => attended.click());
     expect(mark).toHaveBeenCalledWith({ id: 9, attendance: "ATTENDED" });
@@ -434,7 +434,7 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
+    await act(async () => buttonLabelled("Kim keldi")!.click());
     expect(text()).toContain("4K29-7XPD");
   });
 
@@ -454,7 +454,7 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
+    await act(async () => buttonLabelled("Kim keldi")!.click());
     await typeCode("4K29");
     expect(text()).toContain("Aziza Karimova");
     expect(text()).not.toContain("Bekzod Yusupov");
@@ -477,7 +477,7 @@ describe("OpsEventsPage", () => {
     });
     useTicket.mockReturnValue({ data: ticketLookup(), isPending: false, isError: false, refetch: vi.fn() });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
+    await act(async () => buttonLabelled("Kim keldi")!.click());
     await typeCode("4K29-7XPD");
     expect(useTicket).toHaveBeenCalledWith("4K297XPD");
     expect(text()).toContain("Aziza Karimova");
@@ -506,9 +506,9 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
+    await act(async () => buttonLabelled("Kim keldi")!.click());
     await typeCode("9Q11-3ZZZ");
-    expect(text()).toContain("That ticket is for Career talk.");
+    expect(text()).toContain("Bu chipta “Career talk” tadbiri uchun.");
     // A code for someone else's event must not leave this event's own list showing.
     expect(text()).not.toContain("Aziza Karimova");
   });
@@ -527,9 +527,9 @@ describe("OpsEventsPage", () => {
     });
     useTicket.mockReturnValue({ data: undefined, isPending: false, isError: true, refetch: vi.fn() });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
+    await act(async () => buttonLabelled("Kim keldi")!.click());
     await typeCode("ZZZZ-ZZZZ");
-    expect(text()).toContain("No ticket with that code.");
+    expect(text()).toContain("Bunday kodli chipta yo'q.");
     // An unknown code must not leave this event's own list showing either.
     expect(text()).not.toContain("Aziza Karimova");
   });
@@ -548,9 +548,9 @@ describe("OpsEventsPage", () => {
     });
     useTicket.mockReturnValue({ data: undefined, isPending: true, isError: false, refetch: vi.fn() });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
+    await act(async () => buttonLabelled("Kim keldi")!.click());
     await typeCode("4K29-7XPD");
-    expect(text()).toContain("Checking the code…");
+    expect(text()).toContain("Kod tekshirilmoqda…");
   });
 
   it("cleans a lower-case, space-separated paste before calling the lookup", async () => {
@@ -567,7 +567,7 @@ describe("OpsEventsPage", () => {
     });
     useTicket.mockReturnValue({ data: ticketLookup(), isPending: false, isError: false, refetch: vi.fn() });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
+    await act(async () => buttonLabelled("Kim keldi")!.click());
     await typeCode("4k29 7xpd");
     expect(useTicket).toHaveBeenCalledWith("4K297XPD");
   });
@@ -585,10 +585,10 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
+    await act(async () => buttonLabelled("Kim keldi")!.click());
     await typeCode("4K29-7XPDX");
     expect(text()).not.toContain("Aziza Karimova");
-    expect(text()).toContain("No match for that code.");
+    expect(text()).toContain("Bu kod bo'yicha hech narsa topilmadi.");
     expect(useTicket).not.toHaveBeenCalledWith("4K297XPDX");
   });
 
@@ -605,8 +605,8 @@ describe("OpsEventsPage", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
-    expect(text()).toContain(new Date("2026-09-20T10:00:00+05:00").toLocaleString());
+    await act(async () => buttonLabelled("Kim keldi")!.click());
+    expect(text()).toContain("20-sentabr, 2026, 10:00");
   });
 });
 
@@ -664,8 +664,8 @@ describe("OpsEventsPage on a device outside Tashkent", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
-    expect(text()).toMatch(/You can mark arrivals from (16:00|04:00\sPM)/);
+    await act(async () => buttonLabelled("Kim keldi")!.click());
+    expect(text()).toMatch(/Kelganlarni 16:00 dan belgilash mumkin/);
   });
 
   it("shows when a registration came in by the school's clock", async () => {
@@ -682,7 +682,7 @@ describe("OpsEventsPage on a device outside Tashkent", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Who came")!.click());
+    await act(async () => buttonLabelled("Kim keldi")!.click());
     expect(text()).toMatch(SIXTEEN);
     expect(text()).not.toMatch(THIRTEEN);
   });
@@ -693,12 +693,12 @@ describe("OpsEventsPage on a device outside Tashkent", () => {
       isPending: false, isError: false, refetch: vi.fn(),
     });
     await render();
-    await act(async () => buttonLabelled("Edit")!.click());
+    await act(async () => buttonLabelled("Tahrirlash")!.click());
 
     const fields = Array.from(document.body.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]'));
     expect(fields.map((f) => f.value)).toEqual(["2026-11-09T16:00", "2026-11-09T18:00"]);
 
-    await act(async () => buttonLabelled("Save draft")!.click());
+    await act(async () => buttonLabelled("Qoralamani saqlash")!.click());
     expect(save.mock.calls[0][0].body).toMatchObject({
       starts_at: "2026-11-09T11:00:00.000Z",
       ends_at: "2026-11-09T13:00:00.000Z",

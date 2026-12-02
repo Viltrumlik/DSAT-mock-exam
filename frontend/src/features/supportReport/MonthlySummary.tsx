@@ -52,44 +52,44 @@ function Headline({ report }: { report: SupportMonthlyReport }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       <StatTile
-        label="Attendance"
+        label="Davomat"
         value={<RateFigure rate={t.attendance_rate} reason={attendanceReason(t)} />}
-        detail={`${formatShare(attendedCount(t), settledCount(t))} settled either way`}
+        detail={`${formatShare(attendedCount(t), settledCount(t))} — belgilanganlar ichida`}
       />
       {/* Late rides in this tile's detail rather than as a seventh tile: the grid is laid
           out for six, and a seventh would strand the amber "Not settled yet" call to action
           on a row of its own. The table below has its own "Came late" column. */}
       <StatTile
         delay={30}
-        label="Sessions held"
+        label="O'tkazilgan mashg'ulotlar"
         value={t.held}
         detail={
           t.late
-            ? `out of ${plural(t.bookings, "booking")} · ${t.late} more came late`
-            : `out of ${plural(t.bookings, "booking")}`
+            ? `${plural(t.bookings, "bron")} dan · yana ${t.late} tasi kechikib keldi`
+            : `${plural(t.bookings, "bron")} dan`
         }
       />
       <StatTile
         delay={60}
-        label="Students who came"
+        label="Kelgan talabalar"
         value={t.students_helped}
         detail={
           t.students_booked !== t.students_helped
-            ? `${plural(t.students_booked, "student")} booked`
-            : "Counted once each"
+            ? `${plural(t.students_booked, "talaba")} band qilgan`
+            : "Har biri bir marta sanalgan"
         }
       />
       <StatTile
         delay={90}
         label={label(report, "NO_SHOW")}
         value={t.no_show}
-        detail="Took a seat and did not turn up"
+        detail="Joy band qilib, kelmagan"
       />
       <StatTile
         delay={120}
         label={label(report, "CANCELLED")}
         value={t.cancelled}
-        detail="Called off before the hour"
+        detail="Soatdan oldin bekor qilingan"
       />
       {/* Amber whenever it is not zero — the one tile here that is a call to action. */}
       <StatTile
@@ -99,8 +99,8 @@ function Headline({ report }: { report: SupportMonthlyReport }) {
         tone={t.unsettled > 0 ? "warning" : "default"}
         detail={
           t.unsettled > 0
-            ? "This month's hours that paid nobody"
-            : "Every past hour is settled"
+            ? "Bu oyning hech kimga ball bermagan soatlari"
+            : "O'tgan barcha soatlar belgilangan"
         }
       />
     </div>
@@ -112,7 +112,7 @@ function columns(report: SupportMonthlyReport): Column<MonthlyTeacherRow>[] {
   return [
     {
       key: "teacher",
-      header: "Support teacher",
+      header: "Yordamchi o'qituvchi",
       cell: (row) => (
         <div className="min-w-0">
           {/* Wraps rather than truncates: Uzbek names run long, and a list of support
@@ -127,7 +127,7 @@ function columns(report: SupportMonthlyReport): Column<MonthlyTeacherRow>[] {
     },
     {
       key: "rate",
-      header: "Attendance",
+      header: "Davomat",
       align: "right",
       className: "w-[220px]",
       cell: (row) => (
@@ -140,30 +140,30 @@ function columns(report: SupportMonthlyReport): Column<MonthlyTeacherRow>[] {
     },
     {
       key: "held",
-      header: "Held",
+      header: "O'tkazildi",
       align: "right",
       cell: (row) => (
         <Num
           value={row.held}
           className="font-semibold"
-          title="Sessions the teacher confirmed the student attended. The only outcome that pays points."
+          title="O'qituvchi talaba kelganini tasdiqlagan mashg'ulotlar. Ball beradigan yagona natija."
         />
       ),
     },
     {
       key: "late",
-      header: "Came late",
+      header: "Kechikib keldi",
       align: "right",
       cell: (row) => (
         <Num
           value={row.late ?? 0}
-          title="Attended, but late (2026-10-11): counts as attended and pays nothing."
+          title="Keldi, lekin kechikdi (2026-10-11): kelgan deb hisoblanadi, ball berilmaydi."
         />
       ),
     },
     {
       key: "students",
-      header: "Students",
+      header: "Talabalar",
       align: "right",
       cell: (row) => (
         <Num
@@ -172,8 +172,8 @@ function columns(report: SupportMonthlyReport): Column<MonthlyTeacherRow>[] {
             // Against everyone who ATTENDED — held or late — since `students_helped` counts
             // both; comparing with `held` alone would claim a repeat visit that never was.
             row.students_helped === attendedCount(row)
-              ? "Distinct students who attended."
-              : `Distinct students who attended — ${plural(attendedCount(row), "session")} between them, so somebody came more than once.`
+              ? "Kelgan alohida talabalar."
+              : `Kelgan alohida talabalar — ular orasida ${plural(attendedCount(row), "mashg'ulot")}, demak kimdir bir necha marta kelgan.`
           }
         />
       ),
@@ -185,7 +185,7 @@ function columns(report: SupportMonthlyReport): Column<MonthlyTeacherRow>[] {
       cell: (row) => (
         <Num
           value={row.no_show}
-          title="Settled as missed: the seat was taken and nobody turned up. It pays nothing."
+          title="Kelmadi deb belgilangan: joy band qilingan, hech kim kelmagan. Ball berilmaydi."
         />
       ),
     },
@@ -196,7 +196,7 @@ function columns(report: SupportMonthlyReport): Column<MonthlyTeacherRow>[] {
       cell: (row) => (
         <Num
           value={row.cancelled}
-          title="Called off before the hour, so the seat went back to the calendar. Not in the attendance rate."
+          title="Soatdan oldin bekor qilingan, joy kalendarga qaytgan. Davomat foiziga kirmaydi."
         />
       ),
     },
@@ -210,8 +210,8 @@ function columns(report: SupportMonthlyReport): Column<MonthlyTeacherRow>[] {
           tone="warning"
           title={
             row.backlog_unsettled > row.unsettled
-              ? `This month's unsettled hours. All time this teacher has ${row.backlog_unsettled}.`
-              : "Past hours nobody marked. They paid nobody, and they are in none of the other figures on this row."
+              ? `Bu oyning belgilanmagan soatlari. Umuman olganda bu o'qituvchida ${row.backlog_unsettled} ta.`
+              : "Hech kim belgilamagan o'tgan soatlar. Hech kimga ball bermagan va bu qatordagi boshqa ko'rsatkichlarning hech biriga kirmaydi."
           }
         />
       ),
@@ -248,16 +248,16 @@ export function MonthlySummary({
       {empty ? null : <Headline report={report} />}
 
       <SectionCard
-        title={shown ? `The desk in ${shown}` : "The desk this month"}
-        description="Each support teacher's month, and the learning center pooled underneath. Attendance is the students who came over everyone settled either way — an hour nobody settled is in neither."
+        title={shown ? `${shown}: support soatlari` : "Bu oy: support soatlari"}
+        description="Har bir yordamchi o'qituvchining oyi va pastda butun o'quv markaz jami. Davomat — kelgan talabalarning ikkala holatda belgilanganlarga nisbati; hech kim belgilamagan soat ikkalasiga ham kirmaydi."
         actions={monthPicker}
       >
         {empty ? (
           <div className="px-5">
             <EmptyPanel
               icon="cal"
-              title={`No support hours in ${shown || "this month"}`}
-              body="Nobody published an hour and nobody booked one in this month. Pick another month above — the picker lists every month the desk has had hours on the calendar."
+              title={`Support soatlari yo'q (${shown || "bu oy"})`}
+              body="Bu oyda hech kim soat e'lon qilmagan va band qilmagan. Yuqorida boshqa oyni tanlang — ro'yxatda kalendarda soatlari bo'lgan har bir oy bor."
             />
           </div>
         ) : (
@@ -270,7 +270,7 @@ export function MonthlySummary({
               footer={
                 <tr className="bg-ms-surface align-middle">
                   <td className="px-3 py-3 pl-5 text-left">
-                    <span className="font-semibold text-ms-fg">The whole learning center</span>
+                    <span className="font-semibold text-ms-fg">Butun o&apos;quv markaz</span>
                     <span className="block text-[12px] text-ms-fg-3">
                       {teacherSubline(total)}
                     </span>
@@ -291,7 +291,7 @@ export function MonthlySummary({
                   <td className="px-3 py-3 text-right">
                     <Num
                       value={total.students_helped}
-                      title="Distinct students across the whole learning center. A student who saw two support teachers is one student, not two — this is not the sum of the column above."
+                      title="Butun o'quv markaz bo'yicha alohida talabalar. Ikki yordamchi o'qituvchiga borgan talaba bitta talaba, ikkita emas — bu yuqoridagi ustun yig'indisi emas."
                     />
                   </td>
                   <td className="px-3 py-3 text-right">
@@ -309,23 +309,20 @@ export function MonthlySummary({
 
             <div className="flex flex-col gap-2 border-t border-ms-line px-5 py-4">
               <Note>
-                Attendance is {formatRate(total.attendance_rate)} for the learning center:{" "}
-                {formatShare(attendedCount(total), settledCount(total))} settled either way, pooled across
-                every teacher rather than averaged over them. Cancelled hours are in neither
-                half — the seat went back to the calendar — and unsettled ones are in neither
-                either, which is why clearing the backlog can move this number in both
-                directions.
+                O&apos;quv markaz bo&apos;yicha davomat {formatRate(total.attendance_rate)}:{" "}
+                {formatShare(attendedCount(total), settledCount(total))} — belgilanganlar ichida, har bir
+                o&apos;qituvchi bo&apos;yicha o&apos;rtacha emas, birga hisoblangan. Bekor qilingan soatlar
+                ikkalasiga ham kirmaydi — joy kalendarga qaytgan — belgilanmaganlar ham kirmaydi,
+                shuning uchun qoldiqni tozalash bu sonni ikki tomonga ham o&apos;zgartirishi mumkin.
               </Note>
               <Note>
-                The students column counts heads, not sessions: school-wide it is distinct
-                students, so it is deliberately not the sum of the rows above it.
+                Talabalar ustuni mashg&apos;ulotlarni emas, odamlarni sanaydi: butun markaz bo&apos;yicha bu
+                alohida talabalar, shuning uchun u ataylab yuqoridagi qatorlar yig&apos;indisi emas.
               </Note>
               {total.upcoming > 0 ? (
                 <Note>
-                  {plural(total.upcoming, "booking")} in this month{" "}
-                  {total.upcoming === 1 ? "is" : "are"} still to come. Nothing is owed on{" "}
-                  {total.upcoming === 1 ? "it" : "them"} yet, and{" "}
-                  {total.upcoming === 1 ? "it is" : "they are"} in none of the figures above.
+                  Bu oyda {plural(total.upcoming, "bron")} hali oldinda. Ular bo&apos;yicha hozircha hech
+                  narsa berilmaydi va ular yuqoridagi ko&apos;rsatkichlarning hech biriga kirmaydi.
                 </Note>
               ) : null}
             </div>

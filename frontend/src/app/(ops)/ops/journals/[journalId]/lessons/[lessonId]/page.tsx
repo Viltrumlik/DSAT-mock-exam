@@ -49,7 +49,7 @@ export default function JournalSessionEditorPage() {
       setJournal(j);
       setLesson(l);
     } catch {
-      setError("Could not load this session.");
+      setError("Xatolik yuz berdi: dars yuklanmadi.");
     } finally {
       setLoading(false);
     }
@@ -60,10 +60,10 @@ export default function JournalSessionEditorPage() {
   }, [journalId, lessonId, load]);
 
   if (loading) {
-    return <LoadingLine>Loading session…</LoadingLine>;
+    return <LoadingLine>Dars yuklanmoqda…</LoadingLine>;
   }
   if (error || !journal || !lesson) {
-    return <LibraryError>{error ?? "Session not found."}</LibraryError>;
+    return <LibraryError>{error ?? "Dars topilmadi."}</LibraryError>;
   }
 
   const isMidterm = lesson.lesson_type === "MIDTERM";
@@ -72,10 +72,10 @@ export default function JournalSessionEditorPage() {
     <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5">
       <div className="animate-ms-fade-in">
         <Link href={`/ops/journals/${journalId}`} className={BACK_LINK}>
-          <Icon name="left" size="sm" /> Back to {journal.display_title}
+          <Icon name="left" size="sm" /> Orqaga: {journal.display_title}
         </Link>
         <h1 className="text-ms-title text-ms-fg">
-          Session {lesson.lesson_number}
+          {lesson.lesson_number}-dars
           <span className="ml-2 text-[16px] font-semibold text-ms-fg-2">
             · {journal.subject_label} {journal.level_label}
           </span>
@@ -88,28 +88,28 @@ export default function JournalSessionEditorPage() {
             <span className="grid size-10 place-items-center rounded-[12px] bg-ms-card text-ms-info-fg">
               <Icon name="ms-midterm" size="lg" />
             </span>
-            <h2 className="text-[18px] font-bold leading-6 text-ms-fg">Midterm session</h2>
+            <h2 className="text-[18px] font-bold leading-6 text-ms-fg">Midterm darsi</h2>
           </div>
           <p className="text-[14px] leading-[21px] text-ms-fg-2">
             {lesson.midterm?.title
-              ? `Runs “${lesson.midterm.title}”.`
-              : "No midterm exam selected yet."}{" "}
-            The class is given access {lesson.midterm?.access_days_before ?? 2} days before this
-            session, scheduled at the lesson time. Midterm sessions carry no homework or classwork.
+              ? `“${lesson.midterm.title}” o'tkaziladi.`
+              : "Midterm imtihoni hali tanlanmagan."}{" "}
+            Guruhga bu darsdan {lesson.midterm?.access_days_before ?? 2} kun oldin, dars vaqtida
+            ruxsat beriladi. Midterm darslarida uy vazifasi va sinf ishi bo&apos;lmaydi.
           </p>
         </div>
       ) : (
         <>
           {/* Homework | Classwork | Roadmap */}
           <Tabs<Tab>
-            label="Session"
+            label="Dars"
             idPrefix="journal-session"
             value={tab}
             onChange={setTab}
             tabs={[
-              { id: "homework", label: <TabLabel icon="clipboard" label="Homework" ok={lesson.homework_ready} /> },
-              { id: "classwork", label: <TabLabel icon="monitor" label="Classwork" ok={lesson.classwork_ready} /> },
-              { id: "roadmap", label: <TabLabel icon="book" label="Roadmap" ok={lesson.has_roadmap} optional /> },
+              { id: "homework", label: <TabLabel icon="clipboard" label="Uy vazifasi" ok={lesson.homework_ready} /> },
+              { id: "classwork", label: <TabLabel icon="monitor" label="Sinf ishi" ok={lesson.classwork_ready} /> },
+              { id: "roadmap", label: <TabLabel icon="book" label="Yo'l xaritasi" ok={lesson.has_roadmap} optional /> },
             ]}
           />
 
@@ -155,7 +155,7 @@ function TabLabel({
       <Icon name={icon} size="sm" />
       {label}
       <Badge tone={ok ? "positive" : optional ? "neutral" : "attention"} dot>
-        {ok ? "Ready" : optional ? "Optional" : "Todo"}
+        {ok ? "Tayyor" : optional ? "Ixtiyoriy" : "To'ldirilmagan"}
       </Badge>
     </span>
   );

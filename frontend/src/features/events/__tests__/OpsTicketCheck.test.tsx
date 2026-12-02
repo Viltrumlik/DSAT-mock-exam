@@ -85,7 +85,7 @@ describe("ops ticket check", () => {
 
   it("marks them as attended", async () => {
     await render();
-    await act(async () => buttonLabelled("Attended")!.click());
+    await act(async () => buttonLabelled("Keldi")!.click());
     expect(mark).toHaveBeenCalledWith(
       { id: 12, attendance: "ATTENDED" },
       expect.anything(),
@@ -96,7 +96,7 @@ describe("ops ticket check", () => {
     const refetch = vi.fn();
     useTicket.mockReturnValue(query({ data: ticket(), refetch }));
     await render();
-    await act(async () => buttonLabelled("Attended")!.click());
+    await act(async () => buttonLabelled("Keldi")!.click());
     expect(refetch).toHaveBeenCalled();
   });
 
@@ -111,7 +111,7 @@ describe("ops ticket check", () => {
       }),
     );
     await render();
-    expect(text()).toContain("Attended");
+    expect(text()).toContain("Keldi");
     expect(text()).toContain("Dilnoza R.");
   });
 
@@ -126,14 +126,14 @@ describe("ops ticket check", () => {
       }),
     );
     await render();
-    expect(buttonLabelled("Attended")).toBeUndefined();
+    expect(buttonLabelled("Keldi")).toBeUndefined();
   });
 
   it("says when marking opens rather than offering a button the server refuses", async () => {
     useTicket.mockReturnValue(query({ data: ticket({ can_mark: false, reason: "too_early" }) }));
     await render();
-    expect(text()).toContain("You can mark from");
-    expect(buttonLabelled("Attended")).toBeUndefined();
+    expect(text()).toContain("dan belgilash mumkin");
+    expect(buttonLabelled("Keldi")).toBeUndefined();
   });
 
   it("says the seat was given back", async () => {
@@ -141,14 +141,14 @@ describe("ops ticket check", () => {
       query({ data: ticket({ can_mark: false, reason: "cancelled", status: "CANCELLED" }) }),
     );
     await render();
-    expect(text()).toContain("gave this seat back");
-    expect(buttonLabelled("Attended")).toBeUndefined();
+    expect(text()).toContain("o'rnini qaytargan");
+    expect(buttonLabelled("Keldi")).toBeUndefined();
   });
 
   it("says a code it does not know is not a ticket", async () => {
     useTicket.mockReturnValue(query({ isError: true }));
     await render();
-    expect(text()).toContain("No ticket with that code");
+    expect(text()).toContain("Bunday kodli chipta yo'q");
   });
 });
 
@@ -182,7 +182,7 @@ describe("ops ticket check on a device outside Tashkent", () => {
       query({ data: ticket({ can_mark: false, reason: "too_early", marking_opens_at: FOUR_PM }) }),
     );
     await render();
-    expect(text()).toMatch(/You can mark from (16:00|04:00\sPM)/);
+    expect(text()).toMatch(/16:00 dan belgilash mumkin/);
   });
 
   it("says when the ticket was marked by the school's clock", async () => {
@@ -190,6 +190,6 @@ describe("ops ticket check on a device outside Tashkent", () => {
       query({ data: ticket({ attendance: "ATTENDED", marked_at: FOUR_PM, can_mark: false, reason: "" }) }),
     );
     await render();
-    expect(text()).toMatch(/marked (16:00|04:00\sPM)/);
+    expect(text()).toMatch(/belgilandi: 16:00/);
   });
 });

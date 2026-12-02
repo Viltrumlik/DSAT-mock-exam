@@ -8,6 +8,7 @@ import {
   monthLabel,
   plural,
   rateReason,
+  shownName,
 } from "./format";
 import { DenominatorNote, anyPending, tallyColumns } from "./RankTables";
 import {
@@ -102,11 +103,11 @@ export function HierarchyBreadcrumb({
   );
 
   return (
-    <nav aria-label="Where you are">
+    <nav aria-label="Joylashuv">
       <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[14px]">
         {crumb("__root", rootLabel, 0, path.length === 0, true)}
         {path.map((node, i) =>
-          crumb(node.key, node.name, i + 1, i === path.length - 1, false),
+          crumb(node.key, shownName(node.name), i + 1, i === path.length - 1, false),
         )}
       </ol>
     </nav>
@@ -125,13 +126,13 @@ function ScopeFigure({ node }: { node: TreeNode }) {
   return (
     <div className="text-right">
       <p className="text-[13px] text-ms-fg-3">
-        {LEVEL_NOUN[node.level].one} total
+        {LEVEL_NOUN[node.level].one} bo&apos;yicha jami
       </p>
       <p className="mt-0.5 text-[22px] font-bold leading-7 tabular-nums text-ms-fg">
         <RateFigure rate={node.pass_rate} reason={rateReason("pass", node.roster)} />
       </p>
       <p className="text-[12px] tabular-nums text-ms-fg-3">
-        {formatShare(node.passed, node.roster)} students
+        {formatShare(node.passed, node.roster)} talaba
       </p>
     </div>
   );
@@ -141,7 +142,7 @@ function ScopeFigure({ node }: { node: TreeNode }) {
 function gapNote(level: TreeLevel): string {
   if (level === "teacher") return UNASSIGNED_TEACHER_NOTE;
   if (level === "region") {
-    return `Classrooms with no branch set, so they sit under no region either. ${UNASSIGNED_BRANCH_NOTE}`;
+    return `Filiali belgilanmagan guruhlar, shuning uchun ular hech qaysi hududga ham kirmaydi. ${UNASSIGNED_BRANCH_NOTE}`;
   }
   return UNASSIGNED_BRANCH_NOTE;
 }
@@ -157,13 +158,15 @@ function NodeNameButton({ node, onOpen }: { node: TreeNode; onOpen: (node: TreeN
         className="group -mx-1 flex w-full min-w-0 items-center gap-2 rounded-[8px] px-1 py-0.5 text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ms-ring"
       >
         <span className="ms-transition flex min-w-0 items-center gap-1.5 truncate font-semibold text-ms-fg group-hover:text-ms-primary-text">
-          {node.name}
+          {shownName(node.name)}
           <Icon name="right" size="sm" className="size-3.5 text-ms-fg-3 group-hover:text-ms-primary-text" />
         </span>
         <span className="sr-only">
           {leaf
-            ? "Open this class’s month in detail"
-            : `Show the ${childCountLabel(node)} inside ${node.name}`}
+            ? "Bu guruhning oyini batafsil ochish"
+            : childCountLabel(node)
+              ? `${shownName(node.name)} ichidagi ${childCountLabel(node)}ni ko'rsatish`
+              : `${shownName(node.name)} ichidagilarni ko'rsatish`}
         </span>
       </button>
       <p className="mt-0.5 flex items-center gap-2 truncate text-[12px] text-ms-fg-3">
@@ -201,20 +204,20 @@ function HierarchyTable({
     leaf
       ? {
           key: "papers",
-          header: "Papers",
+          header: "Imtihonlar",
           align: "right" as const,
           cell: (row) => (
-            <span title="Countable midterms this class sat in this month. Pre-midterms and retake papers are not counted separately.">
+            <span title="Bu guruh shu oyda topshirgan, hisobga olinadigan midtermlar. Pre-midterm va qayta topshirish imtihonlari alohida hisoblanmaydi.">
               <Num value={row.midterms ?? 0} />
             </span>
           ),
         }
       : {
           key: "children",
-          header: kidLevel ? levelHeading(kidLevel) : "Inside",
+          header: kidLevel ? levelHeading(kidLevel) : "Ichida",
           align: "right" as const,
           cell: (row) => (
-            <span title={`Open this row to see its ${childCountLabel(row)}.`}>
+            <span title={`Bu qatordagi ${childCountLabel(row)}ni ko'rish uchun uni oching.`}>
               <Num value={children(row).length} />
             </span>
           ),
@@ -229,8 +232,8 @@ function HierarchyTable({
       minWidthClass="min-w-[900px]"
       empty={
         <EmptyPanel
-          title={`No ${LEVEL_NOUN[level].many} to show here`}
-          body="Nothing under this row sat a countable paper in this month. Step back up with the trail above, or pick another month."
+          title={`Bu yerda ko'rsatiladigan ${LEVEL_NOUN[level].many} yo'q`}
+          body="Bu qator ostida hech kim bu oy hisobga olinadigan imtihon topshirmagan. Yuqoridagi yo'l orqali orqaga qayting yoki boshqa oyni tanlang."
         />
       }
     />
@@ -260,7 +263,7 @@ export function HierarchyPanel({
   onOpen: (node: TreeNode) => void;
 }) {
   const { parent, rows, level, kidLevel } = viewAt(roots, path);
-  const rootLabel = `All ${LEVEL_NOUN[roots[0]?.level ?? "region"].many}`;
+  const rootLabel = `Barcha ${LEVEL_NOUN[roots[0]?.level ?? "region"].many}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -272,12 +275,12 @@ export function HierarchyPanel({
         description={
           <>
             {parent
-              ? `Inside ${parent.name} only — ${plural(parent.classrooms, "class", "classes")}, pooled.`
-              : `Every ${LEVEL_NOUN[level].one} in ${monthLabel(month) || "this month"}, pooled.`}{" "}
+              ? `Faqat ${shownName(parent.name)} ichida — ${plural(parent.classrooms, "guruh")} birga hisoblangan.`
+              : `Barcha ${LEVEL_NOUN[level].many}, ${monthLabel(month) || "bu oy"}, birga hisoblangan.`}{" "}
             {level === "classroom"
-              ? "Open a class for its papers, and the students behind them."
+              ? "Imtihonlari va ularning ortidagi talabalarni ko'rish uchun guruhni oching."
               : kidLevel
-                ? `Open a row to see the ${LEVEL_NOUN[kidLevel].many} inside it.`
+                ? `Ichidagi ${LEVEL_NOUN[kidLevel].many}ni ko'rish uchun qatorni oching.`
                 : ""}
           </>
         }
@@ -293,11 +296,11 @@ export function HierarchyPanel({
             >
               <Icon name="warn" size="sm" className="mt-0.5 size-3.5" />
               <span>
-                <strong className="font-semibold">This hierarchy was rebuilt in the browser.</strong>{" "}
-                The server sent no tree with this month, so the levels above were grouped from the
-                class list here. Every count is exact except the student headcount, which is left
-                off the rows it cannot be known for — a student in two classes would be counted
-                twice.
+                <strong className="font-semibold">Bu tuzilma brauzerda qayta tuzildi.</strong>{" "}
+                Server bu oy bilan daraxt yubormadi, shuning uchun yuqoridagi darajalar shu yerdagi
+                guruhlar ro&apos;yxatidan guruhlandi. Talabalar sonidan boshqa har bir son aniq: uni
+                bilib bo&apos;lmaydigan qatorlarda u ko&apos;rsatilmaydi — ikki guruhdagi talaba ikki
+                marta hisoblanib qolardi.
               </span>
             </p>
           </div>

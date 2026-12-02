@@ -283,16 +283,16 @@ export function ErrorPanel({
     >
       <Icon name="alert" size="sm" className="mt-0.5" />
       <div className="min-w-0 flex-1 basis-[16rem]">
-        <p className="font-semibold">Could not load the support report</p>
+        <p className="font-semibold">Xatolik yuz berdi: support hisoboti yuklanmadi</p>
         <p className="mt-0.5">{message}</p>
         <p className="mt-1 text-[13px] leading-[18px] text-ms-fg-2">
-          Nothing here is empty — it is unknown. Retry before reading anything into a blank
-          table.
+          Bu yerda hech narsa bo&apos;sh emas — noma&apos;lum. Bo&apos;sh jadvaldan xulosa
+          chiqarishdan oldin qayta urinib ko&apos;ring.
         </p>
       </div>
       {onRetry ? (
         <Button variant="secondary" size="sm" icon="refresh" onClick={onRetry}>
-          Try again
+          Qayta urinish
         </Button>
       ) : null}
     </div>

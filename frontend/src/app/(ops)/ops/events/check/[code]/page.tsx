@@ -32,7 +32,7 @@ function fmtTime(iso: string | null) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? ""
-    : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", timeZone: SCHOOL_TIME_ZONE });
+    : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: SCHOOL_TIME_ZONE });
 }
 
 export default function TicketCheckPage({ params }: { params: Promise<{ code: string }> }) {
@@ -43,16 +43,16 @@ export default function TicketCheckPage({ params }: { params: Promise<{ code: st
 
   return (
     <div className="flex flex-col gap-5">
-      <OpsPageHeader section="Events" title="Ticket" description="Scanned at the door." />
+      <OpsPageHeader section="Tadbirlar" title="Chipta" description="Eshik oldida skanerlangan." />
 
       {ticket.isPending ? (
         <div role="status" aria-busy="true" className="flex flex-col gap-3">
-          <p className="text-[14px] text-ms-fg-3">Reading the ticket…</p>
+          <p className="text-[14px] text-ms-fg-3">Chipta o&apos;qilmoqda…</p>
           <div className="h-40 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
         </div>
       ) : ticket.isError || !row ? (
         <Notice tone="danger">
-          No ticket with that code. Find the student by name in the list instead.
+          Bunday kodli chipta yo&apos;q. Talabani ro&apos;yxatdan ismi bo&apos;yicha toping.
         </Notice>
       ) : (
         <section className={`animate-ms-card-in flex flex-col gap-4 p-5 sm:p-6 ${BOX}`}>
@@ -71,9 +71,9 @@ export default function TicketCheckPage({ params }: { params: Promise<{ code: st
 
           {row.attendance ? (
             <Notice tone={row.attendance === "ATTENDED" ? "success" : "info"}>
-              {row.attendance === "ATTENDED" ? "Attended" : "Missed"}
-              {row.marked_at ? ` · marked ${fmtTime(row.marked_at)}` : ""}
-              {row.marked_by_name ? ` by ${row.marked_by_name}` : ""}
+              {row.attendance === "ATTENDED" ? "Keldi" : "Kelmadi"}
+              {row.marked_at ? ` · belgilandi: ${fmtTime(row.marked_at)}` : ""}
+              {row.marked_by_name ? ` (${row.marked_by_name})` : ""}
             </Notice>
           ) : null}
 
@@ -92,17 +92,17 @@ export default function TicketCheckPage({ params }: { params: Promise<{ code: st
                 }
                 className="w-full sm:w-auto"
               >
-                Attended
+                Keldi
               </Button>
             </div>
           ) : row.can_mark ? null : row.reason === "too_early" ? (
-            <Notice tone="info">You can mark from {fmtTime(row.marking_opens_at)}.</Notice>
+            <Notice tone="info">{fmtTime(row.marking_opens_at)} dan belgilash mumkin.</Notice>
           ) : row.reason === "cancelled" ? (
             <Notice tone="warning">
-              This student gave this seat back, so there is nothing to mark.
+              Bu talaba o&apos;rnini qaytargan, belgilanadigan narsa yo&apos;q.
             </Notice>
           ) : (
-            <Notice tone="warning">This event was called off.</Notice>
+            <Notice tone="warning">Bu tadbir bekor qilingan.</Notice>
           )}
         </section>
       )}

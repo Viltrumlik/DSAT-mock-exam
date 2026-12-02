@@ -85,23 +85,23 @@ function Booked({ stats }: { stats: MonthlyStats }) {
         index={0}
         icon="cal"
         tone="primary"
-        label="Pass rate"
+        label="O'tish foizi"
         value={<ScheduledFigure />}
-        detail={`Nobody has sat ${monthLabel(stats.month) || "this month"} yet, so there is no rate — not a rate of zero.`}
+        detail={`${monthLabel(stats.month) || "Bu oy"} imtihonlarini hali hech kim topshirmagan, shuning uchun foiz yo'q — bu nol foiz emas.`}
       />
       <Card
         index={1}
         icon="cap"
-        label="Exams booked"
+        label="Rejalashtirilgan imtihonlar"
         value={t.midterms}
-        detail={`${plural(t.classrooms, "class", "classes")} have an exam in this month.`}
+        detail={`${plural(t.classrooms, "guruh")}da bu oy imtihon bor.`}
       />
       <Card
         index={2}
         icon="users"
-        label="Students"
+        label="Talabalar"
         value={t.distinct_students}
-        detail="None of them has missed anything yet."
+        detail="Ulardan hech kim hali hech narsani o'tkazib yubormagan."
       />
     </div>
   );
@@ -122,13 +122,13 @@ export function SummaryCards({ stats }: { stats: MonthlyStats }) {
         index={0}
         icon="ok"
         tone="primary"
-        label="Pass rate"
+        label="O'tish foizi"
         valueClass={RATE_TONE_TEXT[tone]}
         value={t.pass_rate == null ? "—" : `${t.pass_rate}%`}
         detail={
           t.roster > 0
-            ? `${ofTotal(t.passed, t.roster)} passed in ${monthLabel(stats.month)}.`
-            : "Nobody was due to sit an exam this month."
+            ? `${monthLabel(stats.month)}: ${ofTotal(t.passed, t.roster)} o'tdi.`
+            : "Bu oy hech kim imtihon topshirishi kerak emas edi."
         }
       >
         <span className="mt-3 block h-2 w-full overflow-hidden rounded-full bg-ms-surface-2">
@@ -146,12 +146,12 @@ export function SummaryCards({ stats }: { stats: MonthlyStats }) {
         index={1}
         icon="ok"
         tone="success"
-        label="Passed"
+        label="O'tganlar"
         value={t.passed}
         detail={
           t.passed > 0
-            ? `${t.passed_first} passed first time${t.passed_retake > 0 ? ` · ${t.passed_retake} after a retake` : ""}`
-            : "Nobody passed this month."
+            ? `${t.passed_first} ta birinchi urinishda o'tdi${t.passed_retake > 0 ? ` · ${t.passed_retake} ta qayta topshirishda` : ""}`
+            : "Bu oy hech kim o'tmadi."
         }
       />
 
@@ -159,13 +159,13 @@ export function SummaryCards({ stats }: { stats: MonthlyStats }) {
         index={2}
         icon="x"
         tone="danger"
-        label="Did not pass"
+        label="O'tmaganlar"
         value={notPassed(t)}
         detail={
           <>
-            {t.failed} failed the exam · {t.absent} did not come
+            {t.failed} ta yiqildi · {t.absent} ta kelmadi
             {t.pending > 0 ? (
-              <span className="block">{t.pending} still waiting for a result.</span>
+              <span className="block">{t.pending} ta natija hali kutilmoqda.</span>
             ) : null}
           </>
         }
@@ -174,14 +174,14 @@ export function SummaryCards({ stats }: { stats: MonthlyStats }) {
       <Card
         index={3}
         icon="users"
-        label="Students"
+        label="Talabalar"
         value={t.distinct_students}
         detail={
           <>
-            {plural(t.classrooms, "class", "classes")} · {plural(t.midterms, "exam")}
+            {plural(t.classrooms, "guruh")} · {plural(t.midterms, "imtihon")}
             {note ? (
-              <span className="block" title={`Every rate on this page is over ${t.roster}.`}>
-                Rates are over {note}
+              <span className="block" title={`Bu sahifadagi har bir foiz ${t.roster} ga nisbatan.`}>
+                Foizlar {note}
               </span>
             ) : null}
           </>

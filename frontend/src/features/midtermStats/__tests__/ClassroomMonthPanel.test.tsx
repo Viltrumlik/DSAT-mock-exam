@@ -121,11 +121,11 @@ describe("ClassroomMonthPanel", () => {
     expect(out).toContain("Math Senior A");
     expect(out).toContain("Senior · Math · Nodir T · Chilonzor, Tashkent");
     expect(out).toContain("75%");
-    expect(out).toContain("3 of 4 students");
-    expect(out).toContain("2 first sitting · 1 on a retake");
+    expect(out).toContain("3 / 4 talaba");
+    expect(out).toContain("2 ta birinchi urinishda · 1 ta qayta topshirishda");
     expect(out).toContain("Midterm 12");
     expect(out).toContain("Reading & Writing");
-    expect(out).toContain("Pass mark 500 / 800");
+    expect(out).toContain("O'tish bali 500 / 800");
     expect(out).not.toContain("READING_WRITING");
     expect(classroomCall).toHaveBeenCalledWith(11, "2026-09");
   });
@@ -133,26 +133,26 @@ describe("ClassroomMonthPanel", () => {
   it("says when a paper's month was inferred rather than timetabled — once", async () => {
     classroomCall.mockResolvedValue(detail({ rows: [paper({ month_basis: "first_sitting" })] }));
     const out = await render();
-    expect(out).toContain("From the first sitting");
-    expect(out).toContain("never booked for this class");
+    expect(out).toContain("Birinchi topshirishdan");
+    expect(out).toContain("bu guruh uchun hech rejalashtirilmagan");
     // The row used to print a hardcoded "this paper was never timetabled for this class, so
     // its month was inferred" and then append MONTH_BASIS_NOTE, which opens with the same
     // clause. The sentence appeared twice in a row and read as a rendering bug.
-    expect(out.split("never booked for this class")).toHaveLength(2);
+    expect(out.split("bu guruh uchun hech rejalashtirilmagan")).toHaveLength(2);
   });
 
   it("calls the attendance figure attendance, not SAT THE PAPER", async () => {
     classroomCall.mockResolvedValue(detail());
     const out = await render();
     // Uppercased in an SAT-prep product, "SAT THE PAPER" reads as "SAT the paper".
-    expect(out).toContain("Attendance");
+    expect(out).toContain("Davomat");
     expect(out).not.toContain("Sat the paper");
   });
 
   it("says nothing about the basis when the paper WAS timetabled", async () => {
     classroomCall.mockResolvedValue(detail());
     const out = await render();
-    expect(out).not.toContain("was inferred");
+    expect(out).not.toContain("hech rejalashtirilmagan");
   });
 
   it("warns when the month's papers are scored out of different totals", async () => {
@@ -163,15 +163,15 @@ describe("ClassroomMonthPanel", () => {
       }),
     );
     const out = await render();
-    expect(out).toContain("not all scored out of the same total");
-    expect(out).toContain("Their pass rates are comparable; their scores are not.");
+    expect(out).toContain("bir xil umumiy balldan baholanmagan");
+    expect(out).toContain("o'tish foizlarini solishtirish mumkin, ballarini esa yo'q.");
   });
 
   it("renders a failed fetch as a failure, not as a class that did nothing", async () => {
     classroomCall.mockRejectedValue(new Error("boom"));
     const out = await render();
-    expect(out).toContain("Could not load these figures");
-    expect(out).not.toContain("has never sat a midterm");
+    expect(out).toContain("Ko'rsatkichlar yuklanmadi");
+    expect(out).not.toContain("hech qachon midterm topshirmagan");
   });
 
   it("says a class has never sat a midterm when that is genuinely the case", async () => {
@@ -200,8 +200,8 @@ describe("ClassroomMonthPanel", () => {
       }),
     );
     const out = await render();
-    expect(out).toContain("This class has never sat a midterm");
-    expect(out).not.toContain("Could not load");
+    expect(out).toContain("Bu guruh hech qachon midterm topshirmagan");
+    expect(out).not.toContain("yuklanmadi");
   });
 
   it("reports a month this class has not reached as booked, never as a rate", async () => {
@@ -234,15 +234,15 @@ describe("ClassroomMonthPanel", () => {
     );
     const out = await render();
 
-    expect(out).toContain("October 2026 is scheduled — nobody has sat these papers yet");
-    expect(out).toContain("Booked for October 2026");
-    expect(out).toContain("Papers booked for this month");
-    expect(out).toContain("4 students due to sit · not sat yet");
-    expect(out).toContain("Scheduled");
+    expect(out).toContain("Oktabr 2026 rejalashtirilgan — bu imtihonlarni hali hech kim topshirmagan");
+    expect(out).toContain("Oktabr 2026: rejalashtirilgan");
+    expect(out).toContain("Bu oyga rejalashtirilgan imtihonlar");
+    expect(out).toContain("4 ta talaba topshirishi kerak · hali topshirilmagan");
+    expect(out).toContain("Rejalashtirilgan");
     // Neither the summary nor the paper row prints the 0% the formula returns.
     expect(out).not.toContain("0%");
-    expect(out).not.toContain("0 of 4 roster places");
-    expect(out).not.toContain("4 absent");
+    expect(out).not.toContain("0 / 4");
+    expect(out).not.toContain("4 ta kelmadi");
   });
 
   it("does not tell a class with a paper booked that nothing was ever timetabled for it", async () => {
@@ -277,9 +277,9 @@ describe("ClassroomMonthPanel", () => {
     );
     const out = await render();
 
-    expect(out).toContain("No results for this class yet");
-    expect(out).toContain("timetabled for October 2026");
-    expect(out).not.toContain("No paper has been timetabled for it");
+    expect(out).toContain("Bu guruhda hali natija yo'q");
+    expect(out).toContain("Oktabr 2026 uchun rejalashtirilgan");
+    expect(out).not.toContain("Unga hech qanday imtihon rejalashtirilmagan");
   });
 
   it("names a retake paper that no figure counts, and explains an empty month it caused", async () => {
@@ -292,10 +292,10 @@ describe("ClassroomMonthPanel", () => {
     );
     const out = await render();
 
-    expect(out).toContain("1 retake paper left out of every figure for September 2026");
+    expect(out).toContain("1 ta qayta topshirish imtihoni hech bir ko'rsatkichga kirmadi (Sentabr 2026)");
     expect(out).toContain("Midterm 12 Retake");
-    expect(out).toContain("is a retake with no parent midterm");
-    expect(out).not.toContain("Pre-midterms and retake papers are not counted as units");
+    expect(out).toContain("yagona imtihon — asosiy midtermi yo'q qayta topshirish");
+    expect(out).not.toContain("Pre-midterm va qayta topshirish imtihonlari alohida hisoblanmaydi");
   });
 
   it("opens the per-student evidence for a paper on request, not before", async () => {

@@ -61,9 +61,9 @@ import {
 // and its nav entry only avoid offering something the server would refuse.
 
 const STATUS_LABELS: Record<SurveyStatus, string> = {
-  DRAFT: "Draft",
-  PUBLISHED: "Published",
-  CLOSED: "Closed",
+  DRAFT: "Qoralama",
+  PUBLISHED: "Nashr qilingan",
+  CLOSED: "Yopilgan",
 };
 
 /** One line describing how the question will behave, for the list. */
@@ -71,8 +71,8 @@ function questionSubtitle(q: SurveyQuestion): string {
   const bits: string[] = [TYPE_LABELS[q.question_type]];
   if (q.options?.length) bits.push(q.options.join(" · "));
   if (isNumericType(q.question_type)) bits.push(`${q.scale_min}–${q.scale_max}`);
-  if (q.follow_up_threshold != null) bits.push(`asks why below ${q.follow_up_threshold}`);
-  if (q.follow_up_options?.length) bits.push(`asks more on “${q.follow_up_options[0]}”`);
+  if (q.follow_up_threshold != null) bits.push(`${q.follow_up_threshold} dan past bo'lsa sababini so'raydi`);
+  if (q.follow_up_options?.length) bits.push(`“${q.follow_up_options[0]}” tanlansa batafsil so'raydi`);
   return bits.join(" · ");
 }
 
@@ -80,16 +80,16 @@ function questionSubtitle(q: SurveyQuestion): string {
 function conditionSummary(q: SurveyQuestion, all: SurveyQuestion[]): string | null {
   if (!q.condition_question || !q.condition_operator) return null;
   const at = all.findIndex((x) => x.id === q.condition_question);
-  const source = at >= 0 ? `Q${at + 1}` : "an earlier question";
+  const source = at >= 0 ? `${at + 1}-savol` : "oldingi savol";
   const value = Array.isArray(q.condition_value)
     ? q.condition_value.join(", ")
     : String(q.condition_value ?? "");
   switch (q.condition_operator) {
-    case "AT_LEAST": return `only if ${source} ≥ ${value}`;
-    case "BELOW": return `only if ${source} < ${value}`;
-    case "ANY_OF": return `only if ${source} is ${value}`;
-    case "NONE_OF": return `only if ${source} is not ${value}`;
-    case "ANSWERED": return `only if ${source} was answered`;
+    case "AT_LEAST": return `faqat ${source} ≥ ${value} bo'lsa`;
+    case "BELOW": return `faqat ${source} < ${value} bo'lsa`;
+    case "ANY_OF": return `faqat ${source}: ${value} bo'lsa`;
+    case "NONE_OF": return `faqat ${source}: ${value} bo'lmasa`;
+    case "ANSWERED": return `faqat ${source}ga javob berilgan bo'lsa`;
     default: return null;
   }
 }
@@ -126,7 +126,7 @@ function SortableQuestionRow({
       <button
         type="button"
         className="ms-transition mt-0.5 grid size-8 shrink-0 cursor-grab place-items-center rounded-ms-ctl text-ms-fg-3 hover:bg-ms-surface-2 hover:text-ms-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ms-ring active:cursor-grabbing"
-        aria-label={`Reorder question ${index + 1}`}
+        aria-label={`${index + 1}-savol tartibini o'zgartirish`}
         {...attributes}
         {...listeners}
       >
@@ -149,14 +149,14 @@ function SortableQuestionRow({
         {/* Editing exists at last. The PATCH endpoint has always been there; nothing called
             it, so a typo meant delete-and-retype — and delete is refused once anyone has
             replied, which made a typo permanent. */}
-        <Button size="sm" variant="ghost" icon="pencil" onClick={onEdit} aria-label={`Edit question ${index + 1}`} />
+        <Button size="sm" variant="ghost" icon="pencil" onClick={onEdit} aria-label={`${index + 1}-savolni tahrirlash`} />
         <Button
           size="sm"
           variant="ghost"
           icon="trash"
           disabled={busy}
           onClick={onDelete}
-          aria-label={`Delete question ${index + 1}`}
+          aria-label={`${index + 1}-savolni o'chirish`}
         />
       </div>
     </div>
@@ -224,9 +224,9 @@ export function SurveyBuilderPage() {
           <Icon name="lock" />
         </span>
         <div className="min-w-0">
-          <p className="text-[16px] font-semibold text-ms-fg">Surveys are managed by a super admin.</p>
+          <p className="text-[16px] font-semibold text-ms-fg">So&apos;rovnomalarni super admin boshqaradi.</p>
           <p className="mt-1 text-[14px] text-ms-fg-2">
-            Ask a super admin to create or publish a survey.
+            So&apos;rovnoma yaratish yoki nashr qilish uchun super adminga murojaat qiling.
           </p>
         </div>
       </div>
@@ -267,7 +267,7 @@ export function SurveyBuilderPage() {
       setDraftImage(null);
     } catch (e) {
       // Caught, not left to reject unhandled — and shown, which is the part that was missing.
-      setPageError(errorText(e) ?? "That question couldn’t be saved.");
+      setPageError(errorText(e) ?? "Xatolik yuz berdi: savol saqlanmadi.");
     }
   }
 
@@ -282,7 +282,7 @@ export function SurveyBuilderPage() {
     try {
       await reorder.mutateAsync(arrayMove(ids, from, to));
     } catch (e) {
-      setPageError(errorText(e) ?? "The new order couldn’t be saved.");
+      setPageError(errorText(e) ?? "Xatolik yuz berdi: yangi tartib saqlanmadi.");
     }
   }
 
@@ -294,7 +294,7 @@ export function SurveyBuilderPage() {
     try {
       await update.mutateAsync({ patch, image });
     } catch (e) {
-      setPageError(errorText(e) ?? "That change couldn’t be saved.");
+      setPageError(errorText(e) ?? "Xatolik yuz berdi: o'zgarish saqlanmadi.");
     }
   }
 
@@ -302,8 +302,8 @@ export function SurveyBuilderPage() {
   const pickASurvey = (
     <EmptyState
       icon="clipboard"
-      title="Pick a survey to start"
-      detail="Choose one from the list, or create a new survey and start adding questions."
+      title="So'rovnomani tanlang"
+      detail="Ro'yxatdan birini tanlang yoki yangi so'rovnoma yaratib, savollar qo'shing."
     />
   );
 
@@ -311,8 +311,8 @@ export function SurveyBuilderPage() {
     <div className="flex flex-col gap-5">
       <OpsPageHeader
         section="Super admin"
-        title="Surveys"
-        description="Ask students a question. Finishing a survey earns them points, so only published surveys are answerable."
+        title="So'rovnomalar"
+        description="Talabalarga savol bering. So'rovnomani yakunlagan talaba ball oladi, shuning uchun faqat nashr qilingan so'rovnomalarga javob berish mumkin."
       />
 
       {mutationError && <Notice tone="danger" title={mutationError} />}
@@ -324,13 +324,13 @@ export function SurveyBuilderPage() {
               live form wearing it reads as "nothing here" — the same box sits directly
               above the empty state in this rail. */}
           <div className={cn(INSET, "flex flex-col gap-3 p-3.5")}>
-            <Field label="New survey" htmlFor="new-survey-title">
+            <Field label="Yangi so'rovnoma" htmlFor="new-survey-title">
               <input
                 id="new-survey-title"
                 value={newTitle}
                 maxLength={200}
                 onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="Survey title"
+                placeholder="So'rovnoma nomi"
                 className={CONTROL}
               />
             </Field>
@@ -349,11 +349,11 @@ export function SurveyBuilderPage() {
                   setSelectedId(made.id);
                   setShowResponses(false);
                 } catch (e) {
-                  setPageError(errorText(e) ?? "That survey couldn’t be created.");
+                  setPageError(errorText(e) ?? "Xatolik yuz berdi: so'rovnoma yaratilmadi.");
                 }
               }}
             >
-              Create
+              Yaratish
             </Button>
           </div>
 
@@ -361,8 +361,8 @@ export function SurveyBuilderPage() {
             <Shimmer rows={3} className="h-16" />
           ) : surveys.isError ? (
             <div className="flex flex-col gap-2">
-              <Notice tone="danger" title="Couldn’t load surveys">
-                The list didn’t come back this time.
+              <Notice tone="danger" title="Xatolik yuz berdi: so'rovnomalar yuklanmadi">
+                Ro&apos;yxat bu safar kelmadi.
               </Notice>
               <Button
                 size="sm"
@@ -371,14 +371,14 @@ export function SurveyBuilderPage() {
                 className="w-full"
                 onClick={() => void surveys.refetch()}
               >
-                Retry
+                Qayta urinish
               </Button>
             </div>
           ) : (surveys.data?.length ?? 0) === 0 ? (
             <EmptyState
               icon="clipboard"
-              title="No surveys yet"
-              detail="Create one above and it will show up here."
+              title="Hali so'rovnoma yo'q"
+              detail="Yuqorida yarating, u shu yerda paydo bo'ladi."
             />
           ) : (
             <div className="flex flex-col gap-1.5">
@@ -405,15 +405,15 @@ export function SurveyBuilderPage() {
                         date has passed is no longer answerable, and the console used to
                         keep calling it Published. */}
                     <Badge tone={STATUS_TONE[s.status]} dot={s.status !== "DRAFT"}>
-                      {s.status === "PUBLISHED" && !s.is_open ? "Closed by date" : STATUS_LABELS[s.status]}
+                      {s.status === "PUBLISHED" && !s.is_open ? "Muddati tugagan" : STATUS_LABELS[s.status]}
                     </Badge>
                     {s.allow_anonymous && (
-                      <span title="Replies may be anonymous" className="text-ms-fg-3">
+                      <span title="Javoblar anonim bo'lishi mumkin" className="text-ms-fg-3">
                         <Icon name="shield" size="sm" className="size-3.5" />
                       </span>
                     )}
                     <span className="text-[12px] tabular-nums text-ms-fg-3">
-                      {s.question_count} q · {s.response_count} replies
+                      {s.question_count} ta savol · {s.response_count} ta javob
                     </span>
                   </div>
                 </button>
@@ -433,11 +433,11 @@ export function SurveyBuilderPage() {
             </div>
           ) : survey.isError ? (
             <div className="flex flex-col items-start gap-3">
-              <Notice tone="danger" title="Couldn’t load this survey">
-                It may have been removed, or the request didn’t get through.
+              <Notice tone="danger" title="Xatolik yuz berdi: so'rovnoma yuklanmadi">
+                U o&apos;chirilgan yoki so&apos;rov yetib bormagan bo&apos;lishi mumkin.
               </Notice>
               <Button variant="secondary" icon="refresh" onClick={() => void survey.refetch()}>
-                Retry
+                Qayta urinish
               </Button>
             </div>
           ) : !detail ? (
@@ -466,7 +466,7 @@ export function SurveyBuilderPage() {
                   setSelectedId(copy.id);
                   setShowResponses(false);
                 } catch (e) {
-                  setPageError(errorText(e) ?? "That survey couldn’t be copied.");
+                  setPageError(errorText(e) ?? "Xatolik yuz berdi: so'rovnoma nusxalanmadi.");
                 }
               }}
               duplicating={duplicate.isPending}
@@ -487,7 +487,7 @@ export function SurveyBuilderPage() {
                 setPageError(null);
                 deleteQuestion.mutate(id, {
                   onError: (e) =>
-                    setPageError(errorText(e) ?? "That question couldn’t be deleted."),
+                    setPageError(errorText(e) ?? "Xatolik yuz berdi: savol o'chirilmadi."),
                 });
               }}
             />
@@ -500,16 +500,16 @@ export function SurveyBuilderPage() {
       <SurveyDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
-        title="Delete this survey?"
+        title="Bu so'rovnoma o'chirilsinmi?"
         description={
           detail?.response_count
-            ? `“${detail.title}” has ${detail.response_count} repl${detail.response_count === 1 ? "y" : "ies"}. A survey with replies cannot be deleted — close it instead, and the answers stay.`
-            : `“${detail?.title ?? "This survey"}” and its questions will be permanently deleted. This cannot be undone.`
+            ? `“${detail.title}” so'rovnomasida ${detail.response_count} ta javob bor. Javobi bor so'rovnomani o'chirib bo'lmaydi — uning o'rniga uni yoping, javoblar saqlanib qoladi.`
+            : `“${detail?.title ?? "Bu so'rovnoma"}” va uning savollari butunlay o'chiriladi. Buni ortga qaytarib bo'lmaydi.`
         }
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
-              Cancel
+              Bekor qilish
             </Button>
             <Button
               variant="danger"
@@ -524,11 +524,11 @@ export function SurveyBuilderPage() {
                   setConfirmDelete(false);
                   setSelectedId(null);
                 } catch (e) {
-                  setModalError(errorText(e) ?? "That survey couldn’t be deleted.");
+                  setModalError(errorText(e) ?? "Xatolik yuz berdi: so'rovnoma o'chirilmadi.");
                 }
               }}
             >
-              Delete survey
+              So&apos;rovnomani o&apos;chirish
             </Button>
           </>
         }
@@ -600,13 +600,13 @@ function SurveyEditor({
         <div className="min-w-0 flex-1 basis-[16rem]">
           <h2 className="truncate text-[20px] font-bold leading-7 tracking-[-0.01em] text-ms-fg">{detail.title}</h2>
           <p className="mt-0.5 text-[13px] tabular-nums text-ms-fg-2">
-            {detail.question_count} question{detail.question_count === 1 ? "" : "s"} ·{" "}
-            {detail.response_count} replies
+            {detail.question_count} ta savol ·{" "}
+            {detail.response_count} ta javob
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button size="sm" variant="secondary" icon="users" onClick={onShowResponses}>
-            Replies
+            Javoblar
           </Button>
           {detail.status === "DRAFT" && (
             <Button
@@ -615,10 +615,10 @@ function SurveyEditor({
               icon="send"
               state={updating ? "busy" : "idle"}
               disabled={detail.question_count === 0 || updating}
-              title={detail.question_count === 0 ? "Add a question first" : undefined}
+              title={detail.question_count === 0 ? "Avval savol qo'shing" : undefined}
               onClick={() => onPatch({ status: "PUBLISHED" })}
             >
-              Publish
+              Nashr qilish
             </Button>
           )}
           {detail.status === "PUBLISHED" && (
@@ -630,7 +630,7 @@ function SurveyEditor({
               disabled={updating}
               onClick={() => onPatch({ status: "CLOSED" })}
             >
-              Close
+              Yopish
             </Button>
           )}
           {/* Reopen. Closing sits one button away from Publish, and a survey closed by
@@ -645,7 +645,7 @@ function SurveyEditor({
               disabled={updating}
               onClick={() => onPatch({ status: "PUBLISHED" })}
             >
-              Reopen
+              Qayta ochish
             </Button>
           )}
           <Button
@@ -655,20 +655,20 @@ function SurveyEditor({
             state={duplicating ? "busy" : "idle"}
             disabled={duplicating}
             onClick={onDuplicate}
-            title="Copy this survey and its questions into a new draft"
+            title="So'rovnoma va uning savollarini yangi qoralamaga nusxalash"
           >
-            Duplicate
+            Nusxalash
           </Button>
-          <Button size="sm" variant="ghost" icon="trash" onClick={onAskDelete} aria-label="Delete survey" />
+          <Button size="sm" variant="ghost" icon="trash" onClick={onAskDelete} aria-label="So'rovnomani o'chirish" />
         </div>
       </div>
 
       {/* ── Survey-level settings, none of which had a control before ──────── */}
       <div className={cn(INSET, "flex flex-col gap-4 p-4")}>
         <Field
-          label="Introduction"
+          label="Kirish so'zi"
           htmlFor="survey-description"
-          hint="Shown under the title on the student's form."
+          hint="Talaba formasida sarlavha ostida ko'rinadi."
         >
           <textarea
             id="survey-description"
@@ -684,7 +684,7 @@ function SurveyEditor({
         {/* The survey's own picture. The backend, the API and the student's form have all
             carried this since it shipped; there was simply no way to set one, which is the
             same "the function exists and cannot be reached" shape as the question editor. */}
-        <Field label="Picture" hint="Optional. Shown under the title on the student's form.">
+        <Field label="Rasm" hint="Ixtiyoriy. Talaba formasida sarlavha ostida ko'rinadi.">
           <div className="flex flex-col items-start gap-2">
             {detail.image_url && (
               <div className="w-full max-w-sm overflow-hidden rounded-ms-ctl border border-ms-border bg-ms-card">
@@ -705,7 +705,7 @@ function SurveyEditor({
               className={buttonClass({ variant: "secondary", size: "sm", className: updating ? undefined : "cursor-pointer" })}
             >
               <Icon name="image" size="sm" />
-              {detail.image_url ? "Replace picture" : "Add a picture"}
+              {detail.image_url ? "Rasmni almashtirish" : "Rasm qo'shish"}
               <input
                 type="file"
                 accept="image/*"
@@ -728,7 +728,7 @@ function SurveyEditor({
             one year group, could not get a response RATE (no audience means no denominator),
             could not list who had not replied, and could not read results per class. */}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Who gets it" htmlFor="survey-audience">
+          <Field label="Kimga yuboriladi" htmlFor="survey-audience">
             <select
               id="survey-audience"
               value={detail.audience_kind}
@@ -744,22 +744,22 @@ function SurveyEditor({
               }
               className={CONTROL}
             >
-              <option value="ALL">Everyone in the learning center</option>
-              <option value="LEVEL">One level</option>
-              <option value="CLASSROOMS">Chosen classrooms</option>
-              <option value="BRANCH">One branch</option>
+              <option value="ALL">O&apos;quv markazdagi hamma</option>
+              <option value="LEVEL">Bitta daraja</option>
+              <option value="CLASSROOMS">Tanlangan guruhlar</option>
+              <option value="BRANCH">Bitta filial</option>
             </select>
           </Field>
 
           {detail.audience_kind === "LEVEL" && (
-            <Field label="Which level" htmlFor="survey-level">
+            <Field label="Qaysi daraja" htmlFor="survey-level">
               <select
                 id="survey-level"
                 value={detail.audience_level}
                 onChange={(e) => onPatch({ audience_level: e.target.value })}
                 className={CONTROL}
               >
-                <option value="">— Choose a level —</option>
+                <option value="">— Darajani tanlang —</option>
                 {["foundation", "junior", "middle", "senior"].map((l) => (
                   <option key={l} value={l}>{levelLabel(l)}</option>
                 ))}
@@ -768,12 +768,12 @@ function SurveyEditor({
           )}
 
           <Field
-            label="What it pays"
+            label="Necha ball beradi"
             htmlFor="survey-points"
             hint={
               detail.points_award === 0
-                ? "Nothing — no points row is created at all."
-                : "Points a student earns for finishing it."
+                ? "Hech narsa — ball yozuvi umuman yaratilmaydi."
+                : "Talaba uni yakunlab oladigan ball."
             }
           >
             <input
@@ -790,16 +790,16 @@ function SurveyEditor({
 
         {detail.audience_kind !== "ALL" && !detail.audience_level &&
           detail.audience_classrooms.length === 0 && !detail.audience_branch && (
-            <Notice tone="warning" title="This survey currently reaches nobody">
-              Choose who it is for, or set it back to everyone.
+            <Notice tone="warning" title="Bu so'rovnoma hozir hech kimga bormaydi">
+              Kim uchunligini tanlang yoki yana hammaga qo&apos;ying.
             </Notice>
           )}
 
         <div className="grid gap-3 sm:grid-cols-2 sm:items-start">
           <Field
-            label="Opens on"
+            label="Ochilish sanasi"
             htmlFor="survey-opens"
-            hint="Optional. Publish it now and it goes live on that date by itself."
+            hint="Ixtiyoriy. Hozir nashr qilsangiz, o'sha sanada o'zi ochiladi."
           >
             <input
               id="survey-opens"
@@ -812,9 +812,9 @@ function SurveyEditor({
             />
           </Field>
           <Field
-            label="Closes on"
+            label="Yopilish sanasi"
             htmlFor="survey-closes"
-            hint="Optional. After this it stops accepting answers."
+            hint="Ixtiyoriy. Shundan keyin javob qabul qilinmaydi."
           >
             <input
               id="survey-closes"
@@ -831,13 +831,13 @@ function SurveyEditor({
           </Field>
           <div className="sm:col-span-2">
             <CheckRow
-              label="Let students reply anonymously"
+              label="Talabalarga anonim javob berishga ruxsat berish"
               checked={detail.allow_anonymous}
               onChange={(on) => onPatch({ allow_anonymous: on })}
             />
             <p className="mt-0.5 text-[13px] leading-[18px] text-ms-fg-3">
-              They choose per reply. Their name is kept off the results — the answer is still
-              one reply from one student, so nobody can answer twice.
+              Har bir javobda talaba o&apos;zi tanlaydi. Ismi natijalarda ko&apos;rsatilmaydi — baribir
+              bitta talabadan bitta javob, shuning uchun hech kim ikki marta javob bera olmaydi.
             </p>
           </div>
         </div>
@@ -847,8 +847,8 @@ function SurveyEditor({
       {detail.questions.length === 0 ? (
         <EmptyState
           icon="clipboard"
-          title="No questions yet"
-          detail="Add the first one below — students see it as soon as you publish."
+          title="Hali savol yo'q"
+          detail="Birinchisini quyida qo'shing — nashr qilishingiz bilan talabalar uni ko'radi."
         />
       ) : (
         <DndContext
@@ -882,14 +882,14 @@ function SurveyEditor({
       {/* ── Add / edit a question ─────────────────────────────────────────── */}
       {editing === null ? (
         <Button variant="secondary" icon="plus" className="w-full" onClick={onOpenNew}>
-          Add a question
+          Savol qo&apos;shish
         </Button>
       ) : (
         <div className="animate-ms-fade-in flex flex-col gap-4 rounded-ms-card border border-ms-primary bg-ms-surface p-4 shadow-[0_0_0_3px_var(--ms-primary-soft)]">
           <p className="text-[15px] font-bold text-ms-fg">
-            {editing === "new" ? "New question" : `Editing question ${
+            {editing === "new" ? "Yangi savol" : `${
               detail.questions.findIndex((q) => q.id === editing) + 1
-            }`}
+            }-savolni tahrirlash`}
           </p>
           <QuestionEditor
             draft={draft}
@@ -919,10 +919,10 @@ function SurveyEditor({
               disabled={problems.length > 0 || saving}
               onClick={onSaveDraft}
             >
-              {editing === "new" ? "Add question" : "Save changes"}
+              {editing === "new" ? "Savolni qo'shish" : "Saqlash"}
             </Button>
             <Button variant="ghost" onClick={onCancelEdit}>
-              Cancel
+              Bekor qilish
             </Button>
           </div>
         </div>

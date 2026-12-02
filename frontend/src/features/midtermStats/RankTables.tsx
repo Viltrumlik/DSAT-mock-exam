@@ -26,7 +26,7 @@ export function tallyColumns<T extends GroupTally>(showPending: boolean): Ranked
   const columns: RankedColumn<T>[] = [
     {
       key: "split",
-      header: "How the month went",
+      header: "Oy qanday o'tdi",
       // Wide enough for a bar that can be read. The ops tables were leaving ~240px of dead
       // space between the name block and this column; the bar spends it.
       className: "w-[220px]",
@@ -37,7 +37,7 @@ export function tallyColumns<T extends GroupTally>(showPending: boolean): Ranked
     },
     {
       key: "rate",
-      header: "Pass rate",
+      header: "O'tish foizi",
       align: "right",
       className: "w-[120px]",
       cell: (row) => (
@@ -54,26 +54,26 @@ export function tallyColumns<T extends GroupTally>(showPending: boolean): Ranked
     },
     {
       key: "passed",
-      header: "Passed",
+      header: "O'tdi",
       align: "right",
       cell: (row) => (
-        <span title={`${row.passed_first} passed first time, ${row.passed_retake} after a retake`}>
+        <span title={`${row.passed_first} ta birinchi urinishda, ${row.passed_retake} ta qayta topshirishda o'tdi`}>
           <Num value={row.passed} className={`font-semibold ${OUTCOME_TEXT.passed}`} />
         </span>
       ),
     },
     {
       key: "failed",
-      header: "Failed",
+      header: "Yiqildi",
       align: "right",
       cell: (row) => <Num value={row.failed} className={row.failed > 0 ? OUTCOME_TEXT.failed : undefined} />,
     },
     {
       key: "absent",
-      header: "Did not come",
+      header: "Kelmadi",
       align: "right",
       cell: (row) => (
-        <span title="Not coming counts the same as not passing.">
+        <span title="Kelmaslik o'tmaslik bilan teng hisoblanadi.">
           <Num value={row.absent} className={row.absent > 0 ? OUTCOME_TEXT.absent : undefined} />
         </span>
       ),
@@ -82,10 +82,10 @@ export function tallyColumns<T extends GroupTally>(showPending: boolean): Ranked
   if (showPending) {
     columns.push({
       key: "pending",
-      header: "Waiting",
+      header: "Kutilmoqda",
       align: "right",
       cell: (row) => (
-        <span title="Still sitting the exam, or sat it and not yet marked. The rate can only go up as these land.">
+        <span title="Hali imtihon topshirmoqda yoki topshirgan, lekin baholanmagan. Bular kelgach, foiz faqat oshishi mumkin.">
           <Num value={row.pending} />
         </span>
       ),
@@ -111,10 +111,10 @@ export function DenominatorNote({ rows }: { rows: readonly GroupTally[] }) {
   return (
     <div className="border-t border-ms-line px-5 py-3">
       <Note>
-        Some of these students sat more than one exam this month, and each exam counts. So a
-        rate here is over the{" "}
-        <strong className="font-semibold text-ms-fg">exams expected</strong> — the number beside the row&rsquo;s
-        name — and not over the number of people.
+        Bu talabalarning ba&apos;zilari bu oy bittadan ko&apos;p imtihon topshirgan va har bir imtihon
+        hisoblanadi. Shuning uchun bu yerdagi foiz odamlar soniga emas,{" "}
+        <strong className="font-semibold text-ms-fg">kutilgan imtihonlar</strong> soniga nisbatan — u
+        qator nomi yonida ko&apos;rsatilgan.
       </Note>
     </div>
   );
@@ -143,14 +143,14 @@ function ClassroomNameButton({
           {[
             row.level_label,
             row.subject_label,
-            row.teacher?.name ?? "No teacher assigned",
-            row.branch?.name ?? "No branch set",
+            row.teacher?.name ?? "O'qituvchi biriktirilmagan",
+            row.branch?.name ?? "Filial belgilanmagan",
           ]
             .filter(Boolean)
             .join(" · ")}
         </span>
       </span>
-      <span className="sr-only">Open this class&rsquo;s month in detail</span>
+      <span className="sr-only">Bu guruhning oyini batafsil ochish</span>
     </button>
   );
 }
@@ -174,21 +174,21 @@ export function ScheduledClassroomTable({
   const columns: RankedColumn<ClassroomRow>[] = [
     {
       key: "name",
-      header: "Class",
+      header: "Guruh",
       cell: (row) => <ClassroomNameButton row={row} onSelect={onSelect} />,
     },
     {
       key: "students",
-      header: "Students",
+      header: "Talabalar",
       align: "right",
       cell: (row) => <Num value={row.distinct_students} />,
     },
     {
       key: "papers",
-      header: "Papers booked",
+      header: "Rejalashtirilgan imtihonlar",
       align: "right",
       cell: (row) => (
-        <span title="Countable midterms timetabled for this class in this month. None has been sat.">
+        <span title="Bu guruh uchun shu oyga rejalashtirilgan, hisobga olinadigan midtermlar. Hech biri hali topshirilmagan.">
           <Num value={row.midterms} />
         </span>
       ),
@@ -202,8 +202,8 @@ export function ScheduledClassroomTable({
       minWidthClass="min-w-[520px]"
       empty={
         <EmptyPanel
-          title="Nothing is booked in this month"
-          body="No class has a countable paper timetabled here. A paper appears in the month it was timetabled for."
+          title="Bu oyda hech narsa rejalashtirilmagan"
+          body="Hech bir guruhda bu oyga hisobga olinadigan imtihon rejalashtirilmagan. Imtihon qaysi oyga rejalashtirilgan bo'lsa, o'sha oyda ko'rinadi."
         />
       }
     />

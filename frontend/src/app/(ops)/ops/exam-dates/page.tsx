@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { LibraryError } from "@/features/builderLibrary/sectionParts";
-import { Button, ConfirmDialog, EmptyState } from "@/features/console/ui";
+import { Button, ConfirmDialog, EmptyState, uzDate, uzWeekday } from "@/features/console/ui";
 import { OpsPageHeader } from "@/features/ops/OpsPageHeader";
 import { CheckRow, SkeletonRows } from "@/features/ops/settings/settingsParts";
 import { CONTROL, FIELD_LABEL } from "@/features/questionsAdmin/questionLook";
@@ -40,11 +40,13 @@ function normalizeList(data: unknown): ExamDate[] {
   return [];
 }
 
+/** "2026-08-22" → "Shanba, 22-avgust, 2026": the calendar day as written, never shifted by a time zone. */
 function formatDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
-  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  const day = m ? `${m[1]}-${m[2]}-${m[3]}` : iso;
+  const date = uzDate(day);
+  if (!date) return iso;
+  return `${uzWeekday(day)}, ${date}`;
 }
 
 function errMessage(e: unknown, fallback: string): string {
@@ -98,7 +100,7 @@ function ExamDateForm({
     >
       <div className="min-w-[170px] flex-1 sm:flex-none">
         <label htmlFor={`${idBase}-date`} className={FIELD_LABEL}>
-          Exam date
+          Imtihon sanasi
         </label>
         <input
           id={`${idBase}-date`}
@@ -111,12 +113,12 @@ function ExamDateForm({
       </div>
       <div className="min-w-[180px] flex-1">
         <label htmlFor={`${idBase}-label`} className={FIELD_LABEL}>
-          Label (optional)
+          Nomi (ixtiyoriy)
         </label>
         <input
           id={`${idBase}-label`}
           type="text"
-          placeholder="e.g. August SAT"
+          placeholder="Masalan: Avgust SAT"
           value={form.label}
           onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
           className={CONTROL}
@@ -124,7 +126,7 @@ function ExamDateForm({
       </div>
       <div className="w-[100px]">
         <label htmlFor={`${idBase}-sort`} className={FIELD_LABEL}>
-          Sort
+          Tartib
         </label>
         <input
           id={`${idBase}-sort`}
@@ -141,7 +143,7 @@ function ExamDateForm({
         checked={form.is_active}
         onChange={(checked) => setForm((f) => ({ ...f, is_active: checked }))}
       >
-        Active
+        Faol
       </CheckRow>
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -151,11 +153,11 @@ function ExamDateForm({
           state={busy ? "busy" : "idle"}
           disabled={busy || !form.exam_date}
         >
-          {editing ? "Save changes" : "Add date"}
+          {editing ? "Saqlash" : "Sana qo'shish"}
         </Button>
         {editing && onCancel && (
           <Button variant="ghost" icon="x" onClick={onCancel}>
-            Cancel
+            Bekor qilish
           </Button>
         )}
       </div>
@@ -182,7 +184,7 @@ export default function ExamDatesPage() {
       const data = await examsAdminApi.listExamDatesAdmin();
       setRows(normalizeList(data));
     } catch (e) {
-      setError(errMessage(e, "Failed to load exam dates."));
+      setError(errMessage(e, "Xatolik yuz berdi: imtihon sanalari yuklanmadi."));
     } finally {
       setLoading(false);
     }
@@ -205,7 +207,7 @@ export default function ExamDatesPage() {
         });
         await load();
       } catch (e) {
-        setError(errMessage(e, "Failed to add exam date."));
+        setError(errMessage(e, "Xatolik yuz berdi: imtihon sanasi qo'shilmadi."));
       } finally {
         setBusyId(null);
       }
@@ -227,7 +229,7 @@ export default function ExamDatesPage() {
         setEditingId(null);
         await load();
       } catch (e) {
-        setError(errMessage(e, "Failed to update exam date."));
+        setError(errMessage(e, "Xatolik yuz berdi: imtihon sanasi saqlanmadi."));
       } finally {
         setBusyId(null);
       }
@@ -243,7 +245,7 @@ export default function ExamDatesPage() {
         await examsAdminApi.updateExamDate(row.id, { is_active: !row.is_active });
         await load();
       } catch (e) {
-        setError(errMessage(e, "Failed to update exam date."));
+        setError(errMessage(e, "Xatolik yuz berdi: imtihon sanasi saqlanmadi."));
       } finally {
         setBusyId(null);
       }
@@ -260,7 +262,7 @@ export default function ExamDatesPage() {
     try {
       await examsAdminApi.deleteExamDate(row.id);
     } catch (e) {
-      throw new Error(errMessage(e, "Failed to delete exam date."));
+      throw new Error(errMessage(e, "Xatolik yuz berdi: imtihon sanasi o'chirilmadi."));
     } finally {
       setBusyId(null);
     }
@@ -272,18 +274,18 @@ export default function ExamDatesPage() {
   return (
     <div className="flex flex-col gap-5">
       <OpsPageHeader
-        section="Exam dates"
-        title="SAT exam dates"
+        section="Imtihon sanalari"
+        title="SAT imtihon sanalari"
         description={
           <>
-            Dates added here power the student dashboard countdown and the exam-date picker in
-            student profiles. Only <span className="font-semibold text-ms-fg">active</span>{" "}
-            dates are offered to students.
+            Bu yerda qo&apos;shilgan sanalar talaba dashboardidagi ortga sanoqda va talaba
+            profilidagi imtihon sanasini tanlashda ishlatiladi. Talabalarga faqat{" "}
+            <span className="font-semibold text-ms-fg">faol</span> sanalar taklif qilinadi.
           </>
         }
         actions={
           <Button variant="secondary" icon="refresh" onClick={() => void load()}>
-            Refresh
+            Yangilash
           </Button>
         }
       />
@@ -295,18 +297,18 @@ export default function ExamDatesPage() {
       {error ? <LibraryError>{error}</LibraryError> : null}
 
       {/* List */}
-      <section aria-label="Exam dates" className="animate-ms-card-in overflow-hidden rounded-ms-card bg-ms-card shadow-ms-1">
+      <section aria-label="Imtihon sanalari" className="animate-ms-card-in overflow-hidden rounded-ms-card bg-ms-card shadow-ms-1">
         <div className={cn(COLUMNS, "border-b border-ms-border px-5 py-2.5 text-[13px] font-medium text-ms-fg-3")}>
-          <p>Date</p>
-          <p>Label</p>
-          <p>Status</p>
-          <p className="text-right">Actions</p>
+          <p>Sana</p>
+          <p>Nomi</p>
+          <p>Holat</p>
+          <p className="text-right">Amallar</p>
         </div>
 
         {loading ? (
           <SkeletonRows count={4} />
         ) : rows.length === 0 ? (
-          <EmptyState icon="ms-examdate" title="No exam dates yet" detail="Add your first SAT date above." />
+          <EmptyState icon="ms-examdate" title="Hali imtihon sanasi yo'q" detail="Birinchi SAT sanasini yuqorida qo'shing." />
         ) : (
           <div className="divide-y divide-ms-line">
             {rows.map((row) =>
@@ -333,7 +335,7 @@ export default function ExamDatesPage() {
                     type="button"
                     disabled={busyId === row.id}
                     onClick={() => void toggleActive(row)}
-                    title="Toggle active"
+                    title="Faol holatini almashtirish"
                     className={cn(
                       "ms-transition ms-press inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-[9px] text-[13px] font-semibold leading-none disabled:cursor-not-allowed disabled:opacity-50",
                       row.is_active
@@ -342,14 +344,14 @@ export default function ExamDatesPage() {
                     )}
                   >
                     <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-current" />
-                    {row.is_active ? "Active" : "Inactive"}
+                    {row.is_active ? "Faol" : "Faol emas"}
                   </button>
                   <div className="flex items-center justify-end gap-1">
                     <Button
                       variant="ghost"
                       size="sm"
                       icon="pencil"
-                      aria-label="Edit"
+                      aria-label="Tahrirlash"
                       disabled={busyId === row.id}
                       onClick={() => setEditingId(row.id)}
                     />
@@ -357,7 +359,7 @@ export default function ExamDatesPage() {
                       variant="ghost"
                       size="sm"
                       icon="trash"
-                      aria-label="Delete"
+                      aria-label="O'chirish"
                       disabled={busyId === row.id}
                       onClick={() => {
                         setPendingDelete(row);
@@ -375,7 +377,7 @@ export default function ExamDatesPage() {
       {!loading && rows.length > 0 && (
         <p className="flex items-center gap-2 text-[14px] text-ms-fg-2">
           <Icon name="ok" size="sm" className="text-ms-positive-fg" />
-          {rows.length} date{rows.length !== 1 ? "s" : ""} · {activeCount} active
+          {rows.length} ta sana · {activeCount} tasi faol
         </p>
       )}
 
@@ -384,11 +386,11 @@ export default function ExamDatesPage() {
         onClose={() => setDeleteOpen(false)}
         tone="critical"
         icon="trash"
-        title={pendingDelete ? `Delete the exam date ${formatDate(pendingDelete.exam_date)}?` : ""}
-        confirmLabel="Delete"
+        title={pendingDelete ? `${formatDate(pendingDelete.exam_date)} imtihon sanasini o'chirasizmi?` : ""}
+        confirmLabel="O'chirish"
         onConfirm={runDelete}
       >
-        Students who chose it will lose it.
+        Uni tanlagan talabalarda bu sana o&apos;chib ketadi.
       </ConfirmDialog>
     </div>
   );

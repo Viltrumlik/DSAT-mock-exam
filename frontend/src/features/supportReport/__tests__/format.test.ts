@@ -101,10 +101,10 @@ describe("attendance rate", () => {
   it("explains the dash differently when there is a backlog behind it", () => {
     // A desk that ran hours and settled none of them is not a desk nobody came to.
     expect(attendanceReason(counts({ held: 0, no_show: 0, unsettled: 6 }))).toContain(
-      "6 sessions",
+      "6 ta mashg'ulot",
     );
     expect(attendanceReason(counts({ held: 0, no_show: 0, unsettled: 0, bookings: 0 }))).toContain(
-      "No hours were booked",
+      "hech qanday soat band qilinmagan",
     );
   });
 
@@ -112,13 +112,13 @@ describe("attendance rate", () => {
     expect(settledCount(counts({ held: 3, no_show: 1 }))).toBe(4);
     // Cancelled hours are in neither half — the seat went back to the calendar.
     expect(settledCount(counts({ held: 3, no_show: 1, cancelled: 9 }))).toBe(4);
-    expect(formatShare(3, 4)).toBe("3 of 4");
+    expect(formatShare(3, 4)).toBe("3 / 4");
   });
 });
 
 describe("status", () => {
   it("never renders a raw enum", () => {
-    expect(STATUS_LABEL.NO_SHOW).toBe("Did not attend");
+    expect(STATUS_LABEL.NO_SHOW).toBe("Kelmadi");
     expect(sessionStatusLabel(row({ status: "NO_SHOW", status_label: "Did not attend" })).label)
       .toBe("Did not attend");
     expect(sessionStatusLabel(row()).label).not.toContain("_");
@@ -148,13 +148,13 @@ describe("status", () => {
       "Attended",
     );
     // …and falls back to ours when the server sent nothing.
-    expect(sessionStatusLabel(row({ status: "HELD", status_label: "" })).label).toBe("Held");
+    expect(sessionStatusLabel(row({ status: "HELD", status_label: "" })).label).toBe("O'tkazildi");
   });
 });
 
 describe("months", () => {
   it("reads a month key as a string, never through Date", () => {
-    expect(monthLabel("2026-09")).toBe("September 2026");
+    expect(monthLabel("2026-09")).toBe("Sentabr 2026");
     expect(monthLabel("")).toBe("");
     expect(monthLabel("nonsense")).toBe("nonsense");
   });
@@ -180,10 +180,10 @@ describe("the backlog's age", () => {
   });
 
   it("says the age in words, because a bare date makes the reader subtract", () => {
-    expect(ageLabel(0)).toBe("today");
-    expect(ageLabel(1)).toBe("yesterday");
-    expect(ageLabel(27)).toBe("27 days ago");
-    expect(ageLabel(120)).toBe("4 months ago");
+    expect(ageLabel(0)).toBe("bugun");
+    expect(ageLabel(1)).toBe("kecha");
+    expect(ageLabel(27)).toBe("27 kun oldin");
+    expect(ageLabel(120)).toBe("4 oy oldin");
     expect(ageLabel(null)).toBe("");
   });
 });
@@ -193,26 +193,26 @@ describe("prose", () => {
     // One hour run as a small group is one slot and three bookings — the school prices
     // support per head, and a row showing one number without the other looks wrong.
     expect(teacherSubline(counts({ slots_published: 4, bookings: 6, students_booked: 5 })))
-      .toBe("4 hours published · 6 bookings · 5 students");
+      .toBe("4 ta soat e'lon qilingan · 6 ta bron · 5 ta talaba");
     expect(teacherSubline(counts({ slots_published: 1, bookings: 1, students_booked: 1 })))
-      .toBe("1 hour published · 1 booking · 1 student");
+      .toBe("1 ta soat e'lon qilingan · 1 ta bron · 1 ta talaba");
   });
 
   it("pluralises, lists names and ranges a page", () => {
-    expect(plural(1, "session")).toBe("1 session");
-    expect(plural(3, "class", "classes")).toBe("3 classes");
+    expect(plural(1, "mashg'ulot")).toBe("1 ta mashg'ulot");
+    expect(plural(3, "guruh")).toBe("3 ta guruh");
     expect(nameList(["Aziza"])).toBe("Aziza");
-    expect(nameList(["Aziza", "Nodir"])).toBe("Aziza and Nodir");
-    expect(nameList(["Aziza", "Nodir", "Kamola"])).toBe("Aziza, Nodir and Kamola");
-    expect(pageRange(0, 50, 118)).toBe("1–50 of 118");
-    expect(pageRange(50, 50, 118)).toBe("51–100 of 118");
+    expect(nameList(["Aziza", "Nodir"])).toBe("Aziza va Nodir");
+    expect(nameList(["Aziza", "Nodir", "Kamola"])).toBe("Aziza, Nodir va Kamola");
+    expect(pageRange(0, 50, 118)).toBe("1–50 / 118");
+    expect(pageRange(50, 50, 118)).toBe("51–100 / 118");
     expect(pageRange(0, 0, 0)).toBe("0");
   });
 
   it("distinguishes a blank topic from a lost one", () => {
     expect(topicText({ topic: "Quadratics" })).toBe("Quadratics");
     expect(topicText({ topic: "   " })).toBeNull();
-    expect(personName("")).toBe("Unnamed");
+    expect(personName("")).toBe("Nomsiz");
     expect(personName("  Aziza K ")).toBe("Aziza K");
   });
 });

@@ -35,20 +35,34 @@ import { cn } from "@/lib/cn";
 type FilterKey = "all" | "published" | "draft" | "missing" | "midterm" | "has_files" | "has_assessment" | "has_pastpaper";
 
 const FILTERS: { key: FilterKey; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "published", label: "Published" },
-  { key: "draft", label: "Draft" },
-  { key: "missing", label: "Missing" },
+  { key: "all", label: "Barchasi" },
+  { key: "published", label: "Nashr qilingan" },
+  { key: "draft", label: "Qoralama" },
+  { key: "missing", label: "Tayyor emas" },
   { key: "midterm", label: "Midterm" },
-  { key: "has_files", label: "Has files" },
-  { key: "has_assessment", label: "Has assessment" },
-  { key: "has_pastpaper", label: "Has past paper" },
+  { key: "has_files", label: "Fayli bor" },
+  { key: "has_assessment", label: "Testi bor" },
+  { key: "has_pastpaper", label: "Past paperi bor" },
 ];
+
+/** What a failed journal action says: "Xatolik yuz berdi: jurnal nashr qilinmadi." */
+const ACTION_FAILED: Record<string, string> = {
+  publish: "jurnal nashr qilinmadi",
+  archive: "jurnal arxivlanmadi",
+  unarchive: "jurnal qoralamaga qaytarilmadi",
+};
+
+/** What a failed bulk action says, by its action. */
+const BULK_FAILED: Record<string, string> = {
+  publish: "tanlangan darslar nashr qilinmadi",
+  draft: "tanlangan darslar qoralamaga o'tkazilmadi",
+  clear: "tanlangan darslar tozalanmadi",
+};
 
 const MIDTERM_PICKER_TITLE = "journal-midterm-picker-title";
 
 /**
- * A refusal the page words itself from the server's data — "Fix incomplete lessons first: 3, 7" from a publish's
+ * A refusal the page words itself from the server's data — "Avval tugallanmagan darslarni to'ldiring: 3, 7" from a publish's
  * `blocking_lessons`. It carries no `response`, so it is shown as it is rather than looked for in `detail`.
  */
 class JournalActionError extends Error {}
@@ -86,7 +100,7 @@ export default function JournalDetailPage() {
     try {
       setJournal(await journalsApi.get(journalId));
     } catch {
-      setError("Could not load this journal.");
+      setError("Xatolik yuz berdi: jurnal yuklanmadi.");
     } finally {
       setLoading(false);
     }
@@ -121,10 +135,10 @@ export default function JournalDetailPage() {
       setJournal(await fn());
     } catch (e: unknown) {
       // The page's own wording first (it was lost here before: a plain Error has no `response`, so a publish
-      // blocked by incomplete lessons always read "Could not publish."), then the server's `detail`.
+      // blocked by incomplete lessons always read "could not publish"), then the server's `detail`.
       const detail =
         e instanceof JournalActionError ? e.message : (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(detail || `Could not ${name}.`);
+      setError(detail || `Xatolik yuz berdi: ${ACTION_FAILED[name] ?? name}.`);
     } finally {
       setBusy(null);
     }
@@ -138,7 +152,7 @@ export default function JournalDetailPage() {
       await journalsApi.addSession(journalId, "HOMEWORK");
       await load();
     } catch {
-      setError("Could not add a session.");
+      setError("Xatolik yuz berdi: dars qo'shilmadi.");
     } finally {
       setBusy(null);
     }
@@ -166,7 +180,7 @@ export default function JournalDetailPage() {
       setMidtermPickerOpen(false);
       await load();
     } catch {
-      setError("Could not add the midterm session.");
+      setError("Xatolik yuz berdi: midterm darsi qo'shilmadi.");
     } finally {
       setBusy(null);
     }
@@ -183,7 +197,7 @@ export default function JournalDetailPage() {
       setPendingDelete(null);
       await load();
     } catch (e: unknown) {
-      throw new Error(serverDetail(e) || "Could not delete that session.");
+      throw new Error(serverDetail(e) || "Xatolik yuz berdi: dars o'chirilmadi.");
     } finally {
       setBusy(null);
     }
@@ -197,7 +211,7 @@ export default function JournalDetailPage() {
         const data = (e as { response?: { data?: { blocking_lessons?: Array<{ lesson_number: number }> } } })?.response?.data;
         if (data?.blocking_lessons?.length) {
           const nums = data.blocking_lessons.map((b) => b.lesson_number).join(", ");
-          throw new JournalActionError(`Fix incomplete lessons first: ${nums}`);
+          throw new JournalActionError(`Avval tugallanmagan darslarni to'ldiring: ${nums}`);
         }
         throw e;
       }
@@ -235,7 +249,7 @@ export default function JournalDetailPage() {
         setJournal(imported);
       }
     } catch {
-      setError("Import failed — check the file format.");
+      setError("Import qilinmadi — fayl formatini tekshiring.");
     } finally {
       setBusy(null);
     }
@@ -258,20 +272,20 @@ export default function JournalDetailPage() {
       setSelected(new Set());
       await load();
     } catch {
-      setError(`Bulk ${action} failed.`);
+      setError(`Xatolik yuz berdi: ${BULK_FAILED[action] ?? action}.`);
     } finally {
       setBusy(null);
     }
   };
 
   if (loading) {
-    return <LoadingLine card className="mx-auto max-w-5xl">Loading journal…</LoadingLine>;
+    return <LoadingLine card className="mx-auto max-w-5xl">Jurnal yuklanmoqda…</LoadingLine>;
   }
   if (!journal) {
     return (
       <div className="mx-auto max-w-5xl">
         <BackLink />
-        <LibraryError>{error || "Journal not found."}</LibraryError>
+        <LibraryError>{error || "Jurnal topilmadi."}</LibraryError>
       </div>
     );
   }
@@ -291,13 +305,13 @@ export default function JournalDetailPage() {
             <h1 className="text-ms-title break-words text-ms-fg">{journal.display_title}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-ms-fg-2">
               <StatusBadge status={journal.status} />
-              <span>{journal.duration_months} mo</span>
+              <span>{journal.duration_months} oy</span>
               <span aria-hidden="true" className="text-ms-fg-3">·</span>
-              <span>{journal.total_lessons} lessons</span>
+              <span>{journal.total_lessons} ta dars</span>
               <span aria-hidden="true" className="text-ms-fg-3">·</span>
-              <span>{p.homework_total} homework</span>
+              <span>{p.homework_total} ta uy vazifasi</span>
               <span aria-hidden="true" className="text-ms-fg-3">·</span>
-              <span>{p.midterm_total} midterm{p.midterm_total !== 1 ? "s" : ""}</span>
+              <span>{p.midterm_total} ta midterm</span>
             </div>
           </div>
         </div>
@@ -309,28 +323,28 @@ export default function JournalDetailPage() {
       <div className="flex flex-wrap gap-2">
         {archived ? (
           <Button size="sm" icon="undo" state={busy === "unarchive" ? "busy" : "idle"} onClick={() => runJournalAction("unarchive", () => journalsApi.unarchive(journalId))}>
-            Restore to draft
+            Qoralamaga qaytarish
           </Button>
         ) : (
           <>
             <Button variant="primary" size="sm" icon="send" state={busy === "publish" ? "busy" : "idle"} onClick={doPublish}>
-              Publish
+              Nashr qilish
             </Button>
             {journal.status === "PUBLISHED" && (
               <Button size="sm" icon="undo" state={busy === "unarchive" ? "busy" : "idle"} onClick={() => runJournalAction("unarchive", () => journalsApi.unarchive(journalId))}>
-                Revert to draft
+                Qoralamaga qaytarish
               </Button>
             )}
             <Button size="sm" icon="archive" state={busy === "archive" ? "busy" : "idle"} onClick={() => runJournalAction("archive", () => journalsApi.archive(journalId))}>
-              Archive
+              Arxivlash
             </Button>
           </>
         )}
         <Button size="sm" icon="download" state={busy === "export" ? "busy" : "idle"} onClick={doExport}>
-          Export
+          Eksport qilish
         </Button>
         <Button size="sm" icon="upload" state={busy === "import" ? "busy" : "idle"} onClick={() => fileInputRef.current?.click()}>
-          Import
+          Import qilish
         </Button>
         <input
           ref={fileInputRef} type="file" accept="application/json" hidden
@@ -339,12 +353,12 @@ export default function JournalDetailPage() {
       </div>
 
       {/* Progress panel */}
-      <section aria-label="Progress" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <StatTile label="Completion" value={`${p.completion_pct}%`} tone={p.completion_pct >= 100 ? "positive" : "attention"} />
-        <StatTile label="Homework ready" value={`${p.homework_ready}/${p.homework_total}`} tone={p.homework_missing === 0 ? "positive" : "attention"} delay={40} />
-        <StatTile label="Classwork ready" value={`${p.classwork_ready}/${p.homework_total}`} tone={p.classwork_missing === 0 ? "positive" : "attention"} delay={80} />
-        <StatTile label="Midterms set" value={`${p.midterm_configured}/${p.midterm_total}`} tone={p.midterm_total > 0 && p.midterm_configured === p.midterm_total ? "positive" : undefined} delay={120} />
-        <StatTile label="Published / Draft" value={`${p.published_count} / ${p.draft_count}`} delay={160} />
+      <section aria-label="Tayyorlik" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <StatTile label="Tayyorlik" value={`${p.completion_pct}%`} tone={p.completion_pct >= 100 ? "positive" : "attention"} />
+        <StatTile label="Tayyor uy vazifalari" value={`${p.homework_ready}/${p.homework_total}`} tone={p.homework_missing === 0 ? "positive" : "attention"} delay={40} />
+        <StatTile label="Tayyor sinf ishlari" value={`${p.classwork_ready}/${p.homework_total}`} tone={p.classwork_missing === 0 ? "positive" : "attention"} delay={80} />
+        <StatTile label="Belgilangan midtermlar" value={`${p.midterm_configured}/${p.midterm_total}`} tone={p.midterm_total > 0 && p.midterm_configured === p.midterm_total ? "positive" : undefined} delay={120} />
+        <StatTile label="Nashr / Qoralama" value={`${p.published_count} / ${p.draft_count}`} delay={160} />
       </section>
 
       {/* Add session — nothing is pre-provisioned; the admin decides the course shape. */}
@@ -352,20 +366,20 @@ export default function JournalDetailPage() {
         <div className="flex flex-wrap items-center gap-2 rounded-ms-card border border-dashed border-ms-border-strong bg-ms-card px-4 py-3">
           <div className="mr-auto min-w-0">
             <div className="text-[15px] font-semibold text-ms-fg">
-              {p.sessions_total} session{p.sessions_total === 1 ? "" : "s"}
+              {p.sessions_total} ta dars
             </div>
             {journal.recommended && (
               <p className="text-[13px] text-ms-fg-2">
-                Recommended for {journal.level_label}: {journal.recommended.lessons} lessons
-                {" · "}midterm every {journal.recommended.midterm_every}
+                {journal.level_label} uchun tavsiya: {journal.recommended.lessons} ta dars
+                {" · "}har {journal.recommended.midterm_every} darsda midterm
               </p>
             )}
           </div>
           <Button variant="primary" size="sm" icon="plus" state={busy === "add-session" ? "busy" : "idle"} onClick={addHomeworkSession}>
-            New session
+            Yangi dars
           </Button>
           <Button size="sm" icon="ms-midterm" onClick={openMidtermPicker}>
-            New midterm
+            Yangi midterm
           </Button>
         </div>
       )}
@@ -374,22 +388,22 @@ export default function JournalDetailPage() {
       <Dialog open={midtermPickerOpen} onClose={() => setMidtermPickerOpen(false)} labelledBy={MIDTERM_PICKER_TITLE} width={512}>
         <div className="flex items-center gap-2 border-b border-ms-line py-3 pl-5 pr-3">
           <h2 id={MIDTERM_PICKER_TITLE} className="flex-1 text-[18px] font-bold leading-6 text-ms-fg">
-            Add a midterm session
+            Midterm darsini qo&apos;shish
           </h2>
-          <Button variant="ghost" size="sm" icon="x" aria-label="Close" tooltip={false} onClick={() => setMidtermPickerOpen(false)} />
+          <Button variant="ghost" size="sm" icon="x" aria-label="Yopish" tooltip={false} onClick={() => setMidtermPickerOpen(false)} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           <p className="mb-3 text-[14px] text-ms-fg-2">
-            Showing published midterms for {journal.subject_label} · {journal.level_label}.
-            The class gets access 2 days before this session.
+            {journal.subject_label} · {journal.level_label} uchun nashr qilingan midtermlar.
+            Guruhga bu darsdan 2 kun oldin ruxsat beriladi.
           </p>
           {midtermLoading ? (
             <div role="status" className="flex items-center gap-2 py-6 text-[14px] text-ms-fg-2">
-              <Icon name="loader" size="sm" className="animate-ms-spin text-ms-primary-text" /> Loading midterms…
+              <Icon name="loader" size="sm" className="animate-ms-spin text-ms-primary-text" /> Midtermlar yuklanmoqda…
             </div>
           ) : midtermOptions.length === 0 ? (
             <p className="rounded-ms-ctl border border-dashed border-ms-border-strong px-4 py-6 text-center text-[14px] text-ms-fg-2">
-              No published midterms are tagged for this level yet.
+              Bu daraja uchun hali nashr qilingan midterm yo&apos;q.
             </p>
           ) : (
             <ul className="flex flex-col gap-2">
@@ -404,9 +418,9 @@ export default function JournalDetailPage() {
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-semibold text-ms-fg">{m.title}</span>
                       <span className="mt-0.5 block text-[13px] text-ms-fg-2">
-                        {m.level || "untagged"}
-                        {m.question_count != null ? ` · ${m.question_count} questions` : ""}
-                        {m.duration_minutes ? ` · ${m.duration_minutes} min` : ""}
+                        {m.level || "daraja belgilanmagan"}
+                        {m.question_count != null ? ` · ${m.question_count} ta savol` : ""}
+                        {m.duration_minutes ? ` · ${m.duration_minutes} daqiqa` : ""}
                       </span>
                     </span>
                     <Icon name="plus" size="sm" className="text-ms-fg-3" />
@@ -420,8 +434,8 @@ export default function JournalDetailPage() {
 
       {/* Filter + search bar */}
       <div className="flex flex-col gap-3">
-        <SearchField value={search} placeholder="Search lessons…" onSearch={setSearch} />
-        <div role="group" aria-label="Filter sessions" className="flex flex-wrap gap-1.5">
+        <SearchField value={search} placeholder="Qidirish…" onSearch={setSearch} />
+        <div role="group" aria-label="Darslarni filtrlash" className="flex flex-wrap gap-1.5">
           {FILTERS.map((f) => (
             <button
               key={f.key}
@@ -438,14 +452,14 @@ export default function JournalDetailPage() {
 
       {/* Bulk toolbar */}
       {selected.size > 0 && (
-        <div role="toolbar" aria-label="Bulk actions" className="animate-ms-fade-in flex flex-wrap items-center gap-2 rounded-ms-card border border-ms-primary bg-ms-primary-soft px-4 py-2.5">
-          <span aria-live="polite" className="text-[15px] font-semibold tabular-nums text-ms-fg">{selected.size} selected</span>
+        <div role="toolbar" aria-label="Tanlanganlar bilan amallar" className="animate-ms-fade-in flex flex-wrap items-center gap-2 rounded-ms-card border border-ms-primary bg-ms-primary-soft px-4 py-2.5">
+          <span aria-live="polite" className="text-[15px] font-semibold tabular-nums text-ms-fg">{selected.size} ta tanlandi</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Button variant="primary" size="sm" state={busy === "bulk-publish" ? "busy" : "idle"} onClick={() => runBulk("publish")}>Publish</Button>
-            <Button variant="primary" size="sm" state={busy === "bulk-draft" ? "busy" : "idle"} onClick={() => runBulk("draft")}>Draft</Button>
-            <Button variant="primary" size="sm" state={busy === "bulk-clear" ? "busy" : "idle"} onClick={() => runBulk("clear")}>Clear content</Button>
+            <Button variant="primary" size="sm" state={busy === "bulk-publish" ? "busy" : "idle"} onClick={() => runBulk("publish")}>Nashr qilish</Button>
+            <Button variant="primary" size="sm" state={busy === "bulk-draft" ? "busy" : "idle"} onClick={() => runBulk("draft")}>Qoralamaga o&apos;tkazish</Button>
+            <Button variant="primary" size="sm" state={busy === "bulk-clear" ? "busy" : "idle"} onClick={() => runBulk("clear")}>Tarkibni tozalash</Button>
             <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-              Cancel
+              Bekor qilish
             </Button>
           </div>
         </div>
@@ -471,8 +485,8 @@ export default function JournalDetailPage() {
               icon={(journal.lessons?.length ?? 0) === 0 ? "ms-journal" : "search"}
               title={
                 (journal.lessons?.length ?? 0) === 0
-                  ? "No sessions yet — add the first one with “New session”."
-                  : "No sessions match."
+                  ? "Hali dars yo'q — birinchisini “Yangi dars” tugmasi bilan qo'shing."
+                  : "Ma'lumot topilmadi"
               }
             />
           </li>
@@ -484,12 +498,12 @@ export default function JournalDetailPage() {
         onClose={() => setPendingDelete(null)}
         tone="critical"
         icon="trash"
-        title={pendingDelete ? `Delete session ${pendingDelete.number}?` : ""}
-        confirmLabel="Delete"
-        busyLabel="Deleting…"
+        title={pendingDelete ? `${pendingDelete.number}-darsni o'chirasizmi?` : ""}
+        confirmLabel="O'chirish"
+        busyLabel="O'chirilmoqda…"
         onConfirm={deleteSession}
       >
-        Later sessions are renumbered.
+        Keyingi darslar qayta raqamlanadi.
       </ConfirmDialog>
     </div>
   );
@@ -520,7 +534,7 @@ function LessonRow({
       )}
     >
       {!isMidterm && !disabled && (
-        <Checkbox checked={checked} onChange={onToggle} label={`Select lesson ${lesson.lesson_number}`} />
+        <Checkbox checked={checked} onChange={onToggle} label={`${lesson.lesson_number}-darsni tanlash`} />
       )}
       <span
         className={cn(
@@ -535,31 +549,31 @@ function LessonRow({
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 truncate text-[15px] font-semibold text-ms-fg">
             {isMidterm
-              ? lesson.midterm?.title || "Midterm — no exam selected"
-              : lesson.title || lesson.new_topic_title || `Session ${lesson.lesson_number}`}
+              ? lesson.midterm?.title || "Midterm — imtihon tanlanmagan"
+              : lesson.title || lesson.new_topic_title || `${lesson.lesson_number}-dars`}
           </span>
           {isMidterm ? (
             <Badge tone="info" icon="ms-midterm">Midterm</Badge>
           ) : lesson.status === "PUBLISHED" ? (
-            <Badge tone="positive" icon="ok">Published</Badge>
+            <Badge tone="positive" icon="ok">Nashr qilingan</Badge>
           ) : lesson.is_ready ? (
-            <Badge tone="info" dot>Ready</Badge>
+            <Badge tone="info" dot>Tayyor</Badge>
           ) : (
-            <Badge tone="attention" icon="warn">Missing</Badge>
+            <Badge tone="attention" icon="warn">Tayyor emas</Badge>
           )}
         </div>
         {isMidterm ? (
           <div className="mt-0.5 text-[13px] text-ms-fg-2">
-            Class gets access {lesson.midterm?.access_days_before ?? 2} days before · no homework
+            Guruhga {lesson.midterm?.access_days_before ?? 2} kun oldin ruxsat beriladi · uy vazifasi yo&apos;q
           </div>
         ) : (
           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[13px] text-ms-fg-2">
-            <span>{lesson.content_count} item{lesson.content_count !== 1 ? "s" : ""}</span>
+            <span>{lesson.content_count} ta material</span>
             <span className={cn("font-semibold", lesson.homework_ready ? "text-ms-positive-fg" : "text-ms-attention-fg")}>
-              · Homework {lesson.homework_ready ? "✓" : "—"}
+              · Uy vazifasi {lesson.homework_ready ? "✓" : "—"}
             </span>
             <span className={cn("font-semibold", lesson.classwork_ready ? "text-ms-positive-fg" : "text-ms-attention-fg")}>
-              · Classwork {lesson.classwork_ready ? "✓" : "—"}
+              · Sinf ishi {lesson.classwork_ready ? "✓" : "—"}
             </span>
             {!lesson.is_ready && lesson.validation.length > 0 && (
               <span className="inline-flex items-center gap-1 text-ms-attention-fg">
@@ -573,14 +587,14 @@ function LessonRow({
       <div className="ml-auto flex items-center gap-1.5">
         {!isMidterm && (
           <Button size="sm" icon="pencil" onClick={onEdit} disabled={disabled}>
-            Edit
+            Tahrirlash
           </Button>
         )}
         <Button
           variant="ghost"
           size="sm"
           icon="trash"
-          aria-label={`Delete session ${lesson.lesson_number}`}
+          aria-label={`${lesson.lesson_number}-darsni o'chirish`}
           state={deleting ? "busy" : "idle"}
           disabled={disabled || deleting}
           onClick={onDelete}
@@ -589,6 +603,12 @@ function LessonRow({
     </li>
   );
 }
+
+const STATUS_LABEL: Record<JournalDetail["status"], string> = {
+  PUBLISHED: "Nashr qilingan",
+  ARCHIVED: "Arxivlangan",
+  DRAFT: "Qoralama",
+};
 
 const STATUS_TONE: Record<JournalDetail["status"], BadgeTone> = {
   PUBLISHED: "positive",
@@ -599,7 +619,7 @@ const STATUS_TONE: Record<JournalDetail["status"], BadgeTone> = {
 function StatusBadge({ status }: { status: JournalDetail["status"] }) {
   return (
     <Badge tone={STATUS_TONE[status] ?? "attention"} dot>
-      {status}
+      {STATUS_LABEL[status] ?? status}
     </Badge>
   );
 }
@@ -607,7 +627,7 @@ function StatusBadge({ status }: { status: JournalDetail["status"] }) {
 function BackLink() {
   return (
     <Link href="/ops/journals" className={BACK_LINK}>
-      <Icon name="left" size="sm" /> All journals
+      <Icon name="left" size="sm" /> Barcha jurnallar
     </Link>
   );
 }

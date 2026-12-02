@@ -40,7 +40,7 @@ export function SplitBar({
     return (
       <span
         className={cn("block w-full rounded-full bg-ms-surface-2", height, className)}
-        title="Nobody was due to sit an exam here this month."
+        title="Bu oy bu yerda hech kim imtihon topshirishi kerak emas edi."
       />
     );
   }
@@ -49,7 +49,7 @@ export function SplitBar({
     <span
       className={cn("flex w-full overflow-hidden rounded-full bg-ms-surface-2", height, className)}
       role="img"
-      aria-label={parts.map((p) => `${p.label}: ${p.count} of ${total}`).join(", ")}
+      aria-label={parts.map((p) => `${p.label}: ${p.count} / ${total}`).join(", ")}
     >
       {/* One growing wrapper rather than three, so the segments keep their proportions to
           each other the whole way across instead of racing. */}
@@ -62,7 +62,7 @@ export function SplitBar({
             key={p.key}
             className={OUTCOME_FILL[p.key]}
             style={{ width: `${(p.count / total) * 100}%` }}
-            title={`${p.label}: ${p.count} of ${total}`}
+            title={`${p.label}: ${p.count} / ${total}`}
           />
         ))}
       </span>

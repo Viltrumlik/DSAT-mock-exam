@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { LibraryError } from "@/features/builderLibrary/sectionParts";
-import { Badge, Button, type BadgeTone } from "@/features/console/ui";
+import { Badge, Button, uzDate, type BadgeTone } from "@/features/console/ui";
 import { journalsApi } from "@/features/journals/api";
 import { LoadingLine, PANEL } from "@/features/journals/journalParts";
 import { courseMeta } from "@/features/journals/structure";
@@ -26,6 +26,13 @@ const SUBJECTS: { code: SubjectCode; lower: "math" | "english"; label: string; i
   { code: "MATH", lower: "math", label: "Math", icon: "sigma", tint: "bg-ms-math-soft text-ms-math-fg" },
   { code: "ENGLISH", lower: "english", label: "English", icon: "book", tint: "bg-ms-rw-soft text-ms-rw-fg" },
 ];
+
+/** A journal's state as the desk reads it. */
+const STATUS_LABEL: Record<JournalStatus, string> = {
+  PUBLISHED: "Nashr qilingan",
+  DRAFT: "Qoralama",
+  ARCHIVED: "Arxivlangan",
+};
 
 const STATUS_TONE: Record<JournalStatus | "NONE", BadgeTone> = {
   PUBLISHED: "positive",
@@ -65,7 +72,7 @@ export default function JournalsDashboardPage() {
       const d = await journalsApi.list();
       setJournals(Array.isArray(d.results) ? d.results : []);
     } catch {
-      setError("Could not load journals.");
+      setError("Xatolik yuz berdi: jurnallar yuklanmadi.");
     } finally {
       setLoading(false);
     }
@@ -88,7 +95,7 @@ export default function JournalsDashboardPage() {
       const created = await journalsApi.create(code, level);
       router.push(`/ops/journals/${created.id}`);
     } catch {
-      setError("Could not create the journal.");
+      setError("Xatolik yuz berdi: jurnal yaratilmadi.");
       setCreating(null);
     }
   };
@@ -121,7 +128,7 @@ export default function JournalsDashboardPage() {
                   <div className="min-w-0">
                     <h2 className="text-[20px] font-bold leading-7 tracking-[-0.01em] text-ms-fg">{s.label}</h2>
                     <p className="text-[14px] text-ms-fg-2">
-                      {levels.length} levels · {created} journal{created !== 1 ? "s" : ""} started
+                      {levels.length} ta daraja · {created} ta jurnal boshlangan
                     </p>
                   </div>
                   <Icon name="right" className="ms-transition ml-auto text-ms-fg-3 group-hover:translate-x-0.5 group-hover:text-ms-fg" />
@@ -137,7 +144,7 @@ export default function JournalsDashboardPage() {
             );
           })}
         </div>
-        {loading && <LoadingLine card>Loading journals…</LoadingLine>}
+        {loading && <LoadingLine card>Jurnallar yuklanmoqda…</LoadingLine>}
         {error && <LibraryError>{error}</LibraryError>}
       </div>
     );
@@ -150,13 +157,13 @@ export default function JournalsDashboardPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <Header />
-      <nav aria-label="Breadcrumb" className="-mt-1 flex items-center gap-1.5 text-[14px]">
+      <nav aria-label="Joylashuv" className="-mt-1 flex items-center gap-1.5 text-[14px]">
         <button
           type="button"
           onClick={() => setSubject(null)}
           className="ms-transition rounded-[6px] font-medium text-ms-fg-3 hover:text-ms-primary-text"
         >
-          Subjects
+          Fanlar
         </button>
         <Icon name="right" size="sm" className="text-ms-fg-3" />
         <span className="font-semibold text-ms-fg">{active.label}</span>
@@ -164,7 +171,7 @@ export default function JournalsDashboardPage() {
 
       {error && <LibraryError>{error}</LibraryError>}
       {loading ? (
-        <LoadingLine card>Loading journals…</LoadingLine>
+        <LoadingLine card>Jurnallar yuklanmoqda…</LoadingLine>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {levels.map((lv, i) => {
@@ -188,11 +195,11 @@ export default function JournalsDashboardPage() {
                   <div className="min-w-0">
                     <h3 className="text-[18px] font-bold leading-6 text-ms-fg">{levelLabel(lv)}</h3>
                     <p className="mt-0.5 text-[13px] text-ms-fg-2">
-                      {meta.months} month{meta.months !== 1 ? "s" : ""} · {meta.lessons} lessons
+                      {meta.months} oy · {meta.lessons} ta dars
                     </p>
                   </div>
                   <Badge tone={STATUS_TONE[journal?.status ?? "NONE"]} dot>
-                    {journal ? journal.status : "Not started"}
+                    {journal ? STATUS_LABEL[journal.status] ?? journal.status : "Boshlanmagan"}
                   </Badge>
                 </div>
 
@@ -208,21 +215,21 @@ export default function JournalsDashboardPage() {
                       <div className="flex flex-col gap-0.5 text-[13px] text-ms-fg-2">
                         <span className="flex items-center gap-1.5">
                           <Icon name="ok" size="sm" className="size-3.5 text-ms-positive-fg" />
-                          {journal.progress.homework_ready}/{journal.progress.homework_total} homework ready
+                          {journal.progress.homework_ready}/{journal.progress.homework_total} uy vazifasi tayyor
                         </span>
-                        <span>{journal.progress.midterm_total} midterm{journal.progress.midterm_total !== 1 ? "s" : ""}</span>
+                        <span>{journal.progress.midterm_total} ta midterm</span>
                       </div>
                     </div>
                     <div className="mt-auto flex items-center justify-between border-t border-ms-line pt-2.5 text-[13px] text-ms-fg-3">
-                      <span>Updated {new Date(journal.last_updated).toLocaleDateString()}</span>
+                      <span>Yangilangan: {uzDate(journal.last_updated)}</span>
                       <Icon name="right" size="sm" />
                     </div>
                   </>
                 ) : (
                   <>
                     <div className="flex gap-4 text-[13px] text-ms-fg-2">
-                      <span>{meta.homework} homework</span>
-                      <span>{meta.midterms} midterm{meta.midterms !== 1 ? "s" : ""}</span>
+                      <span>{meta.homework} ta uy vazifasi</span>
+                      <span>{meta.midterms} ta midterm</span>
                     </div>
                     <Button
                       variant="primary"
@@ -232,7 +239,7 @@ export default function JournalsDashboardPage() {
                       onClick={() => createAndOpen(subject, lv)}
                       className="mt-auto w-full"
                     >
-                      Create journal
+                      Jurnal yaratish
                     </Button>
                   </>
                 )}
@@ -251,9 +258,9 @@ function Header() {
   // the sidebar already shows this section's icon a couple of inches to the left.
   return (
     <OpsPageHeader
-      section="Journals"
-      title="Journals"
-      description="Pre-author every homework of a course, per level."
+      section="Jurnallar"
+      title="Jurnallar"
+      description="Har bir daraja uchun kursning barcha uy vazifalarini oldindan tayyorlang."
     />
   );
 }

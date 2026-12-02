@@ -25,7 +25,7 @@ export function DefinitionNote({ definition }: { definition: StatsDefinition | u
         <span>
           {definitionLine(definition)}{" "}
           <span className="font-semibold text-ms-primary-text underline decoration-dotted underline-offset-2">
-            What these numbers mean
+            Bu raqamlar nimani anglatadi
           </span>
         </span>
       </summary>
@@ -41,8 +41,8 @@ export function DefinitionNote({ definition }: { definition: StatsDefinition | u
         </dl>
       ) : (
         <p className="mt-3 border-t border-ms-line pt-3 text-[13px] text-ms-fg-2">
-          The server did not send a definition block with this response, so only the summary
-          above is available.
+          Server bu javob bilan ta&apos;riflar blokini yubormadi, shuning uchun faqat yuqoridagi
+          qisqa izoh mavjud.
         </p>
       )}
     </details>

@@ -32,7 +32,7 @@ import { SupportReportPage } from "../SupportReportPage";
  * against the payload — the finding is that those hours are still sitting there *now*, and a
  * banner frozen at `generated_at` would go stale in the reader's hands. That is right, and it
  * makes any assertion on the words it prints a statement about what day it is: measured from
- * the real clock, "27 days ago" becomes "28 days ago" at the next midnight, and the suite
+ * the real clock, "27 kun oldin" becomes "28 days ago" at the next midnight, and the suite
  * starts failing on a date rather than on a change.
  *
  * So the test says when "now" is. This is the same instant `format.test.ts` hands `ageInDays`
@@ -147,13 +147,13 @@ describe("SupportReportPage", () => {
     monthly.mockResolvedValue(report());
     const out = await render();
 
-    expect(out).toContain("The desk in September 2026");
+    expect(out).toContain("Sentabr 2026: support soatlari");
     expect(out).toContain("Dilafruz Ibrokhimjonova");
     // The payload's 0.8333 is a FRACTION. Printed unscaled it would read "1%".
     expect(out).toContain("83.3%");
     expect(out).not.toContain("0.8333");
-    expect(out).toContain("5 of 6");
-    expect(out).toContain("The whole learning center");
+    expect(out).toContain("5 / 6");
+    expect(out).toContain("Butun o'quv markaz");
     expect(monthly).toHaveBeenCalledWith(null);
   });
 
@@ -165,19 +165,19 @@ describe("SupportReportPage", () => {
     monthly.mockResolvedValue(report());
     const out = await render();
 
-    expect(out).toContain("32 support sessions have never been settled");
-    expect(out).toContain("paid nobody");
+    expect(out).toContain("32 ta support mashg'uloti hech qachon belgilanmagan");
+    expect(out).toContain("hech kimga ball berilmagan");
     // Not just a count: the age and the owner are the parts that make it a backlog.
     // Locale-formatted by the browser; assert on the parts, not on one locale's order. Which
     // day it is at all comes from `vitest.config.ts` pinning TZ — rendered west of UTC-7 this
     // +05:00 datetime is the 12th.
-    expect(out).toMatch(/Aug(ust)?\s+13,?\s+2026|13\s+Aug(ust)?\s+2026/);
+    expect(out).toContain("13-avgust, 2026");
     // 13 August to FROZEN_NOW. Deterministic only because the clock is frozen.
-    expect(out).toContain("27 days ago");
+    expect(out).toContain("27 kun oldin");
     expect(out).toContain("Dilafruz Ibrokhimjonova");
     expect(out).toContain("Nodir T");
     // All time, so a September page still reports August's.
-    expect(out).toContain("until the support teacher marks who turned up");
+    expect(out).toContain("Yordamchi o'qituvchi kim kelganini belgilamaguncha shunday qoladi");
   });
 
   it("says nothing about a backlog when there is none", async () => {
@@ -186,19 +186,19 @@ describe("SupportReportPage", () => {
     );
     const out = await render();
 
-    expect(out).not.toContain("have never been settled");
-    expect(out).toContain("The desk in September 2026");
+    expect(out).not.toContain("hech qachon belgilanmagan");
+    expect(out).toContain("Sentabr 2026: support soatlari");
   });
 
   it("renders a failed request as a failure — never as an empty desk", async () => {
     monthly.mockRejectedValue(new Error("boom"));
     const out = await render();
 
-    expect(out).toContain("Could not load the support report");
-    expect(out).toContain("Nothing here is empty — it is unknown");
+    expect(out).toContain("Xatolik yuz berdi: support hisoboti yuklanmadi");
+    expect(out).toContain("Bu yerda hech narsa bo'sh emas — noma'lum");
     // The lie this rule exists to prevent.
-    expect(out).not.toContain("No support hours in");
-    expect(out).not.toContain("The whole learning center");
+    expect(out).not.toContain("Support soatlari yo'q");
+    expect(out).not.toContain("Butun o'quv markaz");
   });
 
   it("renders an empty month as an empty month, with the reason", async () => {
@@ -225,8 +225,8 @@ describe("SupportReportPage", () => {
     );
     const out = await render();
 
-    expect(out).toContain("No support hours in January 2026");
-    expect(out).not.toContain("Could not load");
+    expect(out).toContain("Support soatlari yo'q (Yanvar 2026)");
+    expect(out).not.toContain("yuklanmadi");
   });
 
   /**
@@ -257,7 +257,7 @@ describe("SupportReportPage", () => {
     expect(out).toContain("—");
     expect(out).not.toContain("0%");
     // And the dash says which of its two causes this is.
-    expect(out).toContain("still waiting for somebody to mark who came");
+    expect(out).toContain("hali kim kelganini belgilashni kutmoqda");
   });
 
   it("seeds the history with the month it opened on", async () => {
