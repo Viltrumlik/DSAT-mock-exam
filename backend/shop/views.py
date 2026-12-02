@@ -150,7 +150,7 @@ class AdminOrdersView(_StaffView):
             orders = orders.filter(status=status_filter)
         return Response({
             "orders": ShopOrderSerializer(
-                orders[:200], many=True, context={"request": request}
+                orders[:200], many=True, context={"request": request, "admin": True}
             ).data
         })
 
@@ -166,4 +166,4 @@ class AdminOrderSettleView(_StaffView):
                 order = services.fulfil(order_id, actor=request.user, note=note)
         except ValidationError as exc:
             return Response({"detail": "; ".join(exc.messages)}, status=400)
-        return Response(ShopOrderSerializer(order, context={"request": request}).data)
+        return Response(ShopOrderSerializer(order, context={"request": request, "admin": True}).data)

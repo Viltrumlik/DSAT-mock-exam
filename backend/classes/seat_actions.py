@@ -25,7 +25,7 @@ from billing import ledger
 from billing.models import Account, EndReason, Seat, SeatPriceChange, SeatState, Span
 from users import audience as A
 from users.people_detail import display_name
-from users.phone_utils import clean_parent_phone
+from users.phone_utils import clean_parent_phone, phone_error_uz
 
 from .models import Classroom, ClassroomMembership as M
 from .models_membership_audit import ClassroomMembershipEvent as Event
@@ -287,7 +287,7 @@ def new_student(room, *, full_name, phone, status, day, today, by, parent_name="
     try:
         parent_phone = clean_parent_phone(parent_phone)
     except ValueError as refused:
-        raise SeatRefused(f"Ota-ona telefoni: {refused}") from None
+        raise SeatRefused(f"Ota-ona telefoni: {phone_error_uz(refused)}") from None
     user = create_centre_account(
         full_name[:200], login, now=timezone.now(), parent_name=str(parent_name or "").strip()[:200], parent_phone=parent_phone
     )

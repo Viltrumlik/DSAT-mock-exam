@@ -339,6 +339,18 @@ class ShopApiTests(ShopFixture):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], ShopOrder.STATUS_FULFILLED)
 
+    def test_an_order_status_is_uzbek_for_the_console_and_english_for_the_student(self):
+        self._give_coins(5)
+        order = services.purchase(self.student, self.coin_item.pk, actor=self.student)
+
+        self.client.force_authenticate(self.student)
+        mine = self.client.get("/api/shop/orders/").json()["orders"][0]
+        self.client.force_authenticate(self.staff)
+        queue = self.client.get("/api/shop/admin/orders/").json()["orders"][0]
+
+        self.assertEqual(mine["status_label"], order.get_status_display())
+        self.assertEqual(queue["status_label"], "Topshirilishi kutilmoqda")
+
     def test_deleting_an_ordered_item_hides_it_instead(self):
         """PROTECT would raise; this turns a 500 into an answer, and keeps the order readable."""
         self._give_coins(5)

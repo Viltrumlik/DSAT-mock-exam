@@ -56,8 +56,8 @@ class ShopItemWriteSerializer(serializers.ModelSerializer):
         return value
 
 
-#: An order's status as the console and the shop page say it (``ShopOrder.STATUS_CHOICES`` keeps its English
-#: labels: a migration records them).
+#: An order's status as the admin console says it (``ShopOrder.STATUS_CHOICES`` keeps its English labels: a
+#: migration records them, and the student shop page shows those).
 ORDER_STATUS_WORDS = {
     ShopOrder.STATUS_PENDING: "Topshirilishi kutilmoqda",
     ShopOrder.STATUS_FULFILLED: "Topshirildi",
@@ -83,7 +83,8 @@ class ShopOrderSerializer(serializers.ModelSerializer):
         ]
 
     def get_status_label(self, obj) -> str:
-        return order_status_label(obj)
+        # Uzbek only for the admin console (`context["admin"]`); the student shop keeps its English labels.
+        return order_status_label(obj) if self.context.get("admin") else obj.get_status_display()
 
     def get_student_name(self, obj):
         user = obj.student

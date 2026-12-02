@@ -16,7 +16,7 @@ from access.services import (
 )
 from users.permissions import is_frozen_for_access
 from users.utils_staff import sync_django_staff_flag
-from users.phone_utils import normalize_phone
+from users.phone_utils import normalize_phone, phone_error_uz
 from users.activity import activity_count
 from users.photos import downscale_profile_image, profile_image_url
 from users.profile_completeness import is_profile_complete, missing_profile_fields
@@ -422,6 +422,19 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
         return data
 
 
+#: Who reads this serializer's refusals in Uzbek: the admin console's staff. The public sign-up and the student
+#: and teacher apps share it and keep their English.
+_CONSOLE_ROLES = frozenset({
+    acc_const.ROLE_SUPER_ADMIN, acc_const.ROLE_ADMIN, acc_const.ROLE_TEST_ADMIN, acc_const.ROLE_ACCOUNTANT,
+})
+
+
+def _for_console(serializer) -> bool:
+    request = serializer.context.get("request")
+    user = getattr(request, "user", None)
+    return bool(user and user.is_authenticated and getattr(user, "role", None) in _CONSOLE_ROLES)
+
+
 class UserSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=False)
     is_admin = serializers.BooleanField(write_only=True, required=False)
@@ -467,18 +480,18 @@ class UserSerializer(serializers.ModelSerializer):
         if value == '':
             return None
         if value is not None and len(value.strip()) < 3:
-            raise serializers.ValidationError("Login kamida 3 ta belgidan iborat bo'lsin.")
+            raise serializers.ValidationError("Login kamida 3 ta belgidan iborat bo'lsin." if _for_console(self) else "Username must be at least 3 characters.")
         _refuse_taken_username(value, self.instance)
         return value
 
     def validate_first_name(self, value):
         if value is not None and value.strip() and len(value.strip()) < 3:
-            raise serializers.ValidationError("Ism kamida 3 ta belgidan iborat bo'lsin.")
+            raise serializers.ValidationError("Ism kamida 3 ta belgidan iborat bo'lsin." if _for_console(self) else "First name must be at least 3 characters.")
         return value
 
     def validate_last_name(self, value):
         if value is not None and value.strip() and len(value.strip()) < 3:
-            raise serializers.ValidationError("Familiya kamida 3 ta belgidan iborat bo'lsin.")
+            raise serializers.ValidationError("Familiya kamida 3 ta belgidan iborat bo'lsin." if _for_console(self) else "Last name must be at least 3 characters.")
         return value
 
     def validate_email(self, value):
@@ -492,7 +505,7 @@ class UserSerializer(serializers.ModelSerializer):
             user_qs = user_qs.exclude(pk=self.instance.pk)
 
         if user_qs.exists():
-            raise serializers.ValidationError("Bu email bilan foydalanuvchi allaqachon bor.")
+            raise serializers.ValidationError("Bu email bilan foydalanuvchi allaqachon bor." if _for_console(self) else "user with this email already exists.")
         return value
 
     def validate_phone_number(self, value):
@@ -501,14 +514,14 @@ class UserSerializer(serializers.ModelSerializer):
         try:
             normalized = normalize_phone(value)
         except ValueError as e:
-            raise serializers.ValidationError(str(e)) from e
+            raise serializers.ValidationError(phone_error_uz(e) if _for_console(self) else str(e)) from e
         if not normalized:
             return None
         qs = User.objects.filter(phone_number=normalized)
         if self.instance and self.instance.pk:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
-            raise serializers.ValidationError("Bu telefon raqami allaqachon band.")
+            raise serializers.ValidationError("Bu telefon raqami allaqachon band." if _for_console(self) else "This phone number is already in use.")
         return normalized
 
     def _actor_is_authenticated(self) -> bool:
