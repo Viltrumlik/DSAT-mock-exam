@@ -131,5 +131,6 @@ class ReadsTests(Fixture):
 
     def test_the_persons_history_shows_them_by_lc_up(self):
         items = [(i["title"], i["by"]) for i in history_part(self.user)["items"] if i["kind"] == "payment"]
-        self.assertEqual(items, [("Payment 200,000 UZS (Naqd pul)", ""), ("Refund 92,000 UZS (Plastik karta)", "lc-up"),
-                                 ("Payment 500,000 UZS (Naqd pul)", "lc-up")])
+        # The person's history reads Uzbek since #434 (console-uz).
+        self.assertEqual(items, [("To'lov 200,000 so'm (Naqd pul)", ""), ("Qaytarilgan to'lov 92,000 so'm (Plastik karta)", "lc-up"),
+                                 ("To'lov 500,000 so'm (Naqd pul)", "lc-up")])

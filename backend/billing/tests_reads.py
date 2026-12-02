@@ -81,7 +81,7 @@ class LedgerIsTheMasterTests(TestCase):
 
     def test_the_history_lists_ledger_payments(self):
         titles = [item["title"] for item in history_part(self.user)["items"] if item["kind"] == "payment"]
-        self.assertEqual(titles, ["Payment 300,000 UZS (Naqd pul)"])
+        self.assertEqual(titles, ["To'lov 300,000 so'm (Naqd pul)"])  # Uzbek since #434 (console-uz)
 
     def test_balances_by_user_gives_zero_for_an_account_with_no_rows(self):
         other = User.objects.create_user(None, password=None, username="new", role="student")
