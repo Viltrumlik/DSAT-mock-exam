@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { Segmented, StatTile, signedAmount } from "@/features/console/ui";
+import { Segmented, StatTile, signedAmount, uzCount } from "@/features/console/ui";
 import { BarChart, ChartFrame, ShareBars } from "@/features/console/graphics";
 import { monthBounds } from "./ExpensesPanel";
 import { BOX, CAPTION, CONTROL, LoadError, Loading, SOM, TABLE, TD, TD_R, TH, TH_R, TR, day, methodLabel, som } from "./FinancePanels";
@@ -38,33 +38,39 @@ const amount = (n: number) => signedAmount(n);
 function MoneyTiles({ r }: { r: PeriodReport }) {
   return (
     <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
-      <StatTile label="Money in" value={amount(r.money_in.paid)} unit={SOM} sub={r.money_in.payments === 1 ? "1 payment" : `${r.money_in.payments} payments`} />
-      <StatTile label="Refunds" value={amount(r.money_in.refunded)} unit={SOM} delay={30} />
+      <StatTile label="Kirim" value={amount(r.money_in.paid)} unit={SOM} sub={uzCount(r.money_in.payments, "to'lov")} />
+      <StatTile label="Qaytarishlar" value={amount(r.money_in.refunded)} unit={SOM} delay={30} />
       <StatTile
-        label="Money out"
+        label="Chiqim"
         value={amount(-r.money_out.total)}
         unit={SOM}
-        sub={r.money_out.count === 1 ? "1 expense" : `${r.money_out.count} expenses`}
+        sub={uzCount(r.money_out.count, "xarajat")}
         delay={60}
       />
       <StatTile
-        label="Net"
+        label="Sof"
         value={amount(r.net)}
         unit={SOM}
         tone={r.net < 0 ? "critical" : r.net > 0 ? "positive" : undefined}
-        sub="in, less refunds and expenses"
+        sub="kirimdan qaytarishlar va xarajatlar ayirilgan"
         delay={90}
       />
-      <StatTile label="Earned by lessons" value={amount(r.earned.total)} unit={SOM} sub="charged to students, less lessons given back" delay={120} />
+      <StatTile
+        label="Darslardan topilgan"
+        value={amount(r.earned.total)}
+        unit={SOM}
+        sub="talabalardan yechilgan, qaytarilgan darslar ayirilgan"
+        delay={120}
+      />
       {r.debt.total === null ? (
-        <StatTile label={`Owed on ${day(r.debt.as_of)}`} value="—" sub="before the ledger opened" delay={150} />
+        <StatTile label={`Qarz (${day(r.debt.as_of)})`} value="—" sub="kassa ochilishidan oldin" delay={150} />
       ) : (
         <StatTile
-          label={`Owed on ${day(r.debt.as_of)}`}
+          label={`Qarz (${day(r.debt.as_of)})`}
           value={amount(r.debt.total)}
           unit={SOM}
           tone={r.debt.total > 0 ? "critical" : "positive"}
-          sub={r.debt.debtors === 1 ? "1 student owes" : `${r.debt.debtors} students owe`}
+          sub={`${uzCount(r.debt.debtors ?? 0, "talaba")} qarzdor`}
           delay={150}
         />
       )}
@@ -78,23 +84,26 @@ function Shares({ r }: { r: PeriodReport }) {
   return (
     <div className="grid items-start gap-4 xl:grid-cols-2">
       <div className={cn(BOX, "p-5")}>
-        <ChartFrame title="Money in by method" table={{ head: ["Method", `Amount, ${SOM}`], rows: methods.map((m) => [m.label, amount(m.value)]) }}>
+        <ChartFrame
+          title="Kirim to'lov usullari bo'yicha"
+          table={{ head: ["To'lov usuli", `Summa, ${SOM}`], rows: methods.map((m) => [m.label, amount(m.value)]) }}
+        >
           {methods.length ? (
-            <ShareBars rows={methods} format={som} restNoun={["method", "methods"]} tone="primary" />
+            <ShareBars rows={methods} format={som} restNoun={["usul", "usul"]} tone="primary" />
           ) : (
-            <p className="text-[14px] text-ms-fg-3">No payments in this period.</p>
+            <p className="text-[14px] text-ms-fg-3">Bu davrda to&apos;lovlar yo&apos;q.</p>
           )}
         </ChartFrame>
       </div>
       <div className={cn(BOX, "p-5")}>
         <ChartFrame
-          title="Money out by category"
-          table={{ head: ["Category", `Amount, ${SOM}`], rows: categories.map((c) => [c.label, amount(c.value)]) }}
+          title="Chiqim xarajat turlari bo'yicha"
+          table={{ head: ["Xarajat turi", `Summa, ${SOM}`], rows: categories.map((c) => [c.label, amount(c.value)]) }}
         >
           {categories.length ? (
-            <ShareBars rows={categories} format={som} restNoun={["category", "categories"]} tone="critical" />
+            <ShareBars rows={categories} format={som} restNoun={["tur", "tur"]} tone="critical" />
           ) : (
-            <p className="text-[14px] text-ms-fg-3">No expenses in this period.</p>
+            <p className="text-[14px] text-ms-fg-3">Bu davrda xarajatlar yo&apos;q.</p>
           )}
         </ChartFrame>
       </div>
@@ -105,21 +114,21 @@ function Shares({ r }: { r: PeriodReport }) {
 function Earned({ r }: { r: PeriodReport }) {
   const e = r.earned;
   const rows: [string, number][] = [
-    ["Lessons", e.lessons],
-    ["First months", e.first_months],
-    ["Monthly fees", e.monthly],
-    ...(e.other ? ([["Other charges", e.other]] as [string, number][]) : []),
-    ["Lessons given back", -e.given_back],
+    ["Darslar", e.lessons],
+    ["Birinchi oylar", e.first_months],
+    ["Oylik to'lovlar", e.monthly],
+    ...(e.other ? ([["Boshqa summalar", e.other]] as [string, number][]) : []),
+    ["Qaytarilgan darslar", -e.given_back],
   ];
   return (
-    <section aria-label="Earned" className={BOX}>
-      <h2 className={CAPTION}>Earned</h2>
+    <section aria-label="Topilgan" className={BOX}>
+      <h2 className={CAPTION}>Topilgan</h2>
       <table className={TABLE}>
-        <caption className="sr-only">What the lessons earned</caption>
+        <caption className="sr-only">Darslardan topilgan pul</caption>
         <thead>
           <tr>
-            <th scope="col" className={TH}>From</th>
-            <th scope="col" className={TH_R}>Amount, {SOM}</th>
+            <th scope="col" className={TH}>Manba</th>
+            <th scope="col" className={TH_R}>Summa, {SOM}</th>
           </tr>
         </thead>
         <tbody>
@@ -130,14 +139,14 @@ function Earned({ r }: { r: PeriodReport }) {
             </tr>
           ))}
           <tr className={TR}>
-            <td className={cn(TD, "font-semibold")}>Total</td>
+            <td className={cn(TD, "font-semibold")}>Jami</td>
             <td className={cn(TD_R, "font-semibold")}>{amount(e.total)}</td>
           </tr>
         </tbody>
       </table>
       {e.adjustments ? (
         <p className="border-t border-ms-border px-4 py-2 text-[13px] text-ms-fg-3">
-          Adjustments in this period, not counted above: {som(e.adjustments)}.
+          Bu davrdagi tuzatishlar (yuqorida hisoblanmagan): {som(e.adjustments)}.
         </p>
       ) : null}
     </section>
@@ -150,21 +159,21 @@ function Students({ r }: { r: PeriodReport }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <StatTile label="In a paid seat" value={s.active_at_end} sub="on the last day so far" />
-        <StatTile label="Started" value={s.new} sub="their first paid day" delay={30} />
-        <StatTile label="Left" value={s.left} sub="not moved to another group" delay={60} />
-        <StatTile label="Froze a seat" value={s.froze} delay={90} />
+        <StatTile label="To'langan o'rinda" value={s.active_at_end} sub="oxirgi kunda" />
+        <StatTile label="Boshladi" value={s.new} sub="birinchi to'langan kuni" delay={30} />
+        <StatTile label="Chiqib ketdi" value={s.left} sub="boshqa guruhga o'tmagan" delay={60} />
+        <StatTile label="O'rnini muzlatdi" value={s.froze} delay={90} />
         <StatTile
-          label="Frozen for debt"
+          label="Qarz uchun muzlatilgan"
           value={s.frozen_for_debt_now}
           tone={s.frozen_for_debt_now ? "frozen" : undefined}
-          sub="now"
+          sub="hozir"
           delay={120}
         />
       </div>
       {bars.length > 1 ? (
         <div className={cn(BOX, "p-5")}>
-          <BarChart title="Students in a paid seat, each day" series={[{ label: "Students", tone: "primary" }]} bars={bars} />
+          <BarChart title="To'langan o'rindagi talabalar, har kuni" series={[{ label: "Talabalar", tone: "primary" }]} bars={bars} />
         </div>
       ) : null}
     </div>
@@ -181,23 +190,23 @@ export function ReportsPanel() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end gap-3">
         <Segmented<Period>
-          label="Report period"
+          label="Hisobot davri"
           size="sm"
           value={period}
           onChange={setPeriod}
           options={[
-            { value: "today", label: "Today" },
-            { value: "week", label: "This week" },
-            { value: "month", label: "This month" },
-            { value: "range", label: "From–to" },
+            { value: "today", label: "Bugun" },
+            { value: "week", label: "Shu hafta" },
+            { value: "month", label: "Shu oy" },
+            { value: "range", label: "Sanalar…" },
           ]}
         />
         {period === "range" ? (
           <>
             <label className={LABEL}>
-              From
+              Dan
               <input
-                aria-label="From"
+                aria-label="Dan"
                 type="date"
                 className={CONTROL}
                 value={range.from}
@@ -205,9 +214,9 @@ export function ReportsPanel() {
               />
             </label>
             <label className={LABEL}>
-              To
+              Gacha
               <input
-                aria-label="To"
+                aria-label="Gacha"
                 type="date"
                 className={CONTROL}
                 value={range.to}
@@ -222,14 +231,14 @@ export function ReportsPanel() {
         </span>
       </div>
       {q.isLoading ? <Loading /> : null}
-      {q.error ? <LoadError error={q.error} onRetry={() => void q.refetch()} what="The report did not load." /> : null}
+      {q.error ? <LoadError error={q.error} onRetry={() => void q.refetch()} what="Xatolik yuz berdi: hisobot yuklanmadi." /> : null}
       {q.data ? (
         <>
           {q.data.ledger_opened && q.data.from < q.data.ledger_opened ? (
             <p className="text-[13px] text-ms-fg-3">
-              This period starts before the ledger opened on {day(q.data.ledger_opened)}. Payments are all here; what
-              lc-up charged before that day sits inside the opening balances, so earned, the students and the debt count
-              only from then on.
+              Bu davr kassa ochilgan kundan ({day(q.data.ledger_opened)}) oldin boshlanadi. To&apos;lovlar to&apos;liq shu
+              yerda; o&apos;sha kungacha lc-up yechgan summalar boshlang&apos;ich balanslar ichida, shuning uchun topilgan pul,
+              talabalar va qarz faqat shu kundan boshlab hisoblanadi.
             </p>
           ) : null}
           <MoneyTiles r={q.data} />

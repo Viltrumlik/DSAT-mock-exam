@@ -58,7 +58,13 @@ MAX_FREEZES_PER_TICK = 40
 
 
 class EntryRefused(ValueError):
-    """Why this money cannot be entered, in words for the person at the form."""
+    """Why this money cannot be entered, in words for the person at the form: Uzbek, as the admin console reads
+    (console-uz, owner 2026-12-02: "to'liq admin panelni o'zbek tiliga qaytaring")."""
+
+
+def som(amount: int) -> str:
+    """Money in a message, grouped as the console groups it: 160000 → "160 000 so'm"."""
+    return f"{amount:,} so'm".replace(",", " ")
 
 
 def month_of(day: date) -> str:
@@ -110,9 +116,9 @@ def was_entered_by_hand(entry) -> bool:
 
 def _check_amount(amount) -> None:
     if type(amount) is not int or amount <= 0:
-        raise EntryRefused("The amount must be a whole number of so'm above zero.")
+        raise EntryRefused("Summa noldan katta butun so'm bo'lishi kerak.")
     if amount > MAX_AMOUNT:
-        raise EntryRefused(f"That amount is too large: the most is {MAX_AMOUNT:,} so'm at a time.")
+        raise EntryRefused(f"Summa juda katta: bir martada ko'pi bilan {som(MAX_AMOUNT)}.")
 
 
 def payment_seat(account, seat=None):
@@ -121,12 +127,12 @@ def payment_seat(account, seat=None):
     live = [s for s in account.seats.all() if s.state != SeatState.LEFT]
     if seat is not None:
         if seat.account_id != account.pk:
-            raise EntryRefused("That group is not this student's.")
+            raise EntryRefused("Bu guruh bu talabaniki emas.")
         return seat
     if len(live) == 1:
         return live[0]
     if len(live) > 1:
-        raise EntryRefused("Choose the group this payment is for.")
+        raise EntryRefused("To'lov qaysi guruh uchun ekanini tanlang.")
     return None
 
 
@@ -139,33 +145,33 @@ def enter_money(account, kind, amount, day, *, request_id, today, method="", not
     existing = Entry.objects.filter(key=key).order_by("id").first()
     if existing:
         if existing.account_id != account.pk:
-            raise EntryRefused("This form was already used for another student. Reload the page.")
+            raise EntryRefused("Bu shakl boshqa talaba uchun ishlatilgan. Sahifani yangilang.")
         return existing
     opened_at = BillingState.get().opened_at
     if opened_at is None:
-        raise EntryRefused("The ledger is not open yet.")
+        raise EntryRefused("Kassa hali ochilmagan.")
     if day > today:
-        raise EntryRefused("That day is in the future.")
+        raise EntryRefused("Bu sana hali kelmagan.")
     if day < timezone.localdate(opened_at):
-        raise EntryRefused("That day is before the ledger's opening balance, which already carries that money.")
+        raise EntryRefused("Bu sana kassaning boshlang'ich balansidan oldin: u pul boshlang'ich balansda allaqachon bor.")
     note = (note or "").strip()[:300]
     if kind == EntryKind.ADJUST:
         _check_amount(abs(amount) if type(amount) is int else amount)
         if not note:
-            raise EntryRefused("An adjustment needs a reason.")
+            raise EntryRefused("Tuzatish uchun sababni yozing.")
         signed, method = amount, ""
     elif kind in (EntryKind.PAYMENT, EntryKind.REFUND):
         _check_amount(amount)
         if method not in PaymentMethod.values:
-            raise EntryRefused("Choose a payment method.")
+            raise EntryRefused("To'lov usulini tanlang.")
         if kind == EntryKind.PAYMENT and conf.lesson_billing():
             _check_least_payment(account, amount)
         signed = amount if kind == EntryKind.PAYMENT else -amount
         seat = payment_seat(account, seat)
     else:
-        raise EntryRefused("Only a payment, a refund or an adjustment can be entered.")
+        raise EntryRefused("Faqat to'lov, qaytarish yoki tuzatish kiritiladi.")
     if seat is not None and seat.account_id != account.pk:
-        raise EntryRefused("That group is not this student's.")
+        raise EntryRefused("Bu guruh bu talabaniki emas.")
     row = post(account, kind, signed, day, key, seat=seat, method=method, note=note, by=by)
     return row or Entry.objects.get(key=key, voided_at__isnull=True)
 
@@ -208,8 +214,8 @@ def _check_least_payment(account, amount: int) -> None:
     if amount >= least:
         return
     if least > conf.min_topup():
-        raise EntryRefused(f"A new student's first payment is the whole first month: at least {least:,} so'm.")
-    raise EntryRefused(f"A top-up is at least {least:,} so'm.")
+        raise EntryRefused(f"Yangi talabaning birinchi to'lovi — butun birinchi oy: kamida {som(least)}.")
+    raise EntryRefused(f"Hisobni to'ldirish kamida {som(least)}.")
 
 
 @transaction.atomic
@@ -218,11 +224,11 @@ def void_entered(entry, reason: str, *, by) -> None:
     one is put right with an adjustment."""
     row = Entry.objects.select_for_update().get(pk=entry.pk)
     if not was_entered_by_hand(row):
-        raise EntryRefused("Only money entered by hand can be voided. Put anything else right with an adjustment.")
+        raise EntryRefused("Faqat qo'lda kiritilgan pulni bekor qilish mumkin. Boshqasini tuzatish bilan to'g'rilang.")
     if row.voided_at:
-        raise EntryRefused("This row is already voided.")
+        raise EntryRefused("Bu yozuv allaqachon bekor qilingan.")
     if not (reason or "").strip():
-        raise EntryRefused("Say why this row is being voided.")
+        raise EntryRefused("Yozuv nega bekor qilinayotganini yozing.")
     void(row, reason, by=by)
 
 
@@ -424,9 +430,9 @@ def set_personal_price(seat, price: int | None, *, reason: str, by, today: date)
     voided and written again; earlier months stay as they were. Every change keeps who and why."""
     reason = (reason or "").strip()[:300]
     if not reason:
-        raise EntryRefused("A personal price needs a reason.")
+        raise EntryRefused("Shaxsiy narx uchun sababni yozing.")
     if price is not None and (type(price) is not int or price < 0 or price > MAX_AMOUNT):
-        raise EntryRefused("A personal price is a whole number of so'm, or nothing for the group's price.")
+        raise EntryRefused("Shaxsiy narx butun so'm bo'lishi kerak yoki guruh narxi uchun bo'sh.")
     seat = Seat.objects.select_for_update().get(pk=seat.pk)
     if seat.personal_price == price:
         return

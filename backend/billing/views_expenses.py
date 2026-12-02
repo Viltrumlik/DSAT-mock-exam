@@ -22,7 +22,9 @@ from . import conf
 from . import expenses as X
 from .models import Expense, ExpenseCategory, PaymentMethod
 
-CLOSED = "Expenses are kept in lc-up until the cutover."
+CLOSED = "lc-up'dan o'tilgunga qadar xarajatlar lc-up'da yuritiladi."
+NOT_A_DATE = "Sana noto'g'ri."
+END_BEFORE_START = "Tugash sanasi boshlanish sanasidan oldin."
 
 
 def _bad(detail: str) -> Response:
@@ -57,9 +59,9 @@ class ExpenseListView(APIView):
         first, last = _month(timezone.localdate())
         start, end = _day(request.query_params.get("from"), first), _day(request.query_params.get("to"), last)
         if start is None or end is None:
-            return _bad("That is not a date.")
+            return _bad(NOT_A_DATE)
         if end < start:
-            return _bad("The end comes before the start.")
+            return _bad(END_BEFORE_START)
         archived = str(request.query_params.get("archived", "")).strip().lower() in {"1", "true", "yes"}
         rows = X.matching(
             start=start, end=end, category_id=_id(request.query_params.get("category")),
@@ -108,7 +110,9 @@ class ExpenseMetaView(APIView):
         return Response({
             "categories": X.categories(),
             "staff": X.staff_choices(),
-            "methods": [{"value": value, "label": label} for value, label in PaymentMethod.choices],
+            # lc-up's own Uzbek names are the stored values, and the console shows them as they are; the model's
+            # English choice labels stay where a migration records them.
+            "methods": [{"value": value, "label": value} for value in PaymentMethod.values],
             "can_manage": authorize(request.user, C.PERM_MANAGE_EXPENSES),
             "open": conf.payments_open(),
             "me": request.user.pk,
@@ -137,7 +141,7 @@ class ExpenseCategoryDetailView(APIView):
         category = get_object_or_404(ExpenseCategory, pk=pk)
         retired = request.data.get("retired")
         if retired is not None and not isinstance(retired, bool):
-            return _bad("Retired is true or false.")
+            return _bad("retired faqat true yoki false bo'ladi.")
         try:
             category = X.change_category(category, name=request.data.get("name"), retired=retired)
         except X.ExpenseRefused as refused:

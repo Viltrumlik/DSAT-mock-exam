@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from access import constants as C
 
-from .ledger import MAX_AMOUNT
+from .ledger import MAX_AMOUNT, som
 from .models import Expense, ExpenseCategory, PaymentMethod
 
 User = get_user_model()
@@ -30,7 +30,7 @@ MAX_ROWS = 1000
 
 
 class ExpenseRefused(ValueError):
-    """Why this expense cannot be written, in words for the person entering it."""
+    """Why this expense cannot be written, in words for the person entering it: Uzbek, as the admin console reads."""
 
 
 def _name(user) -> str:
@@ -53,31 +53,31 @@ def add_expense(*, day, amount, category_id, method, spent_by_id, reason, reques
     try:
         request_id = uuid.UUID(str(request_id))
     except ValueError:
-        raise ExpenseRefused("This form is out of date. Reload the page.") from None
+        raise ExpenseRefused("Bu shakl eskirgan. Sahifani yangilang.") from None
     existing = Expense.objects.filter(request_id=request_id).first()
     if existing:
         return existing, False
     if not isinstance(day, date):
-        raise ExpenseRefused("That is not a date.")
+        raise ExpenseRefused("Sana noto'g'ri.")
     if day > today:
-        raise ExpenseRefused("That day is in the future.")
+        raise ExpenseRefused("Bu sana hali kelmagan.")
     if type(amount) is not int or amount <= 0:
-        raise ExpenseRefused("The amount must be a whole number of so'm above zero.")
+        raise ExpenseRefused("Summa noldan katta butun so'm bo'lishi kerak.")
     if amount > MAX_AMOUNT:
-        raise ExpenseRefused(f"That amount is too large: the most is {MAX_AMOUNT:,} so'm at a time.")
+        raise ExpenseRefused(f"Summa juda katta: bir martada ko'pi bilan {som(MAX_AMOUNT)}.")
     category = ExpenseCategory.objects.filter(pk=category_id).first() if str(category_id or "").isdigit() else None
     if category is None:
-        raise ExpenseRefused("Choose a category.")
+        raise ExpenseRefused("Xarajat turini tanlang.")
     if category.retired_at:
-        raise ExpenseRefused(f"{category.name} is no longer used. Choose another category.")
+        raise ExpenseRefused(f'"{category.name}" turi endi ishlatilmaydi. Boshqa turni tanlang.')
     if method not in PaymentMethod.values:
-        raise ExpenseRefused("Choose how it was paid.")
+        raise ExpenseRefused("To'lov usulini tanlang.")
     spender = staff().filter(pk=spent_by_id).first() if str(spent_by_id or "").isdigit() else None
     if spender is None:
-        raise ExpenseRefused("Choose who spent it.")
+        raise ExpenseRefused("Kim sarflaganini tanlang.")
     reason = " ".join(str(reason or "").split())[:300]
     if not reason:
-        raise ExpenseRefused("Say what it was for.")
+        raise ExpenseRefused("Nima uchun sarflanganini yozing.")
     try:
         with transaction.atomic():
             row = Expense.objects.create(
@@ -92,11 +92,11 @@ def add_expense(*, day, amount, category_id, method, spent_by_id, reason, reques
 def void_expense(expense: Expense, reason: str, *, by) -> Expense:
     reason = " ".join(str(reason or "").split())[:300]
     if not reason:
-        raise ExpenseRefused("Say why this expense is being voided.")
+        raise ExpenseRefused("Xarajat nega bekor qilinayotganini yozing.")
     with transaction.atomic():
         row = Expense.objects.select_for_update().get(pk=expense.pk)
         if row.voided_at:
-            raise ExpenseRefused("This expense was already voided.")
+            raise ExpenseRefused("Bu xarajat allaqachon bekor qilingan.")
         row.voided_at, row.voided_by, row.void_reason = timezone.now(), by, reason
         row.save(update_fields=["voided_at", "voided_by", "void_reason"])
     return row
@@ -153,9 +153,9 @@ def listing(rows) -> dict:
 def _clean_name(name) -> str:
     name = " ".join(str(name or "").split())
     if not name:
-        raise ExpenseRefused("Give the category a name.")
+        raise ExpenseRefused("Turga nom bering.")
     if len(name) > 80:
-        raise ExpenseRefused("Keep the name under 80 characters.")
+        raise ExpenseRefused("Nom 80 belgidan oshmasin.")
     return name
 
 
@@ -167,7 +167,7 @@ def _taken(name: str, *, other_than=None) -> bool:
 def add_category(name, *, by) -> ExpenseCategory:
     name = _clean_name(name)
     if _taken(name):
-        raise ExpenseRefused(f"There is already a category called {name}.")
+        raise ExpenseRefused(f'"{name}" nomli tur allaqachon bor.')
     return ExpenseCategory.objects.create(name=name, created_by=by)
 
 
@@ -177,7 +177,7 @@ def change_category(category: ExpenseCategory, *, name=None, retired=None) -> Ex
     if name is not None:
         name = _clean_name(name)
         if _taken(name, other_than=category.pk):
-            raise ExpenseRefused(f"There is already a category called {name}.")
+            raise ExpenseRefused(f'"{name}" nomli tur allaqachon bor.')
         category.name = name
         fields.append("name")
     if retired is not None:

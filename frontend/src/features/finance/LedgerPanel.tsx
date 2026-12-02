@@ -2,9 +2,8 @@
 
 import { Fragment, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
-import { CourseTag, balanceVerdict, courseLevelOf, signedAmount } from "@/features/console/ui";
+import { CourseTag, balanceVerdict, courseLevelOf, signedAmount, uzDate, uzMoney } from "@/features/console/ui";
 import { SCHOOL_TIME_ZONE, toSchoolDateKey } from "@/lib/schoolTime";
-import { formatUzs } from "./financeApi";
 import { ENTER_LABEL, EntryForm, SeatPriceForm, VoidForm } from "./LedgerEntryForm";
 import {
   BOX,
@@ -32,7 +31,7 @@ import { useCan } from "@/features/ops/useCan";
 import { useLedgerAccount, useLedgerAccounts, useLedgerSummary } from "./billingHooks";
 
 /**
- * The Ledger tab of /ops/finance: the centre's own ledger beside lc-up, and how the two compare. Nothing anyone
+ * The Ledger tab of /ops/finance ("Kassa", in lc-up's words): the centre's own ledger beside lc-up, and how the two compare. Nothing anyone
  * else sees depends on it until the cutover, and until then it is read-only: `LedgerEntryForm` appears only
  * when the server says money is entered here.
  *
@@ -43,12 +42,12 @@ import { useLedgerAccount, useLedgerAccounts, useLedgerSummary } from "./billing
 type View = "differences" | LedgerScope;
 
 const VIEWS: { value: View; label: string }[] = [
-  { value: "differences", label: "Differences" },
-  { value: "current", label: "Current students" },
-  { value: "former", label: "Former students" },
+  { value: "differences", label: "Farqlar" },
+  { value: "current", label: "Joriy talabalar" },
+  { value: "former", label: "Sobiq talabalar" },
 ];
 
-const SEAT_STATE: Record<string, string> = { active: "Active", trial: "Demo", frozen: "Frozen", left: "Left" };
+const SEAT_STATE: Record<string, string> = { active: "Faol", trial: "Demo", frozen: "Muzlatilgan", left: "Chiqib ketgan" };
 
 /** A balance or an amount as a signed number only (owner, 22 Nov 2026): "−153 846", "3 000", "0". */
 function money(amount: number) {
@@ -56,7 +55,7 @@ function money(amount: number) {
 }
 
 function moment(iso: string | null): string {
-  if (!iso) return "not yet";
+  if (!iso) return "hali yo'q";
   // The server writes these in UTC, so the date is read off the school's clock too, not sliced.
   const time = new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: SCHOOL_TIME_ZONE });
   return `${day(toSchoolDateKey(iso))}, ${time}`;
@@ -65,8 +64,8 @@ function moment(iso: string | null): string {
 function Problems({ problems }: { problems: LedgerProblem[] }) {
   if (!problems.length) return null;
   return (
-    <section aria-label="Recent problems" className={BOX}>
-      <h2 className={CAPTION}>Recent problems</h2>
+    <section aria-label="So'nggi muammolar" className={BOX}>
+      <h2 className={CAPTION}>So&apos;nggi muammolar</h2>
       <ul className="divide-y divide-ms-line text-[13px]">
         {problems.map((problem) => (
           <li key={`${problem.at}-${problem.kind}`} className="px-3 py-2">
@@ -83,30 +82,30 @@ function Problems({ problems }: { problems: LedgerProblem[] }) {
 
 function Differences({ comparison, onOpen }: { comparison: LedgerComparison | null; onOpen: (id: number) => void }) {
   if (!comparison) {
-    return <p className="text-[13px] text-ms-fg-3">No comparison yet. The first one runs at 23:40.</p>;
+    return <p className="text-[13px] text-ms-fg-3">Hali solishtirilmagan. Birinchisi soat 23:40 da o&apos;tadi.</p>;
   }
   if (!comparison.ok) {
     return (
       <div role="alert" className={cn(BOX, "px-3 py-3 text-[13px] text-ms-critical-fg")}>
-        {comparison.alerts.join(" ") || "This comparison did not run."}
+        {comparison.alerts.join(" ") || "Bu solishtirish o'tmadi."}
       </div>
     );
   }
   if (!comparison.rows.length) {
-    return <p className="text-[13px] text-ms-fg">Every balance matches lc-up.</p>;
+    return <p className="text-[13px] text-ms-fg">Barcha balanslar lc-up bilan mos.</p>;
   }
   return (
-    <section aria-label="Differences" className={BOX}>
-      <h2 className={CAPTION}>Differences on {day(comparison.day)}</h2>
+    <section aria-label="Farqlar" className={BOX}>
+      <h2 className={CAPTION}>Farqlar ({day(comparison.day)})</h2>
       <div className="overflow-x-auto">
         <table className={TABLE}>
-          <caption className="sr-only">Students whose ledger balance differs from lc-up</caption>
+          <caption className="sr-only">Kassadagi balansi lc-up&apos;dan farq qiladigan talabalar</caption>
           <thead>
             <tr>
-              <th scope="col" className={TH}>Student</th>
-              <th scope="col" className={TH_R}>Ledger, {SOM}</th>
+              <th scope="col" className={TH}>Talaba</th>
+              <th scope="col" className={TH_R}>Kassa, {SOM}</th>
               <th scope="col" className={TH_R}>lc-up, {SOM}</th>
-              <th scope="col" className={TH_R}>Difference, {SOM}</th>
+              <th scope="col" className={TH_R}>Farq, {SOM}</th>
             </tr>
           </thead>
           <tbody>
@@ -115,7 +114,7 @@ function Differences({ comparison, onOpen }: { comparison: LedgerComparison | nu
                 <td className={TD}>
                   {row.account_id === null ? (
                     <>
-                      {row.name} <span className="text-[12px] text-ms-fg-3">Not in the ledger</span>
+                      {row.name} <span className="text-[12px] text-ms-fg-3">Kassada yo&apos;q</span>
                     </>
                   ) : (
                     <button type="button" className={TEXT_BUTTON} onClick={() => onOpen(row.account_id as number)}>
@@ -145,26 +144,26 @@ function Students({ scope, onOpen }: { scope: LedgerScope; onOpen: (id: number) 
   }, [q.data, search]);
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <LoadError error={q.error} onRetry={() => void q.refetch()} />;
-  if (!q.data.length) return <p className="text-[13px] text-ms-fg-3">Nobody here.</p>;
+  if (!q.data.length) return <p className="text-[13px] text-ms-fg-3">Hech kim yo&apos;q.</p>;
   return (
     <div className="space-y-2">
       <input
         type="search"
-        aria-label="Find a student by name or phone"
-        placeholder="Name or phone"
+        aria-label="Talabani ism yoki telefon bo'yicha topish"
+        placeholder="Ism yoki telefon"
         className={cn(CONTROL, "w-64 max-w-full")}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      <section aria-label="Students" className={BOX}>
+      <section aria-label="Talabalar" className={BOX}>
         <div className="overflow-x-auto">
           <table className={TABLE}>
-            <caption className="sr-only">Students and their ledger balance, most owed first</caption>
+            <caption className="sr-only">Talabalar va kassadagi balansi, eng ko&apos;p qarzdor birinchi</caption>
             <thead>
               <tr>
-                <th scope="col" className={TH}>Student</th>
-                <th scope="col" className={TH}>Phone</th>
-                <th scope="col" className={TH_R}>Balance, {SOM}</th>
+                <th scope="col" className={TH}>Talaba</th>
+                <th scope="col" className={TH}>Telefon</th>
+                <th scope="col" className={TH_R}>Balans, {SOM}</th>
               </tr>
             </thead>
             <tbody>
@@ -181,7 +180,7 @@ function Students({ scope, onOpen }: { scope: LedgerScope; onOpen: (id: number) 
               ))}
               {shown.length ? null : (
                 <tr>
-                  <td colSpan={3} className={cn(TD, "text-ms-fg-3")}>Nobody matches.</td>
+                  <td colSpan={3} className={cn(TD, "text-ms-fg-3")}>Ma&apos;lumot topilmadi</td>
                 </tr>
               )}
             </tbody>
@@ -194,7 +193,7 @@ function Students({ scope, onOpen }: { scope: LedgerScope; onOpen: (id: number) 
 
 function entryDetails(entry: LedgerEntry): string {
   const parts = [
-    entry.month ? monthLabel(entry.month, "short") : "",
+    entry.month ? monthLabel(entry.month) : "",
     entry.method ? methodLabel(entry.method) : "",
     entry.note,
     entry.by,
@@ -203,20 +202,20 @@ function entryDetails(entry: LedgerEntry): string {
 }
 
 function priceWord(price: number | null): string {
-  if (price === null) return "group price";
-  return price === 0 ? "grant" : formatUzs(price);
+  if (price === null) return "guruh narxi";
+  return price === 0 ? "grant" : uzMoney(price);
 }
 
 function seatPrice(seat: LedgerSeat): string {
-  if (seat.personal_price === null || seat.personal_price === undefined) return `${formatUzs(seat.price)} a month`;
-  const group = `(group ${formatUzs(seat.price)})`;
+  if (seat.personal_price === null || seat.personal_price === undefined) return `oyiga ${uzMoney(seat.price)}`;
+  const group = `(guruh narxi ${uzMoney(seat.price)})`;
   return seat.personal_price === 0
-    ? `Grant, nothing charged ${group}`
-    : `${formatUzs(seat.personal_price)} a month, personal ${group}`;
+    ? `Grant, hech narsa olinmaydi ${group}`
+    : `oyiga ${uzMoney(seat.personal_price)}, shaxsiy narx ${group}`;
 }
 
 function voidedText(entry: LedgerEntry): string {
-  return `Voided${entry.voided_by ? ` by ${entry.voided_by}` : ""}: ${entry.void_reason}`;
+  return `Bekor qilingan${entry.voided_by ? ` (${entry.voided_by})` : ""}: ${entry.void_reason}`;
 }
 
 const ENTERABLE: EnterableKind[] = ["payment", "refund", "adjust"];
@@ -230,7 +229,7 @@ function AccountView({ id, onBack }: { id: number; onBack: () => void }) {
   const [pricing, setPricing] = useState<number | null>(null);
   const can = useCan();
   const enterable = ENTERABLE.filter((kind) => can(ENTER_NEEDS[kind]));
-  const back =<Btn onClick={onBack}>Back to the ledger</Btn>;
+  const back = <Btn onClick={onBack}>Kassaga qaytish</Btn>;
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) {
     return (
@@ -247,19 +246,19 @@ function AccountView({ id, onBack }: { id: number; onBack: () => void }) {
       <header>
         <h2 className="text-[15px] font-semibold text-ms-fg">{account.name}</h2>
         <p className="text-[13px] text-ms-fg-3">
-          {account.phone || "No phone"} · Balance {money(account.balance)} {SOM}
+          {account.phone || "Telefon yo'q"} · Balans {money(account.balance)} {SOM}
         </p>
         {account.rules?.mode === "lesson" ? (
           <p className="text-[13px] text-ms-fg-3">
-            Pays per lesson
-            {account.rules.lesson_price ? `: ${signedAmount(account.rules.lesson_price)} ${SOM} a lesson` : ""} (monthly price ÷{" "}
-            {account.rules.lessons_per_month}) · top-up at least {money(account.rules.least_payment ?? account.rules.min_topup)}{" "}
-            {SOM}
+            Har dars uchun to&apos;laydi
+            {account.rules.lesson_price ? `: bir dars ${signedAmount(account.rules.lesson_price)} ${SOM}` : ""} (oylik narx ÷{" "}
+            {account.rules.lessons_per_month}) · hisobni to&apos;ldirish kamida{" "}
+            {money(account.rules.least_payment ?? account.rules.min_topup)} {SOM}
             {account.rules.first_month_fee
-              ? ` · first month ${signedAmount(account.rules.first_month_fee)} ${SOM}` +
-                (account.rules.first_month_until ? `, covers lessons to ${account.rules.first_month_until}` : "")
+              ? ` · birinchi oy ${signedAmount(account.rules.first_month_fee)} ${SOM}` +
+                (account.rules.first_month_until ? `, ${uzDate(account.rules.first_month_until)} gacha bo'lgan darslar uchun` : "")
               : ""}
-            {" · frozen below zero"}
+            {" · balans noldan tushsa muzlatiladi"}
           </p>
         ) : null}
         {account.seats.map((seat) => (
@@ -268,7 +267,7 @@ function AccountView({ id, onBack }: { id: number; onBack: () => void }) {
               {seat.group_name} · {SEAT_STATE[seat.state] ?? seat.state} · {seatPrice(seat)}{" "}
               {pricing === seat.id || !can(P.setPrices) ? null : (
                 <button type="button" className={TEXT_BUTTON} onClick={() => setPricing(seat.id)}>
-                  Personal price
+                  Shaxsiy narx
                 </button>
               )}
             </p>
@@ -292,25 +291,25 @@ function AccountView({ id, onBack }: { id: number; onBack: () => void }) {
             onClose={() => setEntering(null)}
           />
         ) : (
-          <div role="group" aria-label="Enter money" className="flex flex-wrap gap-1">
+          <div role="group" aria-label="Pul kiritish" className="flex flex-wrap gap-1">
             {enterable.map((kind) => (
               <Btn key={kind} onClick={() => setEntering(kind)}>{ENTER_LABEL[kind]}</Btn>
             ))}
           </div>
         )
       ) : null}
-      <section aria-label="Rows" className={BOX}>
+      <section aria-label="Yozuvlar" className={BOX}>
         <div className="overflow-x-auto">
           <table className={TABLE}>
-            <caption className="sr-only">Every movement of money, oldest first</caption>
+            <caption className="sr-only">Pulning har bir harakati, eng eskisi birinchi</caption>
             <thead>
               <tr>
-                <th scope="col" className={TH}>Date</th>
-                <th scope="col" className={TH}>What</th>
-                <th scope="col" className={TH_R}>Amount, {SOM}</th>
-                <th scope="col" className={TH_R}>Balance after, {SOM}</th>
-                <th scope="col" className={TH}>Group</th>
-                <th scope="col" className={TH}>Details</th>
+                <th scope="col" className={TH}>Sana</th>
+                <th scope="col" className={TH}>Nima</th>
+                <th scope="col" className={TH_R}>Summa, {SOM}</th>
+                <th scope="col" className={TH_R}>Qoldiq, {SOM}</th>
+                <th scope="col" className={TH}>Guruh</th>
+                <th scope="col" className={TH}>Batafsil</th>
               </tr>
             </thead>
             <tbody>
@@ -343,7 +342,7 @@ function AccountView({ id, onBack }: { id: number; onBack: () => void }) {
                         <>
                           {" "}
                           <button type="button" className={TEXT_BUTTON} onClick={() => setVoiding(entry.id)}>
-                            Void
+                            Bekor qilish
                           </button>
                         </>
                       ) : null}
@@ -370,11 +369,11 @@ function AccountView({ id, onBack }: { id: number; onBack: () => void }) {
 function comparisonFigures(counts: Partial<Record<"matched" | "small" | "big" | "unknown" | "missing", number>>, attention: boolean) {
   return (
     <>
-      <Figure label="Matched" value={String(counts.matched ?? 0)} />
-      <Figure label="Small differences" value={String(counts.small ?? 0)} />
-      <Figure label="Big differences" value={String(counts.big ?? 0)} debt={attention && (counts.big ?? 0) > 0} />
-      <Figure label="lc-up balance unknown" value={String(counts.unknown ?? 0)} />
-      <Figure label="Missing here" value={String(counts.missing ?? 0)} debt={attention && (counts.missing ?? 0) > 0} />
+      <Figure label="Mos" value={String(counts.matched ?? 0)} />
+      <Figure label="Kichik farqlar" value={String(counts.small ?? 0)} />
+      <Figure label="Katta farqlar" value={String(counts.big ?? 0)} debt={attention && (counts.big ?? 0) > 0} />
+      <Figure label="lc-up balansi noma'lum" value={String(counts.unknown ?? 0)} />
+      <Figure label="Bizda yo'q" value={String(counts.missing ?? 0)} debt={attention && (counts.missing ?? 0) > 0} />
     </>
   );
 }
@@ -387,7 +386,7 @@ export function LedgerPanel() {
   if (q.error || !q.data) return <LoadError error={q.error} onRetry={() => void q.refetch()} />;
   const summary = q.data;
   if (!summary.opened_at) {
-    return <p className="text-[13px] text-ms-fg-3">The ledger is not open yet.</p>;
+    return <p className="text-[13px] text-ms-fg-3">Kassa hali ochilmagan.</p>;
   }
   if (accountId !== null) return <AccountView id={accountId} onBack={() => setAccountId(null)} />;
   const counts = summary.comparison?.ok ? summary.comparison.counts : null;
@@ -396,12 +395,14 @@ export function LedgerPanel() {
     <div className="space-y-3">
       {summary.ledger_is_ours ? (
         <p className="text-[13px] text-ms-fg-3">
-          This ledger is the centre&apos;s record: payments, refunds and lesson charges are kept here.
+          Bu kassa markazning hisobi: to&apos;lovlar, qaytarishlar va darslar uchun yechilgan summalar shu yerda
+          yuritiladi.
         </p>
       ) : (
         <p className="text-[13px] text-ms-fg-3">
-          The ledger runs beside lc-up and changes nothing yet: payments are still entered in lc-up.{" "}
-          {summary.enabled ? `Last followed lc-up: ${moment(summary.last_tick_at)}.` : "Following lc-up is switched off."}
+          Kassa lc-up bilan yonma-yon yuradi va hozircha hech narsani o&apos;zgartirmaydi: to&apos;lovlar hali lc-up&apos;da
+          kiritiladi.{" "}
+          {summary.enabled ? `lc-up oxirgi marta kuzatilgan: ${moment(summary.last_tick_at)}.` : "lc-up'ni kuzatish o'chirilgan."}
         </p>
       )}
       {/* Seven figures leave a hole in two or four columns, so the last one takes the rest of its row. */}
@@ -411,13 +412,13 @@ export function LedgerPanel() {
           counts && !ours && "[&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-span-1",
         )}
       >
-        <Figure label="Accounts" value={String(summary.accounts)} />
-        <Figure label="Former students" value={String(summary.former)} />
+        <Figure label="Hisoblar" value={String(summary.accounts)} />
+        <Figure label="Sobiq talabalar" value={String(summary.former)} />
         {counts && !ours ? comparisonFigures(counts, true) : null}
       </dl>
       {counts && ours ? (
-        <section aria-label="lc-up comparison (history)" className="space-y-2">
-          <h2 className={CAPTION}>lc-up comparison (history, last compared {day(summary.comparison?.day)})</h2>
+        <section aria-label="lc-up bilan solishtirish (tarix)" className="space-y-2">
+          <h2 className={CAPTION}>lc-up bilan solishtirish (tarix, oxirgisi {day(summary.comparison?.day)})</h2>
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-ms-card border border-ms-border bg-ms-grid sm:grid-cols-5">
             {comparisonFigures(counts, false)}
           </dl>
@@ -425,11 +426,11 @@ export function LedgerPanel() {
       ) : null}
       {counts && !ours ? (
         <p className="text-[12px] text-ms-fg-3">
-          Compared on {day(summary.comparison?.day)}. A small difference is up to 1,000 UZS, usually rounding.
+          Solishtirilgan sana: {day(summary.comparison?.day)}. Kichik farq — {uzMoney(1000)}gacha, odatda yaxlitlash.
         </p>
       ) : null}
       <Problems problems={summary.problems} />
-      <div role="group" aria-label="Ledger view" className="flex flex-wrap gap-1">
+      <div role="group" aria-label="Kassa ko'rinishi" className="flex flex-wrap gap-1">
         {VIEWS.map((item) => (
           <Btn key={item.value} primary={view === item.value} aria-pressed={view === item.value} onClick={() => setView(item.value)}>
             {item.label}

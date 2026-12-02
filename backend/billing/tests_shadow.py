@@ -306,7 +306,7 @@ class WatchTests(Opened, TestCase):
         LcupMembership.objects.filter(pk__in=[self.seat_row.pk, other.pk]).update(left_at=at(2026, 11, 9))
         result = shadow.watch(at(2026, 11, 10))
         self.assertEqual(result.counts.get("ended", 0), 0)
-        self.assertIn("2 seats ended at once", result.alerts[0])
+        self.assertIn("2 ta o'rin birdaniga tugadi", result.alerts[0])
         self.assertEqual(self.seat().state, SeatState.ACTIVE)
 
     @mock.patch("billing.shadow.MAX_ENDS_PER_TICK", 1)
@@ -424,7 +424,7 @@ class CompareTests(Opened, TestCase):
         run = shadow.compare(NOW)
         self.assertFalse(run.ok)
         self.assertEqual(run.counts, {})
-        self.assertIn("sync", run.alerts[0])
+        self.assertIn("sinxronlash", run.alerts[0])
 
 
 class MirrorPaymentGroupTests(Opened, TestCase):

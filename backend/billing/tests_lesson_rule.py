@@ -201,7 +201,7 @@ class PaymentTests(TestCase):
     @LESSON_MODE
     def test_a_new_students_first_payment_is_the_whole_first_month(self):
         ledger.start_span(seat_for(self.account), date(2026, 11, 9), today=self.today)
-        with self.assertRaisesMessage(ledger.EntryRefused, "at least 500,000 so'm"):
+        with self.assertRaisesMessage(ledger.EntryRefused, "kamida 500 000 so'm"):
             self.pay(400_000)
         self.pay(500_000)
         self.assertEqual(ledger.balance(self.account), 0)
@@ -210,14 +210,14 @@ class PaymentTests(TestCase):
     def test_after_that_a_top_up_is_at_least_160000(self):
         ledger.start_span(seat_for(self.account), date(2026, 11, 9), today=self.today)
         self.pay(500_000)
-        with self.assertRaisesMessage(ledger.EntryRefused, "A top-up is at least 160,000 so'm."):
+        with self.assertRaisesMessage(ledger.EntryRefused, "Hisobni to'ldirish kamida 160 000 so'm."):
             self.pay(100_000)
         self.pay(160_000)
 
     @LESSON_MODE
     def test_someone_who_is_not_new_tops_up_160000_at_least(self):
         Entry.objects.create(account=self.account, kind=EntryKind.OPENING, amount=-50_000, day=date(2026, 11, 4), key="open:2")
-        with self.assertRaisesMessage(ledger.EntryRefused, "160,000"):
+        with self.assertRaisesMessage(ledger.EntryRefused, "160 000"):
             self.pay(159_000)
         self.pay(160_000)
 
@@ -335,7 +335,7 @@ class LessonApiTests(EntryApiCase, TestCase):
     def test_a_top_up_below_the_minimum_is_refused_in_words(self):
         response = self.post(self.url(), self.body(amount=100_000))
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["detail"], "A top-up is at least 160,000 so'm.")
+        self.assertEqual(response.json()["detail"], "Hisobni to'ldirish kamida 160 000 so'm.")
         self.assertEqual(self.post(self.url(), self.body(amount=160_000)).status_code, 201)
 
     def test_the_account_says_how_it_is_charged(self):
@@ -361,7 +361,7 @@ class LessonApiTests(EntryApiCase, TestCase):
         span = Span.objects.filter(seat__account=account).first()
         ledger.post(account, EntryKind.CHARGE, -38_500, date.today() - timedelta(days=1), f"lesson:{span.pk}:x", span=span)
         rows = self.get(f"/api/billing/accounts/{account.pk}/").json()["rows"]
-        self.assertIn("Lesson", [row["label"] for row in rows])
+        self.assertIn("Dars", [row["label"] for row in rows])
 
 
 @LESSON_MODE

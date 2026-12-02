@@ -88,9 +88,9 @@ const ACCOUNT = {
   balance: -300000,
   seats: [{ id: 1, group_name: "Junior G1", state: "active", price: 500000 }],
   rows: [
-    { id: 1, day: "2026-11-20", kind: "opening", label: "Opening balance", amount: -500000, running: -500000, month: "", method: "", note: "", by: "", voided_at: null, void_reason: "" },
-    { id: 2, day: "2026-11-21", kind: "payment", label: "Payment", amount: 900000, running: -500000, month: "", method: "Naqd pul", note: "", by: "", voided_at: "2026-11-21T12:00:00+05:00", void_reason: "lc-up changed this payment" },
-    { id: 3, day: "2026-11-21", kind: "payment", label: "Payment", amount: 200000, running: -300000, month: "", method: "Naqd pul", note: "", by: "", voided_at: null, void_reason: "", seat_id: 1, group: "Junior G1" },
+    { id: 1, day: "2026-11-20", kind: "opening", label: "Boshlang'ich balans", amount: -500000, running: -500000, month: "", method: "", note: "", by: "", voided_at: null, void_reason: "" },
+    { id: 2, day: "2026-11-21", kind: "payment", label: "To'lov", amount: 900000, running: -500000, month: "", method: "Naqd pul", note: "", by: "", voided_at: "2026-11-21T12:00:00+05:00", void_reason: "lc-up changed this payment" },
+    { id: 3, day: "2026-11-21", kind: "payment", label: "To'lov", amount: 200000, running: -300000, month: "", method: "Naqd pul", note: "", by: "", voided_at: null, void_reason: "", seat_id: 1, group: "Junior G1" },
   ],
 };
 
@@ -104,20 +104,21 @@ const ACCOUNTS = {
 describe("LedgerPanel", () => {
   it("says the ledger is not open yet rather than showing empty figures", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": { ...SUMMARY, opened_at: null, comparison: null, accounts: 0, former: 0 } });
-    expect(document.body.textContent).toContain("The ledger is not open yet");
+    expect(document.body.textContent).toContain("Kassa hali ochilmagan");
     expect(document.querySelector("table")).toBeNull();
   });
 
   it("shows how the ledger compares with lc-up", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": SUMMARY });
     const figures = document.body.textContent ?? "";
-    expect(figures).toContain("Accounts502");
-    expect(figures).toContain("Former students290");
-    expect(figures).toContain("Matched498");
-    expect(figures).toContain("Small differences1");
-    expect(figures).toContain("Big differences2");
-    expect(figures).toContain("lc-up balance unknown1");
-    expect(figures).toContain("20 Nov 2026");
+    expect(figures).toContain("Hisoblar502");
+    expect(figures).toContain("Sobiq talabalar290");
+    expect(figures).toContain("Mos498");
+    expect(figures).toContain("Kichik farqlar1");
+    expect(figures).toContain("Katta farqlar2");
+    expect(figures).toContain("lc-up balansi noma'lum1");
+    expect(figures).toContain("20-noyabr, 2026");
+    expect(figures).toContain("Kichik farq — 1 000 so'mgacha");
   });
 
   it("lists each difference with both balances", async () => {
@@ -133,48 +134,52 @@ describe("LedgerPanel", () => {
     await mount(<LedgerPanel />, { "/billing/summary/": SUMMARY });
     const row = [...document.querySelectorAll("tr")].find((tr) => tr.textContent?.includes("Not In The Ledger"));
     expect(row?.querySelector("button")).toBeNull();
-    expect(row?.textContent).toContain("Not in the ledger");
+    expect(row?.textContent).toContain("Kassada yo'q");
   });
 
   it("says plainly when every balance matches", async () => {
     const clean = { ...SUMMARY, comparison: { ...SUMMARY.comparison, counts: { matched: 500, small: 0, big: 0, unknown: 0, missing: 0 }, rows: [] } };
     await mount(<LedgerPanel />, { "/billing/summary/": clean });
-    expect(document.body.textContent).toContain("Every balance matches lc-up");
+    expect(document.body.textContent).toContain("Barcha balanslar lc-up bilan mos");
   });
 
   it("says when nothing has been compared yet", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": { ...SUMMARY, comparison: null } });
-    expect(document.body.textContent).toContain("No comparison yet");
-    expect(document.body.textContent).not.toContain("Every balance matches");
+    expect(document.body.textContent).toContain("Hali solishtirilmagan");
+    expect(document.body.textContent).not.toContain("Barcha balanslar lc-up bilan mos");
   });
 
   it("does not call a comparison that could not run a match", async () => {
-    const failed = { ...SUMMARY, comparison: { day: "2026-11-20", ok: false, counts: {}, rows: [], alerts: ["The last lc-up sync failed or is too old, so nothing was compared."] } };
+    const failed = {
+      ...SUMMARY,
+      comparison: { day: "2026-11-20", ok: false, counts: {}, rows: [], alerts: ["lc-up bilan oxirgi sinxronlash xato bo'lgan yoki juda eski, shuning uchun hech narsa solishtirilmadi."] },
+    };
     await mount(<LedgerPanel />, { "/billing/summary/": failed });
-    expect(document.body.textContent).toContain("nothing was compared");
-    expect(document.body.textContent).not.toContain("Every balance matches");
+    expect(document.body.textContent).toContain("hech narsa solishtirilmadi");
+    expect(document.body.textContent).not.toContain("Barcha balanslar lc-up bilan mos");
   });
 
   it("says when following lc-up is switched off", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": { ...SUMMARY, enabled: false } });
-    expect(document.body.textContent).toContain("Following lc-up is switched off");
+    expect(document.body.textContent).toContain("lc-up'ni kuzatish o'chirilgan");
   });
 
   it("shows what went wrong recently", async () => {
-    const problems = [{ at: "2026-11-21T09:05:00+05:00", kind: "tick", errors: ["membership 1: boom"], alerts: ["45 seats ended at once"] }];
+    const problems = [{ at: "2026-11-21T09:05:00+05:00", kind: "tick", errors: ["membership 1: boom"], alerts: ["45 ta o'rin birdaniga tugadi"] }];
     await mount(<LedgerPanel />, { "/billing/summary/": { ...SUMMARY, problems } });
+    expect(document.body.textContent).toContain("So'nggi muammolar");
     expect(document.body.textContent).toContain("membership 1: boom");
-    expect(document.body.textContent).toContain("45 seats ended at once");
+    expect(document.body.textContent).toContain("45 ta o'rin birdaniga tugadi");
   });
 
   it("shows an error with a retry, not an empty page, when the summary fails", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": new Error("Network Error") });
-    expect(document.querySelector('[role="alert"]')?.textContent).toContain("This did not load");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("Xatolik yuz berdi: ma'lumot yuklanmadi");
     await act(async () => {
       get.mockResolvedValue({ data: SUMMARY });
     });
-    await click("Retry");
-    expect(document.body.textContent).toContain("Accounts502");
+    await click("Qayta urinish");
+    expect(document.body.textContent).toContain("Hisoblar502");
   });
 
   it("opens one person's rows, with the balance after each", async () => {
@@ -182,7 +187,7 @@ describe("LedgerPanel", () => {
     await click("Big Difference");
     expect(document.body.textContent).toContain("Junior G1");
     const rows = [...document.querySelectorAll("tbody tr")].map((tr) => tr.textContent ?? "");
-    expect(rows[0]).toContain("Opening balance");
+    expect(rows[0]).toContain("Boshlang'ich balans");
     expect(rows[2]).toContain("200 000");
     expect(rows[2]).toContain("−300 000");
   });
@@ -199,26 +204,26 @@ describe("LedgerPanel", () => {
     await mount(<LedgerPanel />, { "/billing/summary/": SUMMARY, "/billing/accounts/3/": ACCOUNT });
     await click("Big Difference");
     const voided = [...document.querySelectorAll("tbody tr")][1];
-    expect(voided.textContent).toContain("Voided: lc-up changed this payment");
+    expect(voided.textContent).toContain("Bekor qilingan: lc-up changed this payment");
     expect(voided.querySelector(".line-through")?.textContent).toContain("900 000");
   });
 
   it("goes back from a person to the list", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": SUMMARY, "/billing/accounts/3/": ACCOUNT });
     await click("Big Difference");
-    await click("Back to the ledger");
-    expect(document.body.textContent).toContain("Accounts502");
+    await click("Kassaga qaytish");
+    expect(document.body.textContent).toContain("Hisoblar502");
   });
 
   it("shows an error when a person's rows fail to load", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": SUMMARY, "/billing/accounts/3/": new Error("Network Error") });
     await click("Big Difference");
-    expect(document.querySelector('[role="alert"]')?.textContent).toContain("This did not load");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("Xatolik yuz berdi: ma'lumot yuklanmadi");
   });
 
   it("lists current students, most owed first as the server sends them", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": SUMMARY, "/billing/accounts/": ACCOUNTS });
-    await click("Current students");
+    await click("Joriy talabalar");
     expect(get).toHaveBeenCalledWith("/billing/accounts/", { params: { scope: "current" } });
     const names = [...document.querySelectorAll("tbody tr")].map((tr) => tr.textContent ?? "");
     expect(names[0]).toContain("Most Owed");
@@ -227,13 +232,13 @@ describe("LedgerPanel", () => {
 
   it("asks for former students apart", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": SUMMARY, "/billing/accounts/": ACCOUNTS });
-    await click("Former students");
+    await click("Sobiq talabalar");
     expect(get).toHaveBeenCalledWith("/billing/accounts/", { params: { scope: "former" } });
   });
 
   it("finds a student by name or phone", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": SUMMARY, "/billing/accounts/": ACCOUNTS });
-    await click("Current students");
+    await click("Joriy talabalar");
     const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
     await act(async () => {
@@ -247,16 +252,16 @@ describe("LedgerPanel", () => {
 
   it("shows an error, not an empty list, when the students fail to load", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": SUMMARY, "/billing/accounts/": new Error("Network Error") });
-    await click("Former students");
-    expect(document.querySelector('[role="alert"]')?.textContent).toContain("This did not load");
-    expect(document.body.textContent).not.toContain("Nobody here");
+    await click("Sobiq talabalar");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("Xatolik yuz berdi: ma'lumot yuklanmadi");
+    expect(document.body.textContent).not.toContain("Hech kim yo'q");
   });
 });
 
 /**
  * A problem's time is the school's. The server writes it in UTC, so the panel used to slice the
  * UTC date off the string and print the device's hour beside it: on a laptop in Europe/Kyiv a
- * 01:30 tick in Tashkent read "9 Nov 2026, 22:30".
+ * 01:30 tick in Tashkent read "9 Nov 2026, 22:30" (now "9-noyabr, 2026, 22:30").
  */
 describe("LedgerPanel on a device outside Tashkent", () => {
   /** 16:00 on the 9th in Tashkent — 13:00 on the device. */
@@ -285,8 +290,8 @@ describe("LedgerPanel on a device outside Tashkent", () => {
       { at: "2026-11-09T20:30:00+00:00", kind: "tick", errors: ["second"], alerts: [] },
     ];
     await mount(<LedgerPanel />, { "/billing/summary/": { ...SUMMARY, problems } });
-    expect(document.body.textContent).toContain("9 Nov 2026, 16:00");
-    expect(document.body.textContent).toContain("10 Nov 2026, 01:30");
+    expect(document.body.textContent).toContain("9-noyabr, 2026, 16:00");
+    expect(document.body.textContent).toContain("10-noyabr, 2026, 01:30");
   });
 
   it("writes the lesson price and the first month as numbers in the account header", async () => {
@@ -301,28 +306,29 @@ describe("LedgerPanel on a device outside Tashkent", () => {
     await click("Big Difference");
     const text = document.body.textContent ?? "";
     expect(text).not.toContain("[object Object]");
-    expect(text).toContain("38 500 so’m a lesson");
-    expect(text).toContain("first month 500 000 so’m");
-    expect(text).toContain("top-up at least 500 000");
+    expect(text).toContain("bir dars 38 500 so'm");
+    expect(text).toContain("birinchi oy 500 000 so'm");
+    expect(text).toContain("31-dekabr, 2026 gacha");
+    expect(text).toContain("hisobni to'ldirish kamida 500 000");
   });
 
   it("still says lc-up runs while lc-up is the master", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": { ...SUMMARY, ledger_is_ours: false } });
     const text = document.body.textContent ?? "";
-    expect(text).toContain("The ledger runs beside lc-up and changes nothing yet");
-    expect(text).toContain("Matched498");
+    expect(text).toContain("Kassa lc-up bilan yonma-yon yuradi va hozircha hech narsani o'zgartirmaydi");
+    expect(text).toContain("Mos498");
   });
 
   it("says the ledger is the centre's record once it is ours, and calls the lc-up comparison history", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": { ...SUMMARY, ledger_is_ours: true, enabled: false } });
     const text = document.body.textContent ?? "";
-    expect(text).toContain("This ledger is the centre's record: payments, refunds and lesson charges are kept here.");
-    expect(text).not.toContain("runs beside lc-up");
-    expect(text).not.toContain("Following lc-up is switched off");
-    expect(text).toContain("lc-up comparison (history, last compared 20 Nov 2026)");
-    expect(text).not.toContain("A small difference is up to");
+    expect(text).toContain("Bu kassa markazning hisobi: to'lovlar, qaytarishlar va darslar uchun yechilgan summalar shu yerda");
+    expect(text).not.toContain("yonma-yon yuradi");
+    expect(text).not.toContain("lc-up'ni kuzatish o'chirilgan");
+    expect(text).toContain("lc-up bilan solishtirish (tarix, oxirgisi 20-noyabr, 2026)");
+    expect(text).not.toContain("Kichik farq —");
     // The history tiles stay readable but carry no attention tint.
-    const big = [...document.querySelectorAll("dt")].find((dt) => dt.textContent === "Big differences");
+    const big = [...document.querySelectorAll("dt")].find((dt) => dt.textContent === "Katta farqlar");
     expect(big?.parentElement?.outerHTML).not.toMatch(/critical/i);
   });
 });

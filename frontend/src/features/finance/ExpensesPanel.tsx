@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { formatApiErrorForToast } from "@/lib/apiError";
 import { cn } from "@/lib/cn";
-import { Segmented, signedAmount } from "@/features/console/ui";
+import { Segmented, signedAmount, uzCount, uzNumber } from "@/features/console/ui";
 import { parseAmount } from "./LedgerEntryForm";
 import { BOX, Btn, CONTROL, LoadError, Loading, SOM, TABLE, TD, TD_R, TEXT_BUTTON, TH, TH_R, TR, day, methodLabel, som } from "./FinancePanels";
 import {
@@ -74,12 +74,12 @@ function ExpenseForm({ meta, onClose }: { meta: ExpenseMeta; onClose: () => void
   }
 
   return (
-    <form onSubmit={save} aria-label="Add an expense" className={cn(BOX, "space-y-2 px-3 py-3")}>
+    <form onSubmit={save} aria-label="Xarajat qo'shish" className={cn(BOX, "space-y-2 px-3 py-3")}>
       <div className="flex flex-wrap items-end gap-3">
         <label className={LABEL}>
-          Amount, {SOM}
+          Summa, {SOM}
           <input
-            aria-label="Amount"
+            aria-label="Summa"
             inputMode="numeric"
             autoComplete="off"
             className={cn(CONTROL, "w-40 tabular-nums")}
@@ -88,46 +88,46 @@ function ExpenseForm({ meta, onClose }: { meta: ExpenseMeta; onClose: () => void
           />
         </label>
         <label className={LABEL}>
-          Category
-          <select aria-label="Category" className={CONTROL} value={category} onChange={(event) => setCategory(event.target.value)}>
-            <option value="">Choose a category</option>
+          Xarajat turi
+          <select aria-label="Xarajat turi" className={CONTROL} value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="">Turni tanlang</option>
             {active.map((c) => (
               <option key={c.id} value={String(c.id)}>{c.name}</option>
             ))}
           </select>
         </label>
         <label className={LABEL}>
-          Method
-          <select aria-label="Method" className={CONTROL} value={method} onChange={(event) => setMethod(event.target.value)}>
+          To&apos;lov usuli
+          <select aria-label="To'lov usuli" className={CONTROL} value={method} onChange={(event) => setMethod(event.target.value)}>
             {meta.methods.map((m) => (
               <option key={m.value} value={m.value}>{m.label}</option>
             ))}
           </select>
         </label>
         <label className={LABEL}>
-          Spent by
-          <select aria-label="Spent by" className={CONTROL} value={spentBy} onChange={(event) => setSpentBy(event.target.value)}>
-            <option value="">Choose a person</option>
+          Sarflagan xodim
+          <select aria-label="Sarflagan xodim" className={CONTROL} value={spentBy} onChange={(event) => setSpentBy(event.target.value)}>
+            <option value="">Xodimni tanlang</option>
             {meta.staff.map((s) => (
               <option key={s.id} value={String(s.id)}>{s.name}</option>
             ))}
           </select>
         </label>
         <label className={LABEL}>
-          Date
-          <input aria-label="Date" type="date" max={today} className={CONTROL} value={date} onChange={(event) => setDate(event.target.value)} />
+          Sana
+          <input aria-label="Sana" type="date" max={today} className={CONTROL} value={date} onChange={(event) => setDate(event.target.value)} />
         </label>
         <label className={cn(LABEL, "min-w-[14rem] flex-1")}>
-          What for
-          <input aria-label="What for" maxLength={300} className={CONTROL} value={reason} onChange={(event) => setReason(event.target.value)} />
+          Nima uchun
+          <input aria-label="Nima uchun" maxLength={300} className={CONTROL} value={reason} onChange={(event) => setReason(event.target.value)} />
         </label>
       </div>
       <Refusal error={add.error} />
       <div className="flex flex-wrap gap-1">
         <Btn primary type="submit" disabled={!canSave}>
-          {add.isPending ? "Saving…" : "Save expense"}
+          {add.isPending ? "Saqlanmoqda…" : "Xarajatni saqlash"}
         </Btn>
-        <Btn onClick={onClose} disabled={add.isPending}>Cancel</Btn>
+        <Btn onClick={onClose} disabled={add.isPending}>Bekor qilish</Btn>
       </div>
     </form>
   );
@@ -146,8 +146,8 @@ function VoidExpense({ row, onClose }: { row: ExpenseRow; onClose: () => void })
   return (
     <form onSubmit={save} className="space-y-2 whitespace-normal py-1">
       <input
-        aria-label="Why is this expense being voided?"
-        placeholder="Why is this expense being voided?"
+        aria-label="Xarajat nega bekor qilinmoqda?"
+        placeholder="Xarajat nega bekor qilinmoqda?"
         maxLength={300}
         className={cn(CONTROL, "w-full max-w-md")}
         value={reason}
@@ -156,9 +156,9 @@ function VoidExpense({ row, onClose }: { row: ExpenseRow; onClose: () => void })
       <Refusal error={voidIt.error} />
       <div className="flex flex-wrap gap-1">
         <Btn primary type="submit" disabled={!canSave}>
-          {voidIt.isPending ? "Voiding…" : "Void this expense"}
+          {voidIt.isPending ? "Bekor qilinmoqda…" : "Xarajatni bekor qilish"}
         </Btn>
-        <Btn onClick={onClose} disabled={voidIt.isPending}>Keep it</Btn>
+        <Btn onClick={onClose} disabled={voidIt.isPending}>Qoldirish</Btn>
       </div>
     </form>
   );
@@ -179,15 +179,15 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
         <span className={cn("min-w-[10rem] font-medium", category.retired && "text-ms-fg-3 line-through")}>{category.name}</span>
       ) : (
         <form onSubmit={rename} className="flex flex-wrap items-center gap-1">
-          <input aria-label={`New name for ${category.name}`} maxLength={80} className={CONTROL} value={name} onChange={(e) => setName(e.target.value)} />
-          <Btn primary type="submit" disabled={!name.trim() || change.isPending}>Save</Btn>
-          <Btn onClick={() => setName(null)}>Cancel</Btn>
+          <input aria-label={`Yangi nom: ${category.name}`} maxLength={80} className={CONTROL} value={name} onChange={(e) => setName(e.target.value)} />
+          <Btn primary type="submit" disabled={!name.trim() || change.isPending}>Saqlash</Btn>
+          <Btn onClick={() => setName(null)}>Bekor qilish</Btn>
         </form>
       )}
-      <span className="text-[13px] tabular-nums text-ms-fg-3">{category.used === 1 ? "1 expense" : `${category.used} expenses`}</span>
+      <span className="text-[13px] tabular-nums text-ms-fg-3">{uzCount(category.used, "xarajat")}</span>
       <span className="flex-1" />
       {name === null ? (
-        <button type="button" className={TEXT_BUTTON} onClick={() => setName(category.name)}>Rename</button>
+        <button type="button" className={TEXT_BUTTON} onClick={() => setName(category.name)}>Nomini o&apos;zgartirish</button>
       ) : null}
       <button
         type="button"
@@ -195,7 +195,7 @@ function CategoryRow({ category }: { category: ExpenseCategory }) {
         disabled={change.isPending}
         onClick={() => change.mutate({ id: category.id, retired: !category.retired })}
       >
-        {category.retired ? "Use again" : "Retire"}
+        {category.retired ? "Arxivdan chiqarish" : "Arxivlash"}
       </button>
       <Refusal error={change.error} />
     </li>
@@ -212,12 +212,12 @@ function CategoriesEditor({ meta, onClose }: { meta: ExpenseMeta; onClose: () =>
   }
 
   return (
-    <section aria-label="Expense categories" className={BOX}>
+    <section aria-label="Xarajat turlari" className={BOX}>
       <div className="flex items-center gap-3 border-b border-ms-border px-4 py-3">
-        <h2 className="text-[15px] font-semibold text-ms-fg">Categories</h2>
-        <span className="text-[13px] text-ms-fg-3">A retired one keeps its old expenses and is not offered for new ones.</span>
+        <h2 className="text-[15px] font-semibold text-ms-fg">Xarajat turlari</h2>
+        <span className="text-[13px] text-ms-fg-3">Arxivlangan tur eski xarajatlarini saqlaydi, yangi xarajatga taklif qilinmaydi.</span>
         <span className="flex-1" />
-        <Btn onClick={onClose}>Done</Btn>
+        <Btn onClick={onClose}>Tayyor</Btn>
       </div>
       <ul className="divide-y divide-ms-line">
         {meta.categories.map((c) => (
@@ -225,8 +225,8 @@ function CategoriesEditor({ meta, onClose }: { meta: ExpenseMeta; onClose: () =>
         ))}
       </ul>
       <form onSubmit={save} className="flex flex-wrap items-center gap-1 border-t border-ms-border px-4 py-3">
-        <input aria-label="New category" placeholder="New category" maxLength={80} className={CONTROL} value={name} onChange={(e) => setName(e.target.value)} />
-        <Btn primary type="submit" disabled={!name.trim() || add.isPending}>Add category</Btn>
+        <input aria-label="Yangi tur" placeholder="Yangi tur" maxLength={80} className={CONTROL} value={name} onChange={(e) => setName(e.target.value)} />
+        <Btn primary type="submit" disabled={!name.trim() || add.isPending}>Tur qo&apos;shish</Btn>
         <Refusal error={add.error} />
       </form>
     </section>
@@ -253,51 +253,54 @@ export function ExpensesPanel() {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
         <label className={LABEL}>
-          From
-          <input aria-label="From" type="date" className={CONTROL} value={filter.from} onChange={(e) => e.target.value && set({ from: e.target.value })} />
+          Dan
+          <input aria-label="Dan" type="date" className={CONTROL} value={filter.from} onChange={(e) => e.target.value && set({ from: e.target.value })} />
         </label>
         <label className={LABEL}>
-          To
-          <input aria-label="To" type="date" className={CONTROL} value={filter.to} onChange={(e) => e.target.value && set({ to: e.target.value })} />
+          Gacha
+          <input aria-label="Gacha" type="date" className={CONTROL} value={filter.to} onChange={(e) => e.target.value && set({ to: e.target.value })} />
         </label>
         <label className={LABEL}>
-          Category
-          <select aria-label="Filter by category" className={CONTROL} value={filter.category} onChange={(e) => set({ category: e.target.value })}>
-            <option value="">All categories</option>
+          Xarajat turi
+          <select aria-label="Xarajat turi bo'yicha filtr" className={CONTROL} value={filter.category} onChange={(e) => set({ category: e.target.value })}>
+            <option value="">Barcha turlar</option>
             {m.categories.map((c) => (
               <option key={c.id} value={String(c.id)}>{c.name}</option>
             ))}
           </select>
         </label>
         <label className={LABEL}>
-          Spent by
-          <select aria-label="Filter by who spent it" className={CONTROL} value={filter.spentBy} onChange={(e) => set({ spentBy: e.target.value })}>
-            <option value="">Everyone</option>
+          Sarflagan xodim
+          <select aria-label="Sarflagan xodim bo'yicha filtr" className={CONTROL} value={filter.spentBy} onChange={(e) => set({ spentBy: e.target.value })}>
+            <option value="">Barchasi</option>
             {m.staff.map((s) => (
               <option key={s.id} value={String(s.id)}>{s.name}</option>
             ))}
           </select>
         </label>
         <Segmented<View>
-          label="Expenses or the archive"
+          label="Xarajatlar yoki arxiv"
           size="sm"
           value={view}
           onChange={(v) => set({ archived: v === "archive" })}
           options={[
-            { value: "current", label: "Expenses" },
-            { value: "archive", label: "Archive" },
+            { value: "current", label: "Xarajatlar" },
+            { value: "archive", label: "Arxiv" },
           ]}
         />
         <span className="flex-1" />
-        {manage ? <Btn onClick={() => setEditing((open) => !open)}>Categories</Btn> : null}
+        {manage ? <Btn onClick={() => setEditing((open) => !open)}>Xarajat turlari</Btn> : null}
         {manage ? (
           <Btn primary disabled={!m.open || adding} onClick={() => setAdding(true)}>
-            Add an expense
+            Xarajat qo&apos;shish
           </Btn>
         ) : null}
       </div>
       {manage && !m.open ? (
-        <p className="text-[13px] text-ms-fg-3">Expenses are entered here from the cutover; until then lc-up keeps them. The categories can be set up now.</p>
+        <p className="text-[13px] text-ms-fg-3">
+          Xarajatlar lc-up&apos;dan o&apos;tilgandan keyin shu yerda kiritiladi; ungacha lc-up&apos;da yuritiladi. Xarajat
+          turlarini hozir sozlash mumkin.
+        </p>
       ) : null}
       {editing ? <CategoriesEditor meta={m} onClose={() => setEditing(false)} /> : null}
       {adding ? <ExpenseForm meta={m} onClose={() => setAdding(false)} /> : null}
@@ -326,7 +329,7 @@ function ExpenseTable({
   if (!data.rows.length) {
     return (
       <p className={cn(BOX, "px-4 py-4 text-[14px] text-ms-fg-3")}>
-        {archive ? `No voided expenses for ${range}.` : `No expenses for ${range}.`}
+        {archive ? `${range}: bekor qilingan xarajatlar yo'q.` : `${range}: xarajatlar yo'q.`}
       </p>
     );
   }
@@ -335,30 +338,30 @@ function ExpenseTable({
   return (
     <>
       <p className="text-[14px] text-ms-fg-2">
-        <span className="tabular-nums">{data.count === 1 ? "1 expense" : `${data.count} expenses`}</span>
+        <span className="tabular-nums">{uzCount(data.count, "xarajat")}</span>
         {" · "}
-        {archive ? "Voided" : "Total"} <span className="font-semibold tabular-nums text-ms-fg">{som(data.total)}</span>
+        {archive ? "Bekor qilingan:" : "Jami:"} <span className="font-semibold tabular-nums text-ms-fg">{som(data.total)}</span>
         {data.by_category.length > 1 ? <> · {data.by_category.map((c) => `${c.name} ${signedAmount(c.total)}`).join(" · ")}</> : null}
-        {data.truncated ? " · the newest 1,000 are listed" : null}
+        {data.truncated ? ` · eng yangi ${uzNumber(1000)} tasi ko'rsatilgan` : null}
       </p>
       <div className={cn(BOX, "overflow-x-auto")}>
         <table className={TABLE}>
           <caption className="sr-only">
-            {archive ? "Voided expenses" : "Expenses"}, {range}
+            {archive ? "Bekor qilingan xarajatlar" : "Xarajatlar"}, {range}
           </caption>
           <thead>
             <tr>
-              <th scope="col" className={TH}>Date</th>
-              <th scope="col" className={TH}>Category</th>
-              <th scope="col" className={TH_R}>Amount, {SOM}</th>
-              <th scope="col" className={TH}>Method</th>
-              <th scope="col" className={TH}>Spent by</th>
-              <th scope="col" className={TH}>What for</th>
-              <th scope="col" className={TH}>{archive ? "Voided" : "Entered by"}</th>
-              {archive ? <th scope="col" className={TH}>Why</th> : null}
+              <th scope="col" className={TH}>Sana</th>
+              <th scope="col" className={TH}>Xarajat turi</th>
+              <th scope="col" className={TH_R}>Summa, {SOM}</th>
+              <th scope="col" className={TH}>To&apos;lov usuli</th>
+              <th scope="col" className={TH}>Sarflagan xodim</th>
+              <th scope="col" className={TH}>Nima uchun</th>
+              <th scope="col" className={TH}>{archive ? "Bekor qilingan" : "Kiritgan"}</th>
+              {archive ? <th scope="col" className={TH}>Sabab</th> : null}
               {!archive && manage ? (
                 <th scope="col" className={TH}>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">Amallar</span>
                 </th>
               ) : null}
             </tr>
@@ -419,9 +422,9 @@ function ExpenseLine({
                 type="button"
                 className={TEXT_BUTTON}
                 onClick={() => onVoid(row.id)}
-                aria-label={`Void the ${row.category.name} expense of ${day(row.day)}`}
+                aria-label={`Bekor qilish: ${row.category.name}, ${day(row.day)}`}
               >
-                Void
+                Bekor qilish
               </button>
             )}
           </td>

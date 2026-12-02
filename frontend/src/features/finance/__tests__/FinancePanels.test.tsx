@@ -1,7 +1,7 @@
 /**
  * /ops/finance: the overview's totals and groups, a month's payments with refunds marked, and a failed read that
- * must not look like "nothing here". Amounts are signed numbers only — "−150 000", "3 000" — with "so’m" in the
- * column's head (owner, 22 Nov 2026). The Debtors tab has its own file (DebtorsPanel.test.tsx).
+ * must not look like "nothing here". Amounts are signed numbers only — "−150 000", "3 000" — with "so'm" in the
+ * column's head (owner, 22 Nov 2026). Every word is Uzbek (console-uz, 2 Dec 2026). The Debtors tab has its own file (DebtorsPanel.test.tsx).
  */
 import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -102,15 +102,17 @@ describe("finance overview", () => {
     await mount(<FinanceOverviewPanel month="2026-10" />, { "/lcup/finance/summary/": SUMMARY });
     expect(get).toHaveBeenCalledWith("/lcup/finance/summary/", { params: { month: "2026-10" } });
     const text = host.textContent ?? "";
-    expect(text).toContain("Debt freeze: on — from day 6 of each month");
-    expect(text).toContain("Owed in total");
-    expect(text).toMatch(/2 500 000\s*so’m/); // a tile: the number, its unit beside it
-    expect(text).toMatch(/4 200 000\s*so’m/);
-    expect(text).toMatch(/300 000\s*so’m/);
-    // A total is not a balance: no "Paid" word beside it.
-    expect(text).not.toContain("Paid in");
-    expect(text).toContain("Cash");
-    expect(text).toContain("Card");
+    expect(text).toContain("Qarz uchun muzlatish: yoqilgan — har oyning 6-kunidan");
+    expect(text).toContain("Jami qarz");
+    expect(text).toMatch(/2 500 000\s*so'm/); // a tile: the number, its unit beside it
+    expect(text).toMatch(/4 200 000\s*so'm/);
+    expect(text).toMatch(/300 000\s*so'm/);
+    // A total is not a balance: no "Paid" word ("To'langan") beside it.
+    expect(text).not.toContain("To'langan");
+    // lc-up's own names for the methods, as stored.
+    expect(text).toContain("Naqd pul");
+    expect(text).toContain("Plastik karta");
+    expect(text).toContain("Oktabr, 2026");
     const row = [...host.querySelectorAll("tbody tr")].find((tr) => tr.textContent?.includes("Junior G21 | Math"));
     expect(row?.textContent).toContain("Vali Karimov");
     expect(row?.textContent).toContain("600 000");
@@ -124,18 +126,20 @@ describe("finance overview", () => {
     await mount(<FinanceOverviewPanel month="2026-10" />, {
       "/lcup/finance/summary/": { ...SUMMARY, freeze: { enabled: false, day: 6 } },
     });
-    expect(host.textContent).toContain("Debt freeze: off");
+    expect(host.textContent).toContain("Qarz uchun muzlatish: o'chirilgan");
   });
 });
 
 describe("the overview's findings", () => {
   it("names the group that owes the most, and the method most money came by", () => {
     expect(debtFinding([{ label: "G1", value: 300_000 }, { label: "G2", value: 900_000 }, { label: "G3", value: 0 }])).toBe(
-      "G2 is owed the most: 900 000 so’m, 75% of the whole.",
+      "Eng ko'p qarz G2 guruhida: 900 000 so'm, umumiy qarzning 75%.",
     );
-    expect(debtFinding([{ label: "G1", value: 300_000 }])).toBe("Only G1 is owed: 300 000 so’m.");
-    expect(debtFinding([{ label: "G1", value: 0 }])).toBe("No group is owed anything.");
-    expect(methodFinding([{ label: "Cash", value: 600 }, { label: "Card", value: 200 }])).toBe("Cash brought 75% of the month's payments.");
+    expect(debtFinding([{ label: "G1", value: 300_000 }])).toBe("Faqat G1 guruhida qarz bor: 300 000 so'm.");
+    expect(debtFinding([{ label: "G1", value: 0 }])).toBe("Hech bir guruhda qarz yo'q.");
+    expect(methodFinding([{ label: "Naqd pul", value: 600 }, { label: "Plastik karta", value: 200 }])).toBe(
+      "Oy to'lovlarining 75% Naqd pul orqali kelgan.",
+    );
     expect(methodFinding([])).toBe("");
   });
 });
@@ -152,27 +156,30 @@ describe("payments", () => {
     expect(get).toHaveBeenCalledWith("/lcup/finance/payments/", { params: { month: "2026-10" } });
 
     const refund = [...host.querySelectorAll("tbody tr")].find((tr) => tr.textContent?.includes("Malika Saidova"));
-    expect(refund?.textContent).toContain("Refund");
+    expect(refund?.textContent).toContain("Qaytarish");
     expect(refund?.textContent).toContain("−150 000");
-    expect(refund?.textContent).toContain("Bank transfer");
+    expect(refund?.textContent).toContain("Bank hisobi");
+    expect(refund?.textContent).toContain("10-oktabr, 2026");
 
     const unknownMethod = [...host.querySelectorAll("tbody tr")].find((tr) => tr.textContent?.includes("Bobur Aliev"));
     expect(unknownMethod?.textContent).toContain("Payme");
 
     const text = host.textContent ?? "";
-    expect(text).toContain("Payments 650 000");
-    expect(text).toContain("Refunds −150 000");
-    expect(text).toContain("Net 500 000");
+    expect(text).toContain("3 ta yozuv");
+    expect(text).toContain("To'lovlar 650 000");
+    expect(text).toContain("Qaytarishlar −150 000");
+    expect(text).toContain("Sof 500 000");
   });
 
   it("shows an error, not the empty state, when the month does not load", async () => {
     await mount(<PaymentsPanel month="2026-10" />, { "/lcup/finance/payments/": new Error("boom") });
-    expect(host.textContent).toContain("This did not load");
-    expect(host.textContent).not.toContain("No payments in");
+    expect(host.textContent).toContain("Xatolik yuz berdi: ma'lumot yuklanmadi");
+    expect(host.textContent).toContain("Qayta urinish");
+    expect(host.textContent).not.toContain("uchun to'lovlar yo'q");
   });
 
   it("is calm when a month has no payments", async () => {
     await mount(<PaymentsPanel month="2026-09" />, { "/lcup/finance/payments/": [] });
-    expect(host.textContent).toContain("No payments in September 2026");
+    expect(host.textContent).toContain("Sentabr, 2026 uchun to'lovlar yo'q");
   });
 });
