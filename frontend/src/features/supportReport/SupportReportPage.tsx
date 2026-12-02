@@ -66,7 +66,7 @@ export function SupportReportPage() {
         // Never fall back to an empty payload. "No sessions this month" where a request failed
         // is a lie about a support teacher's month, and this page is read to judge one.
         setReport(null);
-        setError(errText(e, "Could not load the monthly support report."));
+        setError(errText(e, "Xatolik yuz berdi: oylik support hisoboti yuklanmadi."));
         // The history is a separate request and may well succeed; it just opens unfiltered
         // rather than on a month nobody could tell it.
         settleSeed(null);
@@ -89,17 +89,17 @@ export function SupportReportPage() {
     months.length > 0 ? (
       <label className="flex items-center gap-2 text-[14px] font-medium text-ms-fg-2">
         <Icon name="cal" size="sm" className="text-ms-fg-3" />
-        <span className="sr-only sm:not-sr-only">Month</span>
+        <span className="sr-only sm:not-sr-only">Oy</span>
         <span className="block w-48">
           <select
             className={CONTROL}
             value={pickerMonth}
             onChange={(e) => setMonth(e.target.value || null)}
-            aria-label="Report month"
+            aria-label="Hisobot oyi"
           >
             {/* A control whose value matches no option renders blank, which reads as a broken
                 picker rather than as the honest answer it is. */}
-            {pickerMonth ? null : <option value="">No month with sessions</option>}
+            {pickerMonth ? null : <option value="">Mashg&apos;ulotli oy yo&apos;q</option>}
             {monthOptions(months)}
           </select>
         </span>
@@ -160,7 +160,7 @@ export function SupportReportPage() {
 
       <div className="flex justify-end">
         <Button variant="secondary" size="sm" icon="refresh" onClick={() => void load(month)}>
-          Refresh the month
+          Oyni yangilash
         </Button>
       </div>
     </div>

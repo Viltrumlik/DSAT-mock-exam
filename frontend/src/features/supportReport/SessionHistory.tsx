@@ -159,7 +159,7 @@ export function SessionHistory({
         // Never fall back to an empty payload: a failed request that renders as "no sessions"
         // is a lie about the school, and this page is read to judge how a desk is running.
         setData(null);
-        setError(errText(e, "Could not load the session history."));
+        setError(errText(e, "Xatolik yuz berdi: mashg'ulotlar tarixi yuklanmadi."));
       } finally {
         if (id === requestId.current) setLoading(false);
       }
@@ -217,7 +217,7 @@ export function SessionHistory({
     () => [
       {
         key: "when",
-        header: "When",
+        header: "Qachon",
         className: "w-[150px]",
         cell: (row) => (
           <div>
@@ -233,7 +233,7 @@ export function SessionHistory({
       },
       {
         key: "teacher",
-        header: "Support teacher",
+        header: "Yordamchi o'qituvchi",
         cell: (row) => (
           <span className="font-medium leading-snug text-ms-fg">
             {personName(row.support_teacher)}
@@ -242,7 +242,7 @@ export function SessionHistory({
       },
       {
         key: "student",
-        header: "Student",
+        header: "Talaba",
         cell: (row) => (
           <div className="min-w-0">
             <button
@@ -252,7 +252,7 @@ export function SessionHistory({
                 setStudent({ id: row.student_id, name: personName(row.student) });
               }}
               className="ms-transition rounded-[6px] text-left leading-snug text-ms-fg underline decoration-ms-border-strong underline-offset-2 hover:text-ms-primary-text hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ms-ring"
-              title={`Show only ${personName(row.student)}'s support sessions`}
+              title={`Faqat shu talabaning mashg'ulotlari: ${personName(row.student)}`}
             >
               {personName(row.student)}
             </button>
@@ -260,7 +260,7 @@ export function SessionHistory({
                 session on the row reads, so it is shown rather than filed away. */}
             {row.invited_by ? (
               <span className="block text-[12px] text-ms-fg-3">
-                Invited by {personName(row.invited_by)}
+                Taklif qilgan: {personName(row.invited_by)}
               </span>
             ) : null}
           </div>
@@ -268,22 +268,22 @@ export function SessionHistory({
       },
       {
         key: "classroom",
-        header: "Class",
+        header: "Guruh",
         cell: (row) =>
           row.classroom_name ? (
             <span className="text-ms-fg">{row.classroom_name}</span>
           ) : (
             <span
               className="text-ms-fg-3"
-              title="This booking was never attributed to a class. Eligibility only needs a shared classroom; the attribution is what the reward ledger uses."
+              title="Bu bron hech qachon guruhga biriktirilmagan. Huquq uchun umumiy guruh yetarli; biriktirishni esa mukofotlar hisobi ishlatadi."
             >
-              No class
+              Guruhsiz
             </span>
           ),
       },
       {
         key: "topic",
-        header: "Topic",
+        header: "Mavzu",
         className: "min-w-[220px]",
         cell: (row) => {
           const t = topicText(row);
@@ -296,7 +296,7 @@ export function SessionHistory({
       },
       {
         key: "status",
-        header: "Status",
+        header: "Holat",
         className: "w-[150px]",
         cell: (row) => {
           const { label, tone } = sessionStatusLabel(row);
@@ -305,7 +305,7 @@ export function SessionHistory({
       },
       {
         key: "settled",
-        header: "Settled by",
+        header: "Kim belgiladi",
         className: "w-[170px]",
         cell: (row) =>
           row.settled_by ? (
@@ -324,8 +324,8 @@ export function SessionHistory({
               className="text-ms-fg-3"
               title={
                 row.is_unsettled
-                  ? "Nobody has marked who came. Until somebody does, this session pays nobody."
-                  : "Not settled — this hour has not happened yet."
+                  ? "Kim kelgani belgilanmagan. Kimdir belgilamaguncha bu mashg'ulot hech kimga ball bermaydi."
+                  : "Belgilanmagan — bu soat hali kelmagan."
               }
             >
               &mdash;
@@ -343,20 +343,20 @@ export function SessionHistory({
   return (
     <div ref={heading}>
       <SectionCard
-        title="Session history"
-        description="Every support hour that was booked, and what became of it. Newest first."
+        title="Mashg'ulotlar tarixi"
+        description="Band qilingan har bir support soati va uning natijasi. Eng yangilari birinchi."
       >
         {/* The filters stay mounted through every branch. A reader whose request failed, or
             whose filter matched nothing, needs the controls that got them there. */}
         <div className="flex flex-wrap items-end gap-3 border-b border-ms-line px-5 py-4">
           <label className="min-w-[11rem] flex-1">
-            <span className={FIELD_LABEL}>Support teacher</span>
+            <span className={FIELD_LABEL}>Yordamchi o&apos;qituvchi</span>
             <select
               className={CONTROL}
               value={teacher == null ? "" : String(teacher)}
               onChange={(e) => refine(setTeacher)(e.target.value ? Number(e.target.value) : null)}
             >
-              <option value="">Everyone</option>
+              <option value="">Hamma</option>
               {teacherOptions.map((t) => (
                 <option key={t.support_teacher_id} value={t.support_teacher_id}>
                   {personName(t.support_teacher)}
@@ -366,13 +366,13 @@ export function SessionHistory({
           </label>
 
           <label className="min-w-[11rem] flex-1">
-            <span className={FIELD_LABEL}>Status</span>
+            <span className={FIELD_LABEL}>Holat</span>
             <select
               className={CONTROL}
               value={status}
               onChange={(e) => refine(setStatus)((e.target.value || "") as HistoryStatus | "")}
             >
-              <option value="">Any status</option>
+              <option value="">Har qanday holat</option>
               {statusOptions.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -382,10 +382,10 @@ export function SessionHistory({
           </label>
 
           <label className="min-w-[9.5rem]">
-            <span className={FIELD_LABEL}>From</span>
+            <span className={FIELD_LABEL}>Dan</span>
             <input
               type="date"
-              aria-label="Sessions from"
+              aria-label="Mashg'ulotlar (dan)"
               className={CONTROL}
               value={from}
               max={to || undefined}
@@ -394,10 +394,10 @@ export function SessionHistory({
           </label>
 
           <label className="min-w-[9.5rem]">
-            <span className={FIELD_LABEL}>To</span>
+            <span className={FIELD_LABEL}>Gacha</span>
             <input
               type="date"
-              aria-label="Sessions to"
+              aria-label="Mashg'ulotlar (gacha)"
               className={CONTROL}
               value={to}
               min={from || undefined}
@@ -406,7 +406,7 @@ export function SessionHistory({
           </label>
 
           <label className="min-w-[11rem] flex-1">
-            <span className={FIELD_LABEL}>Student</span>
+            <span className={FIELD_LABEL}>Talaba</span>
             <select
               className={CONTROL}
               value={student == null ? "" : String(student.id)}
@@ -416,7 +416,7 @@ export function SessionHistory({
                 refine(setStudent)(found ?? null);
               }}
             >
-              <option value="">Everyone</option>
+              <option value="">Hamma</option>
               {students.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -427,7 +427,7 @@ export function SessionHistory({
 
           {filtered ? (
             <Button variant="secondary" icon="undo" onClick={reset}>
-              Clear
+              Tozalash
             </Button>
           ) : null}
         </div>
@@ -443,11 +443,11 @@ export function SessionHistory({
           <div className="px-5">
             <EmptyPanel
               icon={filtered ? "filter" : "ms-support"}
-              title={filtered ? "No sessions match these filters" : "No support sessions yet"}
+              title={filtered ? "Bu filtrlarga mos mashg'ulot yo'q" : "Hali support mashg'uloti yo'q"}
               body={
                 filtered
-                  ? "Nothing was booked under this combination. Widen the dates, or clear the filters to see the whole history."
-                  : "No student has booked a support hour yet. Every booking made from the students' calendar shows up here."
+                  ? "Bu tanlovda hech narsa band qilinmagan. Sanalarni kengaytiring yoki butun tarixni ko'rish uchun filtrlarni tozalang."
+                  : "Hali hech bir talaba support soatini band qilmagan. Talabalar kalendaridan qilingan har bir bron shu yerda chiqadi."
               }
             />
           </div>
@@ -463,7 +463,7 @@ export function SessionHistory({
               <p className="text-[13px] text-ms-fg-3">
                 <span className="tabular-nums">{pageRange(offset, shown, data.count)}</span>
                 <span className="ml-1">
-                  {data.count === 1 ? "session" : "sessions"}
+                  ta mashg&apos;ulot
                 </span>
               </p>
               {canPrev || canNext ? (
@@ -475,7 +475,7 @@ export function SessionHistory({
                     disabled={!canPrev}
                     onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
                   >
-                    Newer
+                    Yangiroq
                   </Button>
                   {/* The arrow after the word, as the old pager had it: the kit's Button draws only a leading one. */}
                   <button
@@ -484,7 +484,7 @@ export function SessionHistory({
                     onClick={() => setOffset(offset + PAGE_SIZE)}
                     className={buttonClass({ variant: "secondary", size: "sm" })}
                   >
-                    Older
+                    Eskiroq
                     <Icon name="right" size="sm" />
                   </button>
                 </div>
@@ -493,9 +493,9 @@ export function SessionHistory({
             {status === STATUS_UNSETTLED ? (
               <div className="border-t border-ms-line px-5 py-3">
                 <Note>
-                  These are the {plural(data.count, "session")} behind the banner above:{" "}
-                  {UNSETTLED_LABEL.toLowerCase()}, so {data.count === 1 ? "it" : "they"} paid
-                  nobody. The support teacher settles them from their own diary.
+                  Bular yuqoridagi bannerdagi {plural(data.count, "mashg'ulot")}:{" "}
+                  {UNSETTLED_LABEL.toLowerCase()}, shuning uchun hech kimga ball bermagan. Yordamchi
+                  o&apos;qituvchi ularni o&apos;z kundaligidan belgilaydi.
                 </Note>
               </div>
             ) : null}

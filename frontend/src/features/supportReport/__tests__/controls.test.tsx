@@ -164,38 +164,38 @@ afterEach(() => {
 describe("SupportReportPage — the month", () => {
   it("offers every month in the picker and asks for the one picked", async () => {
     await render();
-    const picker = host.querySelector('select[aria-label="Report month"]') as HTMLSelectElement;
-    expect([...picker.options].map((o) => o.textContent)).toEqual(["September 2026", "August 2026"]);
+    const picker = host.querySelector('select[aria-label="Hisobot oyi"]') as HTMLSelectElement;
+    expect([...picker.options].map((o) => o.textContent)).toEqual(["Sentabr 2026", "Avgust 2026"]);
     expect(picker.value).toBe("2026-09");
 
     monthly.mockResolvedValue(report({ month: "2026-08" }));
     await setValue(picker, "2026-08");
     expect(monthly).toHaveBeenLastCalledWith("2026-08");
-    expect(text()).toContain("The desk in August 2026");
+    expect(text()).toContain("Avgust 2026: support soatlari");
   });
 
   it("Refresh the month asks again for the same month", async () => {
     await render();
     const before = monthly.mock.calls.length;
-    await click(button("Refresh the month"));
+    await click(button("Oyni yangilash"));
     expect(monthly.mock.calls.length).toBe(before + 1);
     expect(monthly).toHaveBeenLastCalledWith(null);
   });
 
   it("puts the unsettled count in an attention tile, and the six headline figures", async () => {
     await render();
-    for (const words of ["Attendance", "Sessions held", "Students who came", "Did not attend", "Cancelled", "Not settled yet"]) {
+    for (const words of ["Davomat", "O'tkazilgan mashg'ulotlar", "Kelgan talabalar", "Did not attend", "Cancelled", "Hali belgilanmagan"]) {
       expect(text()).toContain(words);
     }
-    expect(text()).toContain("This month's hours that paid nobody");
+    expect(text()).toContain("Bu oyning hech kimga ball bermagan soatlari");
   });
 });
 
 describe("SupportReportPage — the backlog notice", () => {
   it("Show me which filters the history to every unsettled session, all time", async () => {
     await render();
-    expect(text()).toContain("3 support sessions have never been settled");
-    await click(button("Show me which"));
+    expect(text()).toContain("3 ta support mashg'uloti hech qachon belgilanmagan");
+    await click(button("Qaysilarini ko'rsatish"));
     const call = lastSessions();
     expect(call.status).toBe("UNSETTLED");
     expect(call.teacher).toBeNull();
@@ -205,12 +205,12 @@ describe("SupportReportPage — the backlog notice", () => {
 
   it("an owner's chip filters the history to that teacher's", async () => {
     await render();
-    const chip = [...host.querySelectorAll("button")].find((b) => b.title.startsWith("Show Dilafruz Ibrokhimjonova's"));
+    const chip = [...host.querySelectorAll("button")].find((b) => b.title.startsWith("Quyidagi tarixda ko'rsatish: Dilafruz Ibrokhimjonova"));
     await click(chip);
     const call = lastSessions();
     expect(call.status).toBe("UNSETTLED");
     expect(call.teacher).toBe(7);
-    expect(text()).toContain("These are the 1 session behind the banner above");
+    expect(text()).toContain("Bular yuqoridagi bannerdagi 1 ta mashg'ulot");
   });
 });
 
@@ -219,54 +219,54 @@ describe("SupportReportPage — the history", () => {
     await render();
     expect(text()).toContain("Did not attend");
     // The status pill carries its explanation for a screen reader.
-    expect(text()).toContain("The seat was taken and the student did not turn up. It pays nothing.");
+    expect(text()).toContain("Joy band qilingan, lekin talaba kelmadi. Ball berilmaydi.");
 
-    await setValue(filter("Support teacher"), "7");
+    await setValue(filter("Yordamchi o'qituvchi"), "7");
     expect(lastSessions()).toMatchObject({ teacher: 7, offset: 0, limit: 50 });
 
-    await setValue(filter("Status"), "NO_SHOW");
+    await setValue(filter("Holat"), "NO_SHOW");
     expect(lastSessions()).toMatchObject({ teacher: 7, status: "NO_SHOW" });
 
-    await setValue(filter("From"), "2026-09-05");
+    await setValue(filter("Dan"), "2026-09-05");
     expect(lastSessions()).toMatchObject({ from: "2026-09-05", to: "2026-09-30" });
-    expect((filter("To") as HTMLInputElement).min).toBe("2026-09-05");
+    expect((filter("Gacha") as HTMLInputElement).min).toBe("2026-09-05");
 
-    await click(button("Clear"));
+    await click(button("Tozalash"));
     expect(lastSessions()).toMatchObject({ teacher: null, status: null, from: null, to: null, student: null, offset: 0 });
-    expect(button("Clear")).toBeNull();
+    expect(button("Tozalash")).toBeNull();
   });
 
   it("a student's name filters to that student", async () => {
     await render();
     await click([...host.querySelectorAll("tbody button")].find((b) => b.textContent === "Aziza K"));
     expect(lastSessions().student).toBe(21);
-    expect((filter("Student") as HTMLSelectElement).value).toBe("21");
+    expect((filter("Talaba") as HTMLSelectElement).value).toBe("21");
   });
 
   it("pages Older and Newer by fifty", async () => {
     sessions.mockResolvedValue(history({ count: 120, has_more: true }));
     await render();
-    expect((button("Newer") as HTMLButtonElement).disabled).toBe(true);
+    expect((button("Yangiroq") as HTMLButtonElement).disabled).toBe(true);
 
-    await click(button("Older"));
+    await click(button("Eskiroq"));
     expect(lastSessions().offset).toBe(50);
-    await click(button("Newer"));
+    await click(button("Yangiroq"));
     expect(lastSessions().offset).toBe(0);
   });
 
   it("tells an empty filter apart from a failed request", async () => {
     await render();
     sessions.mockResolvedValue(history({ results: [], count: 0 }));
-    await setValue(filter("Status"), "HELD");
-    expect(text()).toContain("No sessions match these filters");
+    await setValue(filter("Holat"), "HELD");
+    expect(text()).toContain("Bu filtrlarga mos mashg'ulot yo'q");
 
     sessions.mockRejectedValue(new Error("boom"));
-    await setValue(filter("Status"), "NO_SHOW");
-    expect(text()).toContain("Could not load the session history.");
-    expect(text()).not.toContain("No sessions match these filters");
+    await setValue(filter("Holat"), "NO_SHOW");
+    expect(text()).toContain("Xatolik yuz berdi: mashg'ulotlar tarixi yuklanmadi.");
+    expect(text()).not.toContain("Bu filtrlarga mos mashg'ulot yo'q");
 
     sessions.mockResolvedValue(history());
-    await click(button("Try again"));
+    await click(button("Qayta urinish"));
     expect(text()).toContain("Aziza K");
   });
 });

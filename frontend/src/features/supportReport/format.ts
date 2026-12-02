@@ -12,6 +12,7 @@
  * 3. **The backlog is stated in what it costs**, not in a count. "32 sessions" is a number;
  *    "32 sessions that paid nobody" is the finding.
  */
+import { uzCount, uzDate, uzMonth } from "@/features/console/ui";
 import { SCHOOL_TIME_ZONE } from "@/lib/schoolTime";
 import type {
   MonthKey,
@@ -26,7 +27,7 @@ import { STATUS_UNSETTLED } from "./types";
 export const NO_VALUE = "—";
 
 /** What a name column shows when the payload has no name for somebody. */
-export const UNNAMED = "Unnamed";
+export const UNNAMED = "Nomsiz";
 
 export function personName(name: string | null | undefined): string {
   return name?.trim() || UNNAMED;
@@ -76,20 +77,19 @@ export function attendanceReason(
 ): string {
   if (counts.unsettled > 0) {
     return (
-      `Nothing here was settled, so there is no attendance rate to compute. ` +
-      `${plural(counts.unsettled, "session")} in this month ` +
-      `${counts.unsettled === 1 ? "is" : "are"} still waiting for somebody to mark who came.`
+      `Bu yerda hech narsa belgilanmagan, shuning uchun davomat foizini hisoblab bo'lmaydi. ` +
+      `Bu oyda ${plural(counts.unsettled, "mashg'ulot")} hali kim kelganini belgilashni kutmoqda.`
     );
   }
   if (counts.bookings === 0) {
-    return "No hours were booked here, so there is nothing to compute a rate over.";
+    return "Bu yerda hech qanday soat band qilinmagan, shuning uchun foiz hisoblanmaydi.";
   }
-  return "Nobody was marked as attending or missing, so there is nothing to compute a rate over.";
+  return "Hech kim kelgan yoki kelmagan deb belgilanmagan, shuning uchun foiz hisoblanmaydi.";
 }
 
 /** "9 of 12" — the counts a rate is made of, always shown beside it. */
 export function formatShare(numerator: number, denominator: number): string {
-  return `${numerator} of ${denominator}`;
+  return `${numerator} / ${denominator}`;
 }
 
 /* ── status ─────────────────────────────────────────────────────────────────────────── */
@@ -103,11 +103,11 @@ export function formatShare(numerator: number, denominator: number): string {
  * server cannot label on its own: see {@link UNSETTLED_LABEL}.
  */
 export const STATUS_LABEL: Record<SupportStatus, string> = {
-  BOOKED: "Booked",
-  HELD: "Held",
-  LATE: "Attended late",
-  NO_SHOW: "Did not attend",
-  CANCELLED: "Cancelled",
+  BOOKED: "Band qilingan",
+  HELD: "O'tkazildi",
+  LATE: "Kechikib keldi",
+  NO_SHOW: "Kelmadi",
+  CANCELLED: "Bekor qilingan",
 };
 
 /**
@@ -117,7 +117,7 @@ export const STATUS_LABEL: Record<SupportStatus, string> = {
  * *hour* rather than of its status: the same `BOOKED` is next Tuesday's appointment on one row
  * and August's unfinished paperwork on another. `is_unsettled` is what tells them apart.
  */
-export const UNSETTLED_LABEL = "Not settled yet";
+export const UNSETTLED_LABEL = "Hali belgilanmagan";
 
 export type StatusTone = "held" | "late" | "missed" | "cancelled" | "unsettled" | "upcoming";
 
@@ -144,13 +144,13 @@ export function sessionStatusLabel(
 
 /** What each outcome means, on hover. Written for somebody who does not run the desk. */
 export const STATUS_NOTE: Record<StatusTone, string> = {
-  held: "The support teacher confirmed the student came. This is the only outcome that pays points.",
-  late: "The student came, but late. It counts as attended and pays nothing — the student was told why.",
-  missed: "The seat was taken and the student did not turn up. It pays nothing.",
-  cancelled: "Called off before the hour, so the seat went back to the calendar.",
+  held: "Yordamchi o'qituvchi talaba kelganini tasdiqladi. Ball beradigan yagona natija shu.",
+  late: "Talaba keldi, lekin kechikdi. Kelgan deb hisoblanadi, ball berilmaydi — talabaga sababi aytilgan.",
+  missed: "Joy band qilingan, lekin talaba kelmadi. Ball berilmaydi.",
+  cancelled: "Soatdan oldin bekor qilingan, joy kalendarga qaytgan.",
   unsettled:
-    "This hour has already passed and nobody marked who came, so it paid nobody — not the student, not anyone. It stays that way until the support teacher settles it.",
-  upcoming: "Still to come. Nothing is owed on it yet.",
+    "Bu soat o'tib ketgan, lekin kim kelgani belgilanmagan, shuning uchun hech kimga ball berilmagan — na talabaga, na boshqa birovga. Yordamchi o'qituvchi belgilamaguncha shunday qoladi.",
+  upcoming: "Hali oldinda. Hozircha u bo'yicha hech narsa berilmaydi.",
 };
 
 /**
@@ -171,20 +171,6 @@ export const FALLBACK_STATUS_OPTIONS: StatusOption[] = [
 
 /* ── time ───────────────────────────────────────────────────────────────────────────── */
 
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 /**
  * `"2026-09"` → `"September 2026"`. An unparseable key is returned untouched.
@@ -197,8 +183,8 @@ export function monthLabel(month: MonthKey | null | undefined): string {
   if (!month) return "";
   const m = /^(\d{4})-(\d{2})$/.exec(month);
   if (!m) return month;
-  const name = MONTH_NAMES[Number(m[2]) - 1];
-  return name ? `${name} ${m[1]}` : month;
+  const name = uzMonth(Number(m[2]));
+  return name ? `${name[0].toUpperCase()}${name.slice(1)} ${m[1]}` : month;
 }
 
 /**
@@ -232,14 +218,7 @@ export function formatWhen(iso: string | null | undefined): string {
   if (!iso) return NO_VALUE;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return NO_VALUE;
-  return d.toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: SCHOOL_TIME_ZONE,
-  });
+  return `${uzDate(d)}, ${formatTime(iso)}`;
 }
 
 /** Just the date — "9 Sep 2026". Used where a time would be noise. */
@@ -247,9 +226,7 @@ export function formatDay(iso: string | null | undefined): string {
   if (!iso) return NO_VALUE;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return NO_VALUE;
-  return d.toLocaleDateString(undefined, {
-    day: "numeric", month: "short", year: "numeric", timeZone: SCHOOL_TIME_ZONE,
-  });
+  return uzDate(d);
 }
 
 /** "14:00" — the hour, on its own line under the date. "" when there is none. */
@@ -257,7 +234,7 @@ export function formatTime(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", timeZone: SCHOOL_TIME_ZONE });
+  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: SCHOOL_TIME_ZONE });
 }
 
 /**
@@ -278,24 +255,24 @@ export function ageInDays(iso: string | null | undefined, now: Date = new Date()
 /** "4 months ago", "23 days ago", "today" — the age of the oldest unsettled hour. */
 export function ageLabel(days: number | null): string {
   if (days == null) return "";
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 60) return `${days} days ago`;
-  return `${Math.round(days / 30)} months ago`;
+  if (days <= 0) return "bugun";
+  if (days === 1) return "kecha";
+  if (days < 60) return `${days} kun oldin`;
+  return `${Math.round(days / 30)} oy oldin`;
 }
 
 /* ── prose ──────────────────────────────────────────────────────────────────────────── */
 
 /** "1 session" / "3 sessions", and the same for students and hours. */
-export function plural(count: number, singular: string, pluralForm?: string): string {
-  return `${count} ${count === 1 ? singular : (pluralForm ?? `${singular}s`)}`;
+export function plural(count: number, noun: string): string {
+  return uzCount(count, noun);
 }
 
 /** "Aziza", "Aziza and Nodir", "Aziza, Nodir and Kamola" — names in a sentence. */
 export function nameList(names: readonly string[]): string {
   if (names.length === 0) return "";
   if (names.length === 1) return names[0];
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `${names.slice(0, -1).join(", ")} va ${names[names.length - 1]}`;
 }
 
 /**
@@ -307,11 +284,11 @@ export function nameList(names: readonly string[]): string {
  */
 export function teacherSubline(counts: SupportCounts): string {
   const parts = [
-    plural(counts.slots_published, "hour published", "hours published"),
-    plural(counts.bookings, "booking"),
+    `${plural(counts.slots_published, "soat")} e'lon qilingan`,
+    plural(counts.bookings, "bron"),
   ];
   if (counts.students_booked > 0) {
-    parts.push(plural(counts.students_booked, "student"));
+    parts.push(plural(counts.students_booked, "talaba"));
   }
   return parts.join(" · ");
 }
@@ -320,7 +297,7 @@ export function teacherSubline(counts: SupportCounts): string {
  * A blank topic is common — the field is optional at booking — and an empty cell leaves the
  * reader unsure whether nothing was typed or the report lost it.
  */
-export const NO_TOPIC = "No topic given";
+export const NO_TOPIC = "Mavzu ko'rsatilmagan";
 
 export function topicText(row: Pick<SupportSessionRow, "topic">): string | null {
   const t = row.topic?.trim();
@@ -330,5 +307,5 @@ export function topicText(row: Pick<SupportSessionRow, "topic">): string | null 
 /** "1–50 of 118" — where the visible page sits in the whole result set. */
 export function pageRange(offset: number, shown: number, count: number): string {
   if (count === 0) return "0";
-  return `${offset + 1}–${offset + shown} of ${count}`;
+  return `${offset + 1}–${offset + shown} / ${count}`;
 }
