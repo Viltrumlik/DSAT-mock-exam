@@ -256,7 +256,7 @@ export function DebtCard({ enabled, delay }: { enabled: boolean; delay: number }
               <Icon name="send" size="sm" />
               Qarz eslatmalari
             </Link>
-            <Link href="/ops/finance" className={buttonClass({ variant: "ghost", size: "sm" })}>
+            <Link href="/ops/finance/qarzdorlar" className={buttonClass({ variant: "ghost", size: "sm" })}>
               Moliyani ochish
             </Link>
           </div>

@@ -201,7 +201,7 @@ export function TodayStats({ desk, money, lessons, debtors }: { desk: boolean; m
           state={stateOf(debtors)}
           what="qarzdorlar ro'yxati"
           onRetry={() => void debtors.refetch()}
-          href="/ops/finance?tab=debtors"
+          href="/ops/finance/qarzdorlar"
           value={debt ? n(debt.students) : undefined}
           unit={debt ? "ta talaba" : undefined}
           tone={debt?.students ? "critical" : undefined}
@@ -342,7 +342,7 @@ export function DailyLists({
   if (money) {
     const debt = debtors.data ? debtTotals(debtors.data) : null;
     tiles.push({
-      href: "/ops/finance?tab=debtors",
+      href: "/ops/finance/qarzdorlar",
       label: "Qarzdorlar",
       icon: "wallet",
       state: stateOf(debtors),
