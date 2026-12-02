@@ -88,7 +88,7 @@ const STATUS = {
       finished_at: "2026-10-14T09:01:00+05:00",
       dry_run: true,
       ok: false,
-      counts: { groups_seen: 24, students_linked: 0 },
+      counts: { groups_seen: 24, students_linked: 0, groups_live: 3 },
       errors: [{ stage: "students", error: "timeout" }],
       alerts: ["3 groups have no teacher"],
     },
@@ -117,6 +117,7 @@ describe("lc-up status", () => {
     expect(run).toContain("Sinov");
     expect(run).toContain("Xatolar");
     expect(run).toContain("groups seen: 24");
+    expect(run).toContain("faol guruhlar: 3");
     expect(run).not.toContain("students linked");
     expect(run).toContain("3 groups have no teacher");
     expect(run).toContain("students: timeout");

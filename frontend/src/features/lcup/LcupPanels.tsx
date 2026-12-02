@@ -159,6 +159,50 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** A sync run's counters in Uzbek; a key this list does not know is shown as the server named it. */
+const COUNT_LABELS: Record<string, string> = {
+  groups: "guruhlar",
+  groups_live: "faol guruhlar",
+  groups_new_class_after_review: "ko'rib chiqilgach yangi guruh",
+  classes_updated: "yangilangan guruhlar",
+  classes_archived: "arxivlangan guruhlar",
+  classes_restored: "tiklangan guruhlar",
+  students: "talabalar",
+  students_needs_review: "ko'rib chiqiladigan talabalar",
+  teachers: "o'qituvchilar",
+  teachers_added: "qo'shilgan o'qituvchilar",
+  teachers_removed: "olib tashlangan o'qituvchilar",
+  teachers_support: "yordamchi o'qituvchilar",
+  teachers_needs_review: "ko'rib chiqiladigan o'qituvchilar",
+  teacher_accounts_created: "yaratilgan o'qituvchi akkauntlari",
+  accounts_created: "yaratilgan akkauntlar",
+  added: "qo'shildi",
+  removed: "olib tashlandi",
+  removed_unlinked: "bog'lanmaganlar olib tashlandi",
+  removals_held: "to'xtatilgan chiqarishlar",
+  reactivated: "qayta faollashtirildi",
+  unchanged: "o'zgarmadi",
+  new: "yangi",
+  gone: "yo'qolgan",
+  deleted: "o'chirilgan",
+  failed: "xato",
+  became_public: "ommaviyga o'tdi",
+  became_centre: "markazga o'tdi",
+  profile_updated: "profil yangilandi",
+  profile_phone_taken: "telefon band",
+  att_pushed: "yuborilgan davomat",
+  att_would_push: "yuboriladigan davomat",
+  att_unsent_no_account: "akkauntsiz yuborilmagan davomat",
+  absence_reasons: "kelmaslik sabablari",
+  payments: "to'lovlar",
+  payments_removed: "olib tashlangan to'lovlar",
+  payments_skipped: "o'tkazib yuborilgan to'lovlar",
+  balance: "balans",
+  debt_unfrozen: "qarzdan ochilganlar",
+  debt_freezes_held: "to'xtatilgan muzlatishlar",
+  seat_fields: "o'rin maydonlari",
+};
+
 function RunRow({ run }: { run: LcupRun }) {
   const counts = Object.entries(run.counts).filter(([, n]) => n);
   const quiet = !run.alerts.length && !run.errors.length;
@@ -168,7 +212,7 @@ function RunRow({ run }: { run: LcupRun }) {
       <td className={cn(TD, "text-ms-fg-3")}>{run.dry_run ? "Sinov" : "Sinxronlash"}</td>
       <td className={TD}>{run.ok ? <Pill tone="positive">Muvaffaqiyatli</Pill> : <Pill tone="critical">Xatolar</Pill>}</td>
       <td className={cn(TD_WRAP, "text-ms-fg-3")}>
-        {counts.length ? counts.map(([key, n]) => `${key.replace(/_/g, " ")}: ${n}`).join(" · ") : "—"}
+        {counts.length ? counts.map(([key, n]) => `${COUNT_LABELS[key] ?? key.replace(/_/g, " ")}: ${n}`).join(" · ") : "—"}
       </td>
       <td className={cn(TD_WRAP, quiet && "text-ms-fg-3")}>
         {quiet ? "—" : null}
@@ -491,7 +535,7 @@ export function GroupsPanel() {
             <th scope="col" className={TH}>Holat</th>
             <th scope="col" className={TH}>Bizdagi guruh</th>
             <th scope="col" className={TH}>
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">Amallar</span>
             </th>
           </>
         }
@@ -613,7 +657,7 @@ function PeopleTable({ people, kind }: { people: LcupPerson[]; kind: "students" 
           <th scope="col" className={TH}>{"Bog'langan akkaunt"}</th>
           <th scope="col" className={TH}>{"Mos kelishi mumkin"}</th>
           <th scope="col" className={TH}>
-            <span className="sr-only">Actions</span>
+            <span className="sr-only">Amallar</span>
           </th>
         </>
       }
