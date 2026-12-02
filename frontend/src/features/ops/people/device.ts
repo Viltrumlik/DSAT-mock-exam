@@ -1,5 +1,5 @@
 /**
- * "Chrome on Windows" out of a sign-in's user agent, for the person page's device list.
+ * "Chrome, Windows" out of a sign-in's user agent, for the person page's device list.
  *
  * Order matters in both lookups: Edge, Opera, Yandex and Samsung Internet all also say "Chrome",
  * Chrome also says "Safari", and Android and ChromeOS also say "Linux". The student's own device
@@ -34,7 +34,7 @@ const cut = (s: string) => (s.length > MAX ? `${s.slice(0, MAX - 1)}…` : s);
 
 export function describeDevice(ua: string): string {
   const s = (ua ?? "").trim();
-  if (!s) return "Unknown device";
+  if (!s) return "Noma'lum qurilma";
   // No "name/version" token at all: not a user agent, say it as it is.
   if (!s.includes("/")) return cut(s);
   // Every browser opens with "Mozilla/5.0" (old Opera with "Opera/"); anything else — the apps,
@@ -42,7 +42,7 @@ export function describeDevice(ua: string): string {
   if (!/^(Mozilla|Opera)\//.test(s)) return cut(s.split(/\s+/)[0]);
   const browser = first(BROWSERS, s);
   const os = first(SYSTEMS, s);
-  if (browser && os) return `${browser} on ${os}`;
-  if (os) return `Unknown browser on ${os}`;
-  return browser ?? "Unknown browser";
+  if (browser && os) return `${browser}, ${os}`;
+  if (os) return `Noma'lum brauzer, ${os}`;
+  return browser ?? "Noma'lum brauzer";
 }

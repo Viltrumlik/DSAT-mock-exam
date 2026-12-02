@@ -3,8 +3,8 @@ import type { PersonCore } from "./personApi";
 
 /**
  * A student's profile tabs in lc-up's order (Guruhlar, To'lovlar, Eslatma, Chegirma, Imtihonlar, Tarix, Xaridlar,
- * SMS, Mashqlar, Tanga/Kristal — lc-up structure, 22 Nov 2026), then our own Attendance and Security. Labels stay
- * English. A tab whose record this system does not keep says so in one line; it is never left out of the order.
+ * SMS, Mashqlar, Tanga/Kristal — lc-up structure, 22 Nov 2026), then our own Davomat and Xavfsizlik. The labels are
+ * lc-up's own words (console-uz, 2026-12-02). A tab whose record this system does not keep says so in one line; it is never left out of the order.
  */
 export type ProfileTab =
   | "groups"
@@ -21,18 +21,18 @@ export type ProfileTab =
   | "security";
 
 export const PROFILE_TAB_LABEL: Record<ProfileTab, string> = {
-  groups: "Groups",
-  payments: "Payments",
-  notes: "Notes",
-  discounts: "Discounts",
-  exams: "Exams",
-  history: "History",
-  purchases: "Purchases",
+  groups: "Guruhlar",
+  payments: "To'lovlar",
+  notes: "Eslatma",
+  discounts: "Chegirma",
+  exams: "Imtihonlar",
+  history: "Tarix",
+  purchases: "Xaridlar",
   sms: "SMS",
-  exercises: "Exercises",
-  coins: "Coins & crystals",
-  attendance: "Attendance",
-  security: "Security",
+  exercises: "Mashqlar",
+  coins: "Tanga/Kristal",
+  attendance: "Davomat",
+  security: "Xavfsizlik",
 };
 
 const ORDER: ProfileTab[] = [

@@ -32,7 +32,7 @@ export function EditStudentSheet({
   roles: readonly CanonicalRole[];
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title={readOnly ? "Student details" : "Edit student"} wide>
+    <Sheet open={open} onClose={onClose} title={readOnly ? "Talaba ma'lumotlari" : "Talabani tahrirlash"} wide>
       <PlainBoxes>
         <div className="flex flex-col gap-7">
           <PersonForm key={person.id} person={person} onSaved={onSaved} readOnly={readOnly} roles={roles} />

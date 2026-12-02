@@ -20,12 +20,13 @@ import { todayIso } from "@/features/ops/classrooms/seatsApi";
  * saving. One request id per open sheet: a double click or a retry is one row.
  */
 
-const TITLE: Record<EnterableKind, string> = { payment: "Take payment", refund: "Refund", adjust: "Edit balance" };
+const TITLE: Record<EnterableKind, string> = { payment: "To'lov qabul qilish", refund: "Qaytarish", adjust: "Tuzatish" };
 
+/** lc-up's stored names, shown as they are (the finance pages' `methodLabel` says the same words). */
 const METHODS = [
-  { value: "Naqd pul", label: "Cash" },
-  { value: "Plastik karta", label: "Card" },
-  { value: "Bank hisobi", label: "Transfer" },
+  { value: "Naqd pul", label: "Naqd pul" },
+  { value: "Plastik karta", label: "Plastik karta" },
+  { value: "Bank hisobi", label: "Bank hisobi" },
 ] as const;
 
 type Method = (typeof METHODS)[number]["value"];
@@ -84,13 +85,13 @@ function PaymentForm({
   const [note, setNote] = useState("");
   const [picked, setPicked] = useState<string | null>(groupName ?? null);
 
-  if (account.isPending) return <p className="text-[14px] text-ms-fg-3">Loading the account…</p>;
+  if (account.isPending) return <p className="text-[14px] text-ms-fg-3">Hisob yuklanmoqda…</p>;
   if (account.isError || !account.data) {
     return (
       <p role="alert" className="rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-3 py-2.5 text-[14px] text-ms-critical-fg">
-        Could not load the account.{" "}
+        Xatolik yuz berdi: hisob yuklanmadi.{" "}
         <button type="button" className="font-semibold underline-offset-2 hover:underline" onClick={() => void account.refetch()}>
-          Retry
+          Qayta urinish
         </button>
       </p>
     );
@@ -110,9 +111,9 @@ function PaymentForm({
   const month = monthPrice(seat);
   const chips = kind === "payment"
     ? [
-        debt > 0 ? { label: "Debt", value: debt } : null,
-        month > 0 ? { label: "1 month", value: month } : null,
-        debt > 0 && month > 0 ? { label: "Debt + 1 month", value: debt + month } : null,
+        debt > 0 ? { label: "Qarz", value: debt } : null,
+        month > 0 ? { label: "1 oy", value: month } : null,
+        debt > 0 && month > 0 ? { label: "Qarz + 1 oy", value: debt + month } : null,
       ].filter((c): c is { label: string; value: number } => c !== null)
     : [];
   const missingGroup = asks && !group;
@@ -136,7 +137,7 @@ function PaymentForm({
       },
       {
         onSuccess: () => {
-          push({ tone: "success", message: kind === "payment" ? `Payment saved for ${name}.` : kind === "refund" ? "Refund saved." : "Balance changed." });
+          push({ tone: "success", message: kind === "payment" ? `${name}: to'lov saqlandi.` : kind === "refund" ? "Qaytarish saqlandi." : "Balans o'zgartirildi." });
           onClose();
         },
       },
@@ -150,20 +151,20 @@ function PaymentForm({
         {group ? ` · ${group}` : ""}
       </p>
       {asks ? (
-        <Field label="Group" error={missingGroup && amount !== null ? "Choose the group this payment is for." : null}>
+        <Field label="Guruh" error={missingGroup && amount !== null ? "To'lov qaysi guruh uchun ekanini tanlang." : null}>
           <Select<string>
             value={chosen}
             onChange={setPicked}
-            placeholder="Choose a group"
+            placeholder="Guruhni tanlang"
             options={seats.map((s) => ({ value: s.group_name, label: s.group_name }))}
           />
         </Field>
       ) : null}
-      <Field label="Amount">
+      <Field label="Summa">
         <MoneyInput value={amount} onChange={setAmount} />
       </Field>
       {chips.length ? (
-        <div className="-mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Amounts">
+        <div className="-mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Summalar">
           {chips.map((c) => (
             <button key={c.label} type="button" className={chipClass(amount === c.value)} onClick={() => setAmount(c.value)}>
               {c.label} {signedAmount(c.value)}
@@ -172,32 +173,32 @@ function PaymentForm({
         </div>
       ) : null}
       {adjusting ? (
-        <Field label="Direction">
+        <Field label="Yo'nalish">
           <Segmented<"1" | "-1">
-            label="Direction"
+            label="Yo'nalish"
             value={direction}
             onChange={setDirection}
             options={[
-              { value: "1", label: "Raises the balance" },
-              { value: "-1", label: "Lowers the balance" },
+              { value: "1", label: "Balansni oshiradi" },
+              { value: "-1", label: "Balansni kamaytiradi" },
             ]}
           />
         </Field>
       ) : (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[14px] font-medium leading-5 text-ms-fg">How</span>
-          <Segmented<Method> label="How" value={method} onChange={setMethod} options={METHODS.map((m) => ({ value: m.value, label: m.label }))} />
+          <span className="text-[14px] font-medium leading-5 text-ms-fg">To&apos;lov usuli</span>
+          <Segmented<Method> label="To'lov usuli" value={method} onChange={setMethod} options={METHODS.map((m) => ({ value: m.value, label: m.label }))} />
         </div>
       )}
-      <Field label="Date">
+      <Field label="Sana">
         <TextInput type="date" max={today} value={day} onChange={(e) => setDay(e.target.value)} />
       </Field>
-      <Field label={adjusting ? "Reason" : "Note"} optional={!adjusting}>
+      <Field label={adjusting ? "Sabab" : "Izoh"} optional={!adjusting}>
         <TextInput maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
       {after === null ? null : (
         <p className="rounded-ms-ctl bg-ms-surface px-3.5 py-3 text-[14px] text-ms-fg">
-          Balance after, so&apos;m: <b className={cn("tabular-nums", verdictText(balanceVerdict(after)))}>{signedAmount(after)}</b>
+          Qoldiq, so&apos;m: <b className={cn("tabular-nums", verdictText(balanceVerdict(after)))}>{signedAmount(after)}</b>
         </p>
       )}
       {enter.error ? (
@@ -207,10 +208,10 @@ function PaymentForm({
       ) : null}
       <div className="flex justify-end gap-2 border-t border-ms-border pt-4">
         <Button variant="ghost" onClick={onClose} disabled={enter.isPending}>
-          Cancel
+          Bekor qilish
         </Button>
-        <Button type="submit" variant="primary" disabled={!canSave} state={enter.isPending ? "busy" : "idle"} busyLabel="Saving…">
-          {kind === "payment" && amount ? `Take ${signedAmount(amount)} so'm` : kind === "refund" ? "Save refund" : kind === "adjust" ? "Save adjustment" : "Take payment"}
+        <Button type="submit" variant="primary" disabled={!canSave} state={enter.isPending ? "busy" : "idle"} busyLabel="Saqlanmoqda…">
+          {kind === "payment" && amount ? `${signedAmount(amount)} so'm qabul qilish` : kind === "refund" ? "Qaytarishni saqlash" : kind === "adjust" ? "Tuzatishni saqlash" : "To'lov qabul qilish"}
         </Button>
       </div>
     </form>

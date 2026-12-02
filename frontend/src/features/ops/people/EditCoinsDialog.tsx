@@ -35,52 +35,52 @@ export function EditCoinsDialog({
 
   const save = async () => {
     if (!ready || change === null) {
-      setError(change ? "Say what the coins are for." : "Enter how many coins.");
+      setError(change ? "Tangalar nima uchun ekanini yozing." : "Tangalar sonini kiriting.");
       return;
     }
     setBusy(true);
     setError(null);
     try {
       await api.post(`/rewards/wallet/${studentId}/`, { action: "adjust", amount: change, reference: reason.trim() });
-      push({ tone: "success", message: change > 0 ? `Gave ${name} ${change} coins.` : `Took ${-change} coins from ${name}.` });
+      push({ tone: "success", message: change > 0 ? `${name}ga ${change} ta tanga berildi.` : `${name}dan ${-change} ta tanga olindi.` });
       onDone();
     } catch (e: unknown) {
       const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-      setError(typeof detail === "string" ? detail : "That did not go through. Try again.");
+      setError(typeof detail === "string" ? detail : "Bajarilmadi. Qayta urinib ko'ring.");
       setBusy(false);
     }
   };
 
   return (
     <ConfirmDialog
-      title="Edit coins"
-      confirmLabel="Save"
+      title="Tangalarni tahrirlash"
+      confirmLabel="Saqlash"
       busy={busy}
       onCancel={() => (busy ? undefined : onClose())}
       onConfirm={() => void save()}
       body={
         <div className="flex flex-col gap-4">
           <p>
-            {name} has <b className="tabular-nums">{signedAmount(coins)}</b> coins.
+            {name}: <b className="tabular-nums">{signedAmount(coins)}</b> ta tanga.
           </p>
           <Segmented<"1" | "-1">
-            label="Give or take"
+            label="Berish yoki olish"
             value={direction}
             onChange={setDirection}
             options={[
-              { value: "1", label: "Give" },
-              { value: "-1", label: "Take" },
+              { value: "1", label: "Berish" },
+              { value: "-1", label: "Olish" },
             ]}
           />
-          <Field label="Coins">
-            <MoneyInput value={amount} onChange={setAmount} suffix="coins" />
+          <Field label="Tangalar">
+            <MoneyInput value={amount} onChange={setAmount} suffix="tanga" />
           </Field>
-          <Field label="What for">
+          <Field label="Nima uchun">
             <TextInput maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>
           {change !== null ? (
             <p className="text-ms-fg-2">
-              Coins after: <b className="tabular-nums">{signedAmount(Math.max(0, coins + change))}</b>
+              Keyin: <b className="tabular-nums">{signedAmount(Math.max(0, coins + change))}</b>
             </p>
           ) : null}
           {error ? (

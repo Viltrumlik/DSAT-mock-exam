@@ -16,7 +16,7 @@ export function ConfirmDialog({
   busy,
   onCancel,
   onConfirm,
-  cancelLabel = "Cancel",
+  cancelLabel = "Bekor qilish",
   danger = false,
 }: {
   title: string;
@@ -82,7 +82,7 @@ export function ConfirmDialog({
             disabled={busy}
             className={buttonClass({ variant: danger ? "danger" : "primary" })}
           >
-            {busy ? "Working…" : confirmLabel}
+            {busy ? "Bajarilmoqda…" : confirmLabel}
           </button>
         </div>
       </div>

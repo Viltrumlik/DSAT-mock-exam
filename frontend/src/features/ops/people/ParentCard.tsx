@@ -41,28 +41,28 @@ export function ParentCard({
     setError(null);
     try {
       await api.patch(`/users/admin/people/${id}/parent/`, { parent_name: name.trim(), parent_phone: phone.trim() });
-      push({ tone: "success", message: "Saved." });
+      push({ tone: "success", message: "Saqlandi." });
       onSaved();
     } catch (err: unknown) {
-      setError(serverReason(err, "Could not save changes."));
+      setError(serverReason(err, "O'zgarishlar saqlanmadi."));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Fieldset title="Parent" icon={Phone} description="Whom to call. Only admins see this.">
+    <Fieldset title="Ota-ona" icon={Phone} description="Kimga qo'ng'iroq qilish. Buni faqat adminlar ko'radi.">
       <form onSubmit={(e) => void save(e)} className="space-y-4" noValidate>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="min-w-0 space-y-1.5">
             <label htmlFor={`${uid}-name`} className="block text-[14px] font-medium leading-5 text-ms-fg">
-              Name
+              Ism
             </label>
             <input disabled={readOnly} id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" className={INPUT} />
           </div>
           <div className="min-w-0 space-y-1.5">
             <label htmlFor={`${uid}-phone`} className="block text-[14px] font-medium leading-5 text-ms-fg">
-              Phone
+              Telefon
             </label>
             <input disabled={readOnly} id={`${uid}-phone`} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" className={INPUT} />
           </div>
@@ -77,7 +77,7 @@ export function ParentCard({
           )}
           {readOnly ? null : (
             <button type="submit" disabled={saving} className={buttonClass({ variant: "primary" })}>
-              {saving ? "Saving…" : "Save"}
+              {saving ? "Saqlanmoqda…" : "Saqlash"}
             </button>
           )}
         </div>

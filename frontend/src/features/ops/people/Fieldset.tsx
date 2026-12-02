@@ -135,7 +135,7 @@ export function Fieldset({
   );
 }
 
-/** One part's body: loading, error with Retry, "Nothing yet", or the data. An error is never the empty text. */
+/** One part's body: loading, error with "Qayta urinish", "Ma'lumot topilmadi", or the data. An error is never the empty text. */
 export function PartBody<T>({
   query,
   isEmpty,
@@ -148,7 +148,7 @@ export function PartBody<T>({
   if (query.isPending) {
     return (
       <div aria-busy className="space-y-2.5 py-1">
-        <span className="sr-only">Loading…</span>
+        <span className="sr-only">Yuklanmoqda…</span>
         <div className="animate-ms-shimmer h-3.5 w-2/3 rounded-[6px]" />
         <div className="animate-ms-shimmer h-3.5 w-1/2 rounded-[6px]" />
         <div className="animate-ms-shimmer h-3.5 w-3/5 rounded-[6px]" />
@@ -158,18 +158,18 @@ export function PartBody<T>({
   if (query.isError) {
     return (
       <p role="alert" className="animate-ms-fade-in rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-3.5 py-3 text-ms-critical-fg">
-        Could not load.{" "}
+        Xatolik yuz berdi: ma&apos;lumot yuklanmadi.{" "}
         <button
           type="button"
           className="font-semibold text-ms-primary-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ms-ring"
           onClick={() => void query.refetch()}
         >
-          Retry
+          Qayta urinish
         </button>
       </p>
     );
   }
-  if (isEmpty(query.data)) return <p className="py-2 text-ms-fg-2">Nothing yet</p>;
+  if (isEmpty(query.data)) return <p className="py-2 text-ms-fg-2">Ma&apos;lumot topilmadi</p>;
   return <>{render(query.data)}</>;
 }
 

@@ -12,15 +12,23 @@ import { usePersonPart, type PersonAttendance } from "../personApi";
 /** Each class's attendance, one card each, and the last 30 days' marks — each mark in its colour, with what lc-up was sent. */
 
 export const MARK: Record<string, { label: string; tone: BadgeTone }> = {
-  PRESENT: { label: "Present", tone: "positive" },
-  LATE: { label: "Late", tone: "attention" },
-  ABSENT: { label: "Absent", tone: "critical" },
-  EXCUSED: { label: "Excused", tone: "neutral" },
+  PRESENT: { label: "Keldi", tone: "positive" },
+  LATE: { label: "Kechikdi", tone: "attention" },
+  ABSENT: { label: "Kelmadi", tone: "critical" },
+  EXCUSED: { label: "Sababli", tone: "neutral" },
 };
 export const PUSH: Record<string, { label: string; tone: BadgeTone }> = {
-  sent: { label: "Sent", tone: "positive" },
-  failed: { label: "Failed", tone: "critical" },
-  refused: { label: "Refused", tone: "attention" },
+  sent: { label: "Yuborildi", tone: "positive" },
+  failed: { label: "Yuborilmadi", tone: "critical" },
+  refused: { label: "Rad etildi", tone: "attention" },
+};
+
+/** The count chips' words, in the cards' order. */
+const COUNT_WORD: Record<"present" | "late" | "absent" | "excused", string> = {
+  present: "Keldi",
+  late: "Kechikdi",
+  absent: "Kelmadi",
+  excused: "Sababli",
 };
 
 const CHIP: Record<string, string> = {
@@ -36,20 +44,20 @@ function ClassCard({ c }: { c: PersonAttendance["classes"][number] }) {
     <li data-testid="attendance-class" className="rounded-[16px] border border-ms-border p-4">
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 truncate font-semibold text-ms-fg">{c.name}</p>
-        {c.active ? null : <Pill tone="line">Left</Pill>}
+        {c.active ? null : <Pill tone="line">Chiqib ketgan</Pill>}
       </div>
       <p className="mt-2 flex items-baseline gap-2">
         <span className={cn("text-3xl font-semibold tabular-nums", TONE_TEXT[tone])}>
           {c.rate == null ? "—" : `${c.rate}%`}
         </span>
         <span className="text-xs text-ms-fg-3">
-          of {c.counted} lesson{c.counted === 1 ? "" : "s"}
+          {c.counted} ta darsdan
         </span>
       </p>
       <ul className="mt-3 flex flex-wrap gap-1.5 text-xs font-medium">
         {(["present", "late", "absent", "excused"] as const).map((k) => (
           <li key={k} className={cn("rounded-md px-2 py-1 tabular-nums", CHIP[k])}>
-            {k[0].toUpperCase() + k.slice(1)} {c[k]}
+            {COUNT_WORD[k]} {c[k]}
           </li>
         ))}
       </ul>
@@ -61,10 +69,10 @@ export function AttendanceSection({ id }: { id: number }) {
   const query = usePersonPart<PersonAttendance>(id, "attendance");
   return (
     <Fieldset
-      title="Attendance"
+      title="Davomat"
       icon={CalendarCheck}
       tone="success"
-      description="Each class over all its lessons · marks from the last 9 weeks"
+      description="Har bir guruh, barcha darslari bo'yicha · oxirgi 9 haftadagi belgilar"
     >
       <PartBody
         query={query}
@@ -80,11 +88,11 @@ export function AttendanceSection({ id }: { id: number }) {
               </ul>
             ) : null}
             <div className={d.classes.length > 0 ? "mt-6" : undefined}>
-              <SubHeading>Recent marks</SubHeading>
+              <SubHeading>Oxirgi belgilar</SubHeading>
               {d.recent.length === 0 ? (
-                <p className="rounded-ms-ctl bg-ms-surface px-4 py-3 text-ms-fg-2">No marks in the last 30 days.</p>
+                <p className="rounded-ms-ctl bg-ms-surface px-4 py-3 text-ms-fg-2">Oxirgi 30 kunda belgi yo&apos;q.</p>
               ) : (
-                <Table head={["Date", "Class", "Mark", { label: "Note", className: WIDE_ONLY }, { label: "lc-up", className: WIDE_ONLY }]}>
+                <Table head={["Sana", "Guruh", "Belgi", { label: "Izoh", className: WIDE_ONLY }, { label: "lc-up", className: WIDE_ONLY }]}>
                   {d.recent.map((r, i) => {
                     const mark = MARK[r.status] ?? { label: r.status, tone: "neutral" as BadgeTone };
                     const push = r.lcup_push ? PUSH[r.lcup_push] : null;

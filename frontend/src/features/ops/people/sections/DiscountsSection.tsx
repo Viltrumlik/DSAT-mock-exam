@@ -19,13 +19,13 @@ import { PartBody } from "../Fieldset";
  */
 
 function priceWord(price: number | null): string {
-  if (price === null) return "group price";
+  if (price === null) return "guruh narxi";
   return price === 0 ? "grant" : `${signedAmount(price)} so'm`;
 }
 
 export function DiscountsSection({ accountId }: { accountId: number | null }) {
   if (accountId === null) {
-    return <NotKept>No discounts: this student has no account in the centre&apos;s ledger yet.</NotKept>;
+    return <NotKept>Chegirma yo&apos;q: bu talabaning markaz kassasida hali hisobi yo&apos;q.</NotKept>;
   }
   return <Discounts accountId={accountId} />;
 }
@@ -35,24 +35,24 @@ function Discounts({ accountId }: { accountId: number }) {
   const [editing, setEditing] = useState<number | null>(null);
   const query = useLedgerAccount(accountId);
   return (
-    <section aria-label="Discounts" className="flex flex-col gap-3">
-      <h2 className="text-ms-h text-ms-fg">Discounts</h2>
-      <p className="text-[13px] text-ms-fg-3">A price agreed for this student in one group, from the centre&apos;s ledger.</p>
+    <section aria-label="Chegirma" className="flex flex-col gap-3">
+      <h2 className="text-ms-h text-ms-fg">Chegirma</h2>
+      <p className="text-[13px] text-ms-fg-3">Bu talaba uchun bitta guruhda kelishilgan narx, markaz kassasidan.</p>
       <PartBody
         query={query}
         isEmpty={() => false}
         render={(account) => {
           const seats = account.seats.filter((s: LedgerSeat) => s.state !== "left" || s.personal_price !== null);
-          if (!seats.length) return <p className="text-ms-fg-2">Not in any group in the ledger.</p>;
+          if (!seats.length) return <p className="text-ms-fg-2">Kassada hech qaysi guruhda emas.</p>;
           return (
             <div className="overflow-x-auto rounded-ms-ctl border border-ms-grid">
               <table className="w-full min-w-[560px] text-[14px]">
                 <thead>
                   <tr>
-                    <th scope="col" className="px-3 text-left">Group</th>
-                    <th scope="col" className="px-3 text-right">Group price, so&apos;m</th>
-                    <th scope="col" className="px-3 text-right">Their price</th>
-                    <th scope="col" className="px-3 text-left">Last change</th>
+                    <th scope="col" className="px-3 text-left">Guruh</th>
+                    <th scope="col" className="px-3 text-right">Guruh narxi, so&apos;m</th>
+                    <th scope="col" className="px-3 text-right">Shaxsiy narx</th>
+                    <th scope="col" className="px-3 text-left">Oxirgi o&apos;zgarish</th>
                     <th scope="col" className="w-0 px-3" />
                   </tr>
                 </thead>
@@ -71,7 +71,7 @@ function Discounts({ accountId }: { accountId: number }) {
                         </td>
                         <td className="whitespace-nowrap px-3 text-right tabular-nums">{signedAmount(seat.price)}</td>
                         <td className="whitespace-nowrap px-3 text-right font-semibold tabular-nums" data-verdict={seat.personal_price !== null ? "attention" : undefined}>
-                          {seat.personal_price === null ? "Group price" : priceWord(seat.personal_price)}
+                          {seat.personal_price === null ? "Guruh narxi" : priceWord(seat.personal_price)}
                         </td>
                         <td className="px-3 text-ms-fg-2">
                           {change ? `${dayText(change.at)} · ${change.by || "—"} · ${priceWord(change.old_price)} → ${priceWord(change.new_price)} · ${change.reason}` : "—"}
@@ -79,7 +79,7 @@ function Discounts({ accountId }: { accountId: number }) {
                         <td className="w-0 whitespace-nowrap px-3 text-right">
                           {can(P.setPrices) && editing !== seat.id ? (
                             <Button size="sm" variant="ghost" onClick={() => setEditing(seat.id)}>
-                              Personal price
+                              Shaxsiy narx
                             </Button>
                           ) : null}
                         </td>

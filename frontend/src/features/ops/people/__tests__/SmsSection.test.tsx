@@ -49,8 +49,8 @@ describe("SmsSection", () => {
       },
     });
     expect(studentSms).toHaveBeenCalledWith(5);
-    expect(text()).toContain("1 delivered");
-    expect(text()).toContain("1 not delivered");
+    expect(text()).toContain("1 ta yetkazildi");
+    expect(text()).toContain("1 ta yetkazilmadi");
     expect(text()).toContain("Operator rejected");
     expect(text()).toContain("Debt warning");
     expect(text()).toContain("MASTER SAT'dan yozyabmiz");
@@ -58,22 +58,22 @@ describe("SmsSection", () => {
 
   it("says so when no SMS was ever sent", async () => {
     await render({ data: { summary: {}, results: [] } });
-    expect(text()).toContain("No SMS sent to this student yet.");
+    expect(text()).toContain("Bu talabaga hali SMS yuborilmagan.");
   });
 
   it("tells a non-admin it is for admins, not that the load failed", async () => {
     await render({ isError: true, data: undefined, error: { response: { status: 403 } } });
-    expect(text()).toContain("Only admins can see SMS.");
+    expect(text()).toContain("SMS'larni faqat adminlar ko'ra oladi.");
   });
 
   it("Send SMS opens the composer for this student", async () => {
     await render({ data: { results: [], summary: {} } });
-    const link = Array.from(host.querySelectorAll("a")).find((a) => a.textContent?.trim() === "Send SMS")!;
+    const link = Array.from(host.querySelectorAll("a")).find((a) => a.textContent?.trim() === "SMS yuborish")!;
     expect(link.getAttribute("href")).toBe("/ops/sms/campaigns/new?student=5");
   });
 
   it("offers no Send SMS to someone who cannot use it", async () => {
     await render({ isError: true, error: { response: { status: 403 } } });
-    expect(text()).not.toContain("Send SMS");
+    expect(text()).not.toContain("SMS yuborish");
   });
 });

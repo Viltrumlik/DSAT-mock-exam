@@ -26,15 +26,15 @@ export type Tab = AnyTab<TabKey>;
 export { TAB_PARAM } from "@/features/ops/detail/tabs";
 
 const TAB: Record<TabKey, Tab> = {
-  overview: { key: "overview", label: "Overview", icon: UserRound },
-  groups: { key: "groups", label: "Groups", icon: Users },
-  payments: { key: "payments", label: "Payments", icon: Wallet },
-  attendance: { key: "attendance", label: "Attendance", icon: CalendarCheck },
-  results: { key: "results", label: "Results", icon: Trophy },
+  overview: { key: "overview", label: "Umumiy", icon: UserRound },
+  groups: { key: "groups", label: "Guruhlar", icon: Users },
+  payments: { key: "payments", label: "To'lovlar", icon: Wallet },
+  attendance: { key: "attendance", label: "Davomat", icon: CalendarCheck },
+  results: { key: "results", label: "Natijalar", icon: Trophy },
   sms: { key: "sms", label: "SMS", icon: MessageSquare },
-  security: { key: "security", label: "Security", icon: ShieldCheck },
-  history: { key: "history", label: "History", icon: History },
-  classes: { key: "classes", label: "Classes", icon: School },
+  security: { key: "security", label: "Xavfsizlik", icon: ShieldCheck },
+  history: { key: "history", label: "Tarix", icon: History },
+  classes: { key: "classes", label: "Guruhlar", icon: School },
 };
 
 /** The tabs that apply to this person, in reading order. */
@@ -75,7 +75,7 @@ export function tabCounts(person: PersonCore): Partial<Record<TabKey, { count: n
   const rate = person.glance?.attendance_rate;
   if (rate != null) out.attendance = { count: `${Math.round(rate)} %`, tone: rate < 60 ? "critical" : rate < 85 ? "attention" : undefined };
   const balance = person.lcup?.balance ?? null;
-  if (balance !== null && balance < 0) out.payments = { count: "owes", tone: "critical" };
+  if (balance !== null && balance < 0) out.payments = { count: "qarz", tone: "critical" };
   if (person.staff) out.classes = { count: person.staff.classes.length };
   return out;
 }
@@ -85,7 +85,7 @@ export function TabBar({ tabs, active, onSelect, person }: { tabs: Tab[]; active
   const counts = person ? tabCounts(person) : {};
   return (
     <Tabs<TabKey>
-      label="Account sections"
+      label="Akkaunt bo'limlari"
       value={active}
       onChange={onSelect}
       tree
