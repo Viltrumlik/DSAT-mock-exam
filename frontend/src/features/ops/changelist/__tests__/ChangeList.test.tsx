@@ -194,12 +194,12 @@ describe("ChangeList", () => {
         { key: "delete", label: "Delete selected students", short: "Delete…", run: remove },
       ],
     });
-    const bar = () => host.parentElement!.querySelector('[role="toolbar"][aria-label="Bulk actions"]');
+    const bar = () => host.parentElement!.querySelector('[role="toolbar"][aria-label="Ommaviy amallar"]');
     expect(bar()).toBeNull();
 
     click(host.querySelector('input[aria-label="Select 1"]')!);
     click(host.querySelector('input[aria-label="Select 3"]')!);
-    expect(bar()?.textContent).toContain("2 selected");
+    expect(bar()?.textContent).toContain("2 ta tanlandi");
     // The bar shows the short word; the button's name is the whole action.
     const freeze = bar()!.querySelector<HTMLButtonElement>('button[aria-label="Freeze selected students"]')!;
     expect(freeze.textContent).toBe("Freeze");
@@ -216,12 +216,12 @@ describe("ChangeList", () => {
     const run = vi.fn<ChangeListAction["run"]>(() => Promise.resolve(false));
     render({ actions: [{ key: "freeze", label: "Freeze selected students", run }] });
     click(host.querySelector('input[aria-label="Select 2"]')!);
-    const bar = () => host.querySelector('[role="toolbar"][aria-label="Bulk actions"]');
+    const bar = () => host.querySelector('[role="toolbar"][aria-label="Ommaviy amallar"]');
     await act(async () => {
       bar()!.querySelector<HTMLButtonElement>('button[aria-label="Freeze selected students"]')!.click();
     });
-    expect(bar()?.textContent).toContain("1 selected");
-    click(bar()!.querySelector('button[aria-label="Clear selection"]')!);
+    expect(bar()?.textContent).toContain("1 ta tanlandi");
+    click(bar()!.querySelector('button[aria-label="Tanlovni bekor qilish"]')!);
     expect(bar()).toBeNull();
   });
 
@@ -232,7 +232,7 @@ describe("ChangeList", () => {
     expect(all.indeterminate).toBe(true);
     click(all);
     expect(all.indeterminate).toBe(false);
-    expect(host.querySelector('[aria-label="Bulk actions"]')?.textContent).toContain("3 selected");
+    expect(host.querySelector('[aria-label="Ommaviy amallar"]')?.textContent).toContain("3 ta tanlandi");
   });
 
   it("opens a row on click, but not when its checkbox is clicked", () => {
@@ -291,9 +291,9 @@ describe("ChangeList", () => {
     const onRetry = vi.fn();
     render({ data: undefined, error: true, onRetry });
     const alert = host.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain("Couldn’t load students");
+    expect(alert?.textContent).toContain("Xatolik yuz berdi: students yuklanmadi");
     expect(text()).not.toContain("No students match");
-    click(buttons("Retry")[0]);
+    click(buttons("Qayta urinish")[0]);
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
@@ -313,22 +313,22 @@ describe("ChangeList", () => {
   it("paginates: page links keep the search, the page size starts again at page 1", () => {
     search = "q=ali";
     render();
-    const nav = host.querySelector('nav[aria-label="Pagination"]')!;
+    const nav = host.querySelector('nav[aria-label="Sahifalar"]')!;
     expect(nav.textContent).toContain("…");
-    expect(nav.textContent).toContain("1–25 of 219 students");
+    expect(nav.textContent).toContain("1–25 / 219 ta student");
     expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe("1");
-    expect(link("Previous page")).toBeUndefined();
+    expect(link("Oldingi sahifa")).toBeUndefined();
 
-    click(link("Page 2"));
+    click(link("2-sahifa"));
     expect(lastAddress().params.get("p")).toBe("2");
     expect(lastAddress().params.get("q")).toBe("ali");
 
-    click(link("Next page"));
+    click(link("Keyingi sahifa"));
     expect(lastAddress().params.get("p")).toBe("2");
 
     search = "q=ali&p=4";
     render({ data: data({ page: 4 }) });
-    choose(host.querySelector('nav[aria-label="Pagination"] select') as HTMLSelectElement, "100");
+    choose(host.querySelector('nav[aria-label="Sahifalar"] select') as HTMLSelectElement, "100");
     expect(lastAddress().params.get("ps")).toBe("100");
     expect(lastAddress().params.has("p")).toBe(false);
   });
@@ -374,7 +374,7 @@ describe("ChangeList chip bar and filter column", () => {
   it("removes one filter chip at a time", () => {
     search = "status=frozen_debt&q=ali";
     render();
-    click(host.querySelector('button[aria-label="Remove Status: Frozen — unpaid"]')!);
+    click(host.querySelector('button[aria-label="Olib tashlash: Status: Frozen — unpaid"]')!);
     expect(lastAddress().params.has("status")).toBe(false);
     expect(lastAddress().params.get("q")).toBe("ali");
   });

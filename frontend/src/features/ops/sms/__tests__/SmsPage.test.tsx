@@ -67,8 +67,8 @@ describe("SmsPage", () => {
     expect(text()).toContain("overview-panel");
     expect(text()).not.toContain("journal-panel");
     const labels = Array.from(document.body.querySelectorAll('[role="tab"]')).map((t) => t.textContent?.trim());
-    expect(labels).toEqual(["Overview", "Journal", "Campaigns", "Debt warnings", "Balance", "Templates"]);
-    expect(tab("Overview").getAttribute("aria-selected")).toBe("true");
+    expect(labels).toEqual(["Umumiy", "Jurnal", "Kampaniyalar", "Qarz eslatmalari", "Balans", "Shablonlar"]);
+    expect(tab("Umumiy").getAttribute("aria-selected")).toBe("true");
   });
 
   it.each([
@@ -101,9 +101,9 @@ describe("SmsPage", () => {
 
   it("puts the chosen tab in the address, and the Overview as the bare page", async () => {
     await render("tab=journal&kind=test&q=998");
-    await act(async () => tab("Campaigns").click());
+    await act(async () => tab("Kampaniyalar").click());
     expect(replace).toHaveBeenLastCalledWith("/ops/sms?tab=campaigns", { scroll: false });
-    await act(async () => tab("Overview").click());
+    await act(async () => tab("Umumiy").click());
     expect(replace).toHaveBeenLastCalledWith("/ops/sms", { scroll: false });
   });
 });

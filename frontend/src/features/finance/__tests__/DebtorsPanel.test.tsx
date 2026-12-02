@@ -280,8 +280,8 @@ describe("pages", () => {
     const many = Array.from({ length: 160 }, (_, i) => debtor({ link_id: 100 + i, lcup_student_id: 1000 + i, name: `Student ${i}`, debt: 1000 + i }));
     await mount(<DebtorsPanel />, many);
     expect(tableRows()).toHaveLength(150);
-    expect(host.querySelector('nav[aria-label="Pagination"]')?.textContent).toContain("1–150 of 160");
-    const size = host.querySelector<HTMLSelectElement>('nav[aria-label="Pagination"] select')!;
+    expect(host.querySelector('nav[aria-label="Sahifalar"]')?.textContent).toContain("1–150 / 160");
+    const size = host.querySelector<HTMLSelectElement>('nav[aria-label="Sahifalar"] select')!;
     await act(async () => {
       size.value = "50";
       size.dispatchEvent(new Event("change", { bubbles: true }));

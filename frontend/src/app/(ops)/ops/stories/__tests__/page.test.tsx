@@ -220,7 +220,7 @@ describe("delete", () => {
   it("does nothing when the dialog is cancelled", async () => {
     await render();
     await click(buttonIn(row(2), "Delete"));
-    await click(buttonIn(dialog()!, "Cancel"));
+    await click(buttonIn(dialog()!, "Bekor qilish"));
     expect(api.deleteStory).not.toHaveBeenCalled();
   });
 

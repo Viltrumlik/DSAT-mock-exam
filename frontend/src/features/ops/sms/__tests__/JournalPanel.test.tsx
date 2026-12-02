@@ -150,7 +150,7 @@ describe("JournalPanel", () => {
     await render("tab=journal&operator=Ucell&from=2026-11-01");
     const chips = [...container.querySelectorAll("[data-filter-chip]")].map((c) => c.textContent);
     expect(chips).toEqual(["Operator: Ucell", "From 1 Nov 2026"]);
-    const clear = container.querySelector<HTMLButtonElement>("button[aria-label='Remove Operator: Ucell']")!;
+    const clear = container.querySelector<HTMLButtonElement>("button[aria-label='Olib tashlash: Operator: Ucell']")!;
     await act(async () => clear.click());
     expect(replace).toHaveBeenLastCalledWith("/ops/sms?tab=journal&from=2026-11-01", { scroll: false });
     const all = [...container.querySelectorAll("button")].find((b) => b.textContent === "Clear all")!;
@@ -183,7 +183,7 @@ describe("JournalPanel", () => {
     expect(dialog()!.textContent).toContain("5f1c2a9e");
     expect([...dialog()!.querySelectorAll("button")].some((b) => b.textContent === "Resend")).toBe(false);
 
-    await act(async () => (dialog()!.querySelector('button[aria-label="Close"]') as HTMLButtonElement).click());
+    await act(async () => (dialog()!.querySelector('button[aria-label="Yopish"]') as HTMLButtonElement).click());
     await act(async () => openers[1].click());
     expect(dialog()!.textContent).toContain("Not delivered");
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);

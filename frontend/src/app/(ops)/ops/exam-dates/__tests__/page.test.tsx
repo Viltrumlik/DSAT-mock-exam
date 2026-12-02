@@ -185,7 +185,7 @@ describe("delete", () => {
   it("does nothing when the dialog is cancelled", async () => {
     await render();
     await click(row(1).querySelector('[aria-label="Delete"]')!);
-    await click(buttonIn(dialog()!, "Cancel"));
+    await click(buttonIn(dialog()!, "Bekor qilish"));
     expect(api.deleteExamDate).not.toHaveBeenCalled();
   });
 

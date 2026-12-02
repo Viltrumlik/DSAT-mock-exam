@@ -330,7 +330,7 @@ describe("History", () => {
       "Frozen by an adminby Bo Ss · Oct 15, 2026 14:05",
       "Added to Junior G21 MathOct 1, 2026 09:30",
     ]);
-    expect([...host.querySelectorAll("button[aria-pressed]")].map((b) => b.textContent)).toEqual(["All2", "Money0", "Seat1", "Security0", "Admin1"]);
+    expect([...host.querySelectorAll("button[aria-pressed]")].map((b) => b.textContent)).toEqual(["Barchasi2", "Money0", "Seat1", "Security0", "Admin1"]);
     expect(text()).toContain("Admin edits are recorded from 15 Oct 2026.");
     expect(text()).not.toContain("Showing the latest 200.");
   });
