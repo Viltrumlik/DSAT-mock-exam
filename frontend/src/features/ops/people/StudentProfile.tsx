@@ -80,9 +80,9 @@ export function StudentProfile({
   const takes = holds(me, P.takePayment);
   const moneyOpen = Boolean(ledger?.payments_open);
   const payClosedReason = !ledger
-    ? "This student has no account in the centre's ledger yet."
+    ? "Bu talabaning markaz kassasida hali hisobi yo'q."
     : !ledger.payments_open
-      ? "Payments are entered in lc-up until the cutover."
+      ? "O'tishgacha to'lovlar lc-up'da kiritiladi."
       : null;
   const canEditParent = Boolean(person.parent) && holds(me, P.editPeople);
   const canSms = holds(me, P.sendSms, P.sendDebtSms);
@@ -101,7 +101,7 @@ export function StudentProfile({
       />
     );
   } else if (tab === "payments") body = <PaymentsPanel lcup={person.lcup} />;
-  else if (tab === "notes") body = <NotKept>Notes are not kept in this system yet.</NotKept>;
+  else if (tab === "notes") body = <NotKept>Eslatmalar bu tizimda hali saqlanmaydi.</NotKept>;
   else if (tab === "discounts") body = <DiscountsSection accountId={ledger?.account_id ?? null} />;
   else if (tab === "exams") body = <ResultsSection id={person.id} section={person.section} target={person.sat.target_score} only="exams" />;
   else if (tab === "history") body = <HistorySection id={person.id} />;
@@ -112,7 +112,7 @@ export function StudentProfile({
     body = (
       <div className="flex flex-col gap-4">
         <ResultsSection id={person.id} section={person.section} only="rewards" />
-        <NotKept>Crystals are not kept in this system yet.</NotKept>
+        <NotKept>Kristallar bu tizimda hali saqlanmaydi.</NotKept>
       </div>
     );
   } else if (tab === "attendance") body = <AttendanceSection id={person.id} />;
@@ -150,9 +150,9 @@ export function StudentProfile({
             onDelete: mayChange ? onDelete : undefined,
           }}
         />
-        <section aria-label="Student sections" className="min-w-0 rounded-ms-card border border-ms-border bg-ms-card md:flex-[999_1_560px]">
+        <section aria-label="Talaba bo'limlari" className="min-w-0 rounded-ms-card border border-ms-border bg-ms-card md:flex-[999_1_560px]">
           <Tabs<ProfileTab>
-            label="Student sections"
+            label="Talaba bo'limlari"
             className="px-3"
             value={tab}
             onChange={openTab}

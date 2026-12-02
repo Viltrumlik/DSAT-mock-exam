@@ -147,7 +147,7 @@ afterEach(() => {
 describe("the Students list", () => {
   it("draws the board's columns with groups as course tags and a signed balance", async () => {
     await renderList();
-    expect(heads()).toEqual(["", "#", "Student", "Phone", "Groups", "Balance, so’m", "Teachers", "Actions"]);
+    expect(heads()).toEqual(["", "#", "Talaba", "Telefon", "Guruhlar", "Balans, so'm", "O'qituvchilar", "Amallar"]);
     const [aziz, laylo] = rows();
     expect(aziz.textContent).toContain("+998 93 518 20 46");
     const tags = [...aziz.querySelectorAll("[data-course]")].map((t) => [t.getAttribute("data-course"), t.textContent]);
@@ -155,7 +155,7 @@ describe("the Students list", () => {
       ["junior", "Junior G21 · Math · Bekzod"],
       ["middle", "Middle G4 · English"],
     ]);
-    expect(aziz.textContent).toContain("Room 304");
+    expect(aziz.textContent).toContain("304-xona");
     expect(aziz.textContent).toContain("DEMO");
     expect(aziz.textContent).not.toContain("Trial");
     expect(aziz.textContent).toContain("Bekzod Toshmatov Junior Math");
@@ -164,9 +164,9 @@ describe("the Students list", () => {
     expect(balance?.textContent).toBe("−153 846");
     expect(laylo.querySelector("td[data-verdict]")?.getAttribute("data-verdict")).toBe("positive");
     // Never the words beside a balance.
-    expect(host.querySelector("table")?.textContent).not.toMatch(/Owes|Paid|Ahead|In debt|Debt-free/);
-    expect(laylo.textContent).toContain("No group");
-    expect(laylo.textContent).toContain("Frozen — unpaid");
+    expect(host.querySelector("table")?.textContent).not.toMatch(/Owes|Paid|Ahead|In debt|Debt-free|Qarzi bor|To'langan/);
+    expect(laylo.textContent).toContain("Guruhsiz");
+    expect(laylo.textContent).toContain("Muzlatilgan — to'lanmagan");
     expect(host.querySelector("[data-list-count]")?.textContent).toBe("2");
   });
 
@@ -174,10 +174,10 @@ describe("the Students list", () => {
     await renderList();
     const [aziz, laylo] = rows();
     const student = (row: Element) => row.querySelectorAll("td")[2];
-    expect(student(aziz).querySelector("[data-parent-phone]")?.textContent).toBe("Parent +998 90 300 11 72");
+    expect(student(aziz).querySelector("[data-parent-phone]")?.textContent).toBe("Ota-ona +998 90 300 11 72");
     // No phone kept: no empty "Parent" line.
     expect(student(laylo).querySelector("[data-parent-phone]")).toBeNull();
-    expect(student(laylo).textContent).toContain("Frozen — unpaid");
+    expect(student(laylo).textContent).toContain("Muzlatilgan — to'lanmagan");
   });
 
   it("draws no parent line when the server sends none (a viewer without view_people, an older server)", async () => {
@@ -191,9 +191,9 @@ describe("the Students list", () => {
 
   it("keeps money from anyone without view_money: no balance column, no Owe money chip", async () => {
     await renderList("", { ...TEACHER_ME, permissions: ["view_people"] });
-    expect(heads()).not.toContain("Balance, so’m");
-    const chips = [...host.querySelectorAll('[role="group"][aria-label="Show"] a')].map((a) => a.textContent);
-    expect(chips).toEqual(["All2", "Demo1", "Frozen0", "No group1"]);
+    expect(heads()).not.toContain("Balans, so'm");
+    const chips = [...host.querySelectorAll('[role="group"][aria-label="Ko\'rsatish"] a')].map((a) => a.textContent);
+    expect(chips).toEqual(["Barchasi2", "Demo1", "Muzlatilgan0", "Guruhsiz1"]);
   });
 
   it("badges someone whose only seats are demo ones next to the name", async () => {
@@ -209,12 +209,12 @@ describe("the Students list", () => {
 
   it("puts a chip and the typed filters in the address", async () => {
     await renderList();
-    const owes = [...host.querySelectorAll('[role="group"][aria-label="Show"] a')][1] as HTMLAnchorElement;
-    expect(owes.textContent).toBe("Owe money1");
+    const owes = [...host.querySelectorAll('[role="group"][aria-label="Ko\'rsatish"] a')][1] as HTMLAnchorElement;
+    expect(owes.textContent).toBe("Qarzdorlar1");
     act(() => owes.click());
     expect(lastAddress().searchParams.get("show")).toBe("owes");
 
-    const phone = host.querySelector('input[aria-label="Phone"]') as HTMLInputElement;
+    const phone = host.querySelector('input[aria-label="Telefon"]') as HTMLInputElement;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
     act(() => {
       setter.call(phone, "93 518");
@@ -237,9 +237,11 @@ describe("the Students list", () => {
   it("an empty result names what is in force and offers to clear it", async () => {
     get.mockImplementation(async () => ({ data: { ...PAGE, count: 0, results: [] } }));
     await renderList("q=zzzz&show=frozen&group=45");
-    expect(host.textContent).toContain("No students match these filters");
-    expect(host.textContent).toContain("The search “zzzz”, “Frozen” and Group “Junior G21 | Math | Bekzod” are on.");
-    const clear = [...host.querySelectorAll("button")].filter((b) => b.textContent === "Clear filters").at(-1)!;
+    expect(host.textContent).toContain("Ma'lumot topilmadi");
+    expect(host.textContent).toContain(
+      "Yoqilgan: Qidiruv “zzzz”, “Frozen” va Group “Junior G21 | Math | Bekzod”. Ulardan birini olib tashlang yoki hammasini tozalang.",
+    );
+    const clear = [...host.querySelectorAll("button")].filter((b) => b.textContent === "Tozalash").at(-1)!;
     act(() => clear.click());
     expect(lastAddress().search).toBe("");
   });
@@ -252,17 +254,17 @@ describe("the Students list", () => {
     expect(state.push).not.toHaveBeenCalled(); // the chip does not open the row
     const dialog = document.body.querySelector('[role="dialog"]')!;
     expect(dialog.textContent).toContain("Aziz Karimov");
-    expect(dialog.textContent).toContain("+998 93 518 20 46 · parent +998 90 300 11 72");
+    expect(dialog.textContent).toContain("+998 93 518 20 46 · ota-ona +998 90 300 11 72");
     expect(dialog.querySelector("[data-balance]")?.textContent).toBe("−153 846");
-    expect(dialog.textContent).toContain("Active");
-    expect(dialog.textContent).toContain("Joined 2 Sep 2026");
-    expect(dialog.textContent).toContain("Mon Wed Fri 16:00");
-    expect(dialog.textContent).toContain("November 2026");
+    expect(dialog.textContent).toContain("Faol");
+    expect(dialog.textContent).toContain("Qo'shilgan: 2-sentabr, 2026");
+    expect(dialog.textContent).toContain("Du Ch Ju 16:00");
+    expect(dialog.textContent).toContain("Noyabr 2026");
     expect([...dialog.querySelectorAll("[data-mark]")].map((m) => m.getAttribute("data-mark"))).toEqual(["PRESENT", "ABSENT"]);
-    expect(dialog.querySelector('a[href="/ops/students/7"]')?.textContent).toBe("Open student page");
+    expect(dialog.querySelector('a[href="/ops/students/7"]')?.textContent).toBe("Talaba sahifasini ochish");
     // An earlier month the attendance part covers has no marks for this group.
-    act(() => (dialog.querySelector('button[aria-label="Previous month"]') as HTMLButtonElement).click());
-    expect(dialog.textContent).toContain("No marks in October 2026.");
+    act(() => (dialog.querySelector('button[aria-label="Oldingi oy"]') as HTMLButtonElement).click());
+    expect(dialog.textContent).toContain("Oktabr 2026: davomat yo'q.");
   });
 
   it("sends the ticked students to the SMS composer", async () => {
@@ -270,7 +272,7 @@ describe("the Students list", () => {
     const boxes = [...host.querySelectorAll('tbody input[type="checkbox"]')] as HTMLInputElement[];
     act(() => boxes[0].click());
     act(() => boxes[1].click());
-    const send = [...document.body.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Send SMS to the selected students")!;
+    const send = [...document.body.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Tanlangan talabalarga SMS yuborish")!;
     await act(async () => send.click());
     expect(state.push).toHaveBeenCalledWith("/ops/sms/campaigns/new?students=7,8");
   });

@@ -26,10 +26,10 @@ export function LessonsDialog({ open, onClose }: { open: boolean; onClose: () =>
       <div className="flex shrink-0 items-center gap-3 border-b border-ms-border px-4 py-3.5 sm:px-5">
         <Icon name="cal" className="text-ms-fg-2" />
         <h2 id={id} className="min-w-0 flex-1 truncate text-ms-h text-ms-fg">
-          Lessons · {t.current.long}
+          Darslar · {t.current.long}
         </h2>
         {data ? <span className="hidden text-[13px] text-ms-fg-2 sm:inline">{dayCountLine(data)}</span> : null}
-        <Button variant="ghost" size="sm" icon="x" aria-label="Close" tooltip={false} onClick={onClose} />
+        <Button variant="ghost" size="sm" icon="x" aria-label="Yopish" tooltip={false} onClick={onClose} />
       </div>
       <div className="min-h-0 overflow-y-auto px-4 pb-5 pt-4 sm:px-5">
         {data ? <p className="mb-3 text-[13px] text-ms-fg-2 sm:hidden">{dayCountLine(data)}</p> : null}

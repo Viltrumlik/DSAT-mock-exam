@@ -23,7 +23,7 @@ import type { PersonCore } from "./personApi";
 const input = (disabled = false) => inputShell({ disabled, className: "w-full outline-none placeholder:text-ms-fg-3" });
 
 /** Under a field lc-up decides for a linked learner (``lcup.profiles``, owner 2026-10-28). */
-const FROM_LCUP = "Set in lc-up — change it there; it reaches here within 15 minutes.";
+const FROM_LCUP = "lc-up'da belgilanadi — o'sha yerda o'zgartiring; 15 daqiqa ichida bu yerga yetib keladi.";
 
 /** The serializer's field errors, in the order a person reads the form. */
 const ERROR_FIELDS = ["email", "phone_number", "username", "first_name", "last_name", "role", "subject"];
@@ -112,11 +112,11 @@ export function PersonForm({
       if (saved.username !== undefined) setUsername(saved.username ?? "");
       if (saved.email !== undefined) setEmail(saved.email ?? "");
       if (saved.phone_number !== undefined) setPhone(saved.phone_number ?? "");
-      push({ tone: "success", message: "Saved." });
+      push({ tone: "success", message: "Saqlandi." });
       onSaved();
     } catch (err: unknown) {
       const data = (err as { response?: { data?: unknown } })?.response?.data;
-      setError(firstFieldError(data) ?? "Could not save changes.");
+      setError(firstFieldError(data) ?? "O'zgarishlar saqlanmadi.");
     } finally {
       setSaving(false);
     }
@@ -127,19 +127,19 @@ export function PersonForm({
   const locked = new Set(person.lcup_locked_fields ?? []);
 
   return (
-    <Fieldset title="Profile" icon={UserRound} description="What they are called, how they sign in, what they are">
+    <Fieldset title="Profil" icon={UserRound} description="Ismi, qanday kirishi va lavozimi">
       <form onSubmit={(e) => void save(e)} className="space-y-6" noValidate>
-        <Group title="Name">
-          <Field id={id("first")} label="First name" hint={locked.has("first_name") ? FROM_LCUP : undefined}>
+        <Group title="Ism">
+          <Field id={id("first")} label="Ism" hint={locked.has("first_name") ? FROM_LCUP : undefined}>
             <input id={id("first")} value={firstName} disabled={readOnly || locked.has("first_name")} onChange={(e) => setFirstName(e.target.value)} className={input(locked.has("first_name"))} />
           </Field>
-          <Field id={id("last")} label="Last name" hint={locked.has("last_name") ? FROM_LCUP : undefined}>
+          <Field id={id("last")} label="Familiya" hint={locked.has("last_name") ? FROM_LCUP : undefined}>
             <input id={id("last")} value={lastName} disabled={readOnly || locked.has("last_name")} onChange={(e) => setLastName(e.target.value)} className={input(locked.has("last_name"))} />
           </Field>
         </Group>
 
-        <Group title="Sign-in and contact">
-          <Field id={id("username")} label="Username">
+        <Group title="Kirish va aloqa">
+          <Field id={id("username")} label="Login">
             <input
               disabled={readOnly}
               id={id("username")}
@@ -151,8 +151,8 @@ export function PersonForm({
           </Field>
           <Field
             id={id("phone")}
-            label="Phone"
-            hint={locked.has("phone_number") ? `${FROM_LCUP} Also their login for a one-time password.` : "Also their login for a one-time password"}
+            label="Telefon"
+            hint={locked.has("phone_number") ? `${FROM_LCUP} Bir martalik parol uchun login ham shu.` : "Bir martalik parol uchun login ham shu"}
           >
             <input
               id={id("phone")}
@@ -179,8 +179,8 @@ export function PersonForm({
           </div>
         </Group>
 
-        <Group title="Role">
-          <Field id={id("role")} label="Role">
+        <Group title="Lavozim">
+          <Field id={id("role")} label="Lavozim">
             <select disabled={readOnly} id={id("role")} value={role} onChange={(e) => setRole(e.target.value)} className={input()}>
               {(roles.includes(person.role as CanonicalRole) ? roles : [...roles, person.role as CanonicalRole]).map((r) => (
                 <option key={r} value={r}>
@@ -195,14 +195,14 @@ export function PersonForm({
           {/* There is no create-staff form in ops: an account becomes a (support) teacher by
               changing its role here, so this field appearing is the only way to give one a subject. */}
           {needsSubject ? (
-            <Field id={id("subject")} label="Subject">
+            <Field id={id("subject")} label="Fan">
               <select disabled={readOnly} id={id("subject")} value={subject} onChange={(e) => setSubject(e.target.value)} className={input()}>
-                <option value="">— select —</option>
-                <option value="math">Mathematics</option>
+                <option value="">— tanlang —</option>
+                <option value="math">Math</option>
                 <option value="english">English / Reading & Writing</option>
                 {/* Support teachers only — a class has one subject, so a both-subject class
                     teacher is one no class could be aligned against. The server refuses it too. */}
-                {role === "support_teacher" ? <option value="both">Both (support teachers only)</option> : null}
+                {role === "support_teacher" ? <option value="both">Ikkalasi (faqat yordamchi o&apos;qituvchilar)</option> : null}
               </select>
             </Field>
           ) : null}
@@ -218,7 +218,7 @@ export function PersonForm({
           )}
           {readOnly ? null : (
             <button type="submit" disabled={saving} className={buttonClass({ variant: "primary" })}>
-              {saving ? "Saving…" : "Save"}
+              {saving ? "Saqlanmoqda…" : "Saqlash"}
             </button>
           )}
         </div>

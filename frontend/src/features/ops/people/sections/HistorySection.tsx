@@ -13,14 +13,14 @@ import { usePersonPart, type PersonHistory } from "../personApi";
 export function HistorySection({ id }: { id: number }) {
   const query = usePersonPart<PersonHistory>(id, "history");
   return (
-    <Fieldset title="History" icon={History} tone="neutral" description="Admin edits are recorded from 15 Oct 2026.">
+    <Fieldset title="Tarix" icon={History} tone="neutral" description="Admin o'zgarishlari 15-oktabr, 2026 dan yoziladi.">
       <PartBody
         query={query}
         isEmpty={(d) => d.items.length === 0}
         render={(d) => (
           <>
             <HistoryTimeline items={d.items} />
-            {d.truncated ? <p className="mt-3 text-xs text-ms-fg-3">Showing the latest 200.</p> : null}
+            {d.truncated ? <p className="mt-3 text-xs text-ms-fg-3">Oxirgi 200 tasi ko&apos;rsatilgan.</p> : null}
           </>
         )}
       />

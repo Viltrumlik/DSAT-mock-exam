@@ -25,7 +25,7 @@ import { useRecent, type RecentItem } from "../recent";
 import { RollNumber } from "../RollNumber";
 import { toast } from "../toast";
 import { BalanceRunway, ShareBars } from "../graphics";
-import { AVATAR_TONE, Avatar, Badge, Button, buttonClass, toneOf, type ButtonState } from "../ui";
+import { AVATAR_TONE, Avatar, Badge, Button, buttonClass, toneOf, uzDate, uzDateShort, uzMonth, uzWeekday, type ButtonState } from "../ui";
 import { Card, Failed, Skeleton } from "./parts";
 
 const TZ = "Asia/Tashkent";
@@ -40,8 +40,10 @@ function addDays(day: string, n: number): string {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
-function dayLabel(day: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }): string {
-  return new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+/** "2026-11" → "Noyabr": a month on its own, at the start of a line. */
+function monthTitle(month: string): string {
+  const name = uzMonth(Number(month.slice(5, 7)));
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : month;
 }
 
 // ─── pure helpers (tested) ───────────────────────────────────────────────────
@@ -87,10 +89,10 @@ export function debtFinding(groups: readonly Pick<FinanceGroupRow, "group" | "de
   if (!total || owing.length < 2) return null;
   const share = (n: number) => Math.round((n / total) * 100);
   const top = share(owing[0].debt);
-  if (top >= 35) return `${owing[0].group} holds ${top} % of the debt.`;
+  if (top >= 35) return `Qarzning ${top} % ${owing[0].group} guruhida.`;
   const two = share(owing[0].debt + owing[1].debt);
-  if (owing.length >= 4 && two >= 40) return `Two groups hold ${two} % of the debt.`;
-  return `Spread across ${owing.length} groups; the largest holds ${top} %.`;
+  if (owing.length >= 4 && two >= 40) return `Qarzning ${two} % ikki guruhda.`;
+  return `Qarz ${owing.length} ta guruhga taqsimlangan; eng kattasida ${top} %.`;
 }
 
 /** How many days the SMS card averages the spend over (the stats query asks for exactly these days). */
@@ -164,21 +166,21 @@ export function LearnersCard({ enabled, withLessons, delay }: { enabled: boolean
   const p = q.data;
   const came = cameToday(lessons.data);
   return (
-    <Card title="Learners" delay={delay}>
-      {q.isPending ? <Skeleton /> : q.isError ? <Failed what="learners" retry={() => void q.refetch()} /> : (
+    <Card title="Talabalar" delay={delay}>
+      {q.isPending ? <Skeleton /> : q.isError ? <Failed what="talabalar soni" retry={() => void q.refetch()} /> : (
         <div className="grid grid-cols-2 gap-2.5">
-          <Tile href="/ops/students" label="Learning center" value={p!.centre} sub="students in active classes" delay={delay + 60} />
+          <Tile href="/ops/students" label="O'quv markazi" value={p!.centre} sub="faol guruhlardagi talabalar" delay={delay + 60} />
           {withLessons ? (
             came ? (
-              <Tile href="/ops/classrooms" label="Came today" value={`${came.came} of ${came.of}`} sub={`${came.absent} absent · ${came.late} late`} delay={delay + 100} />
+              <Tile href="/ops/classrooms" label="Bugun keldi" value={`${came.came} / ${came.of}`} sub={`Kelmadi: ${came.absent} · Kechikdi: ${came.late}`} delay={delay + 100} />
             ) : (
-              <Tile href="/ops/classrooms" label="Came today" value="—" sub={lessons.isError ? "registers didn’t load" : "no register marked yet"} delay={delay + 100} />
+              <Tile href="/ops/classrooms" label="Bugun keldi" value="—" sub={lessons.isError ? "davomat yuklanmadi" : "hali davomat qilinmagan"} delay={delay + 100} />
             )
           ) : (
-            <Tile href="/ops/public" label="Signed up" value={p!.signups_30d} sub="in the last 30 days" delay={delay + 100} />
+            <Tile href="/ops/public" label="Ro'yxatdan o'tganlar" value={p!.signups_30d} sub="oxirgi 30 kunda" delay={delay + 100} />
           )}
-          <Tile href="/ops/public" label="Public users" value={p!.public} sub={`+${p!.signups_7d} this week`} delay={delay + 140} />
-          <Tile href="/ops/students?status=frozen_debt" label="Frozen — debt" value={p!.frozen_debt} sub="access paused, seats kept" tone="frozen" icon="ms-freeze" delay={delay + 180} />
+          <Tile href="/ops/public" label="Ommaviy foydalanuvchilar" value={p!.public} sub={`shu hafta +${p!.signups_7d}`} delay={delay + 140} />
+          <Tile href="/ops/students?status=frozen_debt" label="Muzlatilgan — qarz" value={p!.frozen_debt} sub="kirish to'xtatilgan, joyi saqlangan" tone="frozen" icon="ms-freeze" delay={delay + 180} />
         </div>
       )}
     </Card>
@@ -196,9 +198,9 @@ function shortName(r: RecentItem): string {
 export function RecentlyOpened({ delay }: { delay: number }) {
   const items = useRecent().slice(0, 5);
   return (
-    <Card title="Recently opened" delay={delay}>
+    <Card title="Oxirgi ochilganlar" delay={delay}>
       {items.length === 0 ? (
-        <p className="text-[14px] text-ms-fg-2">Students and classes you open show up here, for a quick way back.</p>
+        <p className="text-[14px] text-ms-fg-2">Siz ochgan talaba va guruhlar shu yerda chiqadi — tez qaytish uchun.</p>
       ) : (
         <div className="flex gap-1.5 overflow-x-auto pb-1">
           {items.map((r, i) => (
@@ -233,17 +235,17 @@ export function DebtCard({ enabled, delay }: { enabled: boolean; delay: number }
   if (!enabled) return null;
   const groups = (q.data?.by_group ?? []).filter((g) => g.debt > 0).sort((a, b) => b.debt - a.debt);
   const finding = debtFinding(groups);
-  const monthName = dayLabel(`${month}-01`, { month: "long" });
+  const monthName = monthTitle(month);
   return (
     <Card
-      title="Where debt sits"
+      title="Qarzlar qayerda"
       delay={delay}
       action={q.data && groups.length ? <span className="text-[13px] tabular-nums text-ms-fg-3">{monthName} · {formatSom(q.data.total_debt)}</span> : undefined}
     >
-      {q.isPending ? <Skeleton rows={4} /> : q.isError ? <Failed what="debts from lc-up" retry={() => void q.refetch()} /> : groups.length === 0 ? (
+      {q.isPending ? <Skeleton rows={4} /> : q.isError ? <Failed what="lc-up qarzlari" retry={() => void q.refetch()} /> : groups.length === 0 ? (
         <p className="flex items-center gap-2.5 text-[15px] text-ms-fg-2">
           <Icon name="ok" className="text-ms-positive-fg" />
-          No one owes this month.
+          Bu oy hech kim qarzdor emas.
         </p>
       ) : (
         <div className="animate-ms-fade-in flex flex-col gap-2.5">
@@ -252,10 +254,10 @@ export function DebtCard({ enabled, delay }: { enabled: boolean; delay: number }
           <div className="mt-1 flex flex-wrap gap-2">
             <Link href="/ops/sms?tab=debt" className={buttonClass({ size: "sm" })}>
               <Icon name="send" size="sm" />
-              Debt reminders
+              Qarz eslatmalari
             </Link>
             <Link href="/ops/finance" className={buttonClass({ variant: "ghost", size: "sm" })}>
-              Open Finance
+              Moliyani ochish
             </Link>
           </div>
         </div>
@@ -285,37 +287,37 @@ export function SmsCard({ enabled, delay }: { enabled: boolean; delay: number })
     <Card
       title="SMS"
       delay={delay}
-      action={notDelivered ? <Badge tone="critical" icon="ms-undelivered">{notDelivered} not delivered</Badge> : undefined}
+      action={notDelivered ? <Badge tone="critical" icon="ms-undelivered">{notDelivered} ta yetkazilmadi</Badge> : undefined}
     >
-      {overview.isPending ? <Skeleton rows={3} /> : overview.isError ? <Failed what="the SMS balance" retry={() => void overview.refetch()} /> : (
+      {overview.isPending ? <Skeleton rows={3} /> : overview.isError ? <Failed what="SMS balansi" retry={() => void overview.refetch()} /> : (
         <div className="animate-ms-fade-in flex flex-col gap-2">
           {o!.balance === null ? (
-            <p className="text-[15px] text-ms-fg-2">{o!.configured ? "Eskiz didn’t say the balance." : "Eskiz is not connected yet."}</p>
+            <p className="text-[15px] text-ms-fg-2">{o!.configured ? "Eskiz balansni aytmadi." : "Eskiz hali ulanmagan."}</p>
           ) : (
             <p className="flex flex-wrap items-baseline gap-1.5">
               <RollNumber value={fmt(o!.balance)} className="text-[28px] font-bold leading-[34px] tabular-nums text-ms-fg" />
               <span className="text-ms-fg-2">
-                so’m left{o!.price_per_part ? ` · ≈ ${fmt(o!.balance / o!.price_per_part)} SMS` : ""}
+                so'm qoldi{o!.price_per_part ? ` · ≈ ${fmt(o!.balance / o!.price_per_part)} ta SMS` : ""}
               </span>
             </p>
           )}
           {o!.balance !== null && outlook ? (
             <>
               <BalanceRunway framed={false} balance={o!.balance} perDay={outlook.perDay} today={today} format={fmt} />
-              <span className="text-[13px] text-ms-fg-3">Spends ≈ {fmt(outlook.perDay)} so’m a day (last 14 days).</span>
+              <span className="text-[13px] text-ms-fg-3">Kuniga ≈ {fmt(outlook.perDay)} so&apos;m sarflanadi (oxirgi 14 kun).</span>
             </>
           ) : stats.isError ? (
-            <span className="text-[13px] text-ms-fg-3">The last 14 days’ spend didn’t load, so there is no forecast.</span>
+            <span className="text-[13px] text-ms-fg-3">Oxirgi 14 kunlik sarf yuklanmadi, shuning uchun prognoz yo&apos;q.</span>
           ) : o!.balance !== null && !stats.isPending ? (
-            <span className="text-[13px] text-ms-fg-3">Nothing spent in the last 14 days.</span>
+            <span className="text-[13px] text-ms-fg-3">Oxirgi 14 kunda sarf bo&apos;lmagan.</span>
           ) : null}
           <div className="mt-1 flex flex-wrap gap-2">
             <Link href="/ops/sms?tab=campaigns" className={buttonClass({ size: "sm" })}>
               <Icon name="plus" size="sm" />
-              New campaign
+              Yangi kampaniya
             </Link>
             <Link href="/ops/sms?tab=journal" className={buttonClass({ variant: "ghost", size: "sm" })}>
-              Journal
+              Jurnal
             </Link>
           </div>
         </div>
@@ -326,23 +328,23 @@ export function SmsCard({ enabled, delay }: { enabled: boolean; delay: number })
 
 // ─── Income ──────────────────────────────────────────────────────────────────
 
-const METHOD: Record<string, string> = { cash: "Cash", click: "Click", payme: "Payme", card: "Card", transfer: "Transfer", uzum: "Uzum" };
+const METHOD: Record<string, string> = { cash: "Naqd", click: "Click", payme: "Payme", card: "Karta", transfer: "O'tkazma", uzum: "Uzum" };
 
 export function IncomeCard({ enabled, delay }: { enabled: boolean; delay: number }) {
   const month = tashkentMonth();
   const q = useQuery({ queryKey: financeKeys.summary(month), queryFn: () => financeApi.summary(month), enabled, staleTime: 60_000 });
   if (!enabled) return null;
-  const monthName = dayLabel(`${month}-01`, { month: "long" });
+  const monthName = monthTitle(month);
   const methods = Object.entries(q.data?.by_method ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
   return (
-    <Card title={`Income · ${monthName}`} delay={delay}>
+    <Card title={`Daromad · ${monthName}`} delay={delay}>
       {q.isPending ? <Skeleton rows={3} /> : q.isError ? (
-        <Failed what="from lc-up" why="This is not zero — the link didn’t answer. Other numbers are up to date." retry={() => void q.refetch()} />
+        <Failed what="lc-up ma'lumotlari" why="Bu nol degani emas — lc-up javob bermadi. Boshqa raqamlar yangi." retry={() => void q.refetch()} />
       ) : (
         <div className="animate-ms-fade-in flex flex-col gap-2.5">
           <p className="flex flex-wrap items-baseline gap-1.5">
             <RollNumber value={fmt(q.data!.paid)} className="text-[28px] font-bold leading-[34px] tabular-nums text-ms-fg" />
-            <span className="text-ms-fg-2">so’m paid</span>
+            <span className="text-ms-fg-2">so&apos;m to&apos;langan</span>
           </p>
           {methods.length ? (
             <div className="flex flex-col gap-1.5 text-[14px]">
@@ -354,9 +356,9 @@ export function IncomeCard({ enabled, delay }: { enabled: boolean; delay: number
               ))}
             </div>
           ) : (
-            <span className="text-[14px] text-ms-fg-3">No payment recorded yet this month.</span>
+            <span className="text-[14px] text-ms-fg-3">Bu oy hali to&apos;lov yozilmagan.</span>
           )}
-          {q.data!.refunded ? <span className="text-[13px] text-ms-fg-3">Refunded {formatSom(q.data!.refunded)}</span> : null}
+          {q.data!.refunded ? <span className="text-[13px] text-ms-fg-3">Qaytarilgan: {formatSom(q.data!.refunded)}</span> : null}
         </div>
       )}
     </Card>
@@ -391,7 +393,7 @@ function when(iso: string): string {
   const day = tashkentDay(d);
   const time = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(d);
   const today = tashkentDay();
-  return day === today ? time : day === addDays(today, -1) ? `${time} yesterday` : `${time} · ${dayLabel(day)}`;
+  return day === today ? time : day === addDays(today, -1) ? `kecha ${time}` : `${time} · ${uzDateShort(day)}`;
 }
 
 export function PlatformCard({ delay }: { delay: number }) {
@@ -411,36 +413,36 @@ export function PlatformCard({ delay }: { delay: number }) {
     try {
       await lcupApi.sync();
       setSync("done");
-      toast.show({ icon: "ms-sync", message: "lc-up sync started · about 1 minute", action: { label: "View", run: () => window.location.assign("/ops/lcup") } });
+      toast.show({ icon: "ms-sync", message: "lc-up sinxronizatsiyasi boshlandi · taxminan 1 daqiqa", action: { label: "Ko'rish", run: () => window.location.assign("/ops/lcup") } });
       void queryClient.invalidateQueries({ queryKey: lcupKeys.status });
       window.setTimeout(() => setSync("idle"), 1600);
     } catch {
       setSync("idle");
-      toast.show({ tone: "error", message: "lc-up sync didn’t start. Try again in a minute." });
+      toast.show({ tone: "error", message: "lc-up sinxronizatsiyasi boshlanmadi. Bir daqiqadan keyin qayta urinib ko'ring." });
     }
   };
 
   return (
-    <Card title="Platform" aside={<Badge tone="line">Super admin</Badge>} delay={delay}>
+    <Card title="Platforma" aside={<Badge tone="line">Super admin</Badge>} delay={delay}>
       <div className="flex flex-col">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <Row icon="ms-sync" label="lc-up sync" href="/ops/lcup">
-              {lcup.isPending ? "Checking…" : lcup.isError ? "Couldn’t check" : !run ? "Never ran" : `${run.ok ? "OK" : "Failed"} · ${when(run.finished_at ?? run.started_at)}`}
+            <Row icon="ms-sync" label="lc-up sinxronizatsiyasi" href="/ops/lcup">
+              {lcup.isPending ? "Tekshirilmoqda…" : lcup.isError ? "Tekshirib bo'lmadi" : !run ? "Hali ishlamagan" : `${run.ok ? "Bajarildi" : "Xatolik"} · ${when(run.finished_at ?? run.started_at)}`}
             </Row>
           </div>
-          <Button size="sm" state={sync} busyLabel="Starting…" doneLabel="Started" onClick={() => void syncNow()}>
-            Sync now
+          <Button size="sm" state={sync} busyLabel="Boshlanmoqda…" doneLabel="Boshlandi" onClick={() => void syncNow()}>
+            Hozir sinxronlash
           </Button>
         </div>
-        <Row icon="ms-appversion" label="iOS app" href="/ops/mobile">
-          {policy.isPending ? "Checking…" : policy.isError ? "Couldn’t check" : `Minimum ${policy.data!.minimum_version || "—"} · latest ${policy.data!.latest_version || "—"}`}
+        <Row icon="ms-appversion" label="iOS ilova" href="/ops/mobile">
+          {policy.isPending ? "Tekshirilmoqda…" : policy.isError ? "Tekshirib bo'lmadi" : `Eng past: ${policy.data!.minimum_version || "—"} · oxirgi: ${policy.data!.latest_version || "—"}`}
         </Row>
-        <Row icon="ms-examdate" label="Next SAT" href="/ops/exam-dates">
-          {dates.isPending ? "Checking…" : dates.isError ? "Couldn’t check" : exam ? `${dayLabel(exam.exam_date, { day: "numeric", month: "short", year: "numeric" })}${exam.label ? ` · ${exam.label}` : ""}` : "No date set"}
+        <Row icon="ms-examdate" label="Keyingi SAT" href="/ops/exam-dates">
+          {dates.isPending ? "Tekshirilmoqda…" : dates.isError ? "Tekshirib bo'lmadi" : exam ? `${uzDate(exam.exam_date)}${exam.label ? ` · ${exam.label}` : ""}` : "Sana belgilanmagan"}
         </Row>
-        <Row icon="ms-room" label="Next mock sitting" href="/ops/mock-sessions">
-          {sittings.isPending ? "Checking…" : sittings.isError ? "Couldn’t check" : sitting ? `${dayLabel(sitting.session_date.slice(0, 10), { weekday: "short", day: "numeric", month: "short" })} · ${sitting.title || sitting.mock_title}` : "None planned"}
+        <Row icon="ms-room" label="Keyingi Mock imtihon" href="/ops/mock-sessions">
+          {sittings.isPending ? "Tekshirilmoqda…" : sittings.isError ? "Tekshirib bo'lmadi" : sitting ? `${uzWeekday(sitting.session_date.slice(0, 10))}, ${uzDateShort(sitting.session_date.slice(0, 10))} · ${sitting.title || sitting.mock_title}` : "Rejalashtirilmagan"}
         </Row>
       </div>
     </Card>
@@ -453,14 +455,14 @@ type Shortcut = { href: string; icon: IconName; title: string; cta: string; coun
 type Counts = { centre?: number; public?: number; classes?: number; events?: number };
 
 const SHORTCUTS: Shortcut[] = [
-  { href: "/ops/students", icon: "users", title: "Students", cta: "manage", count: (c) => (c.centre !== undefined ? fmt(c.centre) : null) },
-  { href: "/ops/public", icon: "user", title: "Public users", cta: "manage", count: (c) => (c.public !== undefined ? fmt(c.public) : null) },
-  { href: "/ops/staff", icon: "shield", title: "Staff", cta: "manage" },
-  { href: "/ops/classrooms", icon: "layers", title: "Groups", cta: "view", count: (c) => (c.classes !== undefined ? `${fmt(c.classes)} groups` : null) },
-  { href: "/ops/access", icon: "key", title: "Access", cta: "manage" },
-  { href: "/ops/events", icon: "ticket", title: "Events", cta: "check-in", count: (c) => (c.events !== undefined ? `${c.events} this week` : null) },
-  { href: "/ops/midterms", icon: "ms-midterm", title: "Midterm results", cta: "report" },
-  { href: "/ops/journals", icon: "ms-journal", title: "Journals", cta: "open" },
+  { href: "/ops/students", icon: "users", title: "Talabalar", cta: "boshqarish", count: (c) => (c.centre !== undefined ? fmt(c.centre) : null) },
+  { href: "/ops/public", icon: "user", title: "Ommaviy foydalanuvchilar", cta: "boshqarish", count: (c) => (c.public !== undefined ? fmt(c.public) : null) },
+  { href: "/ops/staff", icon: "shield", title: "Xodimlar", cta: "boshqarish" },
+  { href: "/ops/classrooms", icon: "layers", title: "Guruhlar", cta: "ko'rish", count: (c) => (c.classes !== undefined ? `${fmt(c.classes)} ta guruh` : null) },
+  { href: "/ops/access", icon: "key", title: "Ruxsatlar", cta: "boshqarish" },
+  { href: "/ops/events", icon: "ticket", title: "Tadbirlar", cta: "kelganlarni belgilash", count: (c) => (c.events !== undefined ? `shu hafta ${c.events} ta` : null) },
+  { href: "/ops/midterms", icon: "ms-midterm", title: "Midterm natijalari", cta: "hisobot" },
+  { href: "/ops/journals", icon: "ms-journal", title: "Jurnallar", cta: "ochish" },
 ];
 
 /** The shortcuts this viewer may open (the sidebar's rules), each count asked only of whoever its API admits. */
@@ -481,7 +483,7 @@ export function ShortcutsCard({ me, delay }: { me: MeLike; delay: number }) {
     events: events.data ? eventsThisWeek(events.data) : undefined,
   };
   return (
-    <Card title="Shortcuts" delay={delay} action={<span className="text-[13px] text-ms-fg-3">⌘K finds all of these too</span>}>
+    <Card title="Tezkor havolalar" delay={delay} action={<span className="text-[13px] text-ms-fg-3">⌘K bularning hammasini topadi</span>}>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {links.map((l, i) => {
           const n = l.count?.(counts);

@@ -14,7 +14,7 @@ import { usersAdminApi } from "@/lib/usersAdminApi";
 import { attentionCount, useAdminAttention } from "../attention";
 import { AttentionList } from "../AttentionList";
 import { fetchLessonsToday, lessonsTodayKey } from "../lessonsToday";
-import { Button, buttonClass } from "../ui";
+import { Button, buttonClass, uzDateShort, uzWeekday } from "../ui";
 import {
   DebtCard,
   IncomeCard,
@@ -31,12 +31,9 @@ import { LessonsDialog } from "./LessonsDialog";
 import { DailyLists, LessonsNowCard, TodayStats } from "./overview";
 import { Card } from "./parts";
 
-/** "Sunday, 22 November", by the learning center's clock. */
+/** "Yakshanba, 22-noyabr", by the learning center's clock. */
 export function todayDate(now = new Date()): string {
-  const tz = "Asia/Tashkent";
-  const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "long" }).format(now);
-  const day = new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "numeric", month: "long" }).format(now);
-  return `${weekday}, ${day}`;
+  return `${uzWeekday(now)}, ${uzDateShort(now)}`;
 }
 
 /**
@@ -71,12 +68,12 @@ export function TodayPage() {
     <div className="flex flex-col gap-6 sm:gap-7">
       <header className="animate-ms-fade-in flex flex-wrap items-end gap-x-3 gap-y-2.5">
         <h1 className="min-w-0 flex-[1_1_320px] text-ms-title text-ms-fg">
-          Today <span className="font-medium text-ms-fg-3">· {todayDate()}</span>
+          Bugun <span className="font-medium text-ms-fg-3">· {todayDate()}</span>
         </h1>
         {desk ? (
           <>
             <Button variant="secondary" icon="cal" aria-haspopup="dialog" onClick={() => setLessonsOpen(true)}>
-              Lessons today
+              Bugungi darslar
               {lessonCount !== undefined ? (
                 <span data-lessons-count className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-ms-card px-1.5 text-[12px] font-semibold tabular-nums text-ms-fg-2">
                   {lessonCount}
@@ -85,7 +82,7 @@ export function TodayPage() {
             </Button>
             <Link href={markAttendanceHref(lessons.data)} className={buttonClass({ variant: "primary" })}>
               <Icon name="ms-present" />
-              Mark attendance
+              Davomatni belgilash
             </Link>
           </>
         ) : null}
@@ -99,7 +96,7 @@ export function TodayPage() {
         <div className={`grid items-start gap-4 ${needsYou && desk ? "lg:grid-cols-2" : ""}`}>
           {needsYou ? (
             <Card
-              title="Needs you"
+              title="E'tibor talab qiladi"
               delay={140}
               aside={
                 count ? (
@@ -108,7 +105,7 @@ export function TodayPage() {
                   </span>
                 ) : undefined
               }
-              action={count ? <span className="text-[13px] text-ms-fg-3">most urgent first</span> : undefined}
+              action={count ? <span className="text-[13px] text-ms-fg-3">eng shoshilinchi birinchi</span> : undefined}
             >
               <AttentionList sources={attention} illustrate />
             </Card>

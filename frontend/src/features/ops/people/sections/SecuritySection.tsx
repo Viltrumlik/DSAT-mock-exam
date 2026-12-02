@@ -30,27 +30,27 @@ function OneTimePasswordCard({ person, onOneTimePassword }: { person: PersonCore
       <div className="min-w-0 space-y-1">
         <p className="flex flex-wrap items-center gap-2 font-semibold text-ms-fg">
           <KeyRound aria-hidden className="h-4 w-4 text-ms-primary-text" />
-          One-time password
+          Bir martalik parol
           {otp ? (
             <Pill tone={otp.locked ? "critical" : otp.used ? "info" : "attention"}>
-              {otp.locked ? "Locked after wrong tries" : otp.used ? "Used — choosing a password" : "Waiting to be used"}
+              {otp.locked ? "Noto'g'ri urinishlardan keyin bloklangan" : otp.used ? "Ishlatilgan — parol tanlanmoqda" : "Ishlatilishini kutmoqda"}
             </Pill>
           ) : null}
         </p>
         <p className="text-sm text-ms-fg-3">
           {otp
-            ? `They sign in with ${formatPhone(person.phone)} and ${lastFour}, then choose a new password. Until ${formatDate(otp.expires_at)}.`
-            : "Forgot their password? Remove it: they sign in once with their phone and its last four digits, then choose a new one."}
+            ? `${formatPhone(person.phone)} va ${lastFour} bilan kiradi, so'ng yangi parol tanlaydi. ${formatDate(otp.expires_at)} gacha.`
+            : "Parolini unutdimi? Uni olib tashlang: bir marta telefon raqami va uning oxirgi to'rt raqami bilan kiradi, so'ng yangisini tanlaydi."}
         </p>
       </div>
       <button
         type="button"
         onClick={onOneTimePassword}
         disabled={!person.phone}
-        title={person.phone ? undefined : "Add a phone number first"}
+        title={person.phone ? undefined : "Avval telefon raqamini qo'shing"}
         className={buttonClass({ size: "sm" })}
       >
-        {otp ? "Give a new one" : "Give one-time password"}
+        {otp ? "Yangisini berish" : "Bir martalik parol berish"}
       </button>
     </div>
   );
@@ -67,7 +67,7 @@ export function SecuritySection({
 }) {
   const query = usePersonPart<PersonSecurity>(id, "security");
   return (
-    <Fieldset title="Security" icon={ShieldCheck} tone="info" description="How they sign in, and where they are signed in now">
+    <Fieldset title="Xavfsizlik" icon={ShieldCheck} tone="info" description="Qanday kiradi va hozir qayerda kirgan">
       <PartBody
         query={query}
         isEmpty={() => false}
@@ -75,12 +75,12 @@ export function SecuritySection({
           <div className="space-y-6">
             <div>
               <Row label="Telegram">
-                {d.telegram_linked ? <Pill tone="positive">Linked</Pill> : <Pill tone="line">Not linked</Pill>}
+                {d.telegram_linked ? <Pill tone="positive">Bog&apos;langan</Pill> : <Pill tone="line">Bog&apos;lanmagan</Pill>}
               </Row>
-              <Row label="Email verified">
-                {d.email_verified ? <Pill tone="positive">Yes</Pill> : <Pill tone="attention">No</Pill>}
+              <Row label="Email tasdiqlangan">
+                {d.email_verified ? <Pill tone="positive">Ha</Pill> : <Pill tone="attention">Yo&apos;q</Pill>}
               </Row>
-              <Row label="Password changed">{d.last_password_change ? formatDate(d.last_password_change) : "Never"}</Row>
+              <Row label="Parol o'zgartirilgan">{d.last_password_change ? formatDate(d.last_password_change) : "Hech qachon"}</Row>
             </div>
 
             {person && onOneTimePassword && ONE_TIME_PASSWORD_ROLES.has(person.role) ? (
@@ -88,11 +88,11 @@ export function SecuritySection({
             ) : null}
 
             <div>
-              <SubHeading>Signed-in devices</SubHeading>
+              <SubHeading>Kirgan qurilmalar</SubHeading>
               {d.sessions.length === 0 ? (
-                <p className="rounded-ms-ctl bg-ms-surface px-4 py-3 text-ms-fg-2">No signed-in devices</p>
+                <p className="rounded-ms-ctl bg-ms-surface px-4 py-3 text-ms-fg-2">Kirgan qurilma yo&apos;q</p>
               ) : (
-                <Table head={["Device", { label: "IP", className: WIDE_ONLY }, { label: "Signed in", className: WIDE_ONLY }, "Last active"]}>
+                <Table head={["Qurilma", { label: "IP", className: WIDE_ONLY }, { label: "Kirgan vaqti", className: WIDE_ONLY }, "Oxirgi faollik"]}>
                   {d.sessions.map((s) => {
                     const name = describeDevice(s.device);
                     const Icon = PHONE_OS.test(name) ? Smartphone : Monitor;

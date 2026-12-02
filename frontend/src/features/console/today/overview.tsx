@@ -10,7 +10,7 @@ import type { Population } from "@/lib/usersAdminApi";
 import { Burst } from "../Burst";
 import { hhmm, isNotMarked, type LessonRow, type LessonsToday } from "../lessonsToday";
 import { RollNumber } from "../RollNumber";
-import { Badge, buttonClass, signedAmount } from "../ui";
+import { Badge, buttonClass, uzMoney } from "../ui";
 import { nowState, roomLabel, roomsIn, roomsPhrase, timeSpan } from "../timetable/timetable";
 import { cameToday, markAttendanceHref, type ClassCounts } from "./cards";
 import { Card, Failed, Skeleton, sectionMark } from "./parts";
@@ -22,13 +22,13 @@ export function laterToday(d: LessonsToday | undefined): number {
   return (d?.lessons ?? []).filter((l) => l.phase === "upcoming").reduce((s, l) => s + l.register.roster, 0);
 }
 
-/** "from the 14:00 lessons" / "from the 14:00 and 16:00 lessons": when the registers still waiting began. */
+/** "14:00 darsidan" / "14:00 va 16:00 darslaridan": when the registers still waiting began. */
 export function notMarkedFrom(d: LessonsToday | undefined): string {
   const open = (d?.lessons ?? []).filter(isNotMarked);
   const starts = [...new Set(open.map((l) => hhmm(l.starts_at)).filter(Boolean))].sort();
   if (!starts.length) return "";
-  const list = starts.length === 1 ? starts[0] : `${starts.slice(0, -1).join(", ")} and ${starts[starts.length - 1]}`;
-  return `from the ${list} ${open.length === 1 ? "lesson" : "lessons"}`;
+  const list = starts.length === 1 ? starts[0] : `${starts.slice(0, -1).join(", ")} va ${starts[starts.length - 1]}`;
+  return `${list} ${open.length === 1 ? "darsidan" : "darslaridan"}`;
 }
 
 /** Every lesson that ended today had its register taken (none is open, none closed unmarked). */
@@ -92,7 +92,7 @@ export function StatCard({
   tone?: StatTone;
   href?: string;
   state?: "ready" | "loading" | "error";
-  /** What failed: "Couldn’t load <what>". */
+  /** What failed, a nominative Uzbek noun: "Xatolik yuz berdi: <what> yuklanmadi". */
   what?: string;
   onRetry?: () => void;
   children?: ReactNode;
@@ -112,7 +112,7 @@ export function StatCard({
         <span role="alert" className="flex flex-col items-start gap-1 text-[13.5px] text-ms-critical-fg">
           <span className="flex items-center gap-1.5 font-medium">
             <Icon name="alert" size="sm" />
-            Couldn’t load {what ?? "it"}. This is not zero.
+            Xatolik yuz berdi: {what ?? "ma'lumot"} yuklanmadi. Bu nol degani emas.
           </span>
           {onRetry ? (
             <button
@@ -123,7 +123,7 @@ export function StatCard({
               }}
               className={buttonClass({ variant: "ghost", size: "sm", className: "-ml-2 text-ms-primary-text" })}
             >
-              Retry
+              Qayta urinish
             </button>
           ) : null}
         </span>
@@ -172,49 +172,49 @@ export function TodayStats({ desk, money, lessons, debtors }: { desk: boolean; m
   const closed = closedUnmarked(d);
   const retryLessons = () => void lessons.refetch();
   return (
-    <section aria-label="Today in numbers" className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3 sm:gap-4">
+    <section aria-label="Bugun raqamlarda" className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3 sm:gap-4">
       {desk ? (
         <StatCard
-          label="Came today"
+          label="Bugun keldi"
           icon="ms-present"
           iconClass="text-ms-positive"
           state={stateOf(lessons)}
-          what="the registers"
+          what="davomat"
           onRetry={retryLessons}
           href="/ops/classrooms"
           value={came ? n(came.came) : "—"}
-          unit={came ? `of ${n(came.of)}` : undefined}
+          unit={came ? `/ ${n(came.of)}` : undefined}
           sub={
             came
-              ? [`${came.absent} absent`, came.late ? `${came.late} late` : "", later ? `${n(later)} have lessons later today` : ""].filter(Boolean).join(" · ")
+              ? [`Kelmadi: ${came.absent}`, came.late ? `Kechikdi: ${came.late}` : "", later ? `${n(later)} ta talabaning darsi hali oldinda` : ""].filter(Boolean).join(" · ")
               : later
-                ? `No register marked yet · ${n(later)} have lessons later today`
-                : "No register marked yet"
+                ? `Hali davomat qilinmagan · ${n(later)} ta talabaning darsi hali oldinda`
+                : "Hali davomat qilinmagan"
           }
         />
       ) : null}
       {money ? (
         <StatCard
-          label="Owe money"
+          label="Qarzdorlar"
           icon="wallet"
           iconClass="text-ms-critical"
           state={stateOf(debtors)}
-          what="the debtors"
+          what="qarzdorlar ro'yxati"
           onRetry={() => void debtors.refetch()}
           href="/ops/finance?tab=debtors"
           value={debt ? n(debt.students) : undefined}
-          unit={debt ? (debt.students === 1 ? "student" : "students") : undefined}
+          unit={debt ? "ta talaba" : undefined}
           tone={debt?.students ? "critical" : undefined}
-          sub={debt ? (debt.students ? `${signedAmount(debt.total)} so'm in total` : "No one owes") : undefined}
+          sub={debt ? (debt.students ? `Jami: ${uzMoney(debt.total)}` : "Qarzdor yo'q") : undefined}
         />
       ) : null}
       {desk ? (
         <StatCard
-          label="Lessons now"
+          label="Hozirgi darslar"
           icon="ms-room"
           iconClass="text-ms-info"
           state={stateOf(lessons)}
-          what="the lessons"
+          what="darslar"
           onRetry={retryLessons}
           href="/ops/timetable"
           value={d ? n(d.counts.now) : undefined}
@@ -222,20 +222,20 @@ export function TodayStats({ desk, money, lessons, debtors }: { desk: boolean; m
             now.length
               ? [timeSpan(now), roomsPhrase(roomsIn(now))].filter(Boolean).join(" · ")
               : next
-                ? `Next at ${hhmm(next.starts_at)}`
+                ? `Keyingi dars: ${hhmm(next.starts_at)}`
                 : d?.lessons.length
-                  ? "No more lessons today"
-                  : "No lessons today"
+                  ? "Bugun boshqa dars yo'q"
+                  : "Bugun dars yo'q"
           }
         />
       ) : null}
       {desk ? (
         <StatCard
-          label="Registers not marked"
+          label="Davomat qilinmagan"
           icon="clipboard"
           iconClass="text-ms-attention"
           state={stateOf(lessons)}
-          what="the registers"
+          what="davomat"
           onRetry={retryLessons}
           href={d ? markAttendanceHref(d) : undefined}
           value={d ? n(notMarked) : undefined}
@@ -246,14 +246,14 @@ export function TodayStats({ desk, money, lessons, debtors }: { desk: boolean; m
               : allMarked(d)
                 ? (
                     <>
-                      All registers marked
+                      Hamma darsda davomat qilindi
                       {/* A whole job done: the Motion board's small celebration, once a day. */}
                       <Burst id="registers-marked" />
                     </>
                   )
                 : closed
-                  ? `${closed} closed unmarked`
-                  : "Nothing to mark yet"
+                  ? `${closed} ta dars davomatsiz yopildi`
+                  : "Hali belgilanadigan dars yo'q"
           }
         />
       ) : null}
@@ -312,30 +312,30 @@ export function DailyLists({
     const frozen = p ? p.frozen_debt + p.frozen_admin : 0;
     tiles.push({
       href: "/ops/students",
-      label: "Students",
+      label: "Talabalar",
       icon: "users",
       state: stateOf(population),
       count: p ? n(p.centre) : undefined,
       sub: population.isError
-        ? "Couldn’t load the count"
+        ? "Soni yuklanmadi"
         : p
-          ? [`${n(frozen)} frozen`, typeof p.joined_30d === "number" ? `${n(p.joined_30d)} joined in 30 days` : ""].filter(Boolean).join(" · ")
+          ? [`${n(frozen)} ta muzlatilgan`, typeof p.joined_30d === "number" ? `30 kunda ${n(p.joined_30d)} ta yangi` : ""].filter(Boolean).join(" · ")
           : "",
     });
     const c = classes.data;
     const nowCount = lessons.data?.counts.now;
     tiles.push({
       href: "/ops/classrooms",
-      label: "Groups",
+      label: "Guruhlar",
       icon: "layers",
       state: stateOf(classes),
       count: c ? n(c.active ?? c.total) : undefined,
       sub: classes.isError
-        ? "Couldn’t load the count"
+        ? "Soni yuklanmadi"
         : nowCount !== undefined
-          ? `${n(nowCount)} in a lesson now`
+          ? `hozir darsda: ${n(nowCount)} ta`
           : c && c.active !== null
-            ? "active groups"
+            ? "faol guruhlar"
             : "",
     });
   }
@@ -343,22 +343,22 @@ export function DailyLists({
     const debt = debtors.data ? debtTotals(debtors.data) : null;
     tiles.push({
       href: "/ops/finance?tab=debtors",
-      label: "Debtors",
+      label: "Qarzdorlar",
       icon: "wallet",
       state: stateOf(debtors),
       count: debt ? n(debt.students) : undefined,
-      sub: debtors.isError ? "Couldn’t load the count" : debt ? `${n(debt.frozen)} frozen · ${n(debt.noGroup)} not in a group` : "",
+      sub: debtors.isError ? "Soni yuklanmadi" : debt ? `${n(debt.frozen)} ta muzlatilgan · ${n(debt.noGroup)} tasi guruhda emas` : "",
     });
   }
   if (people) {
-    tiles.push({ href: "/ops/archive", label: "Archive", icon: "archive", state: "ready", sub: "Students who left a group" });
+    tiles.push({ href: "/ops/archive", label: "Arxiv", icon: "archive", state: "ready", sub: "Guruhdan chiqib ketgan talabalar" });
   }
   if (!tiles.length) return null;
   return (
-    <section {...sectionMark("Daily lists")} className="flex flex-col gap-3.5 rounded-ms-card border border-ms-border bg-ms-card px-5 pb-5 pt-[18px] shadow-ms-1">
+    <section {...sectionMark("Kunlik ro'yxatlar")} className="flex flex-col gap-3.5 rounded-ms-card border border-ms-border bg-ms-card px-5 pb-5 pt-[18px] shadow-ms-1">
       <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <h2 className="text-ms-h text-ms-fg">Daily lists</h2>
-        <span className="text-[13px] text-ms-fg-3">The same places as in lc-up</span>
+        <h2 className="text-ms-h text-ms-fg">Kunlik ro&apos;yxatlar</h2>
+        <span className="text-[13px] text-ms-fg-3">lc-up&apos;dagi bo&apos;limlar bilan bir xil</span>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(190px,100%),1fr))] gap-2.5 sm:gap-3">
         {tiles.map((t) => (
@@ -382,7 +382,7 @@ function NowRow({ l }: { l: LessonRow }) {
         </Badge>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[14.5px] font-semibold text-ms-fg">{l.classroom.name}</span>
-          <span className={`truncate text-[13px] ${l.teacher ? "text-ms-fg-3" : "font-semibold text-ms-attention-fg"}`}>{l.teacher?.name ?? "No teacher"}</span>
+          <span className={`truncate text-[13px] ${l.teacher ? "text-ms-fg-3" : "font-semibold text-ms-attention-fg"}`}>{l.teacher?.name ?? "O'qituvchi yo'q"}</span>
         </span>
         <Badge tone={st.tone}>{st.label}</Badge>
       </Link>
@@ -400,18 +400,18 @@ export function LessonsNowCard({ lessons }: { lessons: Q<LessonsToday> }) {
   const nextCount = upcoming.filter((l) => hhmm(l.starts_at) === nextAt).length;
   return (
     <Card
-      title={span ? `Lessons now · ${span}` : "Lessons now"}
+      title={span ? `Hozirgi darslar · ${span}` : "Hozirgi darslar"}
       action={
         <Link href="/ops/timetable" className={buttonClass({ variant: "subtle", size: "sm" })}>
           <Icon name="cal" size="sm" />
-          Open timetable
+          Dars jadvalini ochish
         </Link>
       }
     >
       {lessons.isPending ? (
         <Skeleton rows={4} />
       ) : lessons.isError ? (
-        <Failed what="today’s lessons" retry={() => void lessons.refetch()} />
+        <Failed what="bugungi darslar" retry={() => void lessons.refetch()} />
       ) : now.length ? (
         <ul className="-mt-1 flex flex-col [&>li:last-child>a]:border-b-0">
           {now.map((l) => (
@@ -420,8 +420,8 @@ export function LessonsNowCard({ lessons }: { lessons: Q<LessonsToday> }) {
         </ul>
       ) : (
         <p className="text-[15px] text-ms-fg-2">
-          No lesson is on right now.
-          {nextAt ? ` Next: ${nextAt} · ${nextCount} ${nextCount === 1 ? "lesson" : "lessons"}.` : d?.lessons.length ? " No more lessons today." : ""}
+          Hozir dars yo&apos;q.
+          {nextAt ? ` Keyingisi: ${nextAt} · ${nextCount} ta dars.` : d?.lessons.length ? " Bugun boshqa dars yo'q." : ""}
         </p>
       )}
     </Card>

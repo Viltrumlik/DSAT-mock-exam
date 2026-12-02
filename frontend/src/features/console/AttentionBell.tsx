@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { attentionCount, type AttentionSource } from "./attention";
 import { AttentionList } from "./AttentionList";
+import { useConsoleLang } from "./ui/lang";
 import { usePresence } from "./ui/presence";
 
 /**
@@ -18,6 +19,9 @@ export function AttentionBell({ sources }: { sources: readonly AttentionSource[]
   const panelRef = useRef<HTMLDivElement | null>(null);
   const panelId = useId();
   const count = attentionCount(sources);
+  // A top-bar part the builder shows too: it keeps its English there (`useConsoleLang`); the admin console is Uzbek.
+  const en = useConsoleLang() === "en";
+  const title = en ? "Needs you" : "E'tibor talab qiladi";
 
   useEffect(() => {
     if (!open) return;
@@ -50,7 +54,7 @@ export function AttentionBell({ sources }: { sources: readonly AttentionSource[]
         type="button"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={count ? `${count} ${count === 1 ? "thing needs" : "things need"} you` : "Needs you"}
+        aria-label={count ? (en ? `${count} ${count === 1 ? "thing needs" : "things need"} you` : `${count} ta ish e'tibor talab qiladi`) : title}
         onClick={() => setOpen((o) => !o)}
         className="ms-transition relative grid size-11 shrink-0 place-items-center rounded-full text-ms-fg-2 hover:bg-ms-surface-2 hover:text-ms-fg"
       >
@@ -66,10 +70,10 @@ export function AttentionBell({ sources }: { sources: readonly AttentionSource[]
           ref={panelRef}
           id={panelId}
           role="dialog"
-          aria-label="Needs you"
+          aria-label={title}
           className={`${closing ? "animate-ms-dialog-out pointer-events-none" : "animate-ms-dialog-in"} absolute right-0 top-full z-50 origin-top-right mt-2 w-[min(420px,calc(100vw-24px))] rounded-ms-pop border border-ms-border bg-ms-card px-4 pb-2 pt-3 shadow-ms-2`}
         >
-          <div className="pb-1 text-[13px] font-semibold text-ms-fg-3">Needs you</div>
+          <div className="pb-1 text-[13px] font-semibold text-ms-fg-3">{title}</div>
           <AttentionList sources={sources} onNavigate={() => setOpen(false)} />
         </div>
       ) : null}

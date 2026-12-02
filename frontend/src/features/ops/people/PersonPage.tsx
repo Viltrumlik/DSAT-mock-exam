@@ -55,18 +55,18 @@ function SameNameNotice({ person }: { person: PersonCore }) {
       <Icon name="warn" size="sm" className="mt-0.5 size-4" />
       <div className="min-w-0 space-y-1">
         <p className="font-semibold">
-          Same name as {n} other account{n === 1 ? "" : "s"} — check which one is theirs
+          Yana {n} ta akkaunt shu ismda — qaysi biri unikini tekshiring
         </p>
         <ul className="space-y-0.5">
           {person.duplicates.map((d) => (
             <li key={d.id} className="min-w-0 truncate">
               <Link href={`/ops/${d.section}/${d.id}`} prefetch={false} className={LINK_CLASS}>
-                {d.name || d.username || `User ${d.id}`}
+                {d.name || d.username || `Foydalanuvchi ${d.id}`}
               </Link>
               <span>
                 {" "}
                 · {LIST_LABEL[d.section] ?? d.section}
-                {d.groups.length > 0 ? ` · ${d.groups.join(", ")}` : ""} · last seen {formatLastSeen(d.last_seen)}
+                {d.groups.length > 0 ? ` · ${d.groups.join(", ")}` : ""} · oxirgi faollik: {formatLastSeen(d.last_seen)}
               </span>
             </li>
           ))}
@@ -87,7 +87,7 @@ export function PersonPage({ section, id }: { section: PeopleSection; id: number
   const backHref = listHrefFrom(search, `/ops/${section}`);
   // Today's "Recently opened" (this browser only): the person moves to the front.
   useEffect(() => {
-    if (person) recordRecent({ kind: "person", id: person.id, name: person.name || person.username || `User ${person.id}`, href: `/ops/${section}/${person.id}` });
+    if (person) recordRecent({ kind: "person", id: person.id, name: person.name || person.username || `Foydalanuvchi ${person.id}`, href: `/ops/${section}/${person.id}` });
   }, [person, section]);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busy, setBusy] = useState(false);
@@ -109,7 +109,7 @@ export function PersonPage({ section, id }: { section: PeopleSection; id: number
   if (query.isPending) {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6" aria-busy>
-        <span className="sr-only">Loading…</span>
+        <span className="sr-only">Yuklanmoqda…</span>
         <div className="h-44 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
         <div className="h-64 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
       </div>
@@ -120,16 +120,16 @@ export function PersonPage({ section, id }: { section: PeopleSection; id: number
     return (
       <div className="mx-auto w-full max-w-6xl space-y-2 p-4 text-sm md:p-6">
         <p className="text-ms-fg-3">
-          {missing ? "This account does not exist or is outside your scope." : "Could not load this account."}
+          {missing ? "Bu akkaunt yo'q yoki sizga ruxsat berilmagan." : "Xatolik yuz berdi: akkaunt yuklanmadi."}
         </p>
         <p className="flex gap-3">
           {missing ? null : (
             <button type="button" className={LINK_CLASS} onClick={() => void query.refetch()}>
-              Retry
+              Qayta urinish
             </button>
           )}
           <Link href={backHref} className={LINK_CLASS}>
-            Back to {LIST_LABEL[section]}
+            Orqaga: {LIST_LABEL[section]}
           </Link>
         </p>
       </div>
@@ -157,20 +157,20 @@ export function PersonPage({ section, id }: { section: PeopleSection; id: number
       const row: BulkResult | undefined = r.data?.results?.[0];
       if (!row?.ok) {
         // The server says why ("cannot delete: this account owns classrooms…").
-        push({ tone: "error", message: row?.error ? `Not done: ${row.error}` : "That did not go through. Try again." });
+        push({ tone: "error", message: row?.error ? `Bajarilmadi: ${row.error}` : "Bajarilmadi. Qayta urinib ko'ring." });
         return;
       }
       if (action === "delete") {
-        push({ tone: "success", message: "Account deleted." });
+        push({ tone: "success", message: "Akkaunt o'chirildi." });
         void queryClient.invalidateQueries({ queryKey: peopleKeys.all });
         void queryClient.invalidateQueries({ queryKey: ["users", "population"] });
         router.push(backHref);
         return;
       }
-      push({ tone: "success", message: action === "freeze" ? "Account frozen." : "Account unfrozen." });
+      push({ tone: "success", message: action === "freeze" ? "Akkaunt muzlatildi." : "Akkaunt muzdan chiqarildi." });
       refresh();
     } catch {
-      push({ tone: "error", message: "That did not go through. Try again." });
+      push({ tone: "error", message: "Bajarilmadi. Qayta urinib ko'ring." });
     } finally {
       setBusy(false);
       setDialog(null);
@@ -181,10 +181,10 @@ export function PersonPage({ section, id }: { section: PeopleSection; id: number
     setBusy(true);
     try {
       const n = await personActions.revokeSessions(id);
-      push({ tone: "success", message: `Signed out of ${n} device${n === 1 ? "" : "s"}.` });
+      push({ tone: "success", message: `${n} ta qurilmadan chiqarildi.` });
       refresh();
     } catch {
-      push({ tone: "error", message: "Could not sign them out. Try again." });
+      push({ tone: "error", message: "Qurilmalardan chiqarib bo'lmadi. Qayta urinib ko'ring." });
     } finally {
       setBusy(false);
       setDialog(null);
@@ -198,7 +198,7 @@ export function PersonPage({ section, id }: { section: PeopleSection; id: number
       refresh();
     } catch (e: unknown) {
       const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-      push({ tone: "error", message: typeof detail === "string" ? detail : "Could not give a one-time password." });
+      push({ tone: "error", message: typeof detail === "string" ? detail : "Bir martalik parol berib bo'lmadi." });
     } finally {
       setBusy(false);
       setDialog(null);
@@ -304,9 +304,9 @@ export function PersonPage({ section, id }: { section: PeopleSection; id: number
       ) : null}
       {dialog === "revoke" ? (
         <ConfirmDialog
-          title="Log out everywhere?"
-          body="Every device is signed out. A tab that is open now keeps working for up to 3 hours."
-          confirmLabel="Log out everywhere"
+          title="Hamma qurilmalardan chiqarilsinmi?"
+          body="Har bir qurilmadan chiqariladi. Hozir ochiq turgan oyna 3 soatgacha ishlashda davom etadi."
+          confirmLabel="Hamma qurilmalardan chiqarish"
           busy={busy}
           onCancel={() => (busy ? undefined : setDialog(null))}
           onConfirm={() => void revoke()}
@@ -314,20 +314,20 @@ export function PersonPage({ section, id }: { section: PeopleSection; id: number
       ) : null}
       {dialog === "otp" ? (
         <ConfirmDialog
-          title="Give a one-time password?"
+          title="Bir martalik parol berilsinmi?"
           body={
             <>
               <p>
-                Their current password stops working and every device is signed out. They sign in once with their
-                phone number and its last four digits, then choose a new password straight away.
+                Hozirgi parol ishlamay qoladi va hamma qurilmalardan chiqariladi. U bir marta telefon raqami va
+                uning oxirgi to&apos;rt raqami bilan kiradi, so&apos;ng darhol yangi parol tanlaydi.
               </p>
               <p className="rounded-ms-ctl bg-ms-surface-2 px-3 py-2 font-medium text-ms-fg tabular-nums">
-                {formatPhone(person.phone)} · password {lastFour}
+                {formatPhone(person.phone)} · parol {lastFour}
               </p>
-              <p>It works for 14 days.</p>
+              <p>14 kun amal qiladi.</p>
             </>
           }
-          confirmLabel="Give one-time password"
+          confirmLabel="Bir martalik parol berish"
           busy={busy}
           onCancel={() => (busy ? undefined : setDialog(null))}
           onConfirm={() => void giveOneTimePassword()}
@@ -335,20 +335,20 @@ export function PersonPage({ section, id }: { section: PeopleSection; id: number
       ) : null}
       {otpGiven ? (
         <ConfirmDialog
-          title="One-time password is ready"
+          title="Bir martalik parol tayyor"
           body={
             <>
-              <p>Tell {person.first_name || person.name} to sign in with:</p>
+              <p>{person.first_name || person.name}ga shu bilan kirishini ayting:</p>
               <dl className="grid grid-cols-[6rem_1fr] gap-y-1.5 rounded-ms-ctl bg-ms-positive-soft px-4 py-3 text-ms-positive-fg">
                 <dt>Login</dt>
                 <dd className="font-semibold tabular-nums">{formatPhone(otpGiven.login)}</dd>
-                <dt>Password</dt>
+                <dt>Parol</dt>
                 <dd className="font-semibold tabular-nums">{otpGiven.code}</dd>
               </dl>
-              <p>They choose their own password right after. Valid until <span className="whitespace-nowrap">{formatDate(otpGiven.expires_at)}</span>.</p>
+              <p>Shundan keyin o&apos;z parolini tanlaydi. Amal qilish muddati: <span className="whitespace-nowrap">{formatDate(otpGiven.expires_at)}</span> gacha.</p>
             </>
           }
-          confirmLabel="Done"
+          confirmLabel="Tayyor"
           cancelLabel={null}
           busy={false}
           onCancel={() => setOtpGiven(null)}

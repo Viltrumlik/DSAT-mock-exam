@@ -6,20 +6,29 @@
 export type Mark = "present" | "late" | "absent" | "excused" | "coming" | "none";
 export type WeekdayRow = { day: string; marks: Mark[] };
 
-const PLURAL_DAY: Record<string, string> = {
-  Mon: "Mondays",
-  Tue: "Tuesdays",
-  Wed: "Wednesdays",
-  Thu: "Thursdays",
-  Fri: "Fridays",
-  Sat: "Saturdays",
-  Sun: "Sundays",
+/** A row's day ("Du", or an older "Mon") → its name inside a sentence, lower case as Uzbek writes it: "juma". */
+const DAY_NAME: Record<string, string> = {
+  Du: "dushanba",
+  Se: "seshanba",
+  Ch: "chorshanba",
+  Pa: "payshanba",
+  Ju: "juma",
+  Sh: "shanba",
+  Ya: "yakshanba",
+  Mon: "dushanba",
+  Tue: "seshanba",
+  Wed: "chorshanba",
+  Thu: "payshanba",
+  Fri: "juma",
+  Sat: "shanba",
+  Sun: "yakshanba",
 };
-const days = (d: string) => PLURAL_DAY[d] ?? `${d}s`;
-const and = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const dayName = (d: string) => DAY_NAME[d] ?? d.toLowerCase();
+const and = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} va ${xs[xs.length - 1]}`);
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /**
- * "5 of 8 Fridays missed." — the weekday a learner keeps missing, out of the lessons already held (coming
+ * "8 ta jumadan 5 tasida kelmagan." — the weekday a learner keeps missing, out of the lessons already held (coming
  * ones don't count; excused ones count as held, not missed). Only said when it stands out: two misses or more
  * and at least 40 % of that day's lessons. `note` names the days that are fine.
  */
@@ -32,33 +41,33 @@ export function attendanceFinding(rows: readonly WeekdayRow[]): { line: string; 
   const worst = [...stats].filter((s) => s.missed >= 2 && s.rate >= 0.4).sort((a, b) => b.rate - a.rate || b.missed - a.missed)[0];
   if (!worst) {
     const missed = stats.reduce((n, s) => n + s.missed, 0);
-    return { line: missed ? "No weekday stands out." : "No lesson missed." };
+    return { line: missed ? "Hech bir kun ajralib turmaydi." : "Qoldirilgan dars yo'q." };
   }
-  const fine = stats.filter((s) => s !== worst && s.held > 0 && s.rate < 0.2).map((s) => days(s.day));
+  const fine = stats.filter((s) => s !== worst && s.held > 0 && s.rate < 0.2).map((s) => dayName(s.day));
   return {
-    line: `${worst.missed} of ${worst.held} ${days(worst.day)} missed.`,
-    note: fine.length ? `${and(fine)} ${fine.length === 1 ? "is" : "are"} fine — worth asking the parent about ${days(worst.day)}.` : undefined,
+    line: `${worst.held} ta ${dayName(worst.day)}dan ${worst.missed} tasida kelmagan.`,
+    note: fine.length ? `${capital(and(fine))} kunlari muammo yo'q — ${dayName(worst.day)} kunlari haqida ota-onadan so'rab ko'ring.` : undefined,
   };
 }
 
-/** "+240 in 6 mocks, 160 to go." · "+80 in 4 mocks — target reached." · "−30 in 3 mocks, 220 to go." */
+/** "6 ta mockda +240, maqsadgacha 160." · "4 ta mockda +80 — maqsadga erishildi." · "3 ta mockda −30, maqsadgacha 220." */
 export function scoreFinding(totals: readonly number[], target: number | null): string {
-  if (!totals.length) return "No mock yet.";
+  if (!totals.length) return "Hali mock yo'q.";
   const first = totals[0];
   const last = totals[totals.length - 1];
   const delta = last - first;
-  const change = totals.length === 1 ? "1 mock so far" : `${delta >= 0 ? "+" : "−"}${Math.abs(delta)} in ${totals.length} mocks`;
+  const change = totals.length === 1 ? "Hozircha 1 ta mock" : `${totals.length} ta mockda ${delta >= 0 ? "+" : "−"}${Math.abs(delta)}`;
   if (target === null) return `${change}.`;
-  return last >= target ? `${change} — target reached.` : `${change}, ${target - last} to go.`;
+  return last >= target ? `${change} — maqsadga erishildi.` : `${change}, maqsadgacha ${target - last}.`;
 }
 
-/** "Runs out in about 8 days" · "Runs out today" · "Lasts more than 30 days" — at the spend given. */
+/** "Taxminan 8 kunda tugaydi" · "Bugun tugaydi" · "30 kundan ko'proqqa yetadi" — at the spend given. */
 export function runwayFinding(balance: number, perDay: number, horizon = 30): string {
-  if (perDay <= 0) return "Nothing was spent lately.";
+  if (perDay <= 0) return "Oxirgi paytda sarf bo'lmagan.";
   const d = Math.floor(balance / perDay);
-  if (d <= 0) return "Runs out today";
-  if (d > horizon) return `Lasts more than ${horizon} days`;
-  return d === 1 ? "Runs out in about 1 day" : `Runs out in about ${d} days`;
+  if (d <= 0) return "Bugun tugaydi";
+  if (d > horizon) return `${horizon} kundan ko'proqqa yetadi`;
+  return `Taxminan ${d} kunda tugaydi`;
 }
 
 /** Round a chart's top up to a friendly number: 37 → 40, 412 → 500, 0 → 1. */

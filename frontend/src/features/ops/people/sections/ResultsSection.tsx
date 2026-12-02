@@ -15,6 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { PeopleSection } from "@/features/ops/changelist/peopleApi";
+import { uzNumber } from "@/features/console/ui";
 import { formatDate } from "@/features/ops/users/peopleColumns";
 import { cn } from "@/lib/cn";
 import { Fieldset, IconSquare, PartBody, Pill, StatTile, Table, Td, TONE_TEXT, WIDE_ONLY, type Column, type Tone } from "../Fieldset";
@@ -29,7 +30,7 @@ import { MockScores } from "../graphics";
  * see only what is open to them: mock exams, practice tests and events.
  */
 
-const num = (n: number | null | undefined) => (n == null ? "—" : n.toLocaleString("en-US"));
+const num = (n: number | null | undefined) => (n == null ? "—" : uzNumber(n));
 const percent = (p: number | null | undefined) => (p == null ? "—" : `${Math.round(p * 10) / 10}%`);
 /** A midterm's points out of its scale: "74 / 100", "650 / 800". */
 const outOf = (score: number | null, scale: string) => (score == null ? "—" : `${score} / ${scale.includes("800") ? 800 : 100}`);
@@ -71,7 +72,11 @@ function Part<T>({
   );
 }
 
-/** A kind of result: its card when it has rows; otherwise only its name, in the "Nothing yet" line. */
+/** The two homework kinds' names: the Exercises tab keeps them, the Exams tab leaves them out. */
+const HOMEWORK = "Uy vazifasi";
+const OVERDUE = "Muddati o'tgan uy vazifalari";
+
+/** A kind of result: its card when it has rows; otherwise only its name, in the "Hali yo'q" line. */
 type Kind = { title: string; icon: LucideIcon; count: number; card: () => ReactNode };
 
 /** A date cell; `wide` hides it on a phone, with its `wide(...)` header. */
@@ -92,15 +97,15 @@ const Score = ({ children, tone }: { children: ReactNode; tone: Tone }) => (
 function kinds(d: PersonResults, centre: boolean): Kind[] {
   const all: (Kind | false)[] = [
     centre && {
-      title: "Homework",
+      title: HOMEWORK,
       icon: BookCheck,
       count: d.homework.length,
       card: () => (
         <Part
-          title="Homework"
+          title={HOMEWORK}
           icon={BookCheck}
           rows={d.homework}
-          head={["Class", wide("Done"), "Rate"]}
+          head={["Guruh", wide("Bajarilgan"), "Foiz"]}
           row={(h) => (
             <tr key={h.class_id}>
               <Title>{h.class_name}</Title>
@@ -114,17 +119,17 @@ function kinds(d: PersonResults, centre: boolean): Kind[] {
       ),
     },
     centre && {
-      title: "Overdue homework",
+      title: OVERDUE,
       icon: AlarmClock,
       count: d.overdue.length,
       card: () => (
         <Part
-          title="Overdue homework"
+          title={OVERDUE}
           icon={AlarmClock}
           tone="warning"
           highlight
           rows={d.overdue}
-          head={["Title", wide("Class"), "Due"]}
+          head={["Nomi", wide("Guruh"), "Muddat"]}
           row={(o) => (
             <tr key={o.id}>
               <Title>{o.title}</Title>
@@ -136,15 +141,15 @@ function kinds(d: PersonResults, centre: boolean): Kind[] {
       ),
     },
     centre && {
-      title: "Assessments",
+      title: "Baholash testlari",
       icon: ClipboardCheck,
       count: d.assessments.length,
       card: () => (
         <Part
-          title="Assessments"
+          title="Baholash testlari"
           icon={ClipboardCheck}
           rows={d.assessments}
-          head={["Title", "Score", wide("Date")]}
+          head={["Nomi", "Ball", wide("Sana")]}
           row={(a, i) => (
             <tr key={i}>
               <Title>{a.title}</Title>
@@ -156,15 +161,15 @@ function kinds(d: PersonResults, centre: boolean): Kind[] {
       ),
     },
     {
-      title: "Mock exams",
+      title: "Mock imtihonlar",
       icon: GraduationCap,
       count: d.mocks.length,
       card: () => (
         <Part
-          title="Mock exams"
+          title="Mock imtihonlar"
           icon={GraduationCap}
           rows={d.mocks}
-          head={["Title", wide("EN"), wide("Math"), "Total", wide("Date")]}
+          head={["Nomi", wide("EN"), wide("Math"), "Jami", wide("Sana")]}
           row={(m, i) => (
             <tr key={i}>
               <Title>{m.title}</Title>
@@ -178,15 +183,15 @@ function kinds(d: PersonResults, centre: boolean): Kind[] {
       ),
     },
     {
-      title: "Practice tests",
+      title: "Amaliy testlar",
       icon: FileCheck2,
       count: d.practice.length,
       card: () => (
         <Part
-          title="Practice tests"
+          title="Amaliy testlar"
           icon={FileCheck2}
           rows={d.practice}
-          head={["Title", "Score", wide("Date")]}
+          head={["Nomi", "Ball", wide("Sana")]}
           row={(p, i) => (
             <tr key={i}>
               <Title>{p.title}</Title>
@@ -198,15 +203,15 @@ function kinds(d: PersonResults, centre: boolean): Kind[] {
       ),
     },
     centre && {
-      title: "Midterms",
+      title: "Midtermlar",
       icon: NotebookPen,
       count: d.midterms.length,
       card: () => (
         <Part
-          title="Midterms"
+          title="Midtermlar"
           icon={NotebookPen}
           rows={d.midterms}
-          head={["Title", "Score", wide("Passed"), wide("Date")]}
+          head={["Nomi", "Ball", wide("O'tdi"), wide("Sana")]}
           row={(m, i) => (
             <tr key={i}>
               <Title>{m.title}</Title>
@@ -215,9 +220,9 @@ function kinds(d: PersonResults, centre: boolean): Kind[] {
                 {m.passed == null ? (
                   <span className="text-ms-fg-3">—</span>
                 ) : m.passed ? (
-                  <Pill tone="positive">Yes</Pill>
+                  <Pill tone="positive">Ha</Pill>
                 ) : (
-                  <Pill tone="critical">No</Pill>
+                  <Pill tone="critical">Yo&apos;q</Pill>
                 )}
               </Td>
               <Day iso={m.at} wide />
@@ -227,32 +232,32 @@ function kinds(d: PersonResults, centre: boolean): Kind[] {
       ),
     },
     {
-      title: "Events",
+      title: "Tadbirlar",
       icon: CalendarHeart,
       count: d.events.length,
       card: () => (
         <Part
-          title="Events"
+          title="Tadbirlar"
           icon={CalendarHeart}
           tone="info"
           rows={d.events}
-          head={["Event", "Date", wide("Status"), wide("Attended")]}
+          head={["Tadbir", "Sana", wide("Holat"), wide("Qatnashdi")]}
           row={(e, i) => (
             <tr key={i}>
               <Title>{e.title}</Title>
               <Day iso={e.starts_at} />
               <Td className={WIDE_ONLY}>
                 {e.status === "CANCELLED" ? (
-                  <Pill>Cancelled</Pill>
+                  <Pill>Bekor qilingan</Pill>
                 ) : (
-                  <Pill tone="info">Registered</Pill>
+                  <Pill tone="info">Ro&apos;yxatdan o&apos;tgan</Pill>
                 )}
               </Td>
               <Td className={WIDE_ONLY}>
                 {e.attendance === "ATTENDED" ? (
-                  <Pill tone="positive">Yes</Pill>
+                  <Pill tone="positive">Ha</Pill>
                 ) : e.attendance === "MISSED" ? (
-                  <Pill tone="critical">No</Pill>
+                  <Pill tone="critical">Yo&apos;q</Pill>
                 ) : (
                   <span className="text-ms-fg-3">—</span>
                 )}
@@ -269,11 +274,11 @@ function kinds(d: PersonResults, centre: boolean): Kind[] {
 /**
  * The kinds with rows as cards, top-aligned so a short card is not stretched to its neighbour's
  * height; the empty ones named once on a single line underneath instead of a card each saying
- * "Nothing yet". No overdue homework is not a missing result, so it is not named there.
+ * "Hali yo'q". No overdue homework is not a missing result, so it is not named there.
  */
 function ResultCards({ kinds: list }: { kinds: Kind[] }) {
   const full = list.filter((k) => k.count > 0);
-  const empty = list.filter((k) => k.count === 0 && k.title !== "Overdue homework");
+  const empty = list.filter((k) => k.count === 0 && k.title !== OVERDUE);
   return (
     <>
       {full.length > 0 ? (
@@ -286,7 +291,7 @@ function ResultCards({ kinds: list }: { kinds: Kind[] }) {
       ) : null}
       {empty.length > 0 ? (
         <div data-testid="results-empty" className="rounded-[16px] border border-dashed border-ms-border-strong px-5 py-4">
-          <p className="text-xs font-medium text-ms-fg-3">Nothing yet</p>
+          <p className="text-xs font-medium text-ms-fg-3">Hali yo&apos;q</p>
           {/* Plain words, not chips: a filled pill reads as a button to press. */}
           <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
             {empty.map(({ title, icon: Icon }) => (
@@ -309,12 +314,12 @@ function ResultCards({ kinds: list }: { kinds: Kind[] }) {
  */
 export type ResultsPart = "exams" | "exercises" | "rewards";
 
-const EXERCISES = new Set(["Homework", "Overdue homework"]);
+const EXERCISES = new Set([HOMEWORK, OVERDUE]);
 
 const PART_HEAD: Record<ResultsPart, { title: string; description: string }> = {
-  exams: { title: "Exams", description: "Mock exams, practice tests, midterms, assessments and events, newest first" },
-  exercises: { title: "Exercises", description: "Homework in each class, and what is overdue" },
-  rewards: { title: "Coins & crystals", description: "What the student earned and can spend in the shop" },
+  exams: { title: "Imtihonlar", description: "Mock imtihonlar, amaliy testlar, midtermlar, baholash testlari va tadbirlar, eng yangisi birinchi" },
+  exercises: { title: "Mashqlar", description: "Har bir guruhdagi uy vazifalari va muddati o'tganlari" },
+  rewards: { title: "Tanga/Kristal", description: "Talaba to'plagan va marketda sarflay oladigan narsalar" },
 };
 
 /** `target`: the SAT total the student set for themself (the mock scores' target line). */
@@ -331,7 +336,7 @@ export function ResultsSection({
 }) {
   const query = usePersonPart<PersonResults>(id, "results");
   const centre = section !== "public";
-  const head = only ? PART_HEAD[only] : { title: "Results", description: "Everything graded, newest first" };
+  const head = only ? PART_HEAD[only] : { title: "Natijalar", description: "Baholangan hamma ishlar, eng yangisi birinchi" };
   const pick = (all: Kind[]) =>
     only === "exams" ? all.filter((k) => !EXERCISES.has(k.title)) : only === "exercises" ? all.filter((k) => EXERCISES.has(k.title)) : all;
 
@@ -344,8 +349,8 @@ export function ResultsSection({
           <div className="space-y-5">
             {only === undefined || only === "rewards" ? (
               <div className="grid gap-3 sm:grid-cols-2" data-testid="rewards">
-                <StatTile label="XP" value={num(d.rewards.xp)} icon={Zap} tone="accent" sub="earned in total" />
-                <StatTile label="Coins" value={num(d.rewards.coins)} icon={Coins} tone="warning" sub="to spend in the shop" />
+                <StatTile label="XP" value={num(d.rewards.xp)} icon={Zap} tone="accent" sub="jami to'plangan" />
+                <StatTile label="Tangalar" value={num(d.rewards.coins)} icon={Coins} tone="warning" sub="marketda sarflash uchun" />
               </div>
             ) : null}
             {only === undefined || only === "exams" ? <MockScores mocks={d.mocks} target={target} /> : null}

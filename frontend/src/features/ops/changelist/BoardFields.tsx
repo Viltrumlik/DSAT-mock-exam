@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { IconName } from "@/components/ui/Icon";
-import { ChipCount, Select, TextInput, chipClass, follow, type ListOption } from "@/features/console/ui";
+import { ChipCount, Select, TextInput, chipClass, follow, uzNumber, type ListOption } from "@/features/console/ui";
 import { cn } from "@/lib/cn";
 import type { ChangeListFilter } from "./ChangeList";
 
@@ -70,7 +70,7 @@ export function FilterText({
 }
 
 /**
- * One facet as a select: its choices with their counts, "Any …" first to clear it. Before the list has loaded (or
+ * One facet as a select: its choices with their counts, "Barchasi" first to clear it. Before the list has loaded (or
  * when the server offers no such facet) it shows its name, disabled.
  */
 export function FacetSelect({
@@ -82,22 +82,22 @@ export function FacetSelect({
   anyLabel,
 }: {
   filter: ChangeListFilter | undefined;
-  /** The field's name, shown while nothing is chosen: "Group". */
+  /** The field's name, shown while nothing is chosen: "Guruh". */
   label: string;
   selected: string | null;
   onPick: (value: string | null) => void;
-  /** The words for a choice, when the server's need changing ("ODD" → "Mon Wed Fri"). */
+  /** The words for a choice, when the server's need changing ("ODD" → "Du Ch Ju"). */
   optionLabel?: (value: string, label: string) => string;
-  /** The first choice, which clears the filter: "Any group" by default. */
+  /** The first choice, which clears the filter: "Barchasi" by default. */
   anyLabel?: string;
 }) {
   const choices = filter?.options ?? [];
   const options: ListOption<string>[] = [
-    { value: "", label: anyLabel ?? `Any ${label.toLowerCase()}` },
+    { value: "", label: anyLabel ?? "Barchasi" },
     ...choices.map((o) => ({
       value: o.value,
       label: optionLabel ? optionLabel(o.value, o.label) : o.label,
-      meta: o.count.toLocaleString("en-US"),
+      meta: uzNumber(o.count),
     })),
   ];
   // A chosen value the facet no longer lists (a stale link) still shows what is in force.

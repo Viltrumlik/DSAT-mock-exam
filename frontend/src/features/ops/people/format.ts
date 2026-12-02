@@ -1,7 +1,7 @@
 import type { PeopleSection } from "@/features/ops/changelist/peopleApi";
-import { formatDate, statusLabel } from "@/features/ops/users/peopleColumns";
+import { uzDate } from "@/features/console/ui";
+import { formatDate, formatMoment, statusLabel } from "@/features/ops/users/peopleColumns";
 import type { PersonCore } from "./personApi";
-import { SCHOOL_TIME_ZONE } from "@/lib/schoolTime";
 
 /** "+998 90 123 45 67" from the stored digits ("998901234567"); anything else as it is. */
 export function formatPhone(phone: string | null | undefined): string {
@@ -14,30 +14,25 @@ export function formatPhone(phone: string | null | undefined): string {
 }
 
 /** Each people list's name, as the sidebar and the breadcrumb say it. */
-export const LIST_LABEL: Record<PeopleSection, string> = { students: "Students", public: "Public users", staff: "Staff" };
+export const LIST_LABEL: Record<PeopleSection, string> = { students: "Talabalar", public: "Ommaviy foydalanuvchilar", staff: "Xodimlar" };
 
 /** The account's state in words; a debt freeze says it lifts itself, which an admin's does not. */
 export function statusText(person: Pick<PersonCore, "frozen_reason" | "status" | "is_frozen">): string {
-  if (person.frozen_reason === "debt") return "Frozen — unpaid (lifts when paid)";
-  if (person.frozen_reason === "admin") return "Frozen — by admin";
+  if (person.frozen_reason === "debt") return "Muzlatilgan — to'lanmagan (to'langach ochiladi)";
+  if (person.frozen_reason === "admin") return "Muzlatilgan — admin tomonidan";
   return statusLabel(person.status, person.is_frozen);
 }
 
 /**
- * A calendar day ("YYYY-MM-DD") as the changelist writes dates. Read as a local day: `new Date`
- * takes a bare date as UTC midnight, which is the day before anywhere west of Greenwich.
+ * A calendar day ("YYYY-MM-DD") as the changelist writes dates: "15-oktabr, 2026". A bare day is read as written
+ * (`new Date` would take it as UTC midnight, the day before anywhere west of Greenwich).
  */
 export function formatDay(day: string | null | undefined): string {
   if (!day) return "—";
-  return formatDate(/^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T00:00:00` : day);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? uzDate(day) || "—" : formatDate(day);
 }
 
-/** "Oct 15, 2026 14:05" — a moment, to the minute, by the school's clock. */
+/** "15-oktabr, 2026 14:05" — a moment, to the minute, by the school's clock. */
 export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: SCHOOL_TIME_ZONE });
-  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: SCHOOL_TIME_ZONE });
-  return `${date} ${time}`;
+  return formatMoment(iso);
 }

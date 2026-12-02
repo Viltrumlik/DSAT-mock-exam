@@ -131,22 +131,22 @@ describe("Attendance", () => {
     const [live, old] = [...host.querySelectorAll('[data-testid="attendance-class"]')].map((c) => c.textContent ?? "");
     expect(live).toContain("Junior G21 Math");
     expect(live).toContain("87.5%");
-    expect(live).toContain("of 8 lessons");
-    for (const chip of ["Present 6", "Late 1", "Absent 1", "Excused 0"]) expect(live).toContain(chip);
+    expect(live).toContain("8 ta darsdan");
+    for (const chip of ["Keldi 6", "Kechikdi 1", "Kelmadi 1", "Sababli 0"]) expect(live).toContain(chip);
     expect(old).toContain("Old class");
-    expect(old).toContain("Left");
+    expect(old).toContain("Chiqib ketgan");
     expect(old).toContain("—");
   });
 
   it("lists the recent marks with lc-up's reason and whether the register reached lc-up", async () => {
     serve("attendance", DATA);
     await render(<AttendanceSection id={7} />);
-    expect(headers()).toEqual(["Date", "Class", "Mark", "Note", "lc-up"]);
+    expect(headers()).toEqual(["Sana", "Guruh", "Belgi", "Izoh", "lc-up"]);
     const [absent, present] = [...host.querySelectorAll("tbody tr")].map((tr) =>
       [...tr.querySelectorAll("td")].map((td) => td.textContent),
     );
-    expect(absent).toEqual(["Oct 14, 2026", "Junior G21 Math", "Absent — Kasal", "—", "Sent"]);
-    expect(present).toEqual(["Oct 12, 2026", "Junior G21 Math", "Present", "on time", "—"]);
+    expect(absent).toEqual(["14-oktabr, 2026", "Junior G21 Math", "Kelmadi — Kasal", "—", "Yuborildi"]);
+    expect(present).toEqual(["12-oktabr, 2026", "Junior G21 Math", "Keldi", "on time", "—"]);
   });
 
   it("wraps the class and the mark on a phone instead of cutting the excuse off", async () => {
@@ -163,13 +163,13 @@ describe("Attendance", () => {
   it("keeps Date, Class and Mark on a phone and hides the note and lc-up", async () => {
     serve("attendance", DATA);
     await render(<AttendanceSection id={7} />);
-    expect(phoneHidden(host.querySelector("table"))).toEqual(["Note", "lc-up"]);
+    expect(phoneHidden(host.querySelector("table"))).toEqual(["Izoh", "lc-up"]);
   });
 
   it("says Nothing yet only when there is nothing", async () => {
     serve("attendance", { classes: [], recent: [] });
     await render(<AttendanceSection id={7} />);
-    expect(text()).toContain("Nothing yet");
+    expect(text()).toContain("Ma'lumot topilmadi");
   });
 });
 
@@ -182,11 +182,11 @@ describe("Results", () => {
       midterms: [{ title: "Midterm 1", score: 74, scale: "SCALE_100", passed: true, at: "2026-10-01T10:00:00+05:00" }],
     });
     await render(<ResultsSection id={7} section="students" />);
-    expect(subsection("Overdue homework")).toContain("HW2");
-    expect(subsection("Overdue homework")).toContain("Oct 10, 2026");
-    expect(subsection("Homework")).toContain("1/2");
-    expect(subsection("Midterms")).toContain("74 / 100");
-    expect(subsection("Midterms")).toContain("Yes");
+    expect(subsection("Muddati o'tgan uy vazifalari")).toContain("HW2");
+    expect(subsection("Muddati o'tgan uy vazifalari")).toContain("10-oktabr, 2026");
+    expect(subsection("Uy vazifasi")).toContain("1/2");
+    expect(subsection("Midtermlar")).toContain("74 / 100");
+    expect(subsection("Midtermlar")).toContain("Ha");
   });
 
   it("keeps each table's essential columns on a phone", async () => {
@@ -205,13 +205,13 @@ describe("Results", () => {
       const h = [...host.querySelectorAll("h3")].find((x) => x.textContent?.trim() === title);
       return h?.nextElementSibling?.querySelector("table");
     };
-    expect(phoneHidden(table("Homework"))).toEqual(["Done"]);
-    expect(phoneHidden(table("Overdue homework"))).toEqual(["Class"]);
-    expect(phoneHidden(table("Assessments"))).toEqual(["Date"]);
-    expect(phoneHidden(table("Mock exams"))).toEqual(["EN", "Math", "Date"]);
-    expect(phoneHidden(table("Practice tests"))).toEqual(["Date"]);
-    expect(phoneHidden(table("Midterms"))).toEqual(["Passed", "Date"]);
-    expect(phoneHidden(table("Events"))).toEqual(["Status", "Attended"]);
+    expect(phoneHidden(table("Uy vazifasi"))).toEqual(["Bajarilgan"]);
+    expect(phoneHidden(table("Muddati o'tgan uy vazifalari"))).toEqual(["Guruh"]);
+    expect(phoneHidden(table("Baholash testlari"))).toEqual(["Sana"]);
+    expect(phoneHidden(table("Mock imtihonlar"))).toEqual(["EN", "Math", "Sana"]);
+    expect(phoneHidden(table("Amaliy testlar"))).toEqual(["Sana"]);
+    expect(phoneHidden(table("Midtermlar"))).toEqual(["O'tdi", "Sana"]);
+    expect(phoneHidden(table("Tadbirlar"))).toEqual(["Holat", "Qatnashdi"]);
   });
 
   /** The kinds named on the single "Nothing yet" line. */
@@ -223,10 +223,10 @@ describe("Results", () => {
     await render(<ResultsSection id={7} section="students" />);
     expect(headings()).toEqual([]);
     // No overdue homework is not a missing result, so it is not named.
-    expect(nothingYet()).toEqual(["Homework", "Assessments", "Mock exams", "Practice tests", "Midterms", "Events"]);
+    expect(nothingYet()).toEqual(["Uy vazifasi", "Baholash testlari", "Mock imtihonlar", "Amaliy testlar", "Midtermlar", "Tadbirlar"]);
     const rewards = host.querySelector('[data-testid="rewards"]')!.textContent ?? "";
     expect(rewards).toMatch(/XP\s*0/);
-    expect(rewards).toMatch(/Coins\s*0/);
+    expect(rewards).toMatch(/Tangalar\s*0/);
   });
 
   it("gives a card only to the kinds that have rows", async () => {
@@ -235,8 +235,8 @@ describe("Results", () => {
       mocks: [{ title: "Mock 1", english: 600, math: 650, total: 1250, at: "2026-10-03T10:00:00+05:00" }],
     });
     await render(<ResultsSection id={7} section="students" />);
-    expect(headings()).toEqual(["Mock exams"]);
-    expect(nothingYet()).not.toContain("Mock exams");
+    expect(headings()).toEqual(["Mock imtihonlar"]);
+    expect(nothingYet()).not.toContain("Mock imtihonlar");
   });
 
   it("colours a rate by its verdict, not the cell's default", async () => {
@@ -254,10 +254,10 @@ describe("Results", () => {
   it("shows a public user only mock exams, practice tests and events", async () => {
     serve("results", { ...EMPTY_RESULTS, rewards: { xp: 120, coins: 15 } });
     await render(<ResultsSection id={7} section="public" />);
-    expect(nothingYet()).toEqual(["Mock exams", "Practice tests", "Events"]);
+    expect(nothingYet()).toEqual(["Mock imtihonlar", "Amaliy testlar", "Tadbirlar"]);
     const rewards = host.querySelector('[data-testid="rewards"]')!.textContent ?? "";
     expect(rewards).toMatch(/XP\s*120/);
-    expect(rewards).toMatch(/Coins\s*15/);
+    expect(rewards).toMatch(/Tangalar\s*15/);
   });
 });
 
@@ -282,18 +282,18 @@ describe("Security", () => {
   it("lists the signed-in devices and the account's security facts", async () => {
     serve("security", DATA);
     await render(<SecuritySection id={7} />);
-    expect(headers()).toEqual(["Device", "IP", "Signed in", "Last active"]);
+    expect(headers()).toEqual(["Qurilma", "IP", "Kirgan vaqti", "Oxirgi faollik"]);
     expect(text()).toContain("1.2.3.4");
-    expect(text()).toMatch(/Telegram\s*Linked/);
-    expect(text()).toMatch(/Email verified\s*No/);
-    expect(text()).toMatch(/Password changed\s*Never/);
+    expect(text()).toMatch(/Telegram\s*Bog'langan/);
+    expect(text()).toMatch(/Email tasdiqlangan\s*Yo'q/);
+    expect(text()).toMatch(/Parol o'zgartirilgan\s*Hech qachon/);
   });
 
   it("names the device in words, with the raw user agent on hover", async () => {
     serve("security", DATA);
     await render(<SecuritySection id={7} />);
     const cell = host.querySelector("tbody td")!;
-    expect(cell.textContent).toBe("Chrome on Windows");
+    expect(cell.textContent).toBe("Chrome, Windows");
     expect(cell.querySelector("[title]")?.getAttribute("title")).toBe(UA);
     expect(text()).not.toContain("Mozilla/5.0");
   });
@@ -301,13 +301,13 @@ describe("Security", () => {
   it("keeps Device and Last active on a phone and hides the IP and sign-in time", async () => {
     serve("security", DATA);
     await render(<SecuritySection id={7} />);
-    expect(phoneHidden(host.querySelector("table"))).toEqual(["IP", "Signed in"]);
+    expect(phoneHidden(host.querySelector("table"))).toEqual(["IP", "Kirgan vaqti"]);
   });
 
   it("says when no device is signed in", async () => {
     serve("security", { ...DATA, sessions: [] });
     await render(<SecuritySection id={7} />);
-    expect(text()).toContain("No signed-in devices");
+    expect(text()).toContain("Kirgan qurilma yo'q");
     expect(host.querySelector("table")).toBeNull();
   });
 });
@@ -327,12 +327,12 @@ describe("History", () => {
     // The console's timeline (PR 10a): what happened, then who · when; chips count each kind.
     const items = [...host.querySelectorAll("ol > li")].map((li) => li.textContent);
     expect(items).toEqual([
-      "Frozen by an adminby Bo Ss · Oct 15, 2026 14:05",
-      "Added to Junior G21 MathOct 1, 2026 09:30",
+      "Frozen by an adminBo Ss tomonidan · 15-oktabr, 2026 14:05",
+      "Added to Junior G21 Math1-oktabr, 2026 09:30",
     ]);
-    expect([...host.querySelectorAll("button[aria-pressed]")].map((b) => b.textContent)).toEqual(["Barchasi2", "Money0", "Seat1", "Security0", "Admin1"]);
-    expect(text()).toContain("Admin edits are recorded from 15 Oct 2026.");
-    expect(text()).not.toContain("Showing the latest 200.");
+    expect([...host.querySelectorAll("button[aria-pressed]")].map((b) => b.textContent)).toEqual(["Barchasi2", "Moliya0", "O'rin1", "Xavfsizlik0", "Admin1"]);
+    expect(text()).toContain("Admin o'zgarishlari 15-oktabr, 2026 dan yoziladi.");
+    expect(text()).not.toContain("Oxirgi 200 tasi ko'rsatilgan.");
   });
 
   it("gives a payment its day only — lc-up records no time", async () => {
@@ -350,26 +350,26 @@ describe("History", () => {
     });
     await render(<HistorySection id={7} />);
     const items = [...host.querySelectorAll("ol > li")].map((li) => li.textContent);
-    expect(items).toEqual(["Payment 650,000 UZS for 2026-10by lc-up · Oct 1, 2026"]);
+    expect(items).toEqual(["Payment 650,000 UZS for 2026-10lc-up tomonidan · 1-oktabr, 2026"]);
   });
 
   it("says when the list is cut", async () => {
     serve("history", { ...DATA, truncated: true });
     await render(<HistorySection id={7} />);
-    expect(text()).toContain("Showing the latest 200.");
+    expect(text()).toContain("Oxirgi 200 tasi ko'rsatilgan.");
   });
 
   it("says a failed load failed — never that there is nothing", async () => {
     get.mockRejectedValue(new Error("boom"));
     await render(<HistorySection id={7} />);
-    expect(text()).toContain("Could not load.");
-    expect(text()).not.toContain("Nothing yet");
+    expect(text()).toContain("Xatolik yuz berdi: ma'lumot yuklanmadi.");
+    expect(text()).not.toContain("Ma'lumot topilmadi");
   });
 
   it("says Nothing yet for an account with no history", async () => {
     serve("history", { items: [], truncated: false });
     await render(<HistorySection id={7} />);
-    expect(text()).toContain("Nothing yet");
+    expect(text()).toContain("Ma'lumot topilmadi");
   });
 });
 
@@ -393,14 +393,14 @@ describe("the debt-freeze tile", () => {
   };
 
   it("never says all clear beside a debt", () => {
-    expect(freezeTile({ ...LCUP, freeze_on: false }, true, 15)).toMatchObject({ value: "Switched off", tone: "neutral" });
-    expect(freezeTile(LCUP, true, 15)).toMatchObject({ value: "Freezes next sync", tone: "danger" });
-    expect(freezeTile(LCUP, true, 3)).toMatchObject({ value: "Freezes on day 6", tone: "warning" });
+    expect(freezeTile({ ...LCUP, freeze_on: false }, true, 15)).toMatchObject({ value: "O'chirilgan", tone: "neutral" });
+    expect(freezeTile(LCUP, true, 15)).toMatchObject({ value: "Keyingi sinxronda muzlatiladi", tone: "danger" });
+    expect(freezeTile(LCUP, true, 3)).toMatchObject({ value: "6-sanada muzlatiladi", tone: "warning" });
   });
 
   it("says frozen, exempt or nothing owed as they are", () => {
-    expect(freezeTile({ ...LCUP, frozen_for_debt: true }, true, 15)).toMatchObject({ value: "Frozen", tone: "warning" });
-    expect(freezeTile({ ...LCUP, exempt: true }, true, 15)).toMatchObject({ value: "Exempt", tone: "info" });
-    expect(freezeTile({ ...LCUP, balance: 0, debt: 0 }, false, 15)).toMatchObject({ value: "Not frozen", tone: "success" });
+    expect(freezeTile({ ...LCUP, frozen_for_debt: true }, true, 15)).toMatchObject({ value: "Muzlatilgan", tone: "warning" });
+    expect(freezeTile({ ...LCUP, exempt: true }, true, 15)).toMatchObject({ value: "Istisno", tone: "info" });
+    expect(freezeTile({ ...LCUP, balance: 0, debt: 0 }, false, 15)).toMatchObject({ value: "Muzlatilmagan", tone: "success" });
   });
 });

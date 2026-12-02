@@ -54,7 +54,7 @@ export function ChartFrame({
           className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-ms-fg-2 hover:bg-ms-surface-2 focus-visible:outline-2 focus-visible:outline-ms-ring"
         >
           <Icon name={asTable ? "sigma" : "columns"} size="sm" />
-          {asTable ? "Chart" : "Table"}
+          {asTable ? "Grafik" : "Jadval"}
         </button>
       </figcaption>
       {asTable ? (
@@ -109,12 +109,12 @@ export function ChartFrame({
 // ─── Attendance pattern ──────────────────────────────────────────────────────
 
 const MARK: Record<Mark, { glyph: string; word: string; cls: string }> = {
-  present: { glyph: "✓", word: "Present", cls: "bg-ms-positive-soft text-ms-positive-fg" },
-  late: { glyph: "L", word: "Late", cls: "bg-ms-attention-soft text-ms-attention-fg" },
-  absent: { glyph: "✕", word: "Absent", cls: "bg-ms-critical-soft text-ms-critical-fg" },
-  excused: { glyph: "–", word: "Excused", cls: "bg-ms-neutral-soft text-ms-neutral-fg" },
-  coming: { glyph: "·", word: "Coming", cls: "bg-ms-surface text-ms-fg-3" },
-  none: { glyph: "", word: "Not marked", cls: "bg-ms-surface-2 text-ms-fg-3" },
+  present: { glyph: "✓", word: "Keldi", cls: "bg-ms-positive-soft text-ms-positive-fg" },
+  late: { glyph: "K", word: "Kechikdi", cls: "bg-ms-attention-soft text-ms-attention-fg" },
+  absent: { glyph: "✕", word: "Kelmadi", cls: "bg-ms-critical-soft text-ms-critical-fg" },
+  excused: { glyph: "–", word: "Sababli", cls: "bg-ms-neutral-soft text-ms-neutral-fg" },
+  coming: { glyph: "·", word: "Hali bo'lmagan", cls: "bg-ms-surface text-ms-fg-3" },
+  none: { glyph: "", word: "Belgilanmagan", cls: "bg-ms-surface-2 text-ms-fg-3" },
 };
 
 /** Weeks × weekdays: the weekday a learner keeps missing shows as a row of crosses. */
@@ -128,7 +128,7 @@ export function AttendancePattern({ title, sub, weeks, rows, link }: { title: Re
       insight={f.line}
       note={f.note}
       link={link}
-      table={{ head: ["Week", ...rows.map((r) => r.day)], rows: weeks.map((w, i) => [w, ...rows.map((r) => MARK[r.marks[i] ?? "coming"].word)]) }}
+      table={{ head: ["Hafta", ...rows.map((r) => r.day)], rows: weeks.map((w, i) => [w, ...rows.map((r) => MARK[r.marks[i] ?? "coming"].word)]) }}
     >
       <div className="overflow-x-auto">
         <div className="inline-grid gap-1" style={{ gridTemplateColumns: `2.5rem repeat(${weeks.length}, 1.75rem)` }}>
@@ -202,9 +202,9 @@ export function ScoreTrend({
       sub={sub}
       insight={scoreFinding(points.map((p) => p.total), target)}
       link={link}
-      table={{ head: ["Mock", "Total"], rows: points.map((p) => [p.label, p.total]) }}
+      table={{ head: ["Mock", "Jami"], rows: points.map((p) => [p.label, p.total]) }}
     >
-      <svg viewBox={`0 0 ${W} 230`} role="img" aria-label={`${points.length} mock totals${target ? `, target ${target}` : ""}`} className="h-auto w-full font-ms-sans">
+      <svg viewBox={`0 0 ${W} 230`} role="img" aria-label={`${points.length} ta mock natijasi${target ? `, maqsad ${target}` : ""}`} className="h-auto w-full font-ms-sans">
         {bands.map((b) => (
           <rect key={b.lo} x={L} y={y(b.hi)} width={R - L} height={y(b.lo) - y(b.hi)} className={b.cls} opacity={b.op} />
         ))}
@@ -217,7 +217,7 @@ export function ScoreTrend({
           <>
             <path d={`M${L} ${y(target)}H${R}`} className="stroke-ms-primary" strokeWidth={1.5} strokeDasharray="6 5" />
             <text x={R - 4} y={y(target) - 6} textAnchor="end" className="fill-ms-primary-text text-[12px] font-semibold">
-              Target {target}
+              Maqsad {target}
             </text>
           </>
         ) : null}
@@ -264,7 +264,7 @@ export function BalanceRunway({
   horizon = 30,
   format = (n: number) => String(Math.round(n)),
   framed = true,
-  title = "Balance",
+  title = "Balans",
   sub,
   action,
   link,
@@ -297,9 +297,9 @@ export function BalanceRunway({
   const endBalance = Math.max(0, balance - perDay * ahead);
   const ex = x(known.length - 1 + Math.max(ahead, 1));
   const runsOutIn = Number.isFinite(days) && days <= horizon;
-  const endLabel = !Number.isFinite(days) ? "no spend" : runsOutIn ? (days <= 0 ? "today" : `≈ ${uzDateShort(addDaysIso(today, days))}`) : `${horizon}+ days`;
+  const endLabel = !Number.isFinite(days) ? "sarf yo'q" : runsOutIn ? (days <= 0 ? "bugun" : `≈ ${uzDateShort(addDaysIso(today, days))}`) : `${horizon}+ kun`;
   const svg = (
-    <svg viewBox="0 0 360 110" role="img" aria-label={`Balance ${format(balance)}, ${runwayFinding(balance, perDay, horizon).toLowerCase()}`} className="h-[110px] w-full font-ms-sans">
+    <svg viewBox="0 0 360 110" role="img" aria-label={`Balans ${format(balance)}, ${runwayFinding(balance, perDay, horizon).toLowerCase()}`} className="h-[110px] w-full font-ms-sans">
       <path d="M8 92H352" className="stroke-ms-border-strong" strokeWidth={1} />
       {known.length >= 2 ? (
         <polyline points={known.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")} className="fill-none stroke-ms-primary" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
@@ -310,7 +310,7 @@ export function BalanceRunway({
       <circle cx={tx} cy={y(balance)} r={4.5} className="fill-ms-primary" />
       {Number.isFinite(days) ? <circle cx={ex} cy={y(endBalance)} r={4.5} className="fill-ms-card stroke-ms-attention" strokeWidth={2.5} /> : null}
       <text x={Math.max(tx, 24)} y={y(balance) - 10} textAnchor={tx < 40 ? "start" : "middle"} className="fill-ms-fg-3 text-[12px]">
-        today
+        bugun
       </text>
       <text x={Math.min(Math.max(ex, 90), 352)} y={Math.min(y(endBalance), 92) - 18} textAnchor="end" className="fill-ms-attention-fg text-[12px] font-semibold">
         {endLabel}
@@ -319,11 +319,11 @@ export function BalanceRunway({
   );
   if (!framed) return svg;
   const forecastRows: ReactNode[][] = [
-    ...known.map((v, i) => [i === known.length - 1 ? "Today" : formatDay(addDaysIso(today, i - (known.length - 1))), format(v)]),
+    ...known.map((v, i) => [i === known.length - 1 ? "Bugun" : formatDay(addDaysIso(today, i - (known.length - 1))), format(v)]),
     ...(Number.isFinite(days) ? [[formatDay(addDaysIso(today, ahead)), format(endBalance)]] : []),
   ];
   return (
-    <ChartFrame title={title} sub={sub} insight={runwayFinding(balance, perDay, horizon)} action={action} link={link} table={{ head: ["Day", "Balance"], rows: forecastRows }}>
+    <ChartFrame title={title} sub={sub} insight={runwayFinding(balance, perDay, horizon)} action={action} link={link} table={{ head: ["Kun", "Balans"], rows: forecastRows }}>
       {svg}
     </ChartFrame>
   );
@@ -331,12 +331,15 @@ export function BalanceRunway({
 
 // ─── Shares: where something sits ───────────────────────────────────────────
 
-/** Where a total sits, largest first: the top rows as bars, the rest as one quiet bar; each row may link. */
+/**
+ * Where a total sits, largest first: the top rows as bars, the rest as one quiet bar ("yana 3 ta guruh"); each row
+ * may link. Uzbek has no plural after a number, so only `restNoun[0]`, the singular, is read.
+ */
 export function ShareBars({
   rows,
   top = 4,
   format = (n: number) => String(n),
-  restNoun = ["group", "groups"],
+  restNoun = ["guruh", "guruhlar"],
   tone = "critical",
   delay = 0,
 }: {
@@ -380,7 +383,7 @@ export function ShareBars({
       {rest.length ? (
         <div className="grid grid-cols-[minmax(0,150px)_minmax(0,1fr)_auto] items-center gap-2.5 text-[13.5px] text-ms-fg-2">
           <span>
-            {rest.length} more {rest.length === 1 ? restNoun[0] : restNoun[1]}
+            yana {rest.length} ta {restNoun[0]}
           </span>
           <span className="h-2.5 overflow-hidden rounded-full bg-ms-surface-2">
             <span className="block h-full rounded-full bg-ms-surface-3" style={{ width: `${Math.min(100, (restSum / max) * 100)}%` }} />
@@ -419,7 +422,7 @@ export function BarChart({
   insight,
   note,
   link,
-  labelHead = "Day",
+  labelHead = "Kun",
 }: {
   title: ReactNode;
   sub?: ReactNode;
@@ -429,7 +432,7 @@ export function BarChart({
   insight?: ReactNode;
   note?: ReactNode;
   link?: { href: string; label: string };
-  /** What a bar is, as the Table view's first column: "Day", "Lesson", "Assignment". */
+  /** What a bar is, as the Table view's first column: "Kun", "Dars", "Topshiriq". */
   labelHead?: string;
 }) {
   const top = niceMax(Math.max(0, ...bars.map((b) => b.values.reduce((s, v) => s + v, 0))));
@@ -459,7 +462,7 @@ export function BarChart({
         ))}
       </div>
       <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={typeof title === "string" ? title : "Bar chart"} className="h-auto w-full font-ms-sans" style={{ minWidth: Math.min(W, 520), maxWidth: Math.round(W * 1.35) }}>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={typeof title === "string" ? title : "Diagramma"} className="h-auto w-full font-ms-sans" style={{ minWidth: Math.min(W, 520), maxWidth: Math.round(W * 1.35) }}>
           {[0, top / 2, top].map((t) => (
             <g key={t}>
               <path d={`M32 ${y(t)}H${W - 2}`} className={t === 0 ? "stroke-ms-border-strong" : "stroke-ms-line"} strokeWidth={1} />

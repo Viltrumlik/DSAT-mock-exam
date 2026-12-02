@@ -17,9 +17,9 @@ describe("attendanceGrid", () => {
   it("lays out nine weeks ending this week, by the class's own days", () => {
     const g = attendanceGrid(marks, { id: 5, weekdays: [0, 2, 4] }, "2026-11-11");
     expect(g.weeks).toHaveLength(9);
-    expect(g.weeks.at(-1)).toBe("9 Nov");
-    expect(g.weeks[0]).toBe("14 Sep"); // Monday 9 Nov − 8 weeks
-    expect(g.rows.map((r) => r.day)).toEqual(["Mon", "Wed", "Fri"]);
+    expect(g.weeks.at(-1)).toBe("9-noyabr");
+    expect(g.weeks[0]).toBe("14-sentabr"); // Monday 9 Nov − 8 weeks
+    expect(g.rows.map((r) => r.day)).toEqual(["Du", "Ch", "Ju"]);
     const [mon, wed, fri] = g.rows;
     expect(mon.marks.at(-1)).toBe("present"); // Mon 9 Nov
     expect(wed.marks.at(-1)).toBe("none"); // Wed 11 Nov: today, not marked yet
@@ -35,7 +35,7 @@ describe("attendanceGrid", () => {
       { date: "2026-11-05", class_id: 5, status: "PRESENT" },
     ];
     const g = attendanceGrid(moved, { id: 5, weekdays: [0, 2, 4] }, "2026-11-11");
-    expect(g.rows.map((r) => r.day)).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri"]);
+    expect(g.rows.map((r) => r.day)).toEqual(["Du", "Se", "Ch", "Pa", "Ju"]);
     const tue = g.rows[1];
     expect(tue.marks.at(-2)).toBe("absent"); // Tue 3 Nov
     expect(tue.marks.at(-1)).toBe("none"); // Tue 10 Nov: past, no mark
@@ -45,7 +45,7 @@ describe("attendanceGrid", () => {
 
   it("falls back to the days it has marks on when the server names none", () => {
     const g = attendanceGrid(marks, { id: 5 }, "2026-11-11");
-    expect(g.rows.map((r) => r.day)).toEqual(["Mon", "Wed", "Fri"]);
+    expect(g.rows.map((r) => r.day)).toEqual(["Du", "Ch", "Ju"]);
   });
 });
 
@@ -59,6 +59,6 @@ describe("historyEvents", () => {
       ["money", "Payment 650,000 UZS"],
       ["seat", "Added to Junior G21 Math"],
     ]);
-    expect(events[0].meta).toBe("by lc-up · Oct 15, 2026");
+    expect(events[0].meta).toBe("lc-up tomonidan · 15-oktabr, 2026");
   });
 });

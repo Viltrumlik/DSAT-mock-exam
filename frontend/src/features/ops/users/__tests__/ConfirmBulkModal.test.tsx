@@ -47,32 +47,32 @@ afterEach(() => {
 describe("ConfirmBulkModal", () => {
   it("asks to freeze with a reversible sentence and confirms at once", async () => {
     await render("freeze", 3);
-    expect(dialog().textContent).toContain("Freeze 3 accounts?");
-    expect(dialog().textContent).toContain("This will freeze 3 accounts. You can reverse it later.");
+    expect(dialog().textContent).toContain("3 ta akkaunt muzlatilsinmi?");
+    expect(dialog().textContent).toContain("3 ta akkaunt muzlatiladi. Keyinroq ortga qaytarish mumkin.");
     expect(dialog().querySelector("input")).toBeNull();
-    await act(async () => buttonIn("Freeze").click());
+    await act(async () => buttonIn("Muzlatish").click());
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    await act(async () => buttonIn("Cancel").click());
+    await act(async () => buttonIn("Bekor qilish").click());
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it("makes a delete wait for DELETE and names the exam results that go with it", async () => {
     await render("delete", 1, 12);
-    expect(dialog().textContent).toContain("Delete 1 account?");
-    expect(dialog().textContent).toContain("This permanently deletes 1 account. This cannot be undone.");
-    expect(dialog().textContent).toContain("12 exam results will be permanently deleted with this account.");
-    expect(buttonIn("Delete").disabled).toBe(true);
+    expect(dialog().textContent).toContain("1 ta akkaunt o'chirilsinmi?");
+    expect(dialog().textContent).toContain("1 ta akkaunt butunlay o'chiriladi. Buni ortga qaytarib bo'lmaydi.");
+    expect(dialog().textContent).toContain("12 ta imtihon natijasi bu akkaunt bilan birga butunlay o'chiriladi.");
+    expect(buttonIn("O'chirish").disabled).toBe(true);
     const field = dialog().querySelector<HTMLInputElement>("input")!;
-    expect(dialog().querySelector(`label[for="${field.id}"]`)!.textContent).toBe("Type DELETE to confirm");
+    expect(dialog().querySelector(`label[for="${field.id}"]`)!.textContent).toBe("Tasdiqlash uchun DELETE deb yozing");
     await type(field, " delete ");
-    expect(buttonIn("Delete").disabled).toBe(false);
-    await act(async () => buttonIn("Delete").click());
+    expect(buttonIn("O'chirish").disabled).toBe(false);
+    await act(async () => buttonIn("O'chirish").click());
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it("holds both buttons while it runs", async () => {
     await render("unfreeze", 2, 0, true);
-    expect(dialog().textContent).toContain("This will unfreeze 2 accounts. You can reverse it later.");
+    expect(dialog().textContent).toContain("2 ta akkaunt muzdan chiqariladi. Keyinroq ortga qaytarish mumkin.");
     const footer = buttons().slice(-2);
     expect(footer.every((b) => b.disabled)).toBe(true);
   });

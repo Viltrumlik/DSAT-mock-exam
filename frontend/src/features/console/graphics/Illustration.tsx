@@ -15,12 +15,12 @@ const shape = (fill: string, stroke: string, width = 2.5): CSSProperties => ({ f
 
 /** What each drawing shows, read out instead of the picture. */
 export const ILLUSTRATION_LABEL: Record<IllustrationName, string> = {
-  chairs: "Three empty chairs, the middle one with a plus sign",
-  sunrise: "Sun rising over a horizon with a check mark",
-  magnifier: "A magnifier over two empty cards",
-  unplugged: "A plug pulled out of its socket",
-  laptop: "A laptop showing the module editor",
-  plane: "A paper plane leaving a dashed trail",
+  chairs: "Uchta bo'sh stul, o'rtadagisida plyus belgisi",
+  sunrise: "Ufqdan chiqayotgan quyosh va tasdiq belgisi",
+  magnifier: "Ikkita bo'sh karta ustida lupa",
+  unplugged: "Rozetkadan chiqarilgan vilka",
+  laptop: "Modul muharriri ochilgan noutbuk",
+  plane: "Uzuq-uzuq iz qoldirayotgan qog'oz samolyot",
 };
 
 const ART: Record<IllustrationName, ReactNode> = {
