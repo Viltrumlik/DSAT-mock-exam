@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { usePublishTabs } from "../pageOutline";
+import { Menu } from "./Menu";
 
 /**
  * Underline tabs (design handoff v0.3, Controls board · Chips and tabs): the open tab is kept in the
@@ -43,6 +44,7 @@ export function Tabs<T extends string>({
   idPrefix = "tab",
   ids,
   tree = false,
+  more,
   className,
 }: {
   /** The row's name for a screen reader: "Student sections". */
@@ -56,6 +58,11 @@ export function Tabs<T extends string>({
   ids?: { tab: (id: T) => string; panel: (id: T) => string };
   /** A page's top row: also drawn as a tree under the page in the console's panel (Shell v0.4). */
   tree?: boolean;
+  /**
+   * One line, never two: the tabs that do not fit go under a menu with these words ("Yana"), and the open tab is
+   * always one of those shown (the student page's twelve tabs, owner 2026-12-02: lc-up's row is one line).
+   */
+  more?: string;
   className?: string;
 }) {
   usePublishTabs(
@@ -71,6 +78,56 @@ export function Tabs<T extends string>({
   const row = useRef<HTMLDivElement | null>(null);
   const enabled = tabs.filter((t) => !t.disabled);
   const tabEl = (id: T) => [...(row.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])].find((el) => el.id === tabDom(id));
+
+  // `more`: how many tabs fit on the row (null until measured: every tab is drawn, so each can be measured).
+  const widths = useRef(new Map<string, number>());
+  const [fit, setFit] = useState<number | null>(null);
+  const shape = tabs.map((t) => `${t.id}:${typeof t.label === "string" ? t.label : ""}:${t.count ?? ""}`).join("|");
+  useLayoutEffect(() => {
+    if (!more) return;
+    widths.current.clear();
+    setFit(null);
+  }, [more, shape]);
+  useLayoutEffect(() => {
+    if (!more || !row.current) return;
+    const el = row.current;
+    const measure = () => {
+      el.querySelectorAll<HTMLElement>('[role="tab"]').forEach((b) => {
+        if (b.offsetWidth) widths.current.set(b.id, b.offsetWidth);
+      });
+      const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+      const room = el.clientWidth - (parseFloat(getComputedStyle(el).paddingLeft) || 0) - (parseFloat(getComputedStyle(el).paddingRight) || 0);
+      const ws = tabs.map((t) => widths.current.get(tabDom(t.id)) ?? 0);
+      const all = ws.reduce((a, w) => a + w + gap, 0) - gap;
+      if (all <= room || ws.every((w) => w === 0)) {
+        setFit((f) => (f === tabs.length ? f : tabs.length));
+        return;
+      }
+      const room2 = room - 96; // the "Yana" button
+      let used = 0;
+      let n = 0;
+      for (const w of ws) {
+        if (used + w > room2) break;
+        used += w + gap;
+        n += 1;
+      }
+      setFit((f) => (f === n ? f : Math.max(1, n)));
+    };
+    measure();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `shape` stands for the tabs
+  }, [more, shape, fit === null]);
+  const overflowing = Boolean(more) && fit !== null && fit < tabs.length;
+  let shown = new Set(tabs.map((t) => t.id));
+  if (overflowing && fit !== null) {
+    const first = tabs.slice(0, fit).map((t) => t.id);
+    // The open tab is always on the row: it takes the last place when it would be under "Yana".
+    if (!first.includes(value)) first.splice(Math.max(0, fit - 1), 1, value);
+    shown = new Set(first);
+  }
+  const hiddenTabs = tabs.filter((t) => !shown.has(t.id));
 
   useEffect(() => {
     const el = row.current?.querySelector<HTMLElement>('[aria-selected="true"]');
@@ -96,11 +153,12 @@ export function Tabs<T extends string>({
       aria-label={label}
       onKeyDown={onKeyDown}
       className={cn(
-        "flex gap-1 overflow-x-auto border-b border-ms-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        // With `more` nothing scrolls (the menu would be clipped): the row holds what fits.
+        more ? "flex gap-1 border-b border-ms-border" : "flex gap-1 overflow-x-auto border-b border-ms-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         "[[data-ms-temp=admin]_&]:gap-2 [[data-ms-temp=admin]_&]:bg-ms-card [[data-ms-temp=admin]_&]:px-1.5",
         // In the admin console a row of tabs wider than its card wraps, so no tab hides behind a sideways scroll
-        // (the student page's twelve tabs in its 880 px column, 2026-12-02).
-        "[[data-ms-temp=admin]_&]:flex-wrap",
+        // (the student page's twelve tabs in its 880 px column, 2026-12-02) — unless the rest go under `more`.
+        more ? "flex-nowrap items-center" : "[[data-ms-temp=admin]_&]:flex-wrap",
         className,
       )}
     >
@@ -116,6 +174,7 @@ export function Tabs<T extends string>({
             aria-selected={on}
             aria-controls={panelDom(t.id)}
             tabIndex={on ? 0 : -1}
+            hidden={!shown.has(t.id)}
             disabled={t.disabled}
             onClick={() => onChange(t.id)}
             className={cn(
@@ -145,6 +204,19 @@ export function Tabs<T extends string>({
           </button>
         );
       })}
+      {overflowing && more ? (
+        <span className="ml-auto shrink-0 pr-1" data-tab-more>
+          <Menu
+            label={more}
+            text={more}
+            icon="down"
+            items={hiddenTabs.map((t) => ({
+              label: `${typeof t.label === "string" ? t.label : t.id}${t.count !== undefined && t.count !== null && t.count !== "" ? ` · ${t.count}` : ""}`,
+              onSelect: () => onChange(t.id),
+            }))}
+          />
+        </span>
+      ) : null}
     </div>
   );
 }

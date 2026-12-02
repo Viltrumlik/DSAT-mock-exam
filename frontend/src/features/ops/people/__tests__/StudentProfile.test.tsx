@@ -394,26 +394,29 @@ describe("the left card", () => {
     route(core());
     await renderPage();
     expect(host.querySelector("h1")?.textContent).toContain("Aziz Tursunov");
-    expect(card().textContent).toContain("ID 7 · qo'shilgan: 1-sentabr, 2026");
+    expect(card().textContent).toContain("ID: 7");
+    expect(card().textContent).toContain("Talaba qo'shilgan sana:1-sentabr, 2026");
   });
 
-  it("shows the balance as a signed number, tinted, with no word beside it", async () => {
+  it("shows the balance as lc-up's signed pill, tinted, with no verdict word beside it", async () => {
     route(core());
     await renderPage();
     const balance = card().querySelector('[data-testid="balance"]') as HTMLElement;
-    expect(balance.textContent).toContain("Balans, so'm−250,000");
-    expect(balance.className).toContain("bg-ms-critical-soft");
+    expect(balance.textContent).toBe("−250,000balans (so'm)");
+    expect(balance.firstElementChild?.className).toContain("bg-ms-critical-soft");
+    // Where it comes from is its ⓘ, not a line under it.
+    expect(balance.querySelector("button")?.getAttribute("aria-label")).toMatch(/^lc-up'dagi balans\. Oxirgi yangilanish: /);
     expect(card().textContent).not.toMatch(/Owes|Paid up|In debt|Qarzi bor|To'langan/);
   });
 
   it("shows the coins only when the student has a wallet", async () => {
     route(core());
     await renderPage();
-    expect(card().textContent).not.toContain("Tangalar");
+    expect(card().querySelector('[data-testid="coins"]')).toBeNull();
     remount();
     route(core({ coins: 120 }));
     await renderPage();
-    expect(card().textContent).toContain("Tangalar120");
+    expect(card().querySelector('[data-testid="coins"]')?.textContent).toBe("120ta tanga");
   });
 
   it("edits the coins with the rewards ledger's adjustment, a reason required", async () => {
@@ -436,7 +439,7 @@ describe("the left card", () => {
     await renderPage();
     expect(card().textContent).toContain("Qarz uchun muzlatilgan");
     expect(card().textContent).toContain("lc-up to'lovni yozganda muzlatish ochiladi.");
-    expect(card().textContent).toContain("lc-up bog'langan");
+    expect(card().querySelector('button[aria-label="lc-up bilan bog\'langan"]')).not.toBeNull();
     expect(card().textContent).toContain("Hech qachon kirmagan");
   });
 
@@ -447,16 +450,16 @@ describe("the left card", () => {
     route(core({ is_frozen: true, frozen_reason: "debt", status: "frozen_debt", lcup: ours, ledger: { account_id: 5, payments_open: true } }));
     await renderPage();
     expect(card().textContent).toContain("To'lov qarzni yopganda muzlatish ochiladi.");
-    expect(card().textContent).not.toContain("lc-up bog'langan");
-    const balance = card().querySelector('[data-testid="balance"]') as HTMLElement;
-    expect(balance.textContent).toContain("Kassa · yangi");
-    expect(balance.textContent).not.toContain("lc-up");
+    expect(card().querySelector('button[aria-label="lc-up bilan bog\'langan"]')).toBeNull();
+    const source = card().querySelector('[data-testid="balance"] button')?.getAttribute("aria-label") ?? "";
+    expect(source).toContain("Markaz kassasidagi balans");
+    expect(source).not.toContain("lc-up");
   });
 
   it("still says lc-up linked for a student lc-up knew, once the ledger is the centre's own", async () => {
     route(core({ lcup: { ...core().lcup!, rule: "lesson" }, ledger: { account_id: 5, payments_open: true } }));
     await renderPage();
-    expect(card().textContent).toContain("lc-up bog'langan");
+    expect(card().querySelector('button[aria-label="lc-up bilan bog\'langan"]')).not.toBeNull();
   });
 
   it("marks someone whose only seats are demo ones with DEMO in the header, and no one else", async () => {
@@ -473,7 +476,7 @@ describe("the left card", () => {
     route(core());
     await renderPage();
     const facts = [...card().querySelectorAll("dt")].map((d) => d.textContent);
-    expect(facts).toEqual(["Telefon", "Ota-ona", "Guruh", "Oxirgi faollik"]);
+    expect(facts).toEqual(["Telefon raqam:", "Ota-ona:", "Guruh:", "Oxirgi faollik:", "Talaba qo'shilgan sana:"]);
     expect(card().textContent).toContain("+998 90 123 45 67");
     expect(card().textContent).toContain("Karim · +998 90 300 11 72");
     expect(card().querySelector('[data-course="junior"]')?.textContent).toBe("Junior G21 Math");
@@ -483,7 +486,7 @@ describe("the left card", () => {
     route(core({ glance: { attendance_rate: 50, homework: null, mocks_taken: 0, last_mock_total: null, today: [{ class_id: 21, class_name: "Junior G21 Math", lesson_time: "15:00", status: "LATE" }] } }));
     await renderPage();
     const dts = [...card().querySelectorAll("dt")];
-    const today = dts.find((d) => d.textContent === "Bugun")!.nextElementSibling!;
+    const today = dts.find((d) => d.textContent === "Bugun:")!.nextElementSibling!;
     expect(today.textContent).toBe("Kechikdi · Junior G21 Math · dars 15:00");
   });
 
@@ -492,9 +495,9 @@ describe("the left card", () => {
     await renderPage();
     expect(card().textContent).not.toContain("SAT imtihon sanasi");
     await click(button(card(), "+ Ko'proq ma'lumot"));
-    expect(card().textContent).toContain("SAT imtihon sanasi5-dekabr, 2026");
+    expect(card().textContent).toContain("SAT imtihon sanasi:5-dekabr, 2026");
     expect(card().textContent).toContain("Jami 1400 · talaba belgilagan");
-    expect(card().textContent).toContain("lc-up yaratganHa");
+    expect(card().textContent).toContain("lc-up yaratgan:Ha");
   });
 
   it("names the same-name accounts above both columns", async () => {
@@ -641,15 +644,19 @@ describe("Take payment", () => {
   it("says why it is closed while lc-up takes the money", async () => {
     route(core({ ledger: { account_id: 5, payments_open: false } }));
     await renderPage();
-    expect(button(card(), "To'lov qabul qilish")!.disabled).toBe(true);
-    expect(card().textContent).toContain("O'tishgacha to'lovlar lc-up'da kiritiladi.");
+    // The wallet stays in its place, closed; why is its tooltip and its description — no sentence in the card.
+    const pay = card().querySelector<HTMLButtonElement>('button[aria-label="To\'lov qabul qilish"]')!;
+    expect(pay.getAttribute("aria-disabled")).toBe("true");
+    expect(pay.textContent).toBe("Hozircha to'lovlar lc-up'da kiritiladi.");
+    await click(pay);
+    expect(sheet()).toBeUndefined();
   });
 
   it("asks for the group when the student has two, and saves it on the payment, not in the note", async () => {
     route(core({ ledger: { account_id: 5, payments_open: true } }));
     post.mockResolvedValue({ data: { balance: 0 } });
     await renderPage();
-    await click(button(card(), "To'lov qabul qilish"));
+    await click(card().querySelector('button[aria-label="To\'lov qabul qilish"]'));
     const form = sheet()!;
     expect(form.textContent).toContain("Guruh");
     // The chips are the account's own numbers: its debt, the chosen group's month.
@@ -685,28 +692,33 @@ describe("Take payment", () => {
 });
 
 describe("Groups", () => {
-  it("gives each group a card: the course tag, the seat, and lc-up's fields", async () => {
+  it("gives each group lc-up's card: the title in a box, then one label / value row per fact", async () => {
     route(core());
     await renderPage();
     const seat = host.querySelector('[data-testid="group-card"]') as HTMLElement;
-    expect(seat.querySelector('[data-course="junior"]')?.textContent).toBe("Junior G21 Math | Aliyev");
-    expect(seat.textContent).toContain("Faol");
-    expect(seat.textContent).toContain("lc-up'dan sinxronlangan");
+    const title = seat.querySelector('[data-testid="group-title"]') as HTMLAnchorElement;
+    expect(title.textContent).toBe("Junior G21 Math | Aliyev");
+    expect(title.getAttribute("href")).toBe("/ops/classrooms/59");
+    // lc-up's sync is an icon on the status row, said in its tooltip — no chip, no sentence.
+    expect(seat.querySelector('button[aria-label^="lc-up\'dan sinxronlanadi"]')).not.toBeNull();
+    expect(seat.textContent).not.toContain("lc-up'da o'zgartiring");
     const facts = Object.fromEntries([...seat.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]));
     expect(facts).toEqual({
-      "O'qituvchi": "Vali Aliyev",
-      Kunlar: "Du Ch Ju",
-      Vaqt: "16:00–18:00",
-      Kurs: "Junior Math",
-      "Guruh narxi": "500,000 so'm",
-      "Guruh boshlanishi": "1-sentabr, 2026",
-      "Guruhga qo'shilgan sana": "2-sentabr, 2026",
-      "Guruhda faollashtirilgan sana": "3-sentabr, 2026",
+      "O'qituvchi:": "Vali Aliyev",
+      "Dars kunlari:": "Dushanba, Chorshanba, Juma",
+      "Vaqt:": "16:00 - 18:00",
+      "Kurs:": "Junior Math",
+      "Holati:": "Faol",
+      "Guruhga qo'shilgan sana:": "2-sentabr, 2026",
+      "Boshlanish sanasi:": "1-sentabr, 2026",
+      "Guruhda faollashtirilgan sana:": "3-sentabr, 2026",
+      "Guruh narxi:": "500,000 so'm",
     });
     // No tool changes the activation date while lc-up runs, so no ✎.
     expect(seat.querySelector('button[aria-label="Guruhda faollashtirilgan sanani o\'zgartirish"]')).toBeNull();
-    // A seat lc-up runs has no remove; with the ledger shut there is nothing in a ⋮ either.
-    expect(seat.querySelector('button[aria-label="Guruh amallari: Junior G21 Math"]')).toBeNull();
+    // A seat lc-up runs keeps "Remove from group" in its ⋮, closed, with lc-up named as the reason.
+    const items = await menuItems("Guruh amallari: Junior G21 Math");
+    expect(items).toEqual(["Guruhdan chiqarishBu o'rinni lc-up boshqaradi: lc-up'da o'zgartiring."]);
   });
 
   it("'Attendance & marks' opens the Attendance tab", async () => {

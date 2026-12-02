@@ -256,7 +256,7 @@ export function ClassroomPage({ id }: { id: number }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1360px] space-y-[18px] p-4 md:px-7 md:py-6">
+    <div className="mx-auto w-full max-w-[1360px] space-y-5 p-4 md:px-7 md:py-6">
       <Link
         href={backHref}
         className="inline-flex items-center gap-1 text-sm font-medium text-ms-fg-3 hover:text-ms-fg"
@@ -278,7 +278,7 @@ export function ClassroomPage({ id }: { id: number }) {
         onDelete={() => setConfirmDelete(true)}
       />
 
-      <div className="flex flex-col gap-[18px] md:flex-row md:items-start">
+      <div className="flex flex-col gap-5 md:flex-row md:items-start">
         {phone ? null : <RosterAside room={room} onChanged={refresh} canMoney={canMoney} className="md:w-[340px] md:shrink-0" />}
         <section aria-label="Guruh bo'limlari" className="min-w-0 flex-1 rounded-ms-card border border-ms-border bg-ms-card">
           <Tabs<ClassTab>
@@ -287,6 +287,7 @@ export function ClassroomPage({ id }: { id: number }) {
             value={tab}
             onChange={openTab}
             tree
+            more="Yana"
             ids={{ tab: (key) => tabId("class", key), panel: (key) => panelId("class", key) }}
             tabs={tabs.map((key) => ({
               id: key,
@@ -296,7 +297,7 @@ export function ClassroomPage({ id }: { id: number }) {
             }))}
           />
           {/* Only the open tab is rendered, so only its part is fetched. */}
-          <div role="tabpanel" id={panelId("class", tab)} aria-labelledby={tabId("class", tab)} className="min-w-0 p-4 md:p-5">
+          <div role="tabpanel" id={panelId("class", tab)} aria-labelledby={tabId("class", tab)} className="min-w-0 p-4 md:p-6">
             <PlainBoxes>{body}</PlainBoxes>
           </div>
         </section>

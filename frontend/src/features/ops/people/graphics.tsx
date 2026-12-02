@@ -117,7 +117,7 @@ export function HistoryTimeline({ items }: { items: PersonHistory["items"] }) {
       events={historyEvents(items)}
       filters={[
         { id: "money", label: "Moliya" },
-        { id: "seat", label: "O'rin" },
+        { id: "seat", label: "Guruhlar" },
         { id: "security", label: "Xavfsizlik" },
         { id: "admin", label: "Admin" },
       ]}

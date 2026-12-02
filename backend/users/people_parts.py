@@ -285,21 +285,35 @@ def history_part(user) -> dict:
             # A payment from before the ledger opened is lc-up's (``billing.PastPayment``: no ``created_by``).
             by = getattr(e, "created_by", None)
             rows.append((_day(e.day), {"kind": "payment",
-                                       "title": f"{e.get_kind_display()} {abs(int(e.amount)):,} UZS"
+                                       "title": f"{_PAYMENT_WORD.get(e.kind) or e.get_kind_display()} {abs(int(e.amount)):,} so'm"
                                        + (f" ({e.method})" if e.method else ""),
                                        "by": by.username if by else ("lc-up" if hasattr(e, "lcup_payment_id") else ""),
                                        "all_day": True}))
     if link:
         for p in LcupPayment.objects.filter(lcup_student_id=link.lcup_student_id).order_by("-paid_on")[:HISTORY_LIMIT]:
-            # "650,000 UZS", as the lc-up box writes it; a payment has a day, not a time.
+            # "To'lov 650,000 so'm · 2026-yil oktabr uchun" (owner 2026-12-02: plain Uzbek); a payment has a day, not a time.
             rows.append((_day(p.paid_on), {"kind": "payment",
-                                           "title": f"{p.kind.capitalize()} {abs(int(p.amount)):,} UZS"
-                                           + (f" for {p.month}" if p.month else ""),
+                                           "title": f"{_PAYMENT_WORD.get(p.kind) or p.kind.capitalize()} {abs(int(p.amount)):,} so'm"
+                                           + (f" · {_month_words(p.month)} uchun" if p.month else ""),
                                            "by": "lc-up", "all_day": True}))
     rows = [(t, item) for t, item in rows if t]
     rows.sort(key=lambda r: r[0], reverse=True)
     items = [{"at": iso(timezone.localtime(t)), **item} for t, item in rows[:HISTORY_LIMIT]]
     return {"items": items, "truncated": len(rows) > HISTORY_LIMIT}
+
+
+#: A payment's kind in the History's words (the ledger's ``EntryKind`` and lc-up's ``type``).
+_PAYMENT_WORD = {"payment": "To'lov", "refund": "Qaytarilgan to'lov", "extra": "Qo'shimcha to'lov", "adjust": "Tuzatish"}
+_UZ_MONTHS = ("yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr")
+
+
+def _month_words(month: str) -> str:
+    """"2026-10" → "2026-yil oktabr"; anything else stays as it is."""
+    try:
+        year, m = month.split("-")
+        return f"{int(year)}-yil {_UZ_MONTHS[int(m) - 1]}"
+    except (ValueError, IndexError):
+        return month
 
 
 PURCHASES_LIMIT = 100

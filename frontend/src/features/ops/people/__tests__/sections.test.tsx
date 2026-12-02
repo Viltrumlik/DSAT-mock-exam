@@ -330,8 +330,8 @@ describe("History", () => {
       "Frozen by an adminBo Ss tomonidan · 15-oktabr, 2026 14:05",
       "Added to Junior G21 Math1-oktabr, 2026 09:30",
     ]);
-    expect([...host.querySelectorAll("button[aria-pressed]")].map((b) => b.textContent)).toEqual(["Barchasi2", "Moliya0", "O'rin1", "Xavfsizlik0", "Admin1"]);
-    expect(text()).toContain("Admin o'zgarishlari 15-oktabr, 2026 dan yoziladi.");
+    expect([...host.querySelectorAll("button[aria-pressed]")].map((b) => b.textContent)).toEqual(["Barchasi2", "Moliya0", "Guruhlar1", "Xavfsizlik0", "Admin1"]);
+    expect(text()).toContain("Admin o'zgarishlari 15-oktabr, 2026 dan beri yoziladi.");
     expect(text()).not.toContain("Oxirgi 200 tasi ko'rsatilgan.");
   });
 

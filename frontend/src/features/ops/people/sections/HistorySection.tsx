@@ -13,7 +13,7 @@ import { usePersonPart, type PersonHistory } from "../personApi";
 export function HistorySection({ id }: { id: number }) {
   const query = usePersonPart<PersonHistory>(id, "history");
   return (
-    <Fieldset title="Tarix" icon={History} tone="neutral" description="Admin o'zgarishlari 15-oktabr, 2026 dan yoziladi.">
+    <Fieldset title="Tarix" icon={History} tone="neutral" description="Eng yangisi birinchi. Admin o'zgarishlari 15-oktabr, 2026 dan beri yoziladi.">
       <PartBody
         query={query}
         isEmpty={(d) => d.items.length === 0}

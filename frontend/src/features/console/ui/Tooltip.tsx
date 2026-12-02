@@ -14,12 +14,15 @@ export function Tooltip({
   label,
   shortcut,
   side = "top",
+  wrap = false,
   children,
   className,
 }: {
   label: string;
   shortcut?: string;
   side?: "top" | "bottom" | "right";
+  /** A sentence rather than a name (an info icon's explanation, a closed action's reason): it wraps at 280 px. */
+  wrap?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -55,7 +58,9 @@ export function Tooltip({
           aria-hidden="true"
           data-tooltip
           className={cn(
-            "pointer-events-none absolute z-[90] flex items-center gap-2 whitespace-nowrap rounded-[8px] bg-ms-inverse-bg px-2.5 py-[7px] text-[13px] font-medium leading-[18px] text-ms-inverse-fg shadow-ms-2",
+            "pointer-events-none absolute z-[90] flex items-center gap-2 rounded-[8px]",
+            wrap ? "w-max max-w-[280px] whitespace-normal" : "whitespace-nowrap",
+            "bg-ms-inverse-bg px-2.5 py-[7px] text-[13px] font-medium leading-[18px] text-ms-inverse-fg shadow-ms-2",
             side === "top" && "bottom-full left-1/2 mb-2 -translate-x-1/2",
             side === "bottom" && "left-1/2 top-full mt-2 -translate-x-1/2",
             side === "right" && "left-full top-1/2 ml-2 -translate-y-1/2",

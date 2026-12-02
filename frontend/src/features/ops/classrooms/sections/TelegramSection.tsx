@@ -50,7 +50,7 @@ export function TelegramSection({ id }: { id: number }) {
   };
 
   return (
-    <Fieldset title="Telegram" icon={Send} description="Guruhning Telegram guruhi: unda kimlar bor va bot kimni kuzatadi">
+    <Fieldset title="Telegram" icon={Send} description="Guruhning Telegram guruhi: unda kimlar bor va bot kimni nazorat qiladi">
       <PartBody
         query={query}
         isEmpty={() => false}
@@ -65,8 +65,8 @@ export function TelegramSection({ id }: { id: number }) {
                 <p className={cn("mb-4 text-sm font-medium", TONE_TEXT.danger)}>{d.health.problem}</p>
               ) : null}
               <p className="mb-4 text-sm text-ms-fg-3">
-                {d.counts.in_group ?? "?"} kishi guruhda (bot va adminlar bilan) · {d.counts.known} tasi bizda ma&apos;lum ·{" "}
-                {d.counts.managed} tasini bot kuzatadi · {d.counts.frozen_in_group} tasi muzlatilgan
+                {d.counts.in_group == null ? "Guruhda nechta kishi borligi noma'lum" : `${d.counts.in_group} kishi guruhda (bot va adminlar bilan)`} ·{" "}
+                {d.counts.known} tasi MasterSAT akkaunti · {d.counts.managed} tasini bot nazorat qiladi · {d.counts.frozen_in_group} tasi muzlatilgan
               </p>
               <Table head={["Shaxs", { label: "Telegram", className: WIDE_ONLY }, "Holat", ""]}>
                 {d.members.map((m) => (

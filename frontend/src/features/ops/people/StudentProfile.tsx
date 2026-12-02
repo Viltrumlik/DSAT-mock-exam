@@ -82,7 +82,7 @@ export function StudentProfile({
   const payClosedReason = !ledger
     ? "Bu talabaning markaz kassasida hali hisobi yo'q."
     : !ledger.payments_open
-      ? "O'tishgacha to'lovlar lc-up'da kiritiladi."
+      ? "Hozircha to'lovlar lc-up'da kiritiladi."
       : null;
   const canEditParent = Boolean(person.parent) && holds(me, P.editPeople);
   const canSms = holds(me, P.sendSms, P.sendDebtSms);
@@ -144,6 +144,7 @@ export function StudentProfile({
                     openTab("groups");
                   }
                 : undefined,
+            onHistory: tabs.includes("history") ? () => openTab("history") : undefined,
             onToggleFreeze: mayChange ? onToggleFreeze : undefined,
             onOneTimePassword: mayChange ? onOneTimePassword : undefined,
             onRevoke: mayChange ? onRevoke : undefined,
@@ -157,11 +158,12 @@ export function StudentProfile({
             value={tab}
             onChange={openTab}
             tree
+            more="Yana"
             ids={{ tab: (key) => tabId("person", key), panel: (key) => panelId("person", key) }}
             tabs={tabs.map((key) => ({ id: key, label: PROFILE_TAB_LABEL[key], count: counts[key]?.count, tone: counts[key]?.tone }))}
           />
           {/* Only the open tab is rendered, so only its part is fetched. */}
-          <div role="tabpanel" id={panelId("person", tab)} aria-labelledby={tabId("person", tab)} className="min-w-0 p-4 md:p-5">
+          <div role="tabpanel" id={panelId("person", tab)} aria-labelledby={tabId("person", tab)} className="min-w-0 p-4 md:p-6">
             <PlainBoxes>{body}</PlainBoxes>
           </div>
         </section>

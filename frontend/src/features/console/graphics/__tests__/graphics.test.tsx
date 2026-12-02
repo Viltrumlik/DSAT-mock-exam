@@ -41,7 +41,7 @@ describe("the one line under each graphic", () => {
       note: "Dushanba va chorshanba kunlari muammo yo'q — juma kunlari haqida ota-onadan so'rab ko'ring.",
     });
     expect(attendanceFinding([{ day: "Du", marks: ["present", "late"] }]).line).toBe("Qoldirilgan dars yo'q.");
-    expect(attendanceFinding([{ day: "Du", marks: ["present", "absent", "present", "present"] }]).line).toBe("Hech bir kun ajralib turmaydi.");
+    expect(attendanceFinding([{ day: "Du", marks: ["present", "absent", "present", "present"] }]).line).toBe("Qoldirilgan darslar biror kunga to'planib qolmagan.");
     // A row still named the old way ("Fri") reads the same.
     expect(attendanceFinding([{ day: "Fri", marks: ["absent", "absent", "present"] }]).line).toBe("3 ta jumadan 2 tasida kelmagan.");
   });

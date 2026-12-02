@@ -132,6 +132,42 @@ describe("Tabs", () => {
   });
 });
 
+describe("Tabs with `more`", () => {
+  // jsdom lays nothing out: each tab is 100 px and the row 360 px, so three fit beside "Yana" and the rest go under it.
+  const ids = ["a", "b", "c", "d", "e", "f"] as const;
+  const draw = (value: (typeof ids)[number], onChange = vi.fn()) =>
+    render(<Tabs label="Bo'limlar" value={value} onChange={onChange} more="Yana" tabs={ids.map((id) => ({ id, label: id.toUpperCase() }))} />);
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute("role") === "tab" ? 100 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute("role") === "tablist" ? 360 : 0;
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("keeps one line: what does not fit goes under 'Yana', never onto a second row", () => {
+    draw("a");
+    const shown = [...host.querySelectorAll<HTMLElement>('[role="tab"]')].filter((t) => !t.hidden).map((t) => t.textContent);
+    expect(shown).toEqual(["A", "B"]);
+    expect(host.querySelector('[role="tablist"]')?.className).not.toContain("flex-wrap");
+    expect(host.querySelector('button[aria-label="Yana"], [data-tab-more] button')?.textContent).toBe("Yana");
+  });
+
+  it("always shows the open tab, and opens a hidden one from the menu", () => {
+    const onChange = vi.fn();
+    draw("f", onChange);
+    const shown = [...host.querySelectorAll<HTMLElement>('[role="tab"]')].filter((t) => !t.hidden).map((t) => t.textContent);
+    expect(shown).toEqual(["A", "F"]);
+    act(() => (host.querySelector("[data-tab-more] button") as HTMLButtonElement).click());
+    const items = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    expect(items.map((i) => i.textContent)).toEqual(["B", "C", "D", "E"]);
+    act(() => items[2].click());
+    expect(onChange).toHaveBeenCalledWith("d");
+  });
+});
+
 describe("the builder's shared words", () => {
   const dialog = (lang?: "en") => {
     const node = (
