@@ -72,15 +72,20 @@ def import_lcup_expenses(data: dict, *, apply: bool, today: date) -> dict:
     is exactly what a real run would write. Any bad row, or a count or total other than the file's ``expected``,
     refuses the whole file."""
     raw_rows = data.get("rows") or []
-    rows = [_row(raw, n, today) for n, raw in enumerate(raw_rows, start=1)]
+    if not raw_rows:
+        raise ValueError("the file holds no rows")
+    # The list lc-up still offers decides what stays in use: without it every category would be retired.
+    if not [n for n in (data.get("current_categories") or []) if str(n).strip()]:
+        raise ValueError("the file names no current categories")
     expected = data.get("expected")
-    if expected:
-        count, total = len(rows), sum(r["amount"] for r in rows)
-        if (count, total) != (expected.get("count"), expected.get("total")):
-            raise ValueError(
-                f"the file holds {count} rows, {total:,} so'm; expected {expected.get('count')} rows, "
-                f"{expected.get('total'):,} so'm"
-            )
+    if not isinstance(expected, dict) or type(expected.get("count")) is not int or type(expected.get("total")) is not int:
+        raise ValueError("the file has no expected count and total to check the rows against")
+    rows = [_row(raw, n, today) for n, raw in enumerate(raw_rows, start=1)]
+    count, total = len(rows), sum(r["amount"] for r in rows)
+    if (count, total) != (expected["count"], expected["total"]):
+        raise ValueError(
+            f"the file holds {count} rows, {total:,} so'm; expected {expected['count']} rows, {expected['total']:,} so'm"
+        )
     current = {" ".join(str(n).split()).lower() for n in (data.get("current_categories") or [])}
     ids = _request_ids(rows)
     report = {

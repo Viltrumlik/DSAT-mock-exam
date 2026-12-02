@@ -102,12 +102,26 @@ class ImportTests(TestCase):
             ({"amount": 0}, "amount"),
             ({"category": " "}, "category"),
         ):
-            data = payload(expected=None)
+            data = payload()
             data["rows"][0].update(bad)
             with self.subTest(bad=bad), self.assertRaisesMessage(ValueError, message):
                 self.run_import(data)
         self.assertEqual(Expense.objects.count(), 0)
         self.assertEqual(ExpenseCategory.objects.count(), 2)
+
+    def test_a_file_without_its_checks_or_its_lists_is_refused(self):
+        for broken, message in (
+            ({"expected": None}, "expected"),
+            ({"expected": {}}, "expected"),
+            ({"expected": {"count": 4}}, "expected"),
+            ({"rows": []}, "no rows"),
+            ({"current_categories": []}, "no current categories"),
+            ({"current_categories": [" "]}, "no current categories"),
+        ):
+            with self.subTest(broken=broken), self.assertRaisesMessage(ValueError, message):
+                self.run_import(payload(**broken))
+        self.assertEqual(Expense.objects.count(), 0)
+        self.assertTrue(all(c.retired_at is None for c in ExpenseCategory.objects.all()))
 
     def test_the_command_reads_a_file_and_needs_apply_to_keep_it(self):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
