@@ -16,6 +16,7 @@ import {
   buttonClass,
   chipClass,
   signedAmount,
+  uzCount,
   type MenuItem,
 } from "@/features/console/ui";
 import { formatPhone } from "@/features/ops/people/format";
@@ -39,11 +40,11 @@ import { BOX, CONTROL, GroupTag, LoadError, Loading, SOM, TABLE, TD, TD_R, TH, T
 type Status = "" | "in_group" | "no_group" | "frozen" | "exempt" | "no_account";
 
 const STATUS_LABEL: Record<Exclude<Status, "">, string> = {
-  in_group: "In a group",
-  no_group: "No group",
-  frozen: "Frozen for debt",
-  exempt: "Exempt from freeze",
-  no_account: "No account",
+  in_group: "Guruhda",
+  no_group: "Guruhsiz",
+  frozen: "Qarz uchun muzlatilgan",
+  exempt: "Muzlatishdan ozod",
+  no_account: "Akkaunti yo'q",
 };
 
 /** The chips over the table: every status a debtor can be in, each with how many are. */
@@ -106,7 +107,7 @@ function callNumber(d: Debtor): string {
   return (d.phone || d.parent_phone || "").trim();
 }
 
-/** "SMS this list": the composer's Debtors audience — every student who owes — reviewed there before anything goes. */
+/** "Ro'yxatga SMS yuborish": the composer's Debtors audience — every student who owes — reviewed there before anything goes. */
 export function SmsDebtorsLink() {
   const can = useCan();
   // The composer is `send_sms`'s; offering it to someone the server would refuse helps nobody.
@@ -114,11 +115,11 @@ export function SmsDebtorsLink() {
   return (
     <Link
       href={`${NEW_CAMPAIGN_PATH}?audience=debtors`}
-      title="Every student who owes. The composer shows who gets it, the text and the cost before anything is sent."
+      title="Barcha qarzdor talabalar. Yuborishdan oldin kimga borishi, matni va narxi ko'rsatiladi."
       className={buttonClass({ variant: "secondary", size: "sm" })}
     >
       <Icon name="msg" size="sm" />
-      SMS this list
+      Ro&apos;yxatga SMS yuborish
     </Link>
   );
 }
@@ -127,17 +128,17 @@ function StatusBadges({ d, dash = true }: { d: Debtor; dash?: boolean }) {
   const badges = [
     d.frozen ? (
       <Badge key="frozen" tone="frozen" icon="snow">
-        Frozen
+        Muzlatilgan
       </Badge>
     ) : null,
     d.exempt ? (
       <Badge key="exempt" tone="info">
-        Exempt
+        Ozod
       </Badge>
     ) : null,
     d.user ? null : (
       <Badge key="account" tone="line">
-        No account
+        Akkaunti yo&apos;q
       </Badge>
     ),
   ].filter(Boolean);
@@ -147,7 +148,7 @@ function StatusBadges({ d, dash = true }: { d: Debtor; dash?: boolean }) {
 
 function Groups({ d }: { d: Debtor }) {
   const rows = groupsOf(d);
-  if (!rows.length) return <Badge tone="line">No group</Badge>;
+  if (!rows.length) return <Badge tone="line">Guruhsiz</Badge>;
   return (
     <span className="inline-flex flex-wrap gap-1">
       {rows.map((g) =>
@@ -172,14 +173,14 @@ function debtorKey(d: Debtor): string {
 function rowMenu(d: Debtor, can: (...codes: string[]) => boolean, onExempt: () => void, onUnexempt: () => void): MenuItem[] {
   const items: MenuItem[] = [];
   const href = personHref(d);
-  if (href) items.push({ label: "Open student page", icon: "users", href });
-  if (d.user && can(P.sendSms)) items.push({ label: "SMS…", icon: "msg", href: `${NEW_CAMPAIGN_PATH}?student=${d.user.id}` });
+  if (href) items.push({ label: "Talaba sahifasini ochish", icon: "users", href });
+  if (d.user && can(P.sendSms)) items.push({ label: "SMS yuborish…", icon: "msg", href: `${NEW_CAMPAIGN_PATH}?student=${d.user.id}` });
   if (can(P.debtFreeze) && d.link_id != null) {
     if (items.length) items.push("separator");
     items.push(
       d.exempt
-        ? { label: "Remove exemption", icon: "snow", onSelect: onUnexempt }
-        : { label: "Exempt from freeze", icon: "snow", onSelect: onExempt },
+        ? { label: "Ozodlikni bekor qilish", icon: "snow", onSelect: onUnexempt }
+        : { label: "Muzlatishdan ozod qilish", icon: "snow", onSelect: onExempt },
     );
   }
   return items;
@@ -191,11 +192,11 @@ function CallLink({ d, wide = false }: { d: Debtor; wide?: boolean }) {
   return (
     <a
       href={`tel:${digits(number) ? `+${digits(number)}` : number}`}
-      aria-label={`Call ${d.name}`}
+      aria-label={`Qo'ng'iroq qilish: ${d.name}`}
       className={buttonClass({ variant: "secondary", size: "sm", className: wide ? "min-w-[84px]" : undefined })}
     >
       <Icon name="phone" size="sm" />
-      Call
+      Qo&apos;ng&apos;iroq
     </a>
   );
 }
@@ -221,11 +222,15 @@ export function DebtorsPanel() {
   };
 
   if (q.isLoading) return <Loading />;
-  if (q.error || !q.data) return <LoadError what="Could not load the debtors." error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.error || !q.data) return <LoadError what="Xatolik yuz berdi: qarzdorlar ro'yxati yuklanmadi." error={q.error} onRetry={() => void q.refetch()} />;
   if (!all.length) {
     return (
       <div className={BOX}>
-        <EmptyState icon="ok" title="Nobody owes money" detail="Every student's lc-up balance is zero or above. A student appears here when theirs goes below zero." />
+        <EmptyState
+          icon="ok"
+          title="Qarzdorlar yo'q"
+          detail="Barcha talabalarning lc-up balansi noldan kam emas. Balansi noldan tushgan talaba shu yerda ko'rinadi."
+        />
       </div>
     );
   }
@@ -248,21 +253,21 @@ export function DebtorsPanel() {
     <div className="flex flex-col gap-7">
       {/* A phone says it in one line (PhoneDebtors board); the tiles need the width. */}
       <p className="text-[15px] font-semibold tabular-nums text-ms-fg md:hidden">
-        {all.length} {all.length === 1 ? "student" : "students"} · {som(owed)}
+        {uzCount(all.length, "talaba")} · {som(owed)}
       </p>
-      <section aria-label="Debt at a glance" className="hidden grid-cols-2 gap-3 md:grid lg:grid-cols-3">
+      <section aria-label="Qarz qisqacha" className="hidden grid-cols-2 gap-3 md:grid lg:grid-cols-3">
         <StatTile
-          label="Students who owe"
+          label="Qarzdor talabalar"
           value={all.length}
           tone="critical"
-          sub={noGroup ? `${noGroup} of them in no group` : "all of them in a group"}
+          sub={noGroup ? `${noGroup} tasi guruhsiz` : "hammasi guruhda"}
         />
-        <StatTile label="Owed in total" value={signedAmount(owed)} unit={SOM} delay={30} />
+        <StatTile label="Jami qarz" value={signedAmount(owed)} unit={SOM} delay={30} />
         <StatTile
-          label="Frozen for debt"
+          label="Qarz uchun muzlatilgan"
           value={frozen}
           tone={frozen ? "frozen" : undefined}
-          sub={exempt ? `${exempt} exempt from the freeze` : undefined}
+          sub={exempt ? `${exempt} tasi muzlatishdan ozod` : undefined}
           delay={60}
         />
       </section>
@@ -270,14 +275,14 @@ export function DebtorsPanel() {
       <div className="flex flex-col gap-3">
         <form
           role="search"
-          aria-label="Filter the debtors"
+          aria-label="Qarzdorlarni filtrlash"
           onSubmit={(e) => e.preventDefault()}
           className={cn(BOX, "hidden gap-2 p-4 md:grid md:grid-cols-3 xl:grid-cols-6")}
         >
           <input
             type="search"
-            aria-label="Name"
-            placeholder="Name"
+            aria-label="Ism"
+            placeholder="Ism"
             value={filters.name}
             onChange={(e) => set({ name: e.target.value })}
             className={CONTROL}
@@ -285,30 +290,30 @@ export function DebtorsPanel() {
           <input
             type="search"
             inputMode="tel"
-            aria-label="Phone"
-            placeholder="Phone"
+            aria-label="Telefon"
+            placeholder="Telefon"
             value={filters.phone}
             onChange={(e) => set({ phone: e.target.value })}
             className={CONTROL}
           />
-          <select aria-label="Group" value={filters.group} onChange={(e) => set({ group: e.target.value })} className={CONTROL}>
-            <option value="">All groups</option>
+          <select aria-label="Guruh" value={filters.group} onChange={(e) => set({ group: e.target.value })} className={CONTROL}>
+            <option value="">Barcha guruhlar</option>
             {groups.map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>
             ))}
           </select>
-          <select aria-label="Teacher" value={filters.teacher} onChange={(e) => set({ teacher: e.target.value })} className={CONTROL}>
-            <option value="">All teachers</option>
+          <select aria-label="O'qituvchi" value={filters.teacher} onChange={(e) => set({ teacher: e.target.value })} className={CONTROL}>
+            <option value="">Barcha o&apos;qituvchilar</option>
             {teachers.map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>
             ))}
           </select>
-          <select aria-label="Status" value={filters.status} onChange={(e) => set({ status: e.target.value as Status })} className={CONTROL}>
-            <option value="">All statuses</option>
+          <select aria-label="Holat" value={filters.status} onChange={(e) => set({ status: e.target.value as Status })} className={CONTROL}>
+            <option value="">Barcha holatlar</option>
             {(Object.keys(STATUS_LABEL) as Exclude<Status, "">[]).map((s) => (
               <option key={s} value={s}>
                 {STATUS_LABEL[s]}
@@ -316,23 +321,23 @@ export function DebtorsPanel() {
             ))}
           </select>
           <button type="button" disabled={!anyFilter} onClick={() => set(NO_FILTERS)} className={buttonClass({ variant: "ghost", size: "sm", className: "h-9" })}>
-            Clear filters
+            Tozalash
           </button>
         </form>
 
         {/* On a phone the search alone; the other filters are the chips (PhoneDebtors board). */}
         <input
           type="search"
-          aria-label="Search debtors by name"
-          placeholder="Search by name"
+          aria-label="Qarzdorlarni ism bo'yicha qidirish"
+          placeholder="Ism bo'yicha qidirish"
           value={filters.name}
           onChange={(e) => set({ name: e.target.value })}
           className={cn(CONTROL, "h-10 w-full md:hidden")}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Status" className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none]">
+          <div role="group" aria-label="Holat" className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none]">
             <button type="button" aria-pressed={filters.status === ""} onClick={() => set({ status: "" })} className={chipClass(filters.status === "")}>
-              All <ChipCount n={beforeStatus.length} on={filters.status === ""} />
+              Barchasi <ChipCount n={beforeStatus.length} on={filters.status === ""} />
             </button>
             {CHIPS.map((s) => {
               const n = beforeStatus.filter((d) => hasStatus(d, s)).length;
@@ -345,7 +350,7 @@ export function DebtorsPanel() {
             })}
           </div>
           <p className="ml-auto text-[14px] font-semibold tabular-nums text-ms-fg" aria-live="polite">
-            Total: {som(shownTotal)} · {rows.length} {rows.length === 1 ? "student" : "students"}
+            Jami: {som(shownTotal)} · {uzCount(rows.length, "talaba")}
           </p>
         </div>
       </div>
@@ -353,11 +358,11 @@ export function DebtorsPanel() {
       {rows.length === 0 ? (
         <div className={BOX}>
           <EmptyState
-            title="No debtor matches these filters"
-            detail="Clear a filter to see more students."
+            title="Filtrlarga mos qarzdor topilmadi"
+            detail="Ko'proq talabani ko'rish uchun filtrni tozalang."
             action={
               <button type="button" onClick={() => set(NO_FILTERS)} className={buttonClass({ variant: "secondary", size: "sm" })}>
-                Clear filters
+                Tozalash
               </button>
             }
           />
@@ -365,7 +370,7 @@ export function DebtorsPanel() {
       ) : (
         <>
           {/* Phone (PhoneDebtors board): a card per student; the table needs the width. */}
-          <ul aria-label="Students who owe" className="flex flex-col gap-2 md:hidden">
+          <ul aria-label="Qarzdor talabalar" className="flex flex-col gap-2 md:hidden">
             {shown.map((d) => (
               <DebtorCard key={debtorKey(d)} d={d} menu={rowMenu(d, can, () => setExempting(d), () => unexempt(d))} busy={setExempt.isPending} />
             ))}
@@ -374,19 +379,19 @@ export function DebtorsPanel() {
           <div className={cn(BOX, "hidden md:block")}>
             <div className="overflow-x-auto">
               <table className={cn(TABLE, "min-w-[1040px]")}>
-                <caption className="sr-only">Students who owe money, the biggest debt first</caption>
+                <caption className="sr-only">Qarzdor talabalar, eng katta qarz birinchi</caption>
                 <thead>
                   <tr>
-                    <th scope="col" className={cn(TH_R, "w-0")}>#</th>
-                    <th scope="col" className={TH}>Student</th>
-                    <th scope="col" className={TH}>Phone</th>
-                    <th scope="col" className={TH}>Group</th>
-                    <th scope="col" className={TH}>Teacher</th>
-                    <th scope="col" className={TH_R}>Balance, {SOM}</th>
-                    <th scope="col" className={TH}>Last payment</th>
-                    <th scope="col" className={TH}>Status</th>
+                    <th scope="col" className={cn(TH_R, "w-0")}>T/R</th>
+                    <th scope="col" className={TH}>Talaba</th>
+                    <th scope="col" className={TH}>Telefon</th>
+                    <th scope="col" className={TH}>Guruh</th>
+                    <th scope="col" className={TH}>O&apos;qituvchi</th>
+                    <th scope="col" className={TH_R}>Balans, {SOM}</th>
+                    <th scope="col" className={TH}>Oxirgi to&apos;lov</th>
+                    <th scope="col" className={TH}>Holat</th>
                     <th scope="col" className={cn(TH, "w-0")}>
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">Amallar</span>
                     </th>
                   </tr>
                 </thead>
@@ -405,7 +410,7 @@ export function DebtorsPanel() {
                           ) : (
                             <span className="font-semibold">{d.name}</span>
                           )}
-                          {d.parent_phone ? <div className="text-[13px] tabular-nums text-ms-fg-3">Parent {formatPhone(d.parent_phone)}</div> : null}
+                          {d.parent_phone ? <div className="text-[13px] tabular-nums text-ms-fg-3">Ota-ona {formatPhone(d.parent_phone)}</div> : null}
                         </td>
                         <td className={cn(TD, "tabular-nums")}>{d.phone ? formatPhone(d.phone) : <span className="text-ms-fg-3">—</span>}</td>
                         <td className={TD}>
@@ -430,7 +435,7 @@ export function DebtorsPanel() {
                         <td className={TD}>
                           <span className="flex items-center justify-end gap-1">
                             <CallLink d={d} />
-                            {menu.length ? <Menu label={`More for ${d.name}`} items={menu} disabled={setExempt.isPending} /> : null}
+                            {menu.length ? <Menu label={`Amallar: ${d.name}`} items={menu} disabled={setExempt.isPending} /> : null}
                           </span>
                         </td>
                       </tr>
@@ -445,7 +450,7 @@ export function DebtorsPanel() {
               count={rows.length}
               pageSize={pageSize}
               pageSizes={PAGE_SIZES}
-              noun={{ singular: "student · biggest debt first", plural: "students · biggest debt first" }}
+              noun={{ singular: "talaba · eng katta qarz birinchi", plural: "talabalar · eng katta qarz birinchi" }}
               hrefFor={(p) => `?tab=debtors&page=${p}`}
               onPage={setPage}
               onPageSize={(size) => {
@@ -459,13 +464,13 @@ export function DebtorsPanel() {
           {pages > 1 ? (
             <div className="flex items-center justify-between gap-2 md:hidden">
               <button type="button" disabled={at <= 1} onClick={() => setPage(at - 1)} className={buttonClass({ variant: "secondary", size: "sm" })}>
-                Previous
+                Oldingi
               </button>
               <span className="text-[14px] tabular-nums text-ms-fg-2">
-                {at} of {pages}
+                {at} / {pages}
               </span>
               <button type="button" disabled={at >= pages} onClick={() => setPage(at + 1)} className={buttonClass({ variant: "secondary", size: "sm" })}>
-                Next
+                Keyingi
               </button>
             </div>
           ) : null}
@@ -476,11 +481,11 @@ export function DebtorsPanel() {
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-4 py-3 text-[14px]">
           <Icon name="alert" className="shrink-0 text-ms-critical-fg" />
           <span className="min-w-0 flex-1">
-            <span className="font-semibold text-ms-critical-fg">The exemption did not change.</span>{" "}
+            <span className="font-semibold text-ms-critical-fg">Ozodlik o&apos;zgarmadi.</span>{" "}
             <span className="text-ms-fg-2">{formatApiErrorForToast(setExempt.error)}</span>
           </span>
           <button type="button" onClick={() => setExempt.reset()} className={buttonClass({ variant: "ghost", size: "sm" })}>
-            Dismiss
+            Yopish
           </button>
         </div>
       ) : null}
@@ -492,10 +497,10 @@ export function DebtorsPanel() {
           // The dialog said what went wrong; it is not said again under the list.
           setExempt.reset();
         }}
-        title={exempting ? `Exempt ${exempting.name} from the debt freeze?` : "Exempt from the debt freeze?"}
+        title={exempting ? `${exempting.name} qarz uchun muzlatishdan ozod qilinsinmi?` : "Qarz uchun muzlatishdan ozod qilinsinmi?"}
         icon="snow"
         tone="frozen"
-        confirmLabel="Yes, exempt"
+        confirmLabel="Ha, ozod qilish"
         onConfirm={async () => {
           if (!exempting || exempting.link_id == null) return;
           try {
@@ -506,8 +511,8 @@ export function DebtorsPanel() {
         }}
       >
         <p>
-          Their account will not be frozen for an unpaid month while the exemption stands — for example, a student on a
-          grant.{exempting?.frozen ? " They are frozen now and will be unfrozen right away." : ""} The debt itself stays in lc-up.
+          Ozodlik turganda to&apos;lanmagan oy uchun akkaunti muzlatilmaydi — masalan, grant asosida o&apos;qiydigan
+          talaba.{exempting?.frozen ? " Hozir muzlatilgan — darhol muzdan chiqariladi." : ""} Qarzning o&apos;zi lc-up&apos;da qoladi.
         </p>
       </ConfirmDialog>
     </div>
@@ -530,7 +535,7 @@ function DebtorCard({ d, menu, busy }: { d: Debtor; menu: MenuItem[]; busy: bool
             <span className="block truncate font-semibold">{d.name}</span>
           )}
           <span className="block truncate text-[13px] text-ms-fg-3">
-            {group.length ? group.map((g) => g.name).join(", ") : "No group"}
+            {group.length ? group.map((g) => g.name).join(", ") : "Guruhsiz"}
           </span>
         </div>
         <div className="shrink-0 text-right">
@@ -542,7 +547,7 @@ function DebtorCard({ d, menu, busy }: { d: Debtor; menu: MenuItem[]; busy: bool
         <StatusBadges d={d} dash={false} />
         <span className="flex-1" />
         <CallLink d={d} wide />
-        {menu.length ? <Menu label={`More for ${d.name}`} items={menu} disabled={busy} /> : null}
+        {menu.length ? <Menu label={`Amallar: ${d.name}`} items={menu} disabled={busy} /> : null}
       </div>
     </li>
   );

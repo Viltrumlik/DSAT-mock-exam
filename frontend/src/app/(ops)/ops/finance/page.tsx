@@ -37,13 +37,13 @@ function FinancePage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="animate-ms-fade-in flex flex-wrap items-center gap-3">
-        <h1 className="text-ms-title text-ms-fg">Finance</h1>
+        <h1 className="text-ms-title text-ms-fg">Moliya</h1>
         <span className="flex-1" />
         {tab === "debtors" ? <SmsDebtorsLink /> : null}
       </header>
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-ms-border">
         <Tabs<FinanceTab>
-          label="Finance sections"
+          label="Moliya bo'limlari"
           idPrefix="finance"
           value={tab}
           onChange={setTab}
