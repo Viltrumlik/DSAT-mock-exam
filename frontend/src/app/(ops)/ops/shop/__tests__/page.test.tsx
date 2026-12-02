@@ -179,7 +179,7 @@ describe("the queue and the stock", () => {
     expect(host.textContent).toContain("Xatolik yuz berdi: navbat yuklanmadi.");
     expect(host.textContent).toContain("Xatolik yuz berdi: mahsulotlar yuklanmadi.");
     expect(host.textContent).not.toContain("Kutayotgan buyurtma yo'q");
-    const retries = Array.from(host.querySelectorAll("button")).filter((b) => b.textContent === "Try again");
+    const retries = Array.from(host.querySelectorAll("button")).filter((b) => b.textContent === "Qayta urinish");
     expect(retries).toHaveLength(2);
     await click(retries[0]);
     await click(retries[1]);

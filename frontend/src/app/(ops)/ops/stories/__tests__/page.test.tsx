@@ -139,7 +139,7 @@ describe("the list", () => {
     await render();
     expect(host.textContent).toContain("Xatolik yuz berdi: storilar yuklanmadi.");
     expect(host.textContent).not.toContain("Hali stori yo'q");
-    await click(buttonIn(host, "Try again"));
+    await click(buttonIn(host, "Qayta urinish"));
     expect(api.adminStories).toHaveBeenCalledTimes(2);
     expect(row(1)).not.toBeNull();
   });
