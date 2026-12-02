@@ -8,9 +8,32 @@
 
 import type { ReactNode } from "react";
 
+import type { LessonVideoFieldWords } from "@/components/LessonVideoField";
+import type { MultiLinkInputWords } from "@/components/MultiLinkInput";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { FIELD_LABEL, HINT } from "@/features/questionsAdmin/questionLook";
 import { cn } from "@/lib/cn";
+
+/** The shared link list's words in the console's Uzbek (the teacher portal keeps its English default). */
+export const LINK_INPUT_UZ: MultiLinkInputWords = {
+  namePlaceholder: "Nomi (ixtiyoriy)",
+  nameLabel: "Havola nomi",
+  remove: "Havolani olib tashlash",
+  add: "Yana havola qo'shish",
+};
+
+/** The shared lesson-video field's words in the console's Uzbek. */
+export const VIDEO_FIELD_UZ: LessonVideoFieldWords = {
+  tooBig: (size, limit) => `Bu video hajmi ${size}. Chegara — ${limit}.`,
+  uploadFailed: "Xatolik yuz berdi: video yuklanmadi.",
+  uploading: "Yuklanmoqda…",
+  uploadFromComputer: "Kompyuterdan yuklash",
+  upTo: (limit) => `${limit} gacha`,
+  uploaded: (percent) => `${percent}% yuklandi`,
+  linkPlaceholder: "…yoki YouTube, Vimeo, Loom yoki Google Drive havolasini qo'ying",
+  currentVideo: "Joriy video",
+  removeVideo: "Videoni olib tashlash",
+};
 
 /** A card on the page: white, rounded, a light shadow. */
 export const PANEL = "rounded-ms-card bg-ms-card shadow-ms-1";

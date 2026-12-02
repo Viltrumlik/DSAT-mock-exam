@@ -9,6 +9,22 @@ export interface LinkRow {
   label: string;
 }
 
+/** Every word the control shows, so the admin console can pass its own (it is Uzbek only). */
+export interface MultiLinkInputWords {
+  namePlaceholder: string;
+  nameLabel: string;
+  remove: string;
+  add: string;
+}
+
+/** The words it has always had — what the teacher portal reads. */
+export const MULTI_LINK_INPUT_EN: MultiLinkInputWords = {
+  namePlaceholder: "Name (optional)",
+  nameLabel: "Link name",
+  remove: "Remove link",
+  add: "Add another link",
+};
+
 export interface MultiLinkInputProps {
   /** Current links. May contain blank rows while the user is typing. */
   value: LinkRow[];
@@ -18,6 +34,8 @@ export interface MultiLinkInputProps {
   placeholder?: string;
   /** Stable id prefix for the individual row inputs. */
   idPrefix?: string;
+  /** The control's words; English unless the caller passes its own. */
+  words?: MultiLinkInputWords;
 }
 
 /** A name is a label, not prose — the server truncates at the same length. */
@@ -53,6 +71,7 @@ export default function MultiLinkInput({
   inputClassName = "",
   placeholder = "https://example.com/resource",
   idPrefix = "link",
+  words = MULTI_LINK_INPUT_EN,
 }: MultiLinkInputProps) {
   const rows: LinkRow[] = value.length > 0 ? value : [{ url: "", label: "" }];
 
@@ -86,8 +105,8 @@ export default function MultiLinkInput({
                 value={row.label}
                 maxLength={LINK_LABEL_MAX}
                 onChange={(e) => setAt(i, { label: e.target.value })}
-                placeholder="Name (optional)"
-                aria-label="Link name"
+                placeholder={words.namePlaceholder}
+                aria-label={words.nameLabel}
                 className={`${inputClassName} pl-10`}
               />
             </div>
@@ -95,7 +114,7 @@ export default function MultiLinkInput({
           {(rows.length > 1 || row.url.trim().length > 0 || row.label.trim().length > 0) && (
             <button
               type="button"
-              aria-label="Remove link"
+              aria-label={words.remove}
               onClick={() => removeAt(i)}
               className="mt-1 shrink-0 rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
@@ -109,7 +128,7 @@ export default function MultiLinkInput({
         onClick={add}
         className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary transition-colors hover:text-primary/80"
       >
-        <Plus className="h-3.5 w-3.5" /> Add another link
+        <Plus className="h-3.5 w-3.5" /> {words.add}
       </button>
     </div>
   );

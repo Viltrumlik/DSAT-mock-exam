@@ -15,12 +15,14 @@ import {
   CHIP_SM,
   FileDrop,
   JField,
+  LINK_INPUT_UZ,
   LoadingLine,
   Medallion,
   PANEL,
   PendingFile,
   PickTick,
   StoredFile,
+  VIDEO_FIELD_UZ,
 } from "@/features/journals/journalParts";
 import { cn } from "@/lib/cn";
 
@@ -330,6 +332,7 @@ export default function JournalClassworkEditor({
               inputClassName={CONTROL}
               placeholder="https://example.com/slides"
               idPrefix="cw-url"
+              words={LINK_INPUT_UZ}
             />
           </JField>
           <JField label="Dars videosi" hint="Yozuvni kompyuteringizdan yuklang yoki YouTube/Vimeo/Loom/Drive havolasini qo'ying.">
@@ -344,6 +347,7 @@ export default function JournalClassworkEditor({
               requestUpload={(filename) => journalsApi.videoUploadUrl(filename)}
               inputClassName={CONTROL}
               idPrefix="cw-video"
+              words={VIDEO_FIELD_UZ}
             />
           </JField>
 
