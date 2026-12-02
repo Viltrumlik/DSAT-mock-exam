@@ -25,7 +25,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { Button, Switch } from "@/features/console/ui";
+import { Button, Switch, UZ_WEEKDAYS, uzCount } from "@/features/console/ui";
 import { CONTROL } from "@/features/questionsAdmin/questionLook";
 import { cn } from "@/lib/cn";
 import type { SupportWorkingDay } from "./opsSupportApi";
@@ -66,7 +66,7 @@ function Notice({ tone, children }: { tone: NoticeTone; children: ReactNode }) {
   );
 }
 
-/** "Try again" inside a notice: a link-like button in the notice's own colour. */
+/** "Qayta urinish" inside a notice: a link-like button in the notice's own colour. */
 const RETRY = "rounded-[6px] font-semibold underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ms-ring";
 
 export function WeeklyHoursEditor({
@@ -147,16 +147,15 @@ export function WeeklyHoursEditor({
         const clashes = res.bookings_outside_schedule ?? [];
         setSaved(
           clashes.length === 0
-            ? "Working hours saved. They apply from now on."
-            : `Working hours saved. ${clashes.length} existing booking${clashes.length === 1 ? "" : "s"} ` +
-              `now sit outside these hours. They are still going ahead — ${teacherName} can ` +
-              `cancel them from the teacher portal if they should not.`,
+            ? "Ish soatlari saqlandi. Ular hozirdan boshlab amal qiladi."
+            : `Ish soatlari saqlandi. Mavjud ${uzCount(clashes.length, "yozilish")} endi bu soatlardan tashqarida qoldi. ` +
+              `Ular bekor qilinmaydi: kerak bo'lmasa, ${teacherName} ularni o'qituvchi portalidan bekor qilishi mumkin.`,
         );
       },
       onError: (e) => {
         const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data
           ?.detail;
-        setError(detail ?? "Those hours couldn't be saved.");
+        setError(detail ?? "Xatolik yuz berdi: soatlar saqlanmadi.");
       },
     });
   }
@@ -177,9 +176,9 @@ export function WeeklyHoursEditor({
   if (!draft) {
     return (
       <Notice tone="critical">
-        The weekly schedule didn&apos;t load.{" "}
+        Xatolik yuz berdi: haftalik jadval yuklanmadi.{" "}
         <button type="button" className={RETRY} onClick={() => void schedule.refetch()}>
-          Try again
+          Qayta urinish
         </button>
       </Notice>
     );
@@ -191,11 +190,12 @@ export function WeeklyHoursEditor({
           titles stacked on the same box is what made the old version look cluttered. */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="min-w-0 flex-1 basis-[16rem] text-[14px] leading-5 text-ms-fg-2">
-          Set once — {teacherName} is bookable at these hours every week, until you change them.
+          Bir marta belgilanadi: siz o&apos;zgartirmaguningizcha talabalar har hafta shu soatlarda {teacherName} bilan
+          mashg&apos;ulotga yozila oladi.
         </p>
         {(draft ?? []).some((d) => d.is_working) ? (
           <Button size="sm" variant="secondary" icon="switch" onClick={applyToAll} disabled={save.isPending}>
-            Same hours every day
+            {"Barcha kunlarga qo'llash"}
           </Button>
         ) : null}
       </div>
@@ -204,9 +204,9 @@ export function WeeklyHoursEditor({
           and mean very different things. Say which one this is. */}
       {schedule.data && !schedule.data.configured ? (
         <Notice tone="info">
-          No schedule has been set yet, so {teacherName} is currently bookable{" "}
-          {hourLabel(openHour)}–{hourLabel(closeHour)} every day — the platform default.
-          Save below to replace it.
+          Jadval hali belgilanmagan, shuning uchun hozir talabalar har kuni {hourLabel(openHour)}–{hourLabel(closeHour)}{" "}
+          oralig&apos;ida {teacherName} bilan mashg&apos;ulotga yozila oladi (platforma standarti). Uni almashtirish
+          uchun pastda saqlang.
         </Notice>
       ) : null}
 
@@ -215,9 +215,9 @@ export function WeeklyHoursEditor({
           about to save needs to know they might be overwriting somebody else's edit. */}
       {schedule.isError ? (
         <Notice tone="attention">
-          Couldn&apos;t refresh these hours just now, so they may be out of date.{" "}
+          Soatlarni hozir yangilab bo&apos;lmadi, ular eskirgan bo&apos;lishi mumkin.{" "}
           <button type="button" className={RETRY} onClick={() => void schedule.refetch()}>
-            Try again
+            Qayta urinish
           </button>
         </Notice>
       ) : null}
@@ -245,7 +245,7 @@ export function WeeklyHoursEditor({
             <Switch
               checked={day.is_working}
               onChange={(next) => patch(day.weekday, { is_working: next })}
-              label={<span className="font-semibold">{day.label}</span>}
+              label={<span className="font-semibold">{UZ_WEEKDAYS[day.weekday] ?? day.label}</span>}
               busy={save.isPending}
             />
 
@@ -256,7 +256,7 @@ export function WeeklyHoursEditor({
               <div className="flex flex-wrap items-center gap-2">
                 <div className="w-28 shrink-0 tabular-nums">
                   <select
-                    aria-label={`${day.label} — first hour`}
+                    aria-label={`${UZ_WEEKDAYS[day.weekday] ?? day.label} — boshlanish soati`}
                     className={CONTROL}
                     value={String(day.start_hour)}
                     disabled={save.isPending}
@@ -267,10 +267,10 @@ export function WeeklyHoursEditor({
                     ))}
                   </select>
                 </div>
-                <span className="text-[14px] text-ms-fg-3">to</span>
+                <span className="text-[14px] text-ms-fg-3">–</span>
                 <div className="w-28 shrink-0 tabular-nums">
                   <select
-                    aria-label={`${day.label} — last hour`}
+                    aria-label={`${UZ_WEEKDAYS[day.weekday] ?? day.label} — tugash soati`}
                     className={CONTROL}
                     value={String(day.end_hour)}
                     disabled={save.isPending}
@@ -286,11 +286,11 @@ export function WeeklyHoursEditor({
                 {/* The end is exclusive, and an admin has no way to know that from two
                     dropdowns. Say what it means in sessions, which is the unit they think in. */}
                 <span className="whitespace-nowrap text-[13px] tabular-nums text-ms-fg-3">
-                  last session {hourLabel(day.end_hour - 1)}
+                  oxirgi mashg&apos;ulot {hourLabel(day.end_hour - 1)}
                 </span>
               </div>
             ) : (
-              <span className="text-[14px] text-ms-fg-3">Not working</span>
+              <span className="text-[14px] text-ms-fg-3">Ishlamaydi</span>
             )}
           </div>
         ))}
@@ -298,14 +298,14 @@ export function WeeklyHoursEditor({
 
       {!draft.some((d) => d.is_working) ? (
         <Notice tone="attention">
-          Every day is switched off. Saving this takes {teacherName} off the students&apos;
-          booking calendar entirely.
+          Barcha kunlar o&apos;chirilgan. Saqlasangiz, {teacherName} talabalarning yozilish kalendaridan
+          butunlay olib tashlanadi.
         </Notice>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="primary" onClick={submit} state={save.isPending ? "busy" : "idle"} disabled={!dirty}>
-          Save working hours
+          Ish soatlarini saqlash
         </Button>
         {dirty ? (
           <Button
@@ -317,7 +317,7 @@ export function WeeklyHoursEditor({
               setSaved(null);
             }}
           >
-            Discard
+            Bekor qilish
           </Button>
         ) : null}
       </div>

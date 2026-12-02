@@ -22,7 +22,7 @@
 import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
-import { Badge, Button, EmptyState, chipClass, type BadgeTone } from "@/features/console/ui";
+import { Badge, Button, EmptyState, chipClass, uzDateShort, type BadgeTone } from "@/features/console/ui";
 import { OpsPageHeader } from "@/features/ops/OpsPageHeader";
 import { SCHOOL_TIME_ZONE } from "@/lib/schoolTime";
 import { AREA, FormDialog, FormField, Notice, Panel } from "@/features/ops/settings/settingsParts";
@@ -37,11 +37,11 @@ import {
 import { cn } from "@/lib/cn";
 
 const KIND_LABEL: Record<DiagnosticKind, string> = {
-  crash: "Crash",
-  hang: "Hang",
-  cpu: "CPU limit",
-  disk: "Disk writes",
-  error: "App error",
+  crash: "Ishdan chiqish",
+  hang: "Qotib qolish",
+  cpu: "CPU limiti",
+  disk: "Diskka yozish",
+  error: "Ilova xatosi",
 };
 
 const KIND_BADGE: Record<DiagnosticKind, BadgeTone> = {
@@ -61,15 +61,17 @@ function when(iso: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: SCHOOL_TIME_ZONE });
+  // "9-noyabr, 16:00": the day and the time by the school's clock, whatever clock the device keeps.
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: SCHOOL_TIME_ZONE });
+  return `${uzDateShort(d)}, ${time}`;
 }
 
-/** "Loading…", as the page has always said it, beside the console's spinner. */
+/** "Yuklanmoqda…", beside the console's spinner. */
 function LoadingLine() {
   return (
     <p role="status" className="inline-flex items-center gap-2 text-[14px] font-medium text-ms-fg-2">
       <Icon name="loader" size="sm" className="animate-ms-spin" />
-      Loading…
+      Yuklanmoqda…
     </p>
   );
 }
@@ -110,34 +112,34 @@ function PolicyPanel() {
         }
         setErrors(out);
       } else {
-        setErrors({ detail: "That didn't save. Try again." });
+        setErrors({ detail: "Saqlanmadi. Qayta urinib ko'ring." });
       }
     }
   };
 
   return (
     <Panel
-      title="Release policy"
+      title="Versiya qoidalari"
       icon="ms-appversion"
       aside={
         policy.data?.updated_at ? (
           <span className="text-[13px] text-ms-fg-3">
-            Last changed {when(policy.data.updated_at)}
-            {policy.data.updated_by ? ` by ${policy.data.updated_by}` : ""}
+            Oxirgi o&apos;zgarish: {when(policy.data.updated_at)}
+            {policy.data.updated_by ? ` · ${policy.data.updated_by}` : ""}
           </span>
         ) : null
       }
     >
       <div className="p-4 sm:p-5">
         {policy.isError ? (
-          <Notice tone="danger">The policy didn&apos;t load. Nothing has changed — reload to try again.</Notice>
+          <Notice tone="danger">Xatolik yuz berdi: versiya qoidalari yuklanmadi. Hech narsa o&apos;zgarmadi — qayta urinish uchun sahifani yangilang.</Notice>
         ) : (
           <div className="flex flex-col gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
-                label="Latest version in the App Store"
+                label="App Store'dagi eng yangi versiya"
                 htmlFor="policy-latest"
-                hint="Builds older than this are asked, never forced, to update. Empty: ask nobody."
+                hint="Bundan eski versiyalarga yangilash taklif qilinadi, majburlanmaydi. Bo'sh bo'lsa, hech kimga taklif qilinmaydi."
                 error={errors.latest_version}
               >
                 <input
@@ -150,9 +152,9 @@ function PolicyPanel() {
                 />
               </FormField>
               <FormField
-                label="Minimum version"
+                label="Eng past versiya"
                 htmlFor="policy-minimum"
-                hint="Builds older than this see an update screen and nothing else. Empty: allow every build."
+                hint="Bundan eski versiyalarda faqat yangilash oynasi ko'rinadi. Bo'sh bo'lsa, barcha versiyalarga ruxsat."
                 error={errors.minimum_version}
               >
                 <input
@@ -165,7 +167,7 @@ function PolicyPanel() {
                 />
               </FormField>
             </div>
-            <FormField label="App Store link" htmlFor="policy-url" hint="Where the Update button goes." error={errors.update_url}>
+            <FormField label="App Store havolasi" htmlFor="policy-url" hint="Yangilash tugmasi shu manzilga olib boradi." error={errors.update_url}>
               <input
                 id="policy-url"
                 className={CONTROL}
@@ -176,9 +178,9 @@ function PolicyPanel() {
               />
             </FormField>
             <FormField
-              label="Message"
+              label="Xabar"
               htmlFor="policy-message"
-              hint="Optional. One sentence shown with the update prompt — what the new build brings."
+              hint="Ixtiyoriy. Yangilash taklifi bilan chiqadigan bitta gap: yangi versiyada nima bor."
               error={errors.message}
             >
               <textarea
@@ -192,12 +194,12 @@ function PolicyPanel() {
             </FormField>
             {raisingMinimum ? (
               <Notice tone="warning">
-                Every app older than {form.minimum_version} will stop at an update screen within a
-                minute of saving. Make sure that version is already live in the App Store.
+                Saqlangandan keyin bir daqiqa ichida {form.minimum_version} dan eski barcha ilovalar yangilash
+                oynasida to&apos;xtaydi. Bu versiya App Store&apos;da allaqachon chiqqanini tekshiring.
               </Notice>
             ) : null}
             {errors.detail ? <Notice tone="danger">{errors.detail}</Notice> : null}
-            {saved ? <Notice tone="success">Saved. Phones pick it up within a minute.</Notice> : null}
+            {saved ? <Notice tone="success">Saqlandi. Telefonlar uni bir daqiqa ichida oladi.</Notice> : null}
             <div className="flex justify-end">
               <Button
                 variant="primary"
@@ -205,7 +207,7 @@ function PolicyPanel() {
                 disabled={policy.isLoading || save.isPending}
                 onClick={() => void submit()}
               >
-                Save policy
+                Qoidalarni saqlash
               </Button>
             </div>
           </div>
@@ -219,9 +221,9 @@ function DetailModal({ id, onClose }: { id: number; onClose: () => void }) {
   const detail = useDiagnostic(id);
   const d = detail.data;
   return (
-    <FormDialog open onClose={onClose} title={d ? KIND_LABEL[d.kind] : "Report"} width={640}>
+    <FormDialog open onClose={onClose} title={d ? KIND_LABEL[d.kind] : "Hisobot"} width={640}>
       {detail.isError ? (
-        <Notice tone="danger">This report didn&apos;t load.</Notice>
+        <Notice tone="danger">Xatolik yuz berdi: hisobot yuklanmadi.</Notice>
       ) : !d ? (
         <LoadingLine />
       ) : (
@@ -229,25 +231,25 @@ function DetailModal({ id, onClose }: { id: number; onClose: () => void }) {
           <p className="break-words rounded-ms-ctl bg-ms-surface px-3 py-2 font-ms-mono text-[12px] leading-5">{d.signature}</p>
           {d.message ? <p className="text-ms-fg-2">{d.message}</p> : null}
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13px]">
-            <dt className="text-ms-fg-3">App</dt>
+            <dt className="text-ms-fg-3">Ilova</dt>
             <dd className="tabular-nums">
               {d.app_version || "—"} ({d.build || "—"})
             </dd>
-            <dt className="text-ms-fg-3">Device</dt>
+            <dt className="text-ms-fg-3">Qurilma</dt>
             <dd>
               {d.device_model || "—"} · {d.os_version || "—"}
             </dd>
-            <dt className="text-ms-fg-3">Happened</dt>
+            <dt className="text-ms-fg-3">Sodir bo&apos;lgan</dt>
             <dd className="tabular-nums">{when(d.occurred_at)}</dd>
-            <dt className="text-ms-fg-3">Received</dt>
+            <dt className="text-ms-fg-3">Qabul qilingan</dt>
             <dd className="tabular-nums">{when(d.received_at)}</dd>
-            <dt className="text-ms-fg-3">Signed in</dt>
-            <dd>{d.user ?? "Nobody"}</dd>
+            <dt className="text-ms-fg-3">Kirgan foydalanuvchi</dt>
+            <dd>{d.user ?? "Hech kim"}</dd>
           </dl>
           {d.payload != null ? (
             <div>
               <p className="text-ms-over mb-1.5 uppercase text-ms-fg-3">
-                Payload — symbolicate call stacks against this build&apos;s dSYM
+                Payload — call stack&apos;larni shu build&apos;ning dSYM fayli bilan simvolizatsiya qiling
               </p>
               <pre className="max-h-80 overflow-auto rounded-ms-ctl bg-ms-surface-2 p-3 font-ms-mono text-[11px] leading-snug text-ms-fg">
                 {JSON.stringify(d.payload, null, 2)}
@@ -269,16 +271,16 @@ function DiagnosticsPanel() {
   const data = q.data;
 
   return (
-    <Panel title="Crash & error reports" icon="alert">
+    <Panel title="Nosozlik va xato hisobotlari" icon="alert">
       <div className="flex flex-wrap items-center gap-2 border-b border-ms-line px-5 py-3">
         {DAYS.map((d) => (
           <button key={d} type="button" aria-pressed={days === d} className={chipClass(days === d)} onClick={() => setDays(d)}>
-            {d} days
+            {d} kun
           </button>
         ))}
         <span className="mx-1 h-5 w-px bg-ms-border" aria-hidden />
         <button type="button" aria-pressed={kind === ""} className={chipClass(kind === "")} onClick={() => setKind("")}>
-          All kinds
+          Barcha turlar
         </button>
         {(Object.keys(KIND_LABEL) as DiagnosticKind[]).map((k) => (
           <button key={k} type="button" aria-pressed={kind === k} className={chipClass(kind === k)} onClick={() => setKind(k)}>
@@ -289,11 +291,11 @@ function DiagnosticsPanel() {
         {data && data.app_versions.length > 0 ? (
           // Sized on a wrapper: CONTROL carries `w-full`.
           <div className="ml-auto w-44">
-            <select className={CONTROL} value={version} onChange={(e) => setVersion(e.target.value)} aria-label="App version">
-              <option value="">Every version</option>
+            <select className={CONTROL} value={version} onChange={(e) => setVersion(e.target.value)} aria-label="Ilova versiyasi">
+              <option value="">Barcha versiyalar</option>
               {data.app_versions.map((v) => (
                 <option key={v} value={v}>
-                  {v || "Unknown"}
+                  {v || "Noma'lum"}
                 </option>
               ))}
             </select>
@@ -303,7 +305,7 @@ function DiagnosticsPanel() {
 
       {q.isError ? (
         <div className="p-4 sm:p-5">
-          <Notice tone="danger">The reports didn&apos;t load. They are still on the server — reload to try again.</Notice>
+          <Notice tone="danger">Xatolik yuz berdi: hisobotlar yuklanmadi. Ular serverda saqlanib turibdi — qayta urinish uchun sahifani yangilang.</Notice>
         </div>
       ) : q.isLoading ? (
         <div className="px-5 py-4">
@@ -312,20 +314,20 @@ function DiagnosticsPanel() {
       ) : !data || data.groups.length === 0 ? (
         <EmptyState
           icon="ok"
-          title={`Nothing reported in the last ${days} days`}
-          detail="Crashes arrive the next time the app opens after one; errors as they happen."
+          title={`Oxirgi ${days} kunda hech narsa qayd etilmagan`}
+          detail="Ishdan chiqish haqidagi hisobot ilova keyingi safar ochilganda keladi, xatolar esa darhol."
         />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full border-separate border-spacing-0 text-[14px] text-ms-fg">
             <thead>
               <tr>
-                <th className={TH}>What</th>
-                <th className={TH}>Kind</th>
-                <th className={cn(TH, "text-right")}>Reports</th>
-                <th className={cn(TH, "text-right")}>Phones</th>
-                <th className={TH}>First seen</th>
-                <th className={TH}>Last seen</th>
+                <th className={TH}>Nima</th>
+                <th className={TH}>Tur</th>
+                <th className={cn(TH, "text-right")}>Hisobotlar</th>
+                <th className={cn(TH, "text-right")}>Telefonlar</th>
+                <th className={TH}>Birinchi marta</th>
+                <th className={TH}>Oxirgi marta</th>
               </tr>
             </thead>
             <tbody>
@@ -361,9 +363,9 @@ export default function OpsMobilePage() {
   return (
     <div className="flex flex-col gap-5">
       <OpsPageHeader
-        section="Mobile app"
-        title="Mobile app"
-        description="Which iOS builds may still be used, and what is breaking on students' phones."
+        section="Mobil ilova"
+        title="Mobil ilova"
+        description="Qaysi iOS versiyalaridan hali foydalanish mumkin va talabalar telefonlarida nima buzilyapti."
         actions={
           <span aria-hidden className="grid size-10 place-items-center rounded-[12px] bg-ms-surface-2 text-ms-fg-3">
             <Icon name="mobile" />

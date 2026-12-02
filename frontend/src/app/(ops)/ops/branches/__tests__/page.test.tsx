@@ -77,8 +77,8 @@ async function choose(el: HTMLSelectElement, value: string) {
 }
 const buttons = () => Array.from(host.querySelectorAll<HTMLButtonElement>("button"));
 const buttonStarting = (words: string) => buttons().find((b) => b.textContent?.trim().startsWith(words))!;
-const addButtons = () => buttons().filter((b) => b.textContent?.trim() === "Add");
-const crumbs = () => host.querySelector('nav[aria-label="Organisation"]')!;
+const addButtons = () => buttons().filter((b) => b.textContent?.trim() === "Qo'shish");
+const crumbs = () => host.querySelector('nav[aria-label="Tuzilma"]')!;
 
 beforeEach(() => {
   (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -99,52 +99,52 @@ afterEach(() => {
 describe("the drill-down", () => {
   it("shows each region with its counts, the total, and the classrooms on no branch", async () => {
     await render();
-    expect(host.querySelector("h1")!.textContent).toBe("Branches");
-    expect(host.textContent).toContain("3 classrooms in total");
+    expect(host.querySelector("h1")!.textContent).toBe("Filiallar");
+    expect(host.textContent).toContain("Jami: 3 ta guruh");
     const region = buttonStarting("Tashkent");
-    expect(region.textContent).toContain("2 branches · 2 classrooms");
+    expect(region.textContent).toContain("2 ta filial · 2 ta guruh");
     expect(host.textContent).toContain(
-      "1 classroom has no branch yet. Their students appear on the Global board but on no branch board.",
+      "1 ta guruh hali filialga biriktirilmagan. Ularning talabalari umumiy reytingda bor, lekin hech bir filial reytingida yo'q.",
     );
-    expect(buttonStarting("No branch yet").textContent).toContain("1 classroom on no branch board");
+    expect(buttonStarting("Hali filiali yo'q").textContent).toContain("1 ta guruh hech bir filial reytingida yo'q");
   });
 
   it("walks down to a branch's classrooms and back up by the breadcrumb", async () => {
     await render();
     await click(buttonStarting("Tashkent"));
-    expect(host.textContent).toContain("Branches in Tashkent");
-    expect(buttonStarting("Chilonzor").textContent).toContain("2 classrooms");
+    expect(host.textContent).toContain("Tashkent filiallari");
+    expect(buttonStarting("Chilonzor").textContent).toContain("2 ta guruh");
     // An inactive branch says so.
-    expect(buttonStarting("Yunusobod").textContent).toContain("Inactive");
+    expect(buttonStarting("Yunusobod").textContent).toContain("Faol emas");
     // The add forms live only at the top.
     expect(host.querySelector("#ops-new-region")).toBeNull();
 
     await click(buttonStarting("Chilonzor"));
-    expect(host.textContent).toContain("Classrooms at Chilonzor");
+    expect(host.textContent).toContain("Chilonzor guruhlari");
     expect(host.querySelector('[data-classroom="100"]')!.textContent).toContain("SAT A");
     expect(host.querySelector('[data-classroom="100"]')!.textContent).toContain("Chilonzor · Tashkent");
     expect(crumbs().textContent).toContain("Chilonzor");
 
     await click(Array.from(crumbs().querySelectorAll("button")).find((b) => b.textContent === "Tashkent")!);
-    expect(host.textContent).toContain("Branches in Tashkent");
-    await click(Array.from(crumbs().querySelectorAll("button")).find((b) => b.textContent === "Regions")!);
-    expect(host.textContent).toContain("in total");
+    expect(host.textContent).toContain("Tashkent filiallari");
+    await click(Array.from(crumbs().querySelectorAll("button")).find((b) => b.textContent === "Hududlar")!);
+    expect(host.textContent).toContain("Jami:");
   });
 
   it("lists the classrooms with no branch on their own step", async () => {
     await render();
-    await click(buttonStarting("No branch yet"));
-    expect(host.textContent).toContain("Classrooms with no branch");
+    await click(buttonStarting("Hali filiali yo'q"));
+    expect(host.textContent).toContain("Filialsiz guruhlar");
     const row = host.querySelector('[data-classroom="102"]')!;
     expect(row.textContent).toContain("SAT C");
-    expect(row.textContent).toContain("No branch");
+    expect(row.textContent).toContain("Filial yo'q");
   });
 
   it("says when a branch has no classrooms yet", async () => {
     await render();
     await click(buttonStarting("Tashkent"));
     await click(buttonStarting("Yunusobod"));
-    expect(host.textContent).toContain("No classrooms at this branch yet");
+    expect(host.textContent).toContain("Bu filialda hali guruh yo'q");
   });
 });
 
@@ -165,7 +165,7 @@ describe("add and move", () => {
     await render();
     await type(host.querySelector<HTMLInputElement>("#ops-new-branch")!, "Sergeli");
     expect(addButtons()[1].disabled).toBe(true);
-    await choose(host.querySelector<HTMLSelectElement>('select[aria-label="Region for the new branch"]')!, "1");
+    await choose(host.querySelector<HTMLSelectElement>('select[aria-label="Yangi filial hududi"]')!, "1");
     await click(addButtons()[1]);
     expect(api.createBranch).toHaveBeenCalledWith({ name: "Sergeli", region: 1 });
   });
@@ -181,10 +181,10 @@ describe("add and move", () => {
   it("moves a classroom to a branch and says how many students moved", async () => {
     api.setClassroomBranch.mockResolvedValue({ detail: "Classroom moved.", students_affected: 12 });
     await render();
-    await click(buttonStarting("No branch yet"));
-    await choose(host.querySelector<HTMLSelectElement>('select[aria-label="Branch for SAT C"]')!, "10");
+    await click(buttonStarting("Hali filiali yo'q"));
+    await choose(host.querySelector<HTMLSelectElement>('select[aria-label="SAT C filiali"]')!, "10");
     expect(api.setClassroomBranch).toHaveBeenCalledWith(102, 10);
-    expect(host.textContent).toContain("Classroom moved. 12 students moved.");
+    expect(host.textContent).toContain("Classroom moved. 12 ta talaba ko'chirildi.");
   });
 
   it("clears a classroom's branch with null, and words a refusal the page's way", async () => {
@@ -192,9 +192,9 @@ describe("add and move", () => {
     await render();
     await click(buttonStarting("Tashkent"));
     await click(buttonStarting("Chilonzor"));
-    await choose(host.querySelector<HTMLSelectElement>('select[aria-label="Branch for SAT A"]')!, "");
+    await choose(host.querySelector<HTMLSelectElement>('select[aria-label="SAT A filiali"]')!, "");
     expect(api.setClassroomBranch).toHaveBeenCalledWith(100, null);
-    expect(host.textContent).toContain("Couldn't change the branch.");
+    expect(host.textContent).toContain("Xatolik yuz berdi: filial o'zgarmadi.");
   });
 });
 
@@ -204,16 +204,16 @@ describe("empty and failed", () => {
     api.branches.mockResolvedValue([]);
     api.classrooms.mockResolvedValue([]);
     await render();
-    expect(host.textContent).toContain("No regions yet");
-    expect(host.textContent).toContain("Add one, then a branch inside it — until there is a branch, no student has one.");
+    expect(host.textContent).toContain("Hali hudud yo'q");
+    expect(host.textContent).toContain("Avval hudud, keyin uning ichida filial qo'shing: filial bo'lmaguncha hech bir talabaning filiali bo'lmaydi.");
   });
 
   it("never draws a failed load as no regions, and tries again", async () => {
     api.regions.mockRejectedValueOnce(new Error("boom"));
     await render();
-    expect(host.textContent).toContain("This didn't load.");
-    expect(host.textContent).not.toContain("No regions yet");
-    await click(buttonStarting("Try again"));
+    expect(host.textContent).toContain("Xatolik yuz berdi: ro'yxat yuklanmadi.");
+    expect(host.textContent).not.toContain("Hali hudud yo'q");
+    await click(buttonStarting("Qayta urinish"));
     expect(api.regions).toHaveBeenCalledTimes(2);
     expect(buttonStarting("Tashkent")).toBeDefined();
   });
