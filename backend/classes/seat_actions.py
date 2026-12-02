@@ -287,7 +287,7 @@ def new_student(room, *, full_name, phone, status, day, today, by, parent_name="
     try:
         parent_phone = clean_parent_phone(parent_phone)
     except ValueError as refused:
-        raise SeatRefused(f"Ota-onaning telefoni: {refused}") from None
+        raise SeatRefused(f"Ota-ona telefoni: {refused}") from None
     user = create_centre_account(
         full_name[:200], login, now=timezone.now(), parent_name=str(parent_name or "").strip()[:200], parent_phone=parent_phone
     )

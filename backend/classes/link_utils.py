@@ -155,7 +155,7 @@ def clean_link_pairs(raw_urls, raw_labels=None) -> list[tuple[str, str]]:
         try:
             norm = normalize_one(text)
         except DjangoValidationError:
-            raise DjangoValidationError(f"“{text}” is not a valid link.")
+            raise DjangoValidationError(f"“{text}” to'g'ri havola emas.")
         if not norm:
             continue
         if norm in seen:

@@ -44,7 +44,7 @@ class NewStudentTests(SeatCase):
         self.assertEqual(self.new_user().parent_phone, "+79161234567")
 
     def test_a_parents_number_that_is_no_number_is_refused(self):
-        with self.refused("Ota-onaning telefoni"):
+        with self.refused("Ota-ona telefoni"):
             self.make(parent_phone="call mum")
         self.assertFalse(User.objects.filter(username=PHONE).exists())
 

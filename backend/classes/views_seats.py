@@ -22,7 +22,7 @@ from .models import Classroom
 
 User = get_user_model()
 
-LOCKED = "Markaz lc-up'dan chiqmaguncha talabalar guruhga lc-up'da qo'shiladi va chiqariladi."
+LOCKED = "Markaz lc-up'dan chiqmaguncha guruhdagi o'rinlar lc-up'da boshqariladi."
 #: Once the ledger is the master (``seat_actions.desk_only``): the ways in and out that write no money.
 DESK_ROSTER = (
     "Endi talaba guruhga o'rin tugmalari orqali qo'shiladi va chiqariladi (guruhning Talabalar bo'limi yoki talabaning "
