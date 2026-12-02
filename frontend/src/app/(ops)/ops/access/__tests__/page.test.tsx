@@ -156,12 +156,12 @@ describe("the page", () => {
       "Berilgan ruxsatlar",
     ]);
     expect(tab("Ruxsat berish").getAttribute("aria-selected")).toBe("true");
-    expect(panel().textContent).toContain("Tests → students");
+    expect(panel().textContent).toContain("Testlar → talabalar");
 
     await click(tab("Berilgan ruxsatlar"));
     expect(tab("Berilgan ruxsatlar").getAttribute("aria-selected")).toBe("true");
     expect(access.listGrants).toHaveBeenCalledWith({ status: "ACTIVE" });
-    expect(panel().textContent).toContain("grant(s) total");
+    expect(panel().textContent).toContain("Jami:");
     // The open tab stays in the page: the address is not touched.
     expect(routerReplace).not.toHaveBeenCalled();
   });
@@ -173,29 +173,29 @@ describe("By user", () => {
     await click(tab("Foydalanuvchi bo'yicha"));
     expect(get).toHaveBeenCalledWith("/users/");
     expect(panel().textContent).toContain("Ali Valiyev");
-    expect(panel().textContent).toContain("teacher");
+    expect(panel().textContent).toContain("O'qituvchi");
 
-    const search = panel().querySelector<HTMLInputElement>('input[placeholder="Search a user by name, username, or email…"]')!;
+    const search = panel().querySelector<HTMLInputElement>(`input[placeholder="Foydalanuvchini ism, login yoki email bo'yicha qidirish…"]`)!;
     await type(search, "malika");
     expect(panel().textContent).not.toContain("Ali Valiyev");
     await type(search, "nobody");
-    expect(panel().textContent).toContain("No users match.");
+    expect(panel().textContent).toContain("Mos foydalanuvchi topilmadi.");
     await type(search, "");
 
     await click(userRow("Ali Valiyev"));
     expect(access.listGrants).toHaveBeenCalledWith({ user: 5, page_size: 200 });
     expect(Array.from(panel().querySelectorAll("th")).map((th) => th.textContent)).toEqual([
-      "Access to",
-      "Source",
-      "Status",
-      "Expires",
-      "Actions",
+      "Nimaga ruxsat",
+      "Manba",
+      "Holat",
+      "Muddati",
+      "Amallar",
     ]);
-    expect(rowOf("via Group A").textContent).toContain("EXPIRED");
-    expect(action(rowOf("via Group A"), "Revoke")).toBeNull();
-    expect(action(rowOf("ACTIVE"), "Revoke")).not.toBeNull();
+    expect(rowOf("Group A orqali").textContent).toContain("Muddati o'tgan");
+    expect(action(rowOf("Group A orqali"), "Bekor qilish")).toBeNull();
+    expect(action(rowOf("Faol"), "Bekor qilish")).not.toBeNull();
 
-    await click(buttonIn(panel(), "Change user"));
+    await click(buttonIn(panel(), "Foydalanuvchini almashtirish"));
     expect(panel().querySelector("table")).toBeNull();
     expect(panel().textContent).toContain("Malika Karimova");
   });
@@ -209,12 +209,12 @@ describe("By user", () => {
     await click(tab("Foydalanuvchi bo'yicha"));
     await click(userRow("Ali Valiyev"));
 
-    await click(action(rowOf("ACTIVE"), "Revoke")!);
-    expect(ask).toHaveBeenCalledWith('Revoke "SAT Mock 1" for ali@example.com?');
+    await click(action(rowOf("Faol"), "Bekor qilish")!);
+    expect(ask).toHaveBeenCalledWith('ali@example.com uchun "SAT Mock 1" ruxsati bekor qilinsinmi?');
     expect(access.revoke).toHaveBeenCalledWith(1);
 
-    await click(action(rowOf("ACTIVE"), "Extend / set expiry")!);
-    expect(date).toHaveBeenCalledWith("New expiry (YYYY-MM-DD, or empty to clear):", "");
+    await click(action(rowOf("Faol"), "Muddatni uzaytirish / belgilash")!);
+    expect(date).toHaveBeenCalledWith("Yangi muddat (YYYY-MM-DD; olib tashlash uchun bo'sh qoldiring):", "");
     expect(access.extend).toHaveBeenCalledWith(1, new Date("2027-01-15").toISOString());
   });
 
@@ -222,9 +222,9 @@ describe("By user", () => {
     await render();
     await click(tab("Foydalanuvchi bo'yicha"));
     await click(userRow("Ali Valiyev"));
-    await click(buttonIn(panel(), "Grant access"));
-    expect(panel().textContent).toContain("1 student selected");
-    expect(panel().textContent).not.toContain("Tests → classroom");
+    await click(buttonIn(panel(), "Ruxsat berish"));
+    expect(panel().textContent).toContain("1 ta talaba tanlangan");
+    expect(panel().textContent).not.toContain("Testlar → guruh");
   });
 
   it("shows the empty state, and the server's refusal in its own words", async () => {
@@ -232,10 +232,10 @@ describe("By user", () => {
     await render();
     await click(tab("Foydalanuvchi bo'yicha"));
     await click(userRow("Ali Valiyev"));
-    expect(panel().textContent).toContain("No access grants yet. Use “Grant access” to add some.");
+    expect(panel().textContent).toContain("Hali ruxsat berilmagan. Qo'shish uchun «Ruxsat berish» tugmasidan foydalaning.");
 
     access.listGrants.mockRejectedValueOnce({ response: { data: { detail: "Not allowed here." } } });
-    await click(buttonIn(panel(), "Change user"));
+    await click(buttonIn(panel(), "Foydalanuvchini almashtirish"));
     await click(userRow("Ali Valiyev"));
     expect(panel().querySelector('[role="alert"]')!.textContent).toBe("Not allowed here.");
   });
@@ -247,34 +247,34 @@ describe("By resource", () => {
     access.revoke.mockResolvedValue(grant(1, { status: "REVOKED" }));
     await render();
     await click(tab("Test bo'yicha"));
-    expect(panel().textContent).toContain("Pick a test / resource");
+    expect(panel().textContent).toContain("Testni tanlang");
     // A single pick: no type tabs.
-    expect(panel().textContent).not.toContain("Tests / resources");
+    expect(panel().textContent).not.toContain("Testlar");
     await searchDebounce();
     expect(access.searchResources).toHaveBeenCalledWith("mock_exam", "", 30);
 
     await click(buttonIn(panel(), "SAT Mock 1"));
     expect(access.listGrants).toHaveBeenCalledWith({ resource_type: "mock_exam", resource_id: 11, status: "ACTIVE", page_size: 200 });
-    expect(panel().textContent).toContain("2 users with active access");
+    expect(panel().textContent).toContain("2 ta foydalanuvchida faol ruxsat bor");
     expect(Array.from(panel().querySelectorAll("th")).map((th) => th.textContent)).toEqual([
-      "User",
-      "Source",
-      "Status",
-      "Expires",
-      "Actions",
+      "Foydalanuvchi",
+      "Manba",
+      "Holat",
+      "Muddati",
+      "Amallar",
     ]);
 
     const before = access.listGrants.mock.calls.length;
-    await click(action(rowOf("ACTIVE"), "Revoke")!);
-    expect(window.confirm).toHaveBeenCalledWith("Revoke access for ali@example.com?");
+    await click(action(rowOf("Faol"), "Bekor qilish")!);
+    expect(window.confirm).toHaveBeenCalledWith("ali@example.com uchun ruxsat bekor qilinsinmi?");
     expect(access.revoke).toHaveBeenCalledWith(1);
     expect(access.listGrants.mock.calls.length).toBe(before + 1);
 
-    await click(buttonIn(panel(), "Add users"));
+    await click(buttonIn(panel(), "Foydalanuvchi qo'shish"));
     // The test is locked in: the form goes Recipients → Confirm.
-    expect(panel().textContent).toContain("Step 1");
-    expect(panel().textContent).toContain("Recipients");
-    expect(panel().textContent).toContain("Confirm");
+    expect(panel().textContent).toContain("1-qadam");
+    expect(panel().textContent).toContain("Qabul qiluvchilar");
+    expect(panel().textContent).toContain("Tasdiqlash");
   });
 
   it("shows the empty state, and falls back to its own words on a refusal without any", async () => {
@@ -283,12 +283,12 @@ describe("By resource", () => {
     await click(tab("Test bo'yicha"));
     await searchDebounce();
     await click(buttonIn(panel(), "SAT Mock 1"));
-    expect(panel().textContent).toContain("0 users with active access");
-    expect(panel().textContent).toContain("No one has access yet. Use “Add users”.");
+    expect(panel().textContent).toContain("0 ta foydalanuvchida faol ruxsat bor");
+    expect(panel().textContent).toContain("Hali hech kimda ruxsat yo'q. «Foydalanuvchi qo'shish» tugmasidan foydalaning.");
 
     access.listGrants.mockRejectedValueOnce(new Error("network"));
     await click(buttonIn(panel(), "SAT Mock 1")); // unpick
     await click(buttonIn(panel(), "SAT Mock 1")); // pick again
-    expect(panel().querySelector('[role="alert"]')!.textContent).toBe("Could not load access for this resource.");
+    expect(panel().querySelector('[role="alert"]')!.textContent).toBe("Xatolik yuz berdi: bu test ruxsatlari yuklanmadi.");
   });
 });

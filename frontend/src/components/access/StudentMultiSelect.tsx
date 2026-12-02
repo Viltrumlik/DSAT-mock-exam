@@ -19,9 +19,35 @@ export type StudentRow = {
   profile_image_url?: string | null;
 };
 
-function label(u: StudentRow): string {
+/**
+ * The picker's own words. The teacher's midterm screens use the English defaults; the admin console (`/ops/access`)
+ * passes its Uzbek ones (console-uz, owner 2026-12-02), so one shared picker speaks each place's language.
+ */
+export type StudentPickerWords = {
+  allClassrooms: string;
+  search: string;
+  loading: string;
+  noMatch: string;
+  /** After the count: "selected" in "3 selected". */
+  selected: string;
+  clearAll: string;
+  /** A student with no name, email or username: "User #5". */
+  user: (id: number) => string;
+};
+
+export const STUDENT_PICKER_WORDS: StudentPickerWords = {
+  allClassrooms: "All classrooms",
+  search: "Search students by name, username, or email…",
+  loading: "Loading students…",
+  noMatch: "No students match.",
+  selected: "selected",
+  clearAll: "Clear all",
+  user: (id) => `User #${id}`,
+};
+
+function label(u: StudentRow, words: StudentPickerWords = STUDENT_PICKER_WORDS): string {
   const name = `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim();
-  return name || u.email || u.username || `User #${u.id}`;
+  return name || u.email || u.username || words.user(u.id);
 }
 
 export function StudentMultiSelect({
@@ -29,6 +55,7 @@ export function StudentMultiSelect({
   onChange,
   showClassroomFilter = true,
   onRowsChange,
+  words = STUDENT_PICKER_WORDS,
 }: {
   value: number[];
   onChange: (ids: number[]) => void;
@@ -38,6 +65,8 @@ export function StudentMultiSelect({
   /** Reports the full row objects for the currently-selected ids (for the confirm
    *  step's name/avatar display). Best-effort: only rows already loaded are known. */
   onRowsChange?: (rows: StudentRow[]) => void;
+  /** The picker's words; English unless the caller passes its own. */
+  words?: StudentPickerWords;
 }) {
   const [users, setUsers] = useState<StudentRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -116,13 +145,13 @@ export function StudentMultiSelect({
     const scoped = classroomMemberIds ? users.filter((u) => classroomMemberIds.has(u.id)) : users;
     const base = q
       ? scoped.filter((u) =>
-          label(u).toLowerCase().includes(q) ||
+          label(u, words).toLowerCase().includes(q) ||
           (u.email ?? "").toLowerCase().includes(q) ||
           (u.username ?? "").toLowerCase().includes(q),
         )
       : scoped;
     return base.slice(0, 50);
-  }, [users, search, classroomMemberIds]);
+  }, [users, search, classroomMemberIds, words]);
 
   const toggle = (id: number) =>
     onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
@@ -137,7 +166,7 @@ export function StudentMultiSelect({
             onChange={(e) => setClassroomId(e.target.value ? Number(e.target.value) : "")}
             className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-semibold text-foreground outline-none transition-shadow focus:ring-2 focus:ring-[color:var(--primary)]/25"
           >
-            <option value="">All classrooms</option>
+            <option value="">{words.allClassrooms}</option>
             {classrooms.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -150,7 +179,7 @@ export function StudentMultiSelect({
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search students by name, username, or email…"
+            placeholder={words.search}
             className={accClass.search}
           />
         </div>
@@ -160,11 +189,11 @@ export function StudentMultiSelect({
       <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
         {loading ? (
           <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading students…
+            <Loader2 className="h-4 w-4 animate-spin" /> {words.loading}
           </div>
         ) : filtered.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-            No students match.
+            {words.noMatch}
           </p>
         ) : (
           filtered.map((u) => {
@@ -181,9 +210,9 @@ export function StudentMultiSelect({
                   checked ? accClass.selectableOn : accClass.selectable,
                 )}
               >
-                <Avatar name={label(u)} seed={u.id} size={40} src={u.profile_image_url} />
+                <Avatar name={label(u, words)} seed={u.id} size={40} src={u.profile_image_url} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-foreground">{label(u)}</span>
+                  <span className="block truncate text-sm font-bold text-foreground">{label(u, words)}</span>
                   {u.email && <span className="block truncate text-xs text-muted-foreground">{u.email}</span>}
                 </span>
                 <CheckBox checked={checked} />
@@ -195,7 +224,7 @@ export function StudentMultiSelect({
 
       <div className="flex items-center justify-between text-xs">
         <span className="font-semibold text-muted-foreground">
-          <span className="text-foreground">{value.length}</span> selected
+          <span className="text-foreground">{value.length}</span> {words.selected}
         </span>
         {value.length > 0 && (
           <button
@@ -203,7 +232,7 @@ export function StudentMultiSelect({
             onClick={() => onChange([])}
             className="font-semibold text-muted-foreground transition-colors hover:text-foreground"
           >
-            Clear all
+            {words.clearAll}
           </button>
         )}
       </div>
