@@ -12,13 +12,14 @@ export type FinanceTab = "overview" | "debtors" | "payments" | "expenses" | "rep
 
 export const FINANCE_TAB_IDS: readonly FinanceTab[] = ["debtors", "payments", "expenses", "reports", "ledger", "overview"];
 
+/** In lc-up's words (console-uz glossary): the centre's own ledger is lc-up's Kassa. */
 export const FINANCE_TAB_LABEL: Record<FinanceTab, string> = {
-  overview: "Overview",
-  debtors: "Debtors",
-  payments: "Payments",
-  expenses: "Expenses",
-  reports: "Reports",
-  ledger: "Ledger",
+  overview: "Umumiy",
+  debtors: "Qarzdorlar",
+  payments: "To'lovlar",
+  expenses: "Xarajatlar",
+  reports: "Hisobotlar",
+  ledger: "Kassa",
 };
 
 /**
