@@ -59,10 +59,10 @@ STATE_LOCKED = "LOCKED"
 #: What the teacher is told, per state. Kept here rather than in the views so the mark
 #: endpoint, the mark-all endpoint and the create endpoint all refuse in the same words.
 _REASON = {
-    STATE_PENDING: "This lesson has not started yet. The register opens when the lesson begins.",
+    STATE_PENDING: "Dars hali boshlanmagan. Davomat dars boshlanganda ochiladi.",
     STATE_LOCKED: (
-        "This register is closed. Attendance can be taken during the lesson and for up to "
-        f"{MARKING_GRACE_MINUTES // 60} hours afterwards."
+        "Davomat yopilgan. Davomatni dars paytida va dars tugaganidan keyin "
+        f"{MARKING_GRACE_MINUTES // 60} soat ichida olish mumkin."
     ),
 }
 

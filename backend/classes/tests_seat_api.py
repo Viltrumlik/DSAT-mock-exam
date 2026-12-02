@@ -162,19 +162,19 @@ class ActionTests(ApiCase):
         for bad in ("soon", "2026-02-30"):
             response = self.add("active", bad)
             self.assertEqual(response.status_code, 400)
-            self.assertEqual(response.json()["detail"], "That is not a date.")
+            self.assertEqual(response.json()["detail"], "Sana noto'g'ri.")
 
     def test_a_refusal_comes_back_in_words(self):
         self.add("active")
         response = self.add("active")
         self.assertEqual(response.status_code, 400)
-        self.assertIn("already in", response.json()["detail"])
+        self.assertIn("allaqachon Junior G1 guruhida", response.json()["detail"])
 
     def test_a_class_with_no_price_says_so(self):
         free = self.make_room("Free", price=None)
         response = self.add("active", room=free)
         self.assertEqual(response.status_code, 400)
-        self.assertIn("no monthly price", response.json()["detail"])
+        self.assertIn("oylik narxi yo'q", response.json()["detail"])
 
     def test_no_student_named(self):
         self.assertEqual(self.post(self.seats(), {"status": "trial"}).status_code, 400)
@@ -213,7 +213,7 @@ class ActionTests(ApiCase):
         for data in ({"date": "2026-10-19"}, {"to_classroom": 999999}, {"to_classroom": "x"}):
             response = self.action("move", data)
             self.assertEqual(response.status_code, 400)
-            self.assertIn("Choose the group", response.json()["detail"])
+            self.assertIn("Ko'chiriladigan guruhni tanlang", response.json()["detail"])
 
     def test_leave(self):
         self.add("active")
@@ -254,7 +254,7 @@ class NewStudentApiTests(ApiCase):
     def test_refusals_come_back_in_words(self):
         response = self.new_student(phone="123")
         self.assertEqual(response.status_code, 400)
-        self.assertIn("Uzbek", response.json()["detail"])
+        self.assertIn("O'zbekiston telefon raqami emas", response.json()["detail"])
 
     def test_a_centre_account_on_the_phone_is_shown(self):
         other = self.make_room("Middle G2")
@@ -267,7 +267,7 @@ class NewStudentApiTests(ApiCase):
         body = response.json()
         self.assertEqual(body["code"], "phone_taken")
         self.assertIn("Sara Karimova", body["detail"])
-        self.assertIn("different phone", body["detail"])
+        self.assertIn("boshqa raqam kiriting", body["detail"])
         self.assertEqual(
             body["account"],
             {"id": sibling.pk, "name": "Sara Karimova", "section": "students", "groups": ["Middle G2"], "can_add": True},

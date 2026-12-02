@@ -47,6 +47,9 @@ from .permissions import CanTakeAttendance
 from .views_rankings import _ClassroomScopedView, _display_name
 
 _VALID_STATUS = {c for c, _ in AttendanceRecord.STATUS_CHOICES}
+#: The refusals the admin console's register shows as well as the teacher's: Uzbek (owner, 2026-12-02).
+STAFF_ONLY = "Faqat xodimlar uchun."
+FINALIZED = "Davomat yakunlangan: uni faqat guruh egasi yoki administrator o'zgartira oladi."
 
 
 def _active_students(classroom, *, on_date=None):
@@ -130,7 +133,7 @@ class AttendanceSessionsView(_ClassroomScopedView):
     def get(self, request, classroom_pk):
         classroom = self.get_classroom()
         if not classroom_capabilities(request.user, classroom).can_take_attendance:
-            return Response({"detail": "Staff only."}, status=status.HTTP_403_FORBIDDEN)
+            return Response({"detail": STAFF_ONLY}, status=status.HTTP_403_FORBIDDEN)
         # The register for a lesson that has started exists whether or not anyone asked for
         # it. Doing this on read as well as from the cron means a school with no scheduler
         # still gets today's register the moment a teacher opens the page.
@@ -153,10 +156,10 @@ class AttendanceSessionsView(_ClassroomScopedView):
         with a broken schedule must still be able to take a register."""
         classroom = self.get_classroom()
         if not classroom_capabilities(request.user, classroom).can_take_attendance:
-            return Response({"detail": "Staff only."}, status=status.HTTP_403_FORBIDDEN)
+            return Response({"detail": STAFF_ONLY}, status=status.HTTP_403_FORBIDDEN)
         parsed_date = parse_date(request.data.get("date") or "")
         if parsed_date is None:
-            return Response({"detail": "A valid date is required (YYYY-MM-DD)."}, status=400)
+            return Response({"detail": "Sana YYYY-MM-DD ko'rinishida bo'lishi kerak."}, status=400)
         # The escape hatch is for a class whose schedule cannot be read — not for reopening
         # last month. Without this check the lock on the mark endpoints is decorative: a
         # teacher would simply create the old day here and mark it. An existing session is
@@ -280,7 +283,7 @@ class AttendanceMarkView(_ClassroomScopedView):
         if session.status == AttendanceSession.STATUS_FINALIZED and not classroom_capabilities(
             request.user, classroom
         ).is_owner:
-            return Response({"detail": "Session is finalized; only an owner/admin can edit."}, status=403)
+            return Response({"detail": FINALIZED}, status=403)
         refused = _window_refusal(request, classroom, session)
         if refused is not None:
             return refused
@@ -299,7 +302,7 @@ class AttendanceMarkView(_ClassroomScopedView):
         if reasons and any(
             e.get("status") == AttendanceRecord.STATUS_EXCUSED and e.get("reason_id") not in reasons for e in entries
         ):
-            return Response({"detail": "Choose a reason for the excused absence."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Sababli kelmaganlik uchun sababni tanlang."}, status=status.HTTP_400_BAD_REQUEST)
         updated = 0
         refused_frozen = []
         for e in entries:
@@ -335,7 +338,7 @@ class AttendanceMarkAllPresentView(_ClassroomScopedView):
         if session.status == AttendanceSession.STATUS_FINALIZED and not classroom_capabilities(
             request.user, classroom
         ).is_owner:
-            return Response({"detail": "Session is finalized; only an owner/admin can edit."}, status=403)
+            return Response({"detail": FINALIZED}, status=403)
         # This is the button that caused the incident this window exists to prevent: one
         # press writes PRESENT for a whole roster, with no confirmation, and every row pays
         # immediately. It is the last endpoint that should be exempt from the lock.

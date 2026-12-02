@@ -199,7 +199,7 @@ class MarkEndpointWindowTests(AttendanceEndpointFixture):
             )
         # MONDAY is in 2026-06 and the suite runs long after it, so this register is closed.
         self.assertEqual(resp.status_code, 403)
-        self.assertIn("closed", resp.json()["detail"].lower())
+        self.assertIn("yopilgan", resp.json()["detail"].lower())
         self.assertFalse(AttendanceRecord.objects.filter(session=session).exists())
 
     def test_mark_all_present_on_an_old_register_is_refused(self):

@@ -117,7 +117,7 @@ class GroupsBoardTests(TestCase):
         body = self.get()
         self.assertEqual(self.facet(body, "show"), {"all": 3, "ends": 1, "trial": 1})
         show = next(f for f in body["filters"] if f["key"] == "show")
-        self.assertIn("Has demo students", [o["label"] for o in show["options"]])
+        self.assertIn("Demo talabalar bor", [o["label"] for o in show["options"]])
         self.assertEqual(list(self.rows(show="ends")), [self.foundation.pk])
         self.assertEqual(list(self.rows(show="trial")), [self.foundation.pk])
         self.assertEqual(len(self.rows(show="all")), 3)
@@ -135,7 +135,7 @@ class GroupsBoardTests(TestCase):
         self.assertEqual(list(self.rows(course="junior:ENGLISH")), [self.junior.pk])
         self.assertEqual(self.facet(body, "room"), {"302": 1, "303": 1})
         room = next(f for f in body["filters"] if f["key"] == "room")
-        self.assertEqual([o["label"] for o in room["options"]], ["Room 302", "Room 303"])
+        self.assertEqual([o["label"] for o in room["options"]], ["302-xona", "303-xona"])
         self.assertEqual(list(self.rows(room="303")), [self.junior.pk])
         self.assertEqual(list(self.rows(price="500 000")), [self.foundation.pk])
         self.assertEqual(len(self.rows(price="abc")), 3)  # ignored

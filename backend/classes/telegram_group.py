@@ -113,17 +113,17 @@ def _friendly(res: api.TgResult) -> str:
     """Turn a Bot API failure into something a member of staff can act on."""
     desc = (res.description or "").lower()
     if res.is_forbidden or "bot is not a member" in desc or "bot was kicked" in desc:
-        return "The bot is not in the class Telegram group. Add it to the group as an administrator."
+        return "Bot guruhning Telegram guruhida yo'q. Uni guruhga administrator qilib qo'shing."
     if "not enough rights" in desc or "chat_admin_required" in desc or "need administrator" in desc:
         return (
-            "The bot is in the group but is not an administrator with permission to invite "
-            "and remove members."
+            "Bot guruhda, lekin a'zolarni taklif qilish va chiqarish huquqiga ega "
+            "administrator emas."
         )
     if "chat not found" in desc:
-        return "That Telegram chat id does not exist, or the bot has never been added to it."
+        return "Bunday Telegram chat id yo'q yoki bot unga hech qachon qo'shilmagan."
     if "user not found" in desc:
-        return "Telegram does not recognise that account."
-    return "Telegram could not complete the request. Try again in a moment."
+        return "Telegram bu akkauntni tanimadi."
+    return "Telegram so'rovni bajara olmadi. Birozdan keyin qayta urinib ko'ring."
 
 
 # ── Configuration ────────────────────────────────────────────────────────────
@@ -1281,13 +1281,13 @@ def group_health(classroom: Classroom) -> GroupHealth:
     """
     chat = chat_id_for(classroom)
     if not chat:
-        return GroupHealth(False, problem="No Telegram chat id is set for this class.")
+        return GroupHealth(False, problem="Bu guruh uchun Telegram chat id kiritilmagan.")
     if not api.is_configured():
-        return GroupHealth(False, chat_id=chat, problem="No Telegram bot token on this server.")
+        return GroupHealth(False, chat_id=chat, problem="Serverda Telegram bot tokeni yo'q.")
 
     bot_id = bot_user_id()
     if not bot_id:
-        return GroupHealth(False, chat_id=chat, problem="The bot token is malformed.")
+        return GroupHealth(False, chat_id=chat, problem="Bot tokeni noto'g'ri.")
 
     me = api.get_chat_member(chat, bot_id)
     if not me.ok:
@@ -1316,13 +1316,13 @@ def group_health(classroom: Classroom) -> GroupHealth:
         health.member_count = count.result
 
     if status in api.OUT_OF_CHAT_STATUSES:
-        health.problem = "The bot is not in the group any more. Add it back as an administrator."
+        health.problem = "Bot endi guruhda yo'q. Uni qaytadan administrator qilib qo'shing."
     elif status not in api.CHAT_ADMIN_STATUSES:
-        health.problem = "The bot is in the group but is not an administrator."
+        health.problem = "Bot guruhda, lekin administrator emas."
     elif not can_invite:
-        health.problem = "The bot cannot invite members. Give it the 'Invite users' right."
+        health.problem = "Bot a'zolarni taklif qila olmaydi. Unga 'Invite users' huquqini bering."
     elif not can_restrict:
-        health.problem = "The bot cannot remove members. Give it the 'Ban users' right."
+        health.problem = "Bot a'zolarni guruhdan chiqara olmaydi. Unga 'Ban users' huquqini bering."
     else:
         health.ok = True
     return health

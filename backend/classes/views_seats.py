@@ -22,11 +22,11 @@ from .models import Classroom
 
 User = get_user_model()
 
-LOCKED = "Seats are managed in lc-up until the centre leaves it."
+LOCKED = "Markaz lc-up'dan chiqmaguncha talabalar guruhga lc-up'da qo'shiladi va chiqariladi."
 #: Once the ledger is the master (``seat_actions.desk_only``): the ways in and out that write no money.
 DESK_ROSTER = (
-    "A student joins or leaves a group with the seat tools now (the class's Students, or the student's Groups tab): "
-    "they start or stop the money on the right day."
+    "Endi talaba guruhga o'rin tugmalari orqali qo'shiladi va chiqariladi (guruhning Talabalar bo'limi yoki talabaning "
+    "Guruhlar bo'limi): ular to'lovni to'g'ri kundan boshlaydi yoki to'xtatadi."
 )
 DESK_JOIN = "This group's places are given by the centre's desk. Ask them to add you."
 
@@ -48,7 +48,7 @@ def _day(data, today):
     except ValueError:  # well-formed but impossible, e.g. 2026-02-30
         day = None
     if day is None:
-        raise S.SeatRefused("That is not a date.")
+        raise S.SeatRefused("Sana noto'g'ri.")
     return day
 
 
@@ -80,7 +80,7 @@ class SeatAddView(APIView):
         room = get_object_or_404(Classroom, pk=pk)
         user_id = to_int(request.data.get("user_id"))
         if not user_id:
-            return Response({"detail": "Choose a student."}, status=http.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Talabani tanlang."}, status=http.HTTP_400_BAD_REQUEST)
         user = get_object_or_404(User, pk=user_id)
         today = _today()
         return _answer(
@@ -124,9 +124,11 @@ class SeatNewStudentView(APIView):
         except PhoneTaken as taken:
             holder = _holder(taken.account)
             detail = (
-                f"This phone is on {holder['name']}'s account. Add them to this group, or type a different phone for a sibling."
+                f"Bu telefon raqam {holder['name']} akkauntiga tegishli. Uni shu guruhga qo'shing yoki aka-uka, "
+                "opa-singil uchun boshqa raqam kiriting."
                 if holder["can_add"]
-                else f"This phone is on {holder['name']}'s account, so a new student cannot have it. Type a different phone."
+                else f"Bu telefon raqam {holder['name']} akkauntiga tegishli, uni yangi talabaga berib bo'lmaydi. "
+                "Boshqa raqam kiriting."
             )
             return Response({"detail": detail, "code": "phone_taken", "account": holder}, status=http.HTTP_409_CONFLICT)
 
@@ -151,11 +153,11 @@ class SeatActionView(APIView):
 
             def run():
                 if to_room is None:
-                    raise S.SeatRefused("Choose the group to move them to.")
+                    raise S.SeatRefused("Ko'chiriladigan guruhni tanlang.")
                 return S.move(room, user, to_room, _day(data, today), today=today, by=request.user)
 
             return _answer(run)
         act = self.ACTIONS.get(action)
         if act is None:
-            return Response({"detail": "Not found."}, status=http.HTTP_404_NOT_FOUND)
+            return Response({"detail": "Topilmadi."}, status=http.HTTP_404_NOT_FOUND)
         return _answer(lambda: act(room, user, _day(data, today), today=today, by=request.user))
