@@ -3,9 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { formatApiErrorForToast } from "@/lib/apiError";
 import { cn } from "@/lib/cn";
-import { Segmented, signedAmount, uzCount, uzNumber } from "@/features/console/ui";
+import { EmptyRow, Segmented, signedAmount, uzCount, uzNumber } from "@/features/console/ui";
 import { parseAmount } from "./LedgerEntryForm";
-import { BOX, Btn, CONTROL, LoadError, Loading, SOM, TABLE, TD, TD_R, TEXT_BUTTON, TH, TH_R, TR, day, methodLabel, som } from "./FinancePanels";
+import { BOX, Btn, CONTROL, LIST_TABLE, LoadError, Loading, SOM, TD, TD_R, TEXT_BUTTON, TH, TH_R, TR, day, methodLabel, som } from "./FinancePanels";
 import {
   useAddCategory,
   useAddExpense,
@@ -326,13 +326,6 @@ function ExpenseTable({
   if (list.error || !list.data) return <LoadError error={list.error} onRetry={() => void list.refetch()} />;
   const data = list.data;
   const range = `${day(data.from)} – ${day(data.to)}`;
-  if (!data.rows.length) {
-    return (
-      <p className={cn(BOX, "px-4 py-4 text-[14px] text-ms-fg-3")}>
-        {archive ? `${range}: bekor qilingan xarajatlar yo'q.` : `${range}: xarajatlar yo'q.`}
-      </p>
-    );
-  }
   const columns = archive || manage ? 8 : 7;
 
   return (
@@ -345,7 +338,7 @@ function ExpenseTable({
         {data.truncated ? ` · eng yangi ${uzNumber(1000)} tasi ko'rsatilgan` : null}
       </p>
       <div className={cn(BOX, "overflow-x-auto")}>
-        <table className={TABLE}>
+        <table className={LIST_TABLE}>
           <caption className="sr-only">
             {archive ? "Bekor qilingan xarajatlar" : "Xarajatlar"}, {range}
           </caption>
@@ -353,7 +346,7 @@ function ExpenseTable({
             <tr>
               <th scope="col" className={TH}>Sana</th>
               <th scope="col" className={TH}>Xarajat turi</th>
-              <th scope="col" className={TH_R}>Summa, {SOM}</th>
+              <th scope="col" className={TH_R}>Summa</th>
               <th scope="col" className={TH}>To&apos;lov usuli</th>
               <th scope="col" className={TH}>Sarflagan xodim</th>
               <th scope="col" className={TH}>Nima uchun</th>
@@ -367,6 +360,9 @@ function ExpenseTable({
             </tr>
           </thead>
           <tbody>
+            {data.rows.length === 0 ? (
+              <EmptyRow colSpan={columns} />
+            ) : null}
             {data.rows.map((row) => (
               <ExpenseLine key={row.id} row={row} archive={archive} manage={manage} voiding={voiding === row.id} onVoid={onVoid} columns={columns} />
             ))}
@@ -397,7 +393,7 @@ function ExpenseLine({
       <tr className={TR}>
         <td className={cn(TD, "tabular-nums")}>{day(row.day)}</td>
         <td className={cn(TD, "font-medium")}>{row.category.name}</td>
-        <td className={cn(TD_R, "font-semibold")}>{signedAmount(row.amount)}</td>
+        <td className={cn(TD_R, "font-semibold")}>{som(row.amount)}</td>
         <td className={TD}>{methodLabel(row.method)}</td>
         <td className={TD}>{row.spent_by.name || "—"}</td>
         <td className={cn(TD, "max-w-[22rem] truncate")} title={row.reason}>

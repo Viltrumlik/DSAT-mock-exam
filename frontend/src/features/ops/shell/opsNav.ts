@@ -2,6 +2,7 @@ import { Archive, BookOpen, GraduationCap, Layers, LayoutGrid, Settings, Shoppin
 import type { IconName } from "@/components/ui/Icon";
 import type { ConsoleLang } from "@/features/console/ui/lang";
 import { FINANCE_TAB_IDS, FINANCE_TAB_LABEL, FINANCE_TAB_NEEDS } from "@/features/finance/financeTabs";
+import { ARCHIVE_TAB_IDS, ARCHIVE_TAB_LABEL } from "@/features/ops/archive/archiveTabs";
 import { LCUP_TAB_IDS, LCUP_TAB_LABEL, TRIALS_TAB_IDS, TRIALS_TAB_LABEL } from "@/features/lcup/lcupTabs";
 import { P, holds, isDeskViewer, type MeLike } from "@/features/ops/permissions";
 import { SMS_TAB_IDS, SMS_TAB_LABEL, SMS_TAB_NEEDS } from "@/features/ops/sms/smsTabs";
@@ -87,6 +88,11 @@ export type ConsoleCategory = {
   letter: string;
   /** A section that is one dashboard page (Today, Studio home): drawn without a caption, first. */
   home?: boolean;
+  /**
+   * The place's one page keeps lc-up's kinds as its tabs (Arxiv: Talabalar, Guruhlar): the rail opens a flyout of
+   * those tabs instead of linking straight to the page.
+   */
+  tabsFlyout?: boolean;
   groups: readonly OpsNavGroup[];
 };
 
@@ -259,12 +265,24 @@ export const OPS_CATEGORIES: readonly ConsoleCategory[] = [
     icon: "archive",
     railIcon: Archive,
     letter: "A",
+    // lc-up's Arxiv opens a flyout of its kinds; ours lists the page's tabs (owner 2026-12-02).
+    tabsFlyout: true,
     groups: [
       {
         id: "archive",
         caption: null,
-        // Students who left a group, with the group, the date and the balance they left with.
-        items: [{ href: "/ops/archive", label: "Arxiv", icon: "archive", tone: HUE.slate, main: true, requires: [P.viewPeople] }],
+        // Students who left a group, with the group, the date and the balance they left with; the archived groups.
+        items: [
+          {
+            href: "/ops/archive",
+            label: "Arxiv",
+            icon: "archive",
+            tone: HUE.slate,
+            main: true,
+            requires: [P.viewPeople],
+            tabs: tabsOf(ARCHIVE_TAB_IDS, ARCHIVE_TAB_LABEL),
+          },
+        ],
       },
     ],
   },

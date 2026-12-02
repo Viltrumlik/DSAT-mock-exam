@@ -65,7 +65,8 @@ const TODAY: readonly Rules[] = [
       { id: "overview", requires: ["view_reports"] },
     ],
   },
-  { href: "/ops/archive", requires: ["view_people"] },
+  // Its tabs (lc-up's Arxiv kinds) are the one addition since 9f490cc9: the rail's Arxiv flyout lists them (2026-12-02).
+  { href: "/ops/archive", requires: ["view_people"], tabs: [{ id: "students" }, { id: "groups" }] },
   { href: "/ops/journals", notForDesk: true },
   { href: "/ops/midterms", notForDesk: true },
   { href: "/ops/mock-sessions", notForDesk: true },
@@ -172,6 +173,9 @@ describe("OPS_CATEGORIES", () => {
       ["Tizim", ["Support soatlari", "lc-up bog'lanishi", "Mobil ilova", "E'lon yuborish"]],
     ]);
     expect(map(archive)).toEqual([[null, ["Arxiv"]]]);
+    // Its flyout lists the archive's tabs, as lc-up's Arxiv lists its kinds.
+    expect(archive.tabsFlyout).toBe(true);
+    expect(archive.groups[0].items[0].tabs?.map((t) => t.label)).toEqual(["Talabalar", "Guruhlar"]);
     expect(map(market)).toEqual([[null, ["Market"]]]);
     expect(map(learning)).toEqual([
       [null, ["Jurnallar", "Midterm natijalari", "Mock imtihonlar", "Imtihon sanalari", "Tadbirlar", "So'rovnomalar", "Storilar", "Telegram postlar"]],

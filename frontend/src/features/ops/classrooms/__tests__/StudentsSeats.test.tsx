@@ -288,7 +288,7 @@ describe("once lc-up is off", () => {
     await settle();
     const text = dialog()!.textContent ?? "";
     expect(text).toContain("birinchi oy to'liq hisoblanadi");
-    expect(text).toContain("500 000 so'm");
+    expect(text).toContain("500,000 so'm");
     expect(text).toContain("har bir dars kuni hisoblanadi");
     expect(text).not.toContain("oyning qolgan darslari");
   });

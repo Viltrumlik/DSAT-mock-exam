@@ -140,8 +140,8 @@ describe("ExpensesPanel", () => {
   it("lists the month's expenses with the total and each category's share", async () => {
     await mount();
     expect(host.textContent).toContain("2 ta xarajat");
-    expect(host.textContent).toContain("Jami: 5 500 000 so'm");
-    expect(host.textContent).toContain("Rent 4 000 000 · Salary 1 500 000");
+    expect(host.textContent).toContain("Jami: 5,500,000 so'm");
+    expect(host.textContent).toContain("Rent 4,000,000 · Salary 1,500,000");
     expect(host.querySelectorAll("tbody tr")).toHaveLength(2);
     expect(host.textContent).toContain("Bank hisobi");
     expect(host.textContent).toContain("5-dekabr, 2026");

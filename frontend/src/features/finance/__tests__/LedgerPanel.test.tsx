@@ -118,16 +118,16 @@ describe("LedgerPanel", () => {
     expect(figures).toContain("Katta farqlar2");
     expect(figures).toContain("lc-up balansi noma'lum1");
     expect(figures).toContain("20-noyabr, 2026");
-    expect(figures).toContain("Kichik farq — 1 000 so'mgacha");
+    expect(figures).toContain("Kichik farq — 1,000 so'mgacha");
   });
 
   it("lists each difference with both balances", async () => {
     await mount(<LedgerPanel />, { "/billing/summary/": SUMMARY });
     const row = [...document.querySelectorAll("tr")].find((tr) => tr.textContent?.includes("Big Difference"));
     // Signed numbers only, a true minus and space groups (owner, 22 Nov 2026).
-    expect(row?.textContent).toContain("−500 000");
-    expect(row?.textContent).toContain("−400 000");
-    expect(row?.textContent).toContain("−100 000");
+    expect(row?.textContent).toContain("−500,000");
+    expect(row?.textContent).toContain("−400,000");
+    expect(row?.textContent).toContain("−100,000");
   });
 
   it("does not offer an account for someone the ledger does not know", async () => {
@@ -188,8 +188,8 @@ describe("LedgerPanel", () => {
     expect(document.body.textContent).toContain("Junior G1");
     const rows = [...document.querySelectorAll("tbody tr")].map((tr) => tr.textContent ?? "");
     expect(rows[0]).toContain("Boshlang'ich balans");
-    expect(rows[2]).toContain("200 000");
-    expect(rows[2]).toContain("−300 000");
+    expect(rows[2]).toContain("200,000");
+    expect(rows[2]).toContain("−300,000");
   });
 
   it("says the group each payment is for, and — for a row from before payments carried one", async () => {
@@ -205,7 +205,7 @@ describe("LedgerPanel", () => {
     await click("Big Difference");
     const voided = [...document.querySelectorAll("tbody tr")][1];
     expect(voided.textContent).toContain("Bekor qilingan: lc-up changed this payment");
-    expect(voided.querySelector(".line-through")?.textContent).toContain("900 000");
+    expect(voided.querySelector(".line-through")?.textContent).toContain("900,000");
   });
 
   it("goes back from a person to the list", async () => {
@@ -227,7 +227,7 @@ describe("LedgerPanel", () => {
     expect(get).toHaveBeenCalledWith("/billing/accounts/", { params: { scope: "current" } });
     const names = [...document.querySelectorAll("tbody tr")].map((tr) => tr.textContent ?? "");
     expect(names[0]).toContain("Most Owed");
-    expect(names[0]).toContain("−900 000");
+    expect(names[0]).toContain("−900,000");
   });
 
   it("asks for former students apart", async () => {
@@ -306,10 +306,10 @@ describe("LedgerPanel on a device outside Tashkent", () => {
     await click("Big Difference");
     const text = document.body.textContent ?? "";
     expect(text).not.toContain("[object Object]");
-    expect(text).toContain("bir dars 38 500 so'm");
-    expect(text).toContain("birinchi oy 500 000 so'm");
+    expect(text).toContain("bir dars 38,500 so'm");
+    expect(text).toContain("birinchi oy 500,000 so'm");
     expect(text).toContain("31-dekabr, 2026 gacha");
-    expect(text).toContain("hisobni to'ldirish kamida 500 000");
+    expect(text).toContain("hisobni to'ldirish kamida 500,000");
   });
 
   it("still says lc-up runs while lc-up is the master", async () => {

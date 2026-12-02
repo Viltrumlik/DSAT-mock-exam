@@ -54,7 +54,7 @@ export default function OpsStaffPage() {
         // No delete here: a staff account usually owns classrooms or question banks.
         bulk={["freeze", "unfreeze"]}
         searchPlaceholder="Ism, login, email yoki telefon bo'yicha qidirish"
-        headerAction={mayAdd ? <Button onClick={() => setAdding(true)}>{"Yangi xodim qo'shish"}</Button> : undefined}
+        headerAction={mayAdd ? <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>{"Yangi xodim qo'shish"}</Button> : undefined}
       />
       {adding ? (
         <NewStaffModal me={me} onClose={() => setAdding(false)} onCreated={(id) => router.push(`/ops/staff/${id}`)} />

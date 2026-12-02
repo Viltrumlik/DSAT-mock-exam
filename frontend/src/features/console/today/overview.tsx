@@ -52,7 +52,7 @@ export function debtTotals(rows: readonly Pick<Debtor, "debt" | "frozen" | "in_g
   };
 }
 
-const n = (v: number) => v.toLocaleString("en-US").replace(/,/g, " ");
+const n = (v: number) => v.toLocaleString("en-US");
 
 // ─── Stat tile (board: `.card.stat`, the verdict as a soft tint) ─────────────
 

@@ -157,7 +157,7 @@ describe("TimeMachinePanel", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain("26-noyabr, 2026");
     expect(rows[0].textContent).toContain("112");
-    expect(rows[0].textContent).toContain("4 312 000");
+    expect(rows[0].textContent).toContain("4,312,000");
     expect(rows[1].textContent).toContain("27-noyabr, 2026");
     const alerts = [...host.querySelectorAll("[data-alert]")];
     expect(alerts.map((a) => a.textContent)).toEqual([expect.stringContaining("balance warnings: not installed")]);

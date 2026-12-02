@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Children, useId, useState, type ReactNode } from "react";
 
+import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 import { buttonClass } from "./Button";
 import { uzMoney } from "./uz";
@@ -31,15 +32,18 @@ export function TotalLine({
 }
 
 /**
- * lc-up's filter row (owner capture, every list page): one row of inputs, equal widths, wrapping on a narrow screen,
- * and "Tozalash" at its end, which puts every filter back. `onClear` resets the page's own filter state; `canClear`
- * false greys it out when nothing is set.
+ * lc-up's filter row (owner capture, every list page): one row of its first fields (`shown`, 6 by default), equal widths,
+ * then "Filtrlar", which opens the rest in a second row, and "Tozalash", which puts every filter back. `onClear` resets
+ * the page's own filter state; `canClear` false greys it out when nothing is set. `moreActive` is how many of the folded
+ * fields are set: the fold then starts open and its button counts them.
  */
 export function FilterRow({
   children,
   onClear,
   canClear = true,
   label = "Filtrlar",
+  shown = 6,
+  moreActive = 0,
   className,
 }: {
   children: ReactNode;
@@ -47,25 +51,62 @@ export function FilterRow({
   canClear?: boolean;
   /** The row's name for a screen reader. */
   label?: string;
+  /** How many fields stay in the row; the rest wait behind "Filtrlar". */
+  shown?: number;
+  moreActive?: number;
   className?: string;
 }) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      data-filter-row
-      className={cn("flex flex-wrap items-center gap-3 [&>*:not([data-filter-clear])]:min-w-0 [&>*:not([data-filter-clear])]:flex-[1_1_150px]", className)}
+  const fields = Children.toArray(children);
+  const first = fields.slice(0, shown);
+  const rest = fields.slice(shown);
+  const [open, setOpen] = useState(moreActive > 0);
+  const restId = useId();
+  const grow = "[&>*:not([data-filter-button])]:min-w-0 [&>*:not([data-filter-button])]:flex-[1_1_150px]";
+  const clear = (
+    <button
+      type="button"
+      data-filter-button
+      data-filter-clear
+      onClick={onClear}
+      disabled={!canClear}
+      className={buttonClass({ variant: "secondary", className: "shrink-0" })}
     >
-      {children}
-      <button
-        type="button"
-        data-filter-clear
-        onClick={onClear}
-        disabled={!canClear}
-        className={buttonClass({ variant: "secondary", className: "shrink-0" })}
-      >
-        Tozalash
-      </button>
+      Tozalash
+    </button>
+  );
+  if (rest.length === 0) {
+    return (
+      <div role="group" aria-label={label} data-filter-row className={cn("flex flex-wrap items-center gap-3", grow, className)}>
+        {first}
+        {clear}
+      </div>
+    );
+  }
+  return (
+    <div role="group" aria-label={label} data-filter-row className={cn("flex flex-col gap-3", className)}>
+      <div className={cn("flex flex-wrap items-center gap-3", grow)}>
+        {first}
+        {rest.length ? (
+          <button
+            type="button"
+            data-filter-button
+            data-filter-more
+            aria-expanded={open}
+            aria-controls={restId}
+            onClick={() => setOpen((v) => !v)}
+            className={buttonClass({ variant: "secondary", className: "shrink-0 gap-1.5" })}
+          >
+            <Icon name="sliders" size="sm" />
+            {moreActive ? `Filtrlar (${moreActive})` : "Filtrlar"}
+          </button>
+        ) : null}
+        {clear}
+      </div>
+      {rest.length ? (
+        <div id={restId} hidden={!open} data-more-filters className={cn("flex flex-wrap items-center gap-3", grow)}>
+          {rest}
+        </div>
+      ) : null}
     </div>
   );
 }

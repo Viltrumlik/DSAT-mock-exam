@@ -13,14 +13,16 @@ The admin console (`/ops`, admin.mastersat.uz) is in Uzbek only. The owner asked
   - `uzDate("2026-12-01")` → "1-dekabr, 2026", and `uzDateShort` → "1-dekabr";
   - `uzMonth(12)` → "dekabr";
   - `UZ_WEEKDAYS_SHORT` → Du Se Ch Pa Ju Sh Ya;
-  - `uzMoney(35000)` → "35 000 so'm";
+  - `uzMoney(35000)` → "35,000 so'm" — digits grouped by commas and "so'm" after the amount, as lc-up writes
+    "-1,478,000 so'm"; in a table the cell says "so'm" after its number, not the column's head;
   - `uzCount(588, "talaba")` → "588 ta talaba".
 - Uzbek has no plural after a number: "5 ta talaba", never "5 ta talabalar". A noun alone in a heading is plural:
   "Talabalar".
 - Month names are lower case inside a date ("1-dekabr"). They are capitalised only at the start of a line ("Dekabr").
 - Buttons are verbs or verb nouns, as lc-up writes them: "Saqlash", "Qo'shish", "Yangi talaba qo'shish".
   Headings are nouns: "Talabalar", "Xarajatlar".
-- Table heads are written in normal case ("To'lov usuli"). The stylesheet capitalises them, as lc-up shows them.
+- Table heads are written in sentence case ("To'lov usuli") and shown as written, regular weight, as lc-up shows its
+  list heads (2026-12-02).
 - Proper names stay as they are: MasterSAT, lc-up, Telegram, SMS, Excel, Midterm, Mock, SAT, Math, English,
   Foundation, Junior, Middle, Senior.
 
@@ -125,7 +127,7 @@ The admin console (`/ops`, admin.mastersat.uz) is in Uzbek only. The owner asked
 | Price | Narx |
 | Amount | Summa |
 | Total | Jami |
-| Total: 35 000 so'm | Jami: 35 000 so'm |
+| Total: 35,000 so'm | Jami: 35,000 so'm |
 | Method (of payment) | To'lov usuli |
 | Cash / Card / Transfer | Naqd / Karta / O'tkazma |
 | Where it came from | Qayerdan olinganligi |

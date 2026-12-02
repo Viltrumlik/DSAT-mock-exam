@@ -130,7 +130,7 @@ describe("Pagination", () => {
 
   it("groups big counts by spaces", () => {
     render(<Pagination {...props} count={12500} pages={500} page={1} onPage={vi.fn()} />);
-    expect(host.textContent).toContain("1–25 / 12 500 ta talaba");
+    expect(host.textContent).toContain("1–25 / 12,500 ta talaba");
   });
 
   it("cannot step before the first page, and steps by a real link otherwise", () => {

@@ -147,13 +147,13 @@ afterEach(() => {
 describe("the Students list", () => {
   it("draws the board's columns with groups as course tags and a signed balance", async () => {
     await renderList();
-    expect(heads()).toEqual(["", "#", "Talaba", "Telefon", "Guruhlar", "Balans, so'm", "O'qituvchilar", "Amallar"]);
+    expect(heads()).toEqual(["", "#", "Talaba", "Telefon", "Guruhlar", "Balans", "O'qituvchilar", "Amallar"]);
     const [aziz, laylo] = rows();
     expect(aziz.textContent).toContain("+998 93 518 20 46");
     const tags = [...aziz.querySelectorAll("[data-course]")].map((t) => [t.getAttribute("data-course"), t.textContent]);
     expect(tags).toEqual([
-      ["junior", "Junior G21 · Math · Bekzod"],
-      ["middle", "Middle G4 · English"],
+      ["junior", "Junior G21 | Math | Bekzod"],
+      ["middle", "Middle G4 | English"],
     ]);
     expect(aziz.textContent).toContain("304-xona");
     expect(aziz.textContent).toContain("DEMO");
@@ -161,7 +161,7 @@ describe("the Students list", () => {
     expect(aziz.textContent).toContain("Bekzod Toshmatov Junior Math");
     const balance = aziz.querySelector("td[data-verdict]");
     expect(balance?.getAttribute("data-verdict")).toBe("critical");
-    expect(balance?.textContent).toBe("−153 846");
+    expect(balance?.textContent).toBe("−153,846 so'm");
     expect(laylo.querySelector("td[data-verdict]")?.getAttribute("data-verdict")).toBe("positive");
     // Never the words beside a balance.
     expect(host.querySelector("table")?.textContent).not.toMatch(/Owes|Paid|Ahead|In debt|Debt-free|Qarzi bor|To'langan/);
@@ -255,7 +255,7 @@ describe("the Students list", () => {
     const dialog = document.body.querySelector('[role="dialog"]')!;
     expect(dialog.textContent).toContain("Aziz Karimov");
     expect(dialog.textContent).toContain("+998 93 518 20 46 · ota-ona +998 90 300 11 72");
-    expect(dialog.querySelector("[data-balance]")?.textContent).toBe("−153 846");
+    expect(dialog.querySelector("[data-balance]")?.textContent).toBe("−153,846");
     expect(dialog.textContent).toContain("Faol");
     expect(dialog.textContent).toContain("Qo'shilgan: 2-sentabr, 2026");
     expect(dialog.textContent).toContain("Du Ch Ju 16:00");

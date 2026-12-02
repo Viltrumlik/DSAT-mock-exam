@@ -32,10 +32,10 @@ afterEach(() => {
 });
 
 describe("TotalLine", () => {
-  it("says 'Jami: 35 000 so'm', the sum in lc-up's teal", () => {
+  it("says 'Jami: 35,000 so'm', the sum in lc-up's teal", () => {
     render(<TotalLine amount={35000} />);
     const line = host.querySelector("[data-total]")!;
-    expect(line.textContent).toBe("Jami: 35 000 so'm");
+    expect(line.textContent).toBe("Jami: 35,000 so'm");
     expect(line.querySelector("b")?.className).toContain("text-ms-total");
   });
 
@@ -45,7 +45,7 @@ describe("TotalLine", () => {
     act(() => root.render(<TotalLine value="573" />));
     expect(host.textContent).toBe("Jami: 573");
     act(() => root.render(<TotalLine label="Qarz" amount={-153846} />));
-    expect(host.textContent).toBe("Qarz: −153 846 so'm");
+    expect(host.textContent).toBe("Qarz: −153,846 so'm");
   });
 });
 
@@ -62,6 +62,37 @@ describe("FilterRow", () => {
     expect([...row.children].map((c) => c.getAttribute("aria-label") ?? c.textContent)).toEqual(["Sabab bo'yicha", "Gacha", "Tozalash"]);
     act(() => row.querySelector<HTMLButtonElement>("[data-filter-clear]")!.click());
     expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps its first fields in the row and the rest behind Filtrlar, every one still there", () => {
+    render(
+      <FilterRow onClear={() => {}} shown={2}>
+        <input aria-label="Ism" />
+        <input aria-label="Telefon" />
+        <input aria-label="Guruh" />
+        <input aria-label="Kurs" />
+      </FilterRow>,
+    );
+    const more = host.querySelector<HTMLButtonElement>("[data-filter-more]")!;
+    expect(more.textContent).toBe("Filtrlar");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    const folded = host.querySelector<HTMLElement>("[data-more-filters]")!;
+    expect(folded.hidden).toBe(true);
+    expect([...folded.querySelectorAll("input")].map((i) => i.getAttribute("aria-label"))).toEqual(["Guruh", "Kurs"]);
+    act(() => more.click());
+    expect(folded.hidden).toBe(false);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("opens the fold from the start while one of its fields is set, and counts them", () => {
+    render(
+      <FilterRow onClear={() => {}} shown={1} moreActive={1}>
+        <input aria-label="Ism" />
+        <input aria-label="Guruh" />
+      </FilterRow>,
+    );
+    expect(host.querySelector("[data-filter-more]")!.textContent).toBe("Filtrlar (1)");
+    expect(host.querySelector<HTMLElement>("[data-more-filters]")!.hidden).toBe(false);
   });
 
   it("greys Tozalash out when nothing is set", () => {

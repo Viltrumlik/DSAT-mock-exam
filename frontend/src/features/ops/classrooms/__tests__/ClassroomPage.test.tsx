@@ -227,7 +227,7 @@ describe("a class that follows lc-up", () => {
     route(core());
     classes.governanceUpdate.mockResolvedValue({});
     await renderPage("tab=details");
-    expect(host.querySelector("h1")?.textContent).toBe("Junior G21 Math · Aliyev");
+    expect(host.querySelector("h1")?.textContent).toBe("Junior G21 Math | Aliyev");
     for (const label of ["Nomi", "Daraja", "Dars kunlari", "Dars vaqti", "Dars davomiyligi", "Boshlanish sanasi", "Xona", "Filial"]) {
       expect(control(label).disabled).toBe(true);
     }
@@ -363,12 +363,12 @@ describe("the header", () => {
     route(core());
     await renderPage();
     const text = header().textContent;
-    expect(host.querySelector("h1")?.textContent).toBe("Junior G21 Math · Aliyev");
+    expect(host.querySelector("h1")?.textContent).toBe("Junior G21 Math | Aliyev");
     expect(header().querySelector('[data-course="junior"]')?.textContent).toBe("Junior Math");
     expect(text).toContain("Du Ch Ju · 14:00");
     expect(text).toContain("301-xona");
     expect(text).toContain("Chilonzor");
-    expect(text).toContain("oyiga 500 000 so'm");
+    expect(text).toContain("oyiga 500,000 so'm");
     expect(text).toContain("Boshlangan: 1-sentabr, 2026");
     expect(header().querySelector('a[href="/ops/staff/3"]')?.textContent).toBe("Vali Aliyev");
     expect(text).toContain("lc-up'dan sinxronlanadi");
@@ -500,7 +500,7 @@ describe("the roster", () => {
     const rows = [...aside().querySelectorAll('[data-testid="roster-row"]')];
     expect(rows.map((r) => r.querySelector('[role="img"]')?.getAttribute("aria-label"))).toEqual(["Qarzi bor", "Faol"]);
     expect(rows[0].textContent).toContain("+998 93 518 20 46");
-    expect(rows[0].textContent).toContain("−250 000");
+    expect(rows[0].textContent).toContain("−250,000");
     expect(aside().querySelector('a[href="/ops/students/7"]')?.textContent).toBe("Aziz Tursunov");
     expect(aside().querySelector('a[href="/ops/public/8"]')?.textContent).toBe("Public Person");
     expect(aside().textContent).toContain("Qarzi bor1");
@@ -510,7 +510,7 @@ describe("the roster", () => {
     me = { role: "admin", permissions: ADMIN_ME.permissions.filter((p) => p !== "view_money") };
     route(core());
     await renderPage();
-    expect(aside().textContent).not.toContain("250 000");
+    expect(aside().textContent).not.toContain("250,000");
     expect(aside().textContent).not.toContain("Qarzi bor");
   });
 

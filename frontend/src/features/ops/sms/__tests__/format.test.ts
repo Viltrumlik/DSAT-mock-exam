@@ -28,14 +28,14 @@ import {
 const NB = " ";
 
 describe("money", () => {
-  it("groups by threes with a non-breaking space and says so'm", () => {
-    expect(money(1020)).toBe(`1${NB}020${NB}so'm`);
+  it("groups by threes with commas, as lc-up does, and keeps so'm on the line with a non-breaking space", () => {
+    expect(money(1020)).toBe(`1,020${NB}so'm`);
     expect(money(170)).toBe(`170${NB}so'm`);
-    expect(money(1_250_000)).toBe(`1${NB}250${NB}000${NB}so'm`);
+    expect(money(1_250_000)).toBe(`1,250,000${NB}so'm`);
   });
 
   it("keeps the sign of a debt and never prints -0", () => {
-    expect(money(-150_000)).toBe(`-150${NB}000${NB}so'm`);
+    expect(money(-150_000)).toBe(`-150,000${NB}so'm`);
     expect(money(0)).toBe(`0${NB}so'm`);
     expect(money(-0.2)).toBe(`0${NB}so'm`);
   });

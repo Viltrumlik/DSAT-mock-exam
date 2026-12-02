@@ -160,7 +160,7 @@ describe("Register grid — lesson changes", () => {
     setValue(dialog()!.querySelector("textarea")!, "Teacher ill");
     await click(button("Darsni bekor qilish"));
     expect(post).toHaveBeenCalledWith("/classes/admin/classrooms/45/lessons/cancel/", { day: "2026-12-07", reason: "Teacher ill" });
-    expect(dialog()?.textContent).toContain("2 ta talabaga qaytarildi: 77 000 so'm");
+    expect(dialog()?.textContent).toContain("2 ta talabaga qaytarildi: 77,000 so'm");
     get.mockClear();
     await click(button("Tayyor"));
     expect(dialog()).toBeNull();
@@ -240,6 +240,6 @@ describe("Register grid — lesson changes", () => {
     expect(dialog()?.textContent).toContain("14-dekabr kuni barcha guruhlarning darsi qayta o'tadi va hisoblanadi.");
     await click(button("Ortga qaytarish"));
     expect(post).toHaveBeenCalledWith("/classes/admin/lesson-changes/13/undo/", {});
-    expect(dialog()?.textContent).toContain("Jami hisoblandi: 115 500 so'm.");
+    expect(dialog()?.textContent).toContain("Jami hisoblandi: 115,500 so'm.");
   });
 });

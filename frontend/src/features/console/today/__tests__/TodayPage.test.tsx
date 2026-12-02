@@ -98,7 +98,7 @@ describe("TodayPage", () => {
     const order = [
       "Junior J6 · Math: davomat qilinmagan",
       "Bugun 22 ta SMS yetib bormadi",
-      "13 ta talaba 9 450 000 so'm qarzdor",
+      "13 ta talaba 9,450,000 so'm qarzdor",
       "16 ta demo talabaga qayta qo'ng'iroq qilish kerak",
       "3 ta lc-up guruhi bog'lanmagan",
       "1 ta guruhda o'qituvchi yo'q",
@@ -115,7 +115,7 @@ describe("TodayPage", () => {
     const tile = (label: string) => host.querySelector<HTMLElement>(`[data-stat="${label}"]`)?.textContent ?? "";
     expect(tile("Bugun keldi")).toContain("8/ 8");
     expect(tile("Qarzdorlar")).toContain("2ta talaba");
-    expect(tile("Qarzdorlar")).toContain("Jami: 2 000 000 so'm");
+    expect(tile("Qarzdorlar")).toContain("Jami: 2,000,000 so'm");
     expect(tile("Hozirgi darslar")).toContain("Bugun boshqa dars yo'q");
     expect(tile("Davomat qilinmagan")).toContain("10:00 darsidan");
     expect(host.querySelector('[data-stat="Qarzdorlar"]')?.getAttribute("style")).toContain("--ms-critical");

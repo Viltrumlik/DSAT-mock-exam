@@ -68,6 +68,33 @@ export function EmptyState({
   );
 }
 
+/**
+ * An empty list in the admin console, as lc-up draws it (owner 2026-12-02): the table keeps its head and has one row,
+ * "Ma'lumot topilmadi" in red across every column (`globals.css`, `tr[data-empty-row]`). A grey line under it may say
+ * why; an action (Tozalash) may follow.
+ */
+export function EmptyRow({
+  colSpan,
+  title = "Ma'lumot topilmadi",
+  detail,
+  action,
+}: {
+  colSpan: number;
+  title?: string;
+  detail?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <tr data-empty-row>
+      <td colSpan={colSpan}>
+        {title}
+        {detail ? <span className="mt-1 block text-[13px] text-ms-fg-3">{detail}</span> : null}
+        {action ? <span className="mt-2 block">{action}</span> : null}
+      </td>
+    </tr>
+  );
+}
+
 /** Still coming: a turning ring and "Yuklanmoqda…", announced politely. For a list or a panel with no skeleton. */
 export function LoadingState({ label, className }: { label?: string; className?: string }) {
   const fallback = useConsoleLang() === "en" ? "Loading…" : "Yuklanmoqda…";

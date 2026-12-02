@@ -301,6 +301,11 @@ describe("ChangeList", () => {
   it("an empty page says so, and offers to clear the filters that emptied it; loading shows skeleton rows", () => {
     render({ data: data({ count: 0, pages: 1, results: [] }) });
     expect(text()).toContain("Ma'lumot topilmadi");
+    // lc-up's empty list: the head stays, and one red row spans it.
+    expect([...host.querySelectorAll("thead th")].length).toBeGreaterThan(1);
+    const empty = host.querySelector("tbody tr[data-empty-row] td") as HTMLTableCellElement;
+    expect(empty.textContent).toContain("Ma'lumot topilmadi");
+    expect(empty.colSpan).toBe(host.querySelectorAll("thead th").length);
     expect(buttons("Tozalash")).toHaveLength(0);
     search = "status=frozen_debt";
     render({ data: data({ count: 0, pages: 1, results: [] }) });
@@ -510,7 +515,9 @@ describe("ChangeList board layout (lc-up's list shape)", () => {
     render({ board: BOARD, data: data({ page: 2, page_size: 25 }) });
     expect(host.querySelector("h1")?.textContent).toBe("Talabalar");
     expect(host.querySelector("[data-list-count]")?.textContent).toBe("219");
-    expect(host.querySelector("header")?.textContent).toContain("tadan");
+    // "N tadan" sits at the foot beside the pages (lc-up), not by the title.
+    expect(host.querySelector("header")?.textContent).not.toContain("tadan");
+    expect(host.querySelector('nav[aria-label="Sahifalar"]')?.textContent).toContain("25 tadan");
     expect(host.querySelector('[data-testid="chips"]')).not.toBeNull();
     expect(host.querySelector('[role="group"][aria-label="Filtrlar"] input[aria-label="Name"]')).not.toBeNull();
     // No facet column or filter sheet: the page's filter card replaces them.
@@ -521,25 +528,35 @@ describe("ChangeList board layout (lc-up's list shape)", () => {
     expect([...host.querySelectorAll("thead th")].map((th) => th.textContent?.trim())).toEqual(["#", "Name", "Joined", "Note"]);
   });
 
-  it("changes the page size from beside the title, starting again at page 1", () => {
+  it("changes the page size from the foot, beside the pages, starting again at page 1", () => {
     search = "p=3";
     render({ board: BOARD });
-    choose(host.querySelector("header select") as HTMLSelectElement, "100");
+    choose(host.querySelector('nav[aria-label="Sahifalar"] select') as HTMLSelectElement, "100");
     const { params } = lastAddress();
     expect(params.get("ps")).toBe("100");
     expect(params.get("p")).toBeNull();
   });
 
-  it("keeps the list's other filters after the board's own, folded behind More filters on a phone", () => {
-    render({ board: { ...BOARD, moreFilters: <input aria-label="Signed in" />, moreActive: 1 } });
+  it("keeps the list's other filters after the board's own, behind Filtrlar (lc-up's one row of fields)", () => {
+    render({ board: { ...BOARD, moreFilters: <input aria-label="Signed in" /> } });
     const fold = host.querySelector("[data-more-filters]") as HTMLElement;
     expect(fold.querySelector('input[aria-label="Signed in"]')).not.toBeNull();
-    expect(fold.className).toContain("max-md:hidden");
-    const toggle = buttons("Ko'proq filtr (1)")[0];
+    expect(fold.hidden).toBe(true);
+    const toggle = buttons("Filtrlar")[0];
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     click(toggle);
-    expect(fold.className).not.toContain("max-md:hidden");
-    expect(buttons("Kamroq filtr")[0].getAttribute("aria-expanded")).toBe("true");
+    expect(fold.hidden).toBe(false);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    // The board's own fields stay in the row, before the button.
+    const row = toggle.parentElement!;
+    expect(row.querySelector('input[aria-label="Name"]')).not.toBeNull();
+    expect(row.contains(fold)).toBe(false);
+  });
+
+  it("opens Filtrlar from the start while one of its filters is set, and counts them", () => {
+    render({ board: { ...BOARD, moreFilters: <input aria-label="Signed in" />, moreActive: 1 } });
+    expect((host.querySelector("[data-more-filters]") as HTMLElement).hidden).toBe(false);
+    expect(buttons("Filtrlar (1)")[0].getAttribute("aria-expanded")).toBe("true");
   });
 
   it("a failed load is an alert with Retry above nothing — the filter card stays", () => {
@@ -558,9 +575,11 @@ describe("ChangeList board layout (lc-up's list shape)", () => {
     render({ board: { ...BOARD, narrowed: true, onClear, emptyDetail: "Teacher “Vali” is on." }, data: data({ results: [], count: 0 }) });
     expect(text()).toContain("Ma'lumot topilmadi");
     expect(text()).toContain("Teacher “Vali” is on.");
-    expect(host.querySelector("table")).toBeNull();
+    // The table keeps its head; the red row says it (lc-up).
+    expect([...host.querySelectorAll("thead th")].map((th) => th.textContent?.trim())).toEqual(["#", "Name", "Joined", "Note"]);
+    expect(host.querySelector("tbody tr[data-empty-row]")?.textContent).toContain("Ma'lumot topilmadi");
     const clears = buttons("Tozalash");
-    expect(clears).toHaveLength(2); // the filter card's and the empty state's
+    expect(clears).toHaveLength(2); // the filter card's and the empty row's
     click(clears[1]);
     expect(onClear).toHaveBeenCalled();
   });
@@ -624,5 +643,25 @@ describe("ChangeList in the builder", () => {
     expect(host.querySelector('input[type="search"]')?.getAttribute("placeholder")).toBe("Search questions");
     expect(text()).toContain("219 questions");
     expect(link("All")?.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("keeps the builder's empty card, not the admin console's red row", () => {
+    act(() =>
+      root.render(
+        <ConsoleLangProvider lang="en">
+          <ChangeList<Row>
+            title="Questions"
+            noun={{ singular: "question", plural: "questions" }}
+            columns={COLUMNS}
+            data={data({ count: 0, pages: 1, results: [] })}
+            loading={false}
+            error={false}
+            onRetry={vi.fn()}
+          />
+        </ConsoleLangProvider>,
+      ),
+    );
+    expect(host.querySelector("[data-empty-row]")).toBeNull();
+    expect(host.querySelector("[data-empty]")?.textContent).toContain("No questions match");
   });
 });

@@ -13,8 +13,8 @@ const HOUR_PX = 136;
 /** The board's 13:00–20:00 at 136 px an hour; a day widened by an early or late lesson narrows its hours (to 88 px)
  * so the whole day still fits a desktop card instead of hiding the afternoon behind a sideways scroll. */
 const hourPx = (hours: number) => Math.max(88, Math.min(HOUR_PX, Math.floor((7 * HOUR_PX) / hours)));
-/** One lane of a room's row: a card and the gap above it. */
-const LANE = 96;
+/** One lane of a room's row: a card and the gap above it (four lines: the state pill has a line of its own). */
+const LANE = 112;
 const GAP = 8;
 
 function LessonCard({ p, delay }: { p: PlacedLesson; delay: number }) {
@@ -53,11 +53,13 @@ function LessonCard({ p, delay }: { p: PlacedLesson; delay: number }) {
         <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-medium leading-4 text-ms-fg-2 tabular-nums">
           <span>{time}</span>
           <span aria-hidden="true">·</span>
-          <span>{students}</span>
-          <Badge tone={st.tone} className="ml-auto">
-            {st.label}
-          </Badge>
+          <span className="truncate">{students}</span>
         </span>
+        {/* The state pill has its own line, so it is never cut off beside the time (a two-hour card is ~150–200 px at
+            1440: "Keyingi", "Belgilanmagan" were clipped). */}
+        <Badge tone={st.tone} className="max-w-full self-start">
+          {st.label}
+        </Badge>
       </Link>
     </li>
   );
@@ -113,7 +115,8 @@ export function RoomTimeline({ lessons, isToday }: { lessons: readonly LessonRow
           {ticks.map((t, i) => (
             <span
               key={t}
-              className={`absolute top-[11px] text-[12.5px] font-semibold leading-[18px] text-ms-fg-2 tabular-nums ${
+              // The hours sit in the head's lower half; the red "now" label has the upper half, so it never covers one.
+              className={`absolute top-[19px] text-[12.5px] font-semibold leading-[18px] text-ms-fg-2 tabular-nums ${
                 i === 0 ? "pl-1.5" : i === ticks.length - 1 ? "-translate-x-full pr-1.5" : "-translate-x-1/2"
               }`}
               style={{ left: `${pct(t, axis)}%` }}
@@ -124,7 +127,7 @@ export function RoomTimeline({ lessons, isToday }: { lessons: readonly LessonRow
           {showNow ? (
             <span
               data-now-label
-              className="absolute top-1 z-[2] -translate-x-1/2 rounded-[5px] bg-ms-critical px-1.5 text-[11px] font-bold leading-4 text-white tabular-nums"
+              className="absolute top-0.5 z-[2] -translate-x-1/2 rounded-[5px] bg-ms-critical px-1.5 text-[11px] font-bold leading-4 text-white tabular-nums"
               style={{ left: `${nowLeft}%` }}
             >
               {clock(now)}

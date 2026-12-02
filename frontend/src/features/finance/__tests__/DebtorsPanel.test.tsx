@@ -170,7 +170,7 @@ describe("the debtors list", () => {
     expect(rows[1]).toContain("Malika Saidova");
     expect(rows[2]).toContain("Bobur Aliev");
     expect(rows[0].startsWith("1")).toBe(true);
-    expect(host.textContent).toContain("Jami: 1 600 000 so'm · 3 ta talaba");
+    expect(host.textContent).toContain("Jami: 1,600,000 so'm · 3 ta talaba");
   });
 
   it("counts students, and how many of them are in no group", async () => {
@@ -178,14 +178,15 @@ describe("the debtors list", () => {
     const glance = host.querySelector('section[aria-label="Qarz qisqacha"]')!.textContent ?? "";
     expect(glance).toContain("Qarzdor talabalar3");
     expect(glance).toContain("1 tasi guruhsiz");
-    expect(glance).toMatch(/Jami qarz1 600 000\s*so'm/);
+    expect(glance).toMatch(/Jami qarz1,600,000\s*so'm/);
     expect(glance).toContain("Qarz uchun muzlatilgan1");
   });
 
   it("shows a balance as a signed number in a critical cell, with no words beside it", async () => {
     await mount(<DebtorsPanel />, [AZIZ]);
-    expect(byText("th", "Balans, so'm")).toBeTruthy();
-    const cell = byText("td", `${MINUS}900 000`);
+    // lc-up's "−900,000 so'm": the unit after the number in the cell, the head just "Balans".
+    expect(byText("th", "Balans")).toBeTruthy();
+    const cell = byText("td", `${MINUS}900,000 so'm`);
     expect(cell.getAttribute("data-verdict")).toBe("critical");
     expect(tableText()[0]).not.toMatch(/Qarzi bor|To'langan|Qarzda|Oldindan/);
   });
@@ -216,7 +217,7 @@ describe("the debtors list", () => {
     await mount(<DebtorsPanel />, [AZIZ, MALIKA]);
     const cards = [...host.querySelectorAll('ul[aria-label="Qarzdor talabalar"] > li')];
     expect(cards).toHaveLength(2);
-    expect(cards[0].textContent).toContain(`${MINUS}900 000`);
+    expect(cards[0].textContent).toContain(`${MINUS}900,000`);
     expect(cards[1].textContent).toContain("Guruhsiz");
   });
 });
@@ -235,7 +236,7 @@ describe("filters", () => {
     await click(byText("button", "Tozalash"));
     await choose("Guruh", "Senior G5 | English");
     expect(tableText()).toHaveLength(1);
-    expect(host.textContent).toContain("Jami: 300 000 so'm · 1 ta talaba");
+    expect(host.textContent).toContain("Jami: 300,000 so'm · 1 ta talaba");
 
     await click(byText("button", "Tozalash"));
     await choose("O'qituvchi", "Vali Karimov");
@@ -265,7 +266,11 @@ describe("filters", () => {
   it("says so when nothing matches, apart from nobody owing", async () => {
     await mount(<DebtorsPanel />, [AZIZ]);
     await type("Ism", "nobody like this");
-    expect(host.textContent).toContain("Filtrlarga mos qarzdor topilmadi");
+    // lc-up's empty list: the table's head stays, with one red row.
+    const empty = host.querySelector("table tbody tr[data-empty-row]");
+    expect(empty?.textContent).toContain("Ma'lumot topilmadi");
+    expect(empty?.textContent).toContain("Ko'proq talabani ko'rish uchun filtrni tozalang.");
+    expect(host.querySelector("table thead")?.textContent).toContain("Talaba");
     expect(host.textContent).not.toContain("Qarzdorlar yo'q");
   });
 

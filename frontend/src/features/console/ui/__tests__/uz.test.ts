@@ -1,6 +1,6 @@
 /**
  * The admin console's Uzbek words for dates, weekdays, money and counts (PLAN console-uz, 2026-12-02): lc-up's own
- * forms — "1-dekabr, 2026", "Du Se Ch Pa Ju Sh Ya", "35 000 so'm", "588 ta talaba".
+ * forms — "1-dekabr, 2026", "Du Se Ch Pa Ju Sh Ya", "35,000 so'm", "588 ta talaba".
  */
 import { describe, expect, it } from "vitest";
 
@@ -75,13 +75,13 @@ describe("weekdays", () => {
 });
 
 describe("money and numbers", () => {
-  it("groups digits by spaces and puts so'm after", () => {
-    expect(uzMoney(35000)).toBe("35 000 so'm");
+  it("groups digits by commas, as lc-up does, and puts so'm after", () => {
+    expect(uzMoney(35000)).toBe("35,000 so'm");
     expect(uzMoney(0)).toBe("0 so'm");
-    expect(uzMoney(1250000)).toBe("1 250 000 so'm");
-    expect(uzMoney(-153846)).toBe("−153 846 so'm");
+    expect(uzMoney(1250000)).toBe("1,250,000 so'm");
+    expect(uzMoney(-153846)).toBe("−153,846 so'm");
     expect(uzNumber(588)).toBe("588");
-    expect(uzNumber(135500000)).toBe("135 500 000");
+    expect(uzNumber(135500000)).toBe("135,500,000");
   });
 
   it("groups exactly as the console's signed balances do", () => {
@@ -100,6 +100,6 @@ describe("uzCount", () => {
     expect(uzCount(588, "talaba")).toBe("588 ta talaba");
     expect(uzCount(1, "guruh")).toBe("1 ta guruh");
     expect(uzCount(0, "to'lov")).toBe("0 ta to'lov");
-    expect(uzCount(12500, "SMS")).toBe("12 500 ta SMS");
+    expect(uzCount(12500, "SMS")).toBe("12,500 ta SMS");
   });
 });

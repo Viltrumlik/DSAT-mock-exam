@@ -4,7 +4,7 @@ import { type ButtonHTMLAttributes } from "react";
 import { formatApiErrorForToast } from "@/lib/apiError";
 import { cn } from "@/lib/cn";
 import { Icon } from "@/components/ui/Icon";
-import { Badge, CourseTag, StatTile, buttonClass, courseLevelOf, signedAmount, uzCount, uzDate, uzMonth } from "@/features/console/ui";
+import { Badge, CourseTag, EmptyRow, StatTile, buttonClass, courseLevelOf, signedAmount, uzCount, uzDate, uzMonth } from "@/features/console/ui";
 import { ChartFrame, ShareBars } from "@/features/console/graphics";
 import type { MonthPayment } from "./financeApi";
 import { useFinanceSummary, useMonthPayments } from "./financeHooks";
@@ -27,10 +27,10 @@ import { useFinanceSummary, useMonthPayments } from "./financeHooks";
 // colour and `nowrap` (both inherit), a cell only adds what differs. Cell edges, the header's line, row heights and
 // the row hover are the stylesheet's (every admin table is ruled), so none is set here.
 
-/** The unit, in every money column's head: "Balans, so'm". The glossary's ASCII apostrophe, as lc-up writes it. */
+/** The unit, after an amount: "1,250,000 so'm". The glossary's ASCII apostrophe, as lc-up writes it. */
 export const SOM = "so'm";
 
-/** "1 250 000 so'm" — an amount in a sentence. In a table the column says the unit and the cell has the number. */
+/** "1,250,000 so'm" — an amount as lc-up writes it, in a sentence and in a table's cell alike (owner 2026-12-02). */
 export function som(amount: number): string {
   return `${signedAmount(amount)} ${SOM}`;
 }
@@ -40,6 +40,8 @@ export function som(amount: number): string {
 export const BOX = "relative rounded-ms-card border border-ms-border bg-ms-card";
 export const CAPTION = "border-b border-ms-border px-4 py-3 text-[15px] font-semibold text-ms-fg";
 export const TABLE = "w-full whitespace-nowrap text-ms-fg";
+/** A list's table (Qarzdorlar, To'lovlar, Xarajatlar, Kassa): lc-up's row strips in the admin console (`globals.css`). */
+export const LIST_TABLE = `${TABLE} ms-strips`;
 const TH_BASE = "px-3 first:pl-4 last:pr-4";
 export const TH = `${TH_BASE} text-left`;
 export const TH_R = `${TH_BASE} text-right`;
@@ -67,10 +69,10 @@ export function Clipped({ text, width = "max-w-[14rem]" }: { text: string; width
 }
 
 /** A group as lc-up names it, in its course's hue (the level from the class, else the name's first word). */
-export function GroupTag({ name, level }: { name: string; level?: string | null }) {
+export function GroupTag({ name, level, width = "max-w-[16rem]" }: { name: string; level?: string | null; width?: string }) {
   if (!name) return <span className="text-ms-fg-3">—</span>;
   return (
-    <CourseTag level={courseLevelOf(level, name)} size="sm" title={name} className="max-w-[16rem]">
+    <CourseTag level={courseLevelOf(level, name)} size="sm" title={name} className={width}>
       {name}
     </CourseTag>
   );
@@ -344,15 +346,6 @@ export function PaymentsPanel({ month }: { month: string }) {
   const q = useMonthPayments(month);
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <LoadError error={q.error} onRetry={() => void q.refetch()} />;
-  if (!q.data.length) {
-    return (
-      <p className={cn(BOX, "px-4 py-4 text-[14px] text-ms-fg-3")}>
-        {capitalized(monthLabel(month))} uchun to&apos;lovlar yo&apos;q. To&apos;lov lc-up&apos;da yozilib, keyingi sinxronlash olib
-        kelganda shu yerda ko&apos;rinadi.
-      </p>
-    );
-  }
-
   const rows = [...q.data].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   const paid = rows.filter((p) => p.kind === "payment").reduce((sum, p) => sum + p.amount, 0);
   const refunded = rows.filter((p) => p.kind === "refund").reduce((sum, p) => sum + Math.abs(p.amount), 0);
@@ -377,7 +370,7 @@ export function PaymentsPanel({ month }: { month: string }) {
         {SOM}
       </p>
       <div className={cn(BOX, "overflow-x-auto")}>
-        <table className={TABLE}>
+        <table className={LIST_TABLE}>
           <caption className="sr-only">To&apos;lovlar, {monthLabel(month)}</caption>
           <thead>
             <tr>
@@ -386,14 +379,20 @@ export function PaymentsPanel({ month }: { month: string }) {
               <th scope="col" className={TH}>Guruh</th>
               <th scope="col" className={TH}>To&apos;lov usuli</th>
               <th scope="col" className={TH}>Turi</th>
-              <th scope="col" className={TH_R}>Summa, {SOM}</th>
+              <th scope="col" className={TH_R}>Summa</th>
             </tr>
           </thead>
           <tbody>
+            {rows.length === 0 ? (
+              <EmptyRow
+                colSpan={6}
+                detail={`${capitalized(monthLabel(month))} uchun to'lovlar yo'q. To'lov lc-up'da yozilib, keyingi sinxronlash olib kelganda shu yerda ko'rinadi.`}
+              />
+            ) : null}
             {rows.map((p) => (
               <tr key={p.id} className={TR}>
                 <td className={cn(TD, "tabular-nums")}>{day(p.date)}</td>
-                <td className={cn(TD, "font-medium")}>{p.student || "—"}</td>
+                <td className={cn(TD, "font-medium")}>{p.student ? <span data-name-link>{p.student}</span> : "—"}</td>
                 <td className={TD}>
                   <GroupTag name={p.group} />
                 </td>
@@ -405,7 +404,7 @@ export function PaymentsPanel({ month }: { month: string }) {
                   className={cn(TD_R, "font-semibold")}
                   data-verdict={p.kind === "payment" ? "positive" : p.kind === "refund" ? "attention" : undefined}
                 >
-                  {signedAmount(signed(p))}
+                  {som(signed(p))}
                 </td>
               </tr>
             ))}

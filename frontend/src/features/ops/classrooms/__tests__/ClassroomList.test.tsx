@@ -128,8 +128,8 @@ describe("the Groups list", () => {
     const heads = [...host.querySelectorAll("thead th")].map((th) => th.textContent?.trim());
     expect(heads).toEqual(["#", "Guruh", "Vaqt", "Kurs · xona", "Kunlar", "O'tilgan darslar", "Boshlangan", "Amallar"]);
     const [paired, own] = rows().map((tr) => tr.textContent ?? "");
-    expect(paired).toContain("Foundation G14 · Math · Bekzod");
-    expect(paired).toContain("oyiga 500 000 so'm");
+    expect(paired).toContain("Foundation G14 | Math | Bekzod");
+    expect(paired).toContain("oyiga 500,000 so'm");
     expect(paired).toContain("14:00–16:00");
     expect(paired).toContain("Foundation Math");
     expect(paired).toContain("302-xona");
@@ -141,7 +141,7 @@ describe("the Groups list", () => {
     expect(own).not.toContain("demo");
     expect(paired).toContain("6-noyabr, 2026");
     // A class without lc-up's name gets its subject; no course length, no lessons figure; archived says so.
-    expect(own).toContain("Own class · English");
+    expect(own).toContain("Own class | English");
     expect(own).toContain("Arxivlangan");
     expect(own).toContain("SePaSh");
     expect(rows()[0].querySelector('[data-lessons-tone="late"]')).not.toBeNull();
@@ -152,7 +152,7 @@ describe("the Groups list", () => {
     await renderList("lcup=paired");
     const link = host.querySelector("tbody a") as HTMLAnchorElement;
     expect(link.getAttribute("href")).toBe("/ops/classrooms/45?_changelist_filters=lcup%3Dpaired");
-    expect(link.textContent).toBe("Foundation G14 · Math · Bekzod");
+    expect(link.textContent).toBe("Foundation G14 | Math | Bekzod");
   });
 
   it("asks the server with the filters in the address, the board's own too", async () => {

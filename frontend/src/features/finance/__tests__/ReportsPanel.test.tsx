@@ -101,12 +101,12 @@ describe("ReportsPanel", () => {
     expect(params.from.endsWith("-01")).toBe(true);
     const text = host.textContent ?? "";
     expect(text).toContain("Kirim");
-    expect(text).toContain("660 000");
+    expect(text).toContain("660,000");
     expect(text).toContain("2 ta to'lov");
-    expect(text).toContain("−3 390 000"); // the net, below zero
+    expect(text).toContain("−3,390,000"); // the net, below zero
     expect(text).toContain("Chiqim xarajat turlari bo'yicha");
     expect(text).toContain("Rent");
-    expect(text).toContain("923 000");
+    expect(text).toContain("923,000");
     expect(text).toContain("Bu davrdagi tuzatishlar (yuqorida hisoblanmagan)");
     expect(text).toContain("To'langan o'rindagi talabalar, har kuni");
     expect(text).toContain("1 ta talaba qarzdor");

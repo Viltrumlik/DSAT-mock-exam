@@ -44,11 +44,12 @@ function dayHeading(day: string): string {
 
 function Recipient({ m }: { m: SmsMessage }) {
   return (
-    <span className="flex max-w-[16rem] flex-col leading-tight">
+    <span className="flex max-w-[14rem] flex-col leading-tight">
       {m.user ? (
         <Link
           href={`/ops/students/${m.user.id}?tab=sms`}
           onClick={(e) => e.stopPropagation()}
+          data-name-link
           className="truncate font-medium text-ms-fg hover:underline"
         >
           {m.user.name}
@@ -80,7 +81,8 @@ const COLUMNS: ChangeListColumn<SmsMessage>[] = [
     key: "text",
     label: "Matn",
     render: (m) => (
-      <span title={m.text} className="block max-w-[14rem] truncate text-ms-fg-3">
+      // 12rem: the journal fits 1440 px without a sideways scroll; the whole text is on hover and in the drawer.
+      <span title={m.text} className="block max-w-[12rem] truncate text-ms-fg-3">
         {m.text}
       </span>
     ),

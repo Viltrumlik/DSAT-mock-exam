@@ -45,7 +45,7 @@ export { EXIT_MS, prefersReducedMotion, usePresence } from "./presence";
 export { SearchField } from "./SearchField";
 export { OptionRow, Select, nextEnabled, typeAhead, type ListOption } from "./Select";
 export { Sheet } from "./Sheet";
-export { EmptyState, ErrorState, LoadingState } from "./States";
+export { EmptyRow, EmptyState, ErrorState, LoadingState } from "./States";
 export { TabPanel, Tabs, useTabParam, type TabItem } from "./Tabs";
 export { Tooltip } from "./Tooltip";
 export { ConsoleLangProvider, useConsoleLang, type ConsoleLang } from "./lang";

@@ -320,7 +320,7 @@ function Frame({
       <ShortcutsDialog sections={uz ? categories.map((c) => ({ letter: c.letter, label: c.label })) : undefined} />
 
       {lcup ? (
-        <LcupRail label={uz ? `${config.crumb} bo'limlari` : `${config.crumb} sections`} categories={categories} pathname={pathname} activeHref={activeHref} counts={counts} />
+        <LcupRail label={uz ? `${config.crumb} bo'limlari` : `${config.crumb} sections`} categories={categories} pathname={pathname} activeHref={activeHref} />
       ) : (
         <Sidebar
           config={config}

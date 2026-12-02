@@ -45,14 +45,14 @@ export function monthShort(month: string): string {
   return name ? name.charAt(0).toUpperCase() + name.slice(1) : month;
 }
 
-/** A teacher's surname for a group's title ("Foundation G13 · Math · Aliyev"): the last word of the display name. */
+/** A teacher's surname for a group's title ("Foundation G13 | Math | Aliyev"): the last word of the display name. */
 export function teacherSurname(name: string | null | undefined): string {
   const words = String(name ?? "").trim().split(/\s+/).filter(Boolean);
   return words.length ? words[words.length - 1] : "";
 }
 
-/** "Foundation G13 · Math · Aliyev": the group's name and its teacher's surname, as lc-up titles a group. */
+/** "Foundation G13 | Math | Aliyev": the group's name and its teacher's surname, as lc-up titles a group. */
 export function groupTitle(name: string, teacher: string | null | undefined): string {
   const surname = teacherSurname(teacher);
-  return surname ? `${name} · ${surname}` : name;
+  return surname ? `${name} | ${surname}` : name;
 }

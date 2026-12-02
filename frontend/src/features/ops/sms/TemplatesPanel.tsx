@@ -178,7 +178,8 @@ export function TemplatesPanel() {
                     <td className={`${TD} text-[12px]`}>{slotsSummary(t)}</td>
                     <td className={`${TD} text-right tabular-nums`}>{t.parts}</td>
                     <td className={`${TD} text-right tabular-nums`}>{t.used_count}</td>
-                    <td className={`${TD} whitespace-nowrap`}>{t.last_used_at ? dateTime(t.last_used_at) : "—"}</td>
+                    {/* Wraps after the date, so the table fits 1440 px without a sideways scroll. */}
+                    <td className={`${TD} min-w-[7.5rem]`}>{t.last_used_at ? dateTime(t.last_used_at) : "—"}</td>
                     <td className={`${TD} space-y-1 text-[12px]`}>
                       {t.ascii ? null : (
                         <span

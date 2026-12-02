@@ -150,16 +150,17 @@ describe("/ops/students", () => {
 
   it("writes a balance as a signed number only, tinted by its verdict", async () => {
     await renderPage();
-    const owes = cell("Aziz Tursunov", "Balans, so'm");
-    expect(owes.textContent?.trim()).toBe("−250 000");
+    // lc-up's "−250,000 so'm": the unit after the number, not in the head.
+    const owes = cell("Aziz Tursunov", "Balans");
+    expect(owes.textContent?.trim()).toBe("−250,000 so'm");
     expect(owes.getAttribute("data-verdict")).toBe("critical");
     // In credit: the number, green — never "Paid" or "Ahead".
-    const credit = cell("Malika Karimova", "Balans, so'm");
-    expect(credit.textContent?.trim()).toBe("120 000");
+    const credit = cell("Malika Karimova", "Balans");
+    expect(credit.textContent?.trim()).toBe("120,000 so'm");
     expect(credit.getAttribute("data-verdict")).toBe("positive");
     expect(host.textContent).not.toMatch(/\b(Owes|Paid|Ahead|Qarzi bor|To'langan)\b/);
     // Not linked at all: nothing to say.
-    expect(cell("Bekzod Rahimov", "Balans, so'm").getAttribute("data-verdict")).toBeNull();
+    expect(cell("Bekzod Rahimov", "Balans").getAttribute("data-verdict")).toBeNull();
   });
 
   it("shows the groups as tags and an account freeze in words under the name", async () => {

@@ -60,7 +60,8 @@ import {
 const BOX = "relative rounded-ms-card bg-ms-card shadow-ms-1";
 const CAPTION_TEXT = "text-ms-over text-ms-fg-3";
 const CAPTION = `border-b border-ms-line px-5 py-3 ${CAPTION_TEXT}`;
-const TABLE = "w-full border-separate border-spacing-0 whitespace-nowrap text-[14px] text-ms-fg";
+// `ms-strips`: lc-up's row strips in the admin console (globals.css).
+const TABLE = "ms-strips w-full border-separate border-spacing-0 whitespace-nowrap text-[14px] text-ms-fg";
 const TH_BASE = "h-10 border-b border-ms-border bg-ms-card px-3 text-[13px] font-medium text-ms-fg-3 first:pl-5 last:pr-5";
 const TH = `${TH_BASE} text-left`;
 const TH_R = `${TH_BASE} text-right`;
@@ -1060,11 +1061,12 @@ export function TrialStudentsPanel() {
             <td className={cn(TD, "font-medium")}>
               {row.student ? <Link href={`/ops/students/${row.student.id}`} className={PERSON_LINK}>{row.name}</Link> : row.name}
             </td>
-            <td className={TD}>{row.classroom.name}</td>
+            {/* The group and the state wrap, so the list fits 1440 px with its two buttons (no sideways scroll). */}
+            <td className={cn(TD, "min-w-[10rem] whitespace-normal")}>{row.classroom.name}</td>
             <td className={TD}>{row.teachers.join(", ") || "—"}</td>
             <td className={TD}>{row.since ?? "—"}</td>
             <td className={TD_R}>{row.lessons}</td>
-            <td className={cn(TD, TRIAL_STATE[row.state].tone)}>
+            <td className={cn(TD, "min-w-[9rem] whitespace-normal", TRIAL_STATE[row.state].tone)}>
               {TRIAL_STATE[row.state].label}
               {row.state === "came" && row.first_lesson ? ` (${row.first_lesson})` : ""}
             </td>

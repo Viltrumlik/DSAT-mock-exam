@@ -9,7 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import {
   Checkbox,
   CourseTag,
-  EmptyState,
+  EmptyRow,
   Pagination,
   SearchField,
   Tabs,
@@ -35,6 +35,7 @@ import {
   type LeftStudentRow,
   type StudentQuery,
 } from "./archiveApi";
+import { ARCHIVE_TAB_IDS, ARCHIVE_TAB_LABEL, type ArchiveTab } from "./archiveTabs";
 
 /**
  * /ops/archive (lc-up structure canvas, Archive board, owner 22 Nov 2026): lc-up's Arxiv — the students who left a
@@ -45,8 +46,7 @@ import {
  * deleted payments and expenses.
  */
 
-type ArchiveTab = "students" | "groups";
-const TABS: readonly ArchiveTab[] = ["students", "groups"];
+const TABS = ARCHIVE_TAB_IDS;
 const PAGE_SIZES = [25, 50, 100] as const;
 const SOM = "so'm";
 
@@ -166,18 +166,10 @@ function StudentsTab({ onTotals }: { onTotals: (t: ArchiveTotals) => void }) {
         <Loading />
       ) : q.error || !data ? (
         <LoadFailed error={q.error} onRetry={() => void q.refetch()} />
-      ) : data.results.length === 0 ? (
-        <div className={CARD}>
-          {filtered ? (
-            <EmptyState title="Bu filtrlarga mos talaba topilmadi" detail="Ko'proq talabani ko'rish uchun filtrni tozalang." />
-          ) : (
-            <EmptyState icon="archive" title="Hali hech kim guruhdan chiqmagan" detail="Talabaning guruhdagi o'rni tugagach, u shu yerda paydo bo'ladi." />
-          )}
-        </div>
       ) : (
         <div className={CARD}>
           <div className="overflow-x-auto">
-            <table className={cn("w-full whitespace-nowrap text-ms-fg", money || mayReturn ? "min-w-[920px]" : "min-w-[760px]")}>
+            <table className={cn("ms-strips w-full whitespace-nowrap text-ms-fg", money || mayReturn ? "min-w-[920px]" : "min-w-[760px]")}>
               <caption className="sr-only">Guruhdan chiqqan talabalar, eng yangisi birinchi</caption>
               <thead>
                 <tr>
@@ -187,7 +179,7 @@ function StudentsTab({ onTotals }: { onTotals: (t: ArchiveTotals) => void }) {
                   <th scope="col" className={TH}>Chiqqan sana</th>
                   {money ? (
                     <th scope="col" className={cn(TH, "text-right")} title="Bugungi lc-up balansi: chiqqan kundagi balans saqlanmaydi.">
-                      Hozirgi balans, {SOM}
+                      Hozirgi balans
                     </th>
                   ) : null}
                   {mayReturn ? (
@@ -198,12 +190,18 @@ function StudentsTab({ onTotals }: { onTotals: (t: ArchiveTotals) => void }) {
                 </tr>
               </thead>
               <tbody>
+                {data.results.length === 0 ? (
+                  <EmptyRow
+                    colSpan={4 + (money ? 1 : 0) + (mayReturn ? 1 : 0)}
+                    detail={filtered ? "Ko'proq talabani ko'rish uchun filtrni tozalang." : "Talabaning guruhdagi o'rni tugagach, u shu yerda paydo bo'ladi."}
+                  />
+                ) : null}
                 {data.results.map((row) => {
                   const verdict = money ? balanceVerdict(row.balance) : undefined;
                   return (
                     <tr key={row.id}>
                       <td className={TD}>
-                        <Link href={`/ops/${row.student.section}/${row.student.id}`} prefetch={false} className="font-semibold text-ms-fg hover:text-ms-primary-text hover:underline">
+                        <Link href={`/ops/${row.student.section}/${row.student.id}`} prefetch={false} data-name-link className="font-semibold text-ms-fg hover:text-ms-primary-text hover:underline">
                           {row.student.name}
                         </Link>
                         {row.student.phone ? <div className="text-[13px] tabular-nums text-ms-fg-3">{formatPhone(row.student.phone)}</div> : null}
@@ -219,7 +217,7 @@ function StudentsTab({ onTotals }: { onTotals: (t: ArchiveTotals) => void }) {
                       </td>
                       {money ? (
                         <td className={cn(TD, "text-right font-semibold tabular-nums", verdictText(verdict))} data-verdict={verdict}>
-                          {row.balance === null || row.balance === undefined ? <span className="font-normal text-ms-fg-3">—</span> : signedAmount(row.balance)}
+                          {row.balance === null || row.balance === undefined ? <span className="font-normal text-ms-fg-3">—</span> : `${signedAmount(row.balance)} ${SOM}`}
                         </td>
                       ) : null}
                       {mayReturn ? (
@@ -284,18 +282,10 @@ function GroupsTab({ onTotals }: { onTotals: (t: ArchiveTotals) => void }) {
         <Loading />
       ) : q.error || !data ? (
         <LoadFailed error={q.error} onRetry={() => void q.refetch()} />
-      ) : data.results.length === 0 ? (
-        <div className={CARD}>
-          {query.q.trim() ? (
-            <EmptyState title="Mos arxivlangan guruh topilmadi" detail="Boshqa nom bilan qidirib ko'ring." />
-          ) : (
-            <EmptyState icon="archive" title="Arxivlangan guruh yo'q" detail="Guruh arxivlangach, shu yerda paydo bo'ladi." />
-          )}
-        </div>
       ) : (
         <div className={CARD}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] whitespace-nowrap text-ms-fg">
+            <table className="ms-strips w-full min-w-[760px] whitespace-nowrap text-ms-fg">
               <caption className="sr-only">Arxivlangan guruhlar, eng oxirgi arxivlangani birinchi</caption>
               <thead>
                 <tr>
@@ -308,6 +298,9 @@ function GroupsTab({ onTotals }: { onTotals: (t: ArchiveTotals) => void }) {
                 </tr>
               </thead>
               <tbody>
+                {data.results.length === 0 ? (
+                  <EmptyRow colSpan={6} detail={query.q.trim() ? "Boshqa nom bilan qidirib ko'ring." : "Guruh arxivlangach, shu yerda paydo bo'ladi."} />
+                ) : null}
                 {data.results.map((g) => (
                   <tr key={g.id}>
                     <td className={TD}>
@@ -350,7 +343,7 @@ function GroupsTab({ onTotals }: { onTotals: (t: ArchiveTotals) => void }) {
 
 // ── the page ─────────────────────────────────────────────────────────────
 
-const LABEL: Record<ArchiveTab, string> = { students: "Talabalar", groups: "Guruhlar" };
+const LABEL = ARCHIVE_TAB_LABEL;
 
 export function ArchivePage() {
   const [tab, setTab] = useTabParam(TABS, "students");

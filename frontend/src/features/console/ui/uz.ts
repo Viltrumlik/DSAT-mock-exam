@@ -3,7 +3,7 @@ import { signedAmount } from "./ruled";
 /**
  * The admin console's Uzbek forms for dates, weekdays, money and counts (PLAN console-uz, 2026-12-02: "to'liq admin
  * panelni o'zbek tiliga qaytaring"), written the way lc-up writes them: "1-dekabr, 2026", "Du Se Ch Pa Ju Sh Ya",
- * "35 000 so'm", "588 ta talaba". Uzbek Latin with the ASCII apostrophe (So'm, O'qituvchi), as lc-up has it.
+ * "35,000 so'm", "588 ta talaba". Uzbek Latin with the ASCII apostrophe (So'm, O'qituvchi), as lc-up has it.
  *
  * Every day is a day in Tashkent: a calendar day ("2026-12-01") is read as written, a moment (a full ISO time or a
  * `Date`) is turned into the Tashkent day it fell on.
@@ -75,12 +75,12 @@ export function uzWeekday(value: string | Date | null | undefined): string {
   return UZ_WEEKDAYS[(sunday0 + 6) % 7];
 }
 
-/** A number grouped by spaces, a true minus: 135500000 → "135 500 000". The console's one grouping (`signedAmount`). */
+/** A number grouped by commas as lc-up writes it, a true minus: 135500000 → "135,500,000". The console's one grouping (`signedAmount`). */
 export function uzNumber(n: number): string {
   return signedAmount(n);
 }
 
-/** Money as lc-up writes it: 35000 → "35 000 so'm", −153846 → "−153 846 so'm"; "" when there is no amount. */
+/** Money as lc-up writes it: 35000 → "35,000 so'm", −153846 → "−153,846 so'm"; "" when there is no amount. */
 export function uzMoney(amount: number | null | undefined): string {
   if (amount === null || amount === undefined || !Number.isFinite(amount)) return "";
   return `${signedAmount(amount)} so'm`;

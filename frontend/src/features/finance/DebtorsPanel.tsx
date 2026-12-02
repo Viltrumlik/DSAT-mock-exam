@@ -9,6 +9,7 @@ import {
   Badge,
   ChipCount,
   ConfirmDialog,
+  EmptyRow,
   EmptyState,
   Menu,
   Pagination,
@@ -25,7 +26,7 @@ import { P } from "@/features/ops/permissions";
 import { useCan } from "@/features/ops/useCan";
 import type { Debtor, DebtorGroup } from "./financeApi";
 import { useDebtors, useSetExempt } from "./financeHooks";
-import { BOX, CONTROL, GroupTag, LoadError, Loading, SOM, TABLE, TD, TD_R, TH, TH_R, TR, day, som } from "./FinancePanels";
+import { BOX, CONTROL, GroupTag, LIST_TABLE, LoadError, Loading, SOM, TD, TD_R, TH, TH_R, TR, day, som } from "./FinancePanels";
 
 /**
  * Finance › Debtors (lc-up structure canvas, Debtors and PhoneDebtors boards, owner 22 Nov 2026): every lc-up
@@ -154,10 +155,10 @@ function Groups({ d }: { d: Debtor }) {
       {rows.map((g) =>
         g.classroom_id ? (
           <Link key={g.name} href={`/ops/classrooms/${g.classroom_id}`} prefetch={false} className="rounded-ms-badge focus-visible:outline-2 focus-visible:outline-ms-ring">
-            <GroupTag name={g.name} level={g.level} />
+            <GroupTag name={g.name} level={g.level} width="max-w-[10.5rem]!" />
           </Link>
         ) : (
-          <GroupTag key={g.name} name={g.name} level={g.level} />
+          <GroupTag key={g.name} name={g.name} level={g.level} width="max-w-[10.5rem]!" />
         ),
       )}
     </span>
@@ -186,17 +187,19 @@ function rowMenu(d: Debtor, can: (...codes: string[]) => boolean, onExempt: () =
   return items;
 }
 
-function CallLink({ d, wide = false }: { d: Debtor; wide?: boolean }) {
+/** The call button; `compact` (the table's row) is the phone icon alone, its words on hover and for a screen reader. */
+function CallLink({ d, wide = false, compact = false }: { d: Debtor; wide?: boolean; compact?: boolean }) {
   const number = callNumber(d);
   if (!number) return null;
   return (
     <a
       href={`tel:${digits(number) ? `+${digits(number)}` : number}`}
       aria-label={`Qo'ng'iroq qilish: ${d.name}`}
-      className={buttonClass({ variant: "secondary", size: "sm", className: wide ? "min-w-[84px]" : undefined })}
+      title={compact ? "Qo'ng'iroq qilish" : undefined}
+      className={buttonClass({ variant: "secondary", size: "sm", square: compact, className: wide ? "min-w-[84px]" : undefined })}
     >
       <Icon name="phone" size="sm" />
-      Qo&apos;ng&apos;iroq
+      {compact ? null : <>Qo&apos;ng&apos;iroq</>}
     </a>
   );
 }
@@ -355,21 +358,9 @@ export function DebtorsPanel() {
         </div>
       </div>
 
-      {rows.length === 0 ? (
-        <div className={BOX}>
-          <EmptyState
-            title="Filtrlarga mos qarzdor topilmadi"
-            detail="Ko'proq talabani ko'rish uchun filtrni tozalang."
-            action={
-              <button type="button" onClick={() => set(NO_FILTERS)} className={buttonClass({ variant: "secondary", size: "sm" })}>
-                Tozalash
-              </button>
-            }
-          />
-        </div>
-      ) : (
-        <>
+      <>
           {/* Phone (PhoneDebtors board): a card per student; the table needs the width. */}
+          {rows.length === 0 ? <p className="py-6 text-center text-[14px] text-ms-critical md:hidden">Ma&apos;lumot topilmadi</p> : null}
           <ul aria-label="Qarzdor talabalar" className="flex flex-col gap-2 md:hidden">
             {shown.map((d) => (
               <DebtorCard key={debtorKey(d)} d={d} menu={rowMenu(d, can, () => setExempting(d), () => unexempt(d))} busy={setExempt.isPending} />
@@ -378,7 +369,8 @@ export function DebtorsPanel() {
 
           <div className={cn(BOX, "hidden md:block")}>
             <div className="overflow-x-auto">
-              <table className={cn(TABLE, "min-w-[1040px]")}>
+              {/* lc-up's strips; fits 1440 px (owner 2026-12-02): the teachers and the status wrap, the call is an icon. */}
+              <table className={cn(LIST_TABLE, "min-w-[900px]")}>
                 <caption className="sr-only">Qarzdor talabalar, eng katta qarz birinchi</caption>
                 <thead>
                   <tr>
@@ -387,7 +379,7 @@ export function DebtorsPanel() {
                     <th scope="col" className={TH}>Telefon</th>
                     <th scope="col" className={TH}>Guruh</th>
                     <th scope="col" className={TH}>O&apos;qituvchi</th>
-                    <th scope="col" className={TH_R}>Balans, {SOM}</th>
+                    <th scope="col" className={TH_R}>Balans</th>
                     <th scope="col" className={TH}>Oxirgi to&apos;lov</th>
                     <th scope="col" className={TH}>Holat</th>
                     <th scope="col" className={cn(TH, "w-0")}>
@@ -396,6 +388,17 @@ export function DebtorsPanel() {
                   </tr>
                 </thead>
                 <tbody>
+                  {rows.length === 0 ? (
+                    <EmptyRow
+                      colSpan={9}
+                      detail="Ko'proq talabani ko'rish uchun filtrni tozalang."
+                      action={
+                        <button type="button" onClick={() => set(NO_FILTERS)} className={buttonClass({ variant: "secondary", size: "sm" })}>
+                          Tozalash
+                        </button>
+                      }
+                    />
+                  ) : null}
                   {shown.map((d, i) => {
                     const href = personHref(d);
                     const menu = rowMenu(d, can, () => setExempting(d), () => unexempt(d));
@@ -404,7 +407,7 @@ export function DebtorsPanel() {
                         <td className={cn(TD_R, "text-ms-fg-3")}>{(at - 1) * pageSize + i + 1}</td>
                         <td className={TD}>
                           {href ? (
-                            <Link href={href} prefetch={false} className="font-semibold text-ms-fg hover:text-ms-primary-text hover:underline">
+                            <Link href={href} prefetch={false} data-name-link className="font-semibold text-ms-fg hover:text-ms-primary-text hover:underline">
                               {d.name}
                             </Link>
                           ) : (
@@ -418,7 +421,7 @@ export function DebtorsPanel() {
                         </td>
                         <td className={cn(TD, "text-ms-fg-2")}>
                           {d.teachers.length ? (
-                            <span title={d.teachers.join(", ")} className="block max-w-[11rem] truncate">
+                            <span title={d.teachers.join(", ")} className="line-clamp-2 min-w-[7rem] max-w-[11rem] whitespace-normal">
                               {d.teachers.join(", ")}
                             </span>
                           ) : (
@@ -426,15 +429,15 @@ export function DebtorsPanel() {
                           )}
                         </td>
                         <td className={cn(TD_R, "font-semibold text-ms-critical-fg")} data-verdict="critical">
-                          {signedAmount(-d.debt)}
+                          {som(-d.debt)}
                         </td>
                         <td className={cn(TD, "tabular-nums")}>{day(d.last_payment_on)}</td>
-                        <td className={TD}>
+                        <td className={cn(TD, "whitespace-normal")}>
                           <StatusBadges d={d} />
                         </td>
                         <td className={TD}>
                           <span className="flex items-center justify-end gap-1">
-                            <CallLink d={d} />
+                            <CallLink d={d} compact />
                             {menu.length ? <Menu label={`Amallar: ${d.name}`} items={menu} disabled={setExempt.isPending} /> : null}
                           </span>
                         </td>
@@ -474,8 +477,7 @@ export function DebtorsPanel() {
               </button>
             </div>
           ) : null}
-        </>
-      )}
+      </>
 
       {setExempt.error && !exempting ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-4 py-3 text-[14px]">

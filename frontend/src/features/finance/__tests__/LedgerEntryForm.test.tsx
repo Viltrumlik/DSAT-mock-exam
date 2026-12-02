@@ -217,7 +217,7 @@ describe("entering money", () => {
     await open();
     await click(ENTER.payment);
     await type("Summa", "500000");
-    expect(document.body.textContent).toContain("Saqlangandan keyingi balans: 200 000 so'm");
+    expect(document.body.textContent).toContain("Saqlangandan keyingi balans: 200,000 so'm");
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -226,7 +226,7 @@ describe("entering money", () => {
     await open();
     await click(ENTER.refund);
     await type("Summa", "100000");
-    expect(document.body.textContent).toContain("Saqlangandan keyingi balans: −400 000 so'm");
+    expect(document.body.textContent).toContain("Saqlangandan keyingi balans: −400,000 so'm");
     await click(SAVE.refund);
     expect(post.mock.calls[0][1]).toMatchObject({ kind: "refund", amount: 100000 });
   });
@@ -255,7 +255,7 @@ describe("entering money", () => {
     await type("Summa", "5000");
     await type("Yo'nalish", "-1");
     await type("Sabab", "Typed wrong in October");
-    expect(document.body.textContent).toContain("Saqlangandan keyingi balans: −305 000 so'm");
+    expect(document.body.textContent).toContain("Saqlangandan keyingi balans: −305,000 so'm");
     await click(SAVE.adjust);
     expect(post.mock.calls[0][1]).toMatchObject({ kind: "adjust", amount: -5000, method: "", note: "Typed wrong in October" });
   });
@@ -379,14 +379,14 @@ describe("a personal price", () => {
     const changes = [{ at: "2026-12-03T10:00:00+05:00", old_price: null, new_price: 400000, reason: "Agreed with the family", by: "boss" }];
     await open(account({ seats: [{ ...SEAT, personal_price: 400000, price_changes: changes }] }));
     const text = document.body.textContent ?? "";
-    expect(text).toContain("oyiga 400 000 so'm, shaxsiy narx (guruh narxi 500 000 so'm)");
+    expect(text).toContain("oyiga 400,000 so'm, shaxsiy narx (guruh narxi 500,000 so'm)");
     expect(text).toContain("boss");
     expect(text).toContain("Agreed with the family");
   });
 
   it("says a grant is a grant", async () => {
     await open(account({ seats: [{ ...SEAT, personal_price: 0 }] }));
-    expect(document.body.textContent).toContain("Grant, hech narsa olinmaydi (guruh narxi 500 000 so'm)");
+    expect(document.body.textContent).toContain("Grant, hech narsa olinmaydi (guruh narxi 500,000 so'm)");
   });
 
   it("goes back to the group's price with a reason", async () => {

@@ -478,7 +478,7 @@ describe("the subject tabs", () => {
     );
     await renderPage("public", "tab=payments");
     const payments = box("lc-up va to'lovlar")!;
-    expect(payments.textContent).toContain("250 000 so'm");
+    expect(payments.textContent).toContain("250,000 so'm");
     // A phone keeps Date and Amount: the table fits its card (335px of 324 with the Kind badge).
     expect(phoneHidden(payments.querySelector("table"))).toEqual(["Turi", "Oy", "Guruh"]);
   });

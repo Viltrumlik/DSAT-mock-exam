@@ -21,7 +21,8 @@ import type { Skipped } from "./smsApi";
 // must stay inside the box.
 export const BOX = "relative rounded-ms-card bg-ms-card shadow-ms-1";
 export const CAPTION_TEXT = "text-ms-over text-ms-fg-3";
-export const TABLE = "w-full border-separate border-spacing-0 text-[14px] text-ms-fg";
+// `ms-strips`: lc-up's row strips in the admin console (globals.css).
+export const TABLE = "ms-strips w-full border-separate border-spacing-0 text-[14px] text-ms-fg";
 export const TH = "h-10 whitespace-nowrap border-b border-ms-border bg-ms-card px-3 text-left text-[13px] font-medium text-ms-fg-3 first:pl-5 last:pr-5";
 export const TD = "h-11 border-b border-ms-line px-3 py-1 first:pl-5 last:pr-5";
 export const TR = "ms-transition hover:bg-ms-surface [&:last-child>td]:border-b-0";

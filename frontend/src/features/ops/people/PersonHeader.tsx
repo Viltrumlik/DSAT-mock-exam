@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { roleLabelUz } from "@/features/console/person";
 import { formatDate, formatLastSeen } from "@/features/ops/users/peopleColumns";
-import { Avatar, Badge, Button, DemoBadge, HeaderCard, Menu, groupDigits, uzNumber, type GlanceFact } from "@/features/console/ui";
+import { Avatar, Badge, Button, DemoBadge, HeaderCard, Menu, uzNumber, type GlanceFact } from "@/features/console/ui";
 import type { Tone as VerdictTone } from "@/features/console/ui";
 import type { Tone } from "./Fieldset";
 import { formatPhone } from "./format";
@@ -86,7 +86,7 @@ export function moneyFact(person: PersonCore): GlanceFact {
   const source = ledgerIsOurs(person) ? "kassa balansi" : "lc-up balansi";
   const balance = person.lcup.balance;
   if (balance !== null && balance < 0) {
-    return { label: "Qarzi bor", value: groupDigits(String(Math.round(-balance))), unit: "so'm", tone: "critical", sub: person.lcup.exempt ? `${source} · qarz uchun muzlatilmaydi` : source };
+    return { label: "Qarzi bor", value: uzNumber(Math.round(-balance)), unit: "so'm", tone: "critical", sub: person.lcup.exempt ? `${source} · qarz uchun muzlatilmaydi` : source };
   }
   return { label: "Balans", value: balance === null ? "—" : "To'langan", tone: balance === null ? undefined : "positive", sub: source };
 }

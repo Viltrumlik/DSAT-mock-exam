@@ -13,6 +13,7 @@ const logout = vi.fn();
 const get = vi.fn();
 const push = vi.fn();
 let mockPath = "/ops/students";
+let mockSearch = "";
 
 vi.mock("@/lib/api", () => ({
   authApi: { logout: (...args: unknown[]) => logout(...args) },
@@ -20,6 +21,7 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPath,
+  useSearchParams: () => new URLSearchParams(mockSearch),
   useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
 }));
 
@@ -49,8 +51,9 @@ function tree(pathname: string, me: Record<string, unknown>, config?: typeof BUI
   );
 }
 
-function render(pathname: string, me: Record<string, unknown>, config?: typeof BUILDER_CONSOLE, page?: React.ReactNode) {
+function render(pathname: string, me: Record<string, unknown>, config?: typeof BUILDER_CONSOLE, page?: React.ReactNode, search = "") {
   mockPath = pathname;
+  mockSearch = search;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   act(() => {
     root.render(tree(pathname, me, config, page));
@@ -138,13 +141,13 @@ describe("lc-up's rail", () => {
       ["dashboard", "/ops"],
       ["groups", "/ops/classrooms"],
       ["finance", "/ops/finance"],
-      ["archive", "/ops/archive"],
       ["market", "/ops/shop"],
     ]) {
       expect(place(id)!.tagName).toBe("A");
       expect(place(id)!.getAttribute("href")).toBe(href);
     }
-    for (const id of ["students", "settings", "learning"]) {
+    // Arxiv opens a flyout of its kinds, as lc-up's does.
+    for (const id of ["students", "settings", "archive", "learning"]) {
       expect(place(id)!.tagName).toBe("BUTTON");
       expect(place(id)!.getAttribute("aria-haspopup")).toBe("menu");
       expect(place(id)!.getAttribute("aria-expanded")).toBe("false");
@@ -152,6 +155,25 @@ describe("lc-up's rail", () => {
     }
     // Each place draws its lucide icon over its label.
     expect(place("finance")!.querySelector("svg.lucide-wallet")?.getAttribute("stroke-width")).toBe("1.7");
+  });
+
+  it("opens Arxiv's flyout of its kinds — the archive's tabs — and marks the open one", () => {
+    render("/ops/archive", ADMIN, undefined, undefined, "tab=groups");
+    expect(place("archive")!.getAttribute("aria-current")).toBe("true");
+    click(place("archive"));
+    expect(flyout()!.getAttribute("aria-label")).toBe("Arxiv");
+    expect(flyoutLinks()).toEqual([
+      ["Talabalar", "/ops/archive?tab=students"],
+      ["Guruhlar", "/ops/archive?tab=groups"],
+    ]);
+    expect(flyout()!.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/archive?tab=groups");
+    click(place("archive"));
+    // With no tab in the address the archive opens on Talabalar, and the flyout says so.
+    go("/ops/students", ADMIN);
+    mockSearch = "";
+    go("/ops/archive", ADMIN);
+    click(place("archive"));
+    expect(flyout()!.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/archive?tab=students");
   });
 
   it("fills the place the page sits in, nested pages and Dars jadvali included", () => {
@@ -269,15 +291,17 @@ describe("lc-up's rail", () => {
 });
 
 describe("counts, only on verdicts", () => {
-  it("puts Needs you on Dashboard and the students who owe on Moliya", async () => {
+  it("draws no count on lc-up's rail, not even while Needs you and the debtors wait (they stay on the pages)", async () => {
     get.mockImplementation(async (url: string) => (url === DEBTORS_URL ? { data: [{ link_id: 1 }, { link_id: 2 }, { link_id: 3 }] } : followups(3)));
     render("/ops/students", ADMIN);
     await settle();
-    expect(place("dashboard")!.querySelector("[data-nav-count]")?.textContent).toBe("1");
-    expect(place("finance")!.querySelector("[data-nav-count]")?.textContent).toBe("3");
-    expect(place("finance")!.getAttribute("aria-label")).toBe("Moliya, 3");
-    // Demo students waiting is a "Needs you" item, not a count of its own.
-    expect(place("students")!.querySelector("[data-nav-count]")).toBeNull();
+    expect(debtorCalls().length).toBeGreaterThan(0);
+    expect(rail().querySelector("[data-nav-count]")).toBeNull();
+    expect(place("dashboard")!.textContent).toBe("Dashboard");
+    expect(place("finance")!.textContent).toBe("Moliya");
+    expect(place("finance")!.hasAttribute("aria-label")).toBe(false);
+    click(place("settings"));
+    expect(flyout()!.querySelector("[data-nav-count]")).toBeNull();
   });
 
   it("draws nothing when nothing waits", async () => {

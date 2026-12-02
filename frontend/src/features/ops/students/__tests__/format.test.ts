@@ -5,8 +5,8 @@ import { courseOf, daysText, groupLabel, lessonsProgress, percentText, priceText
 
 describe("the lists' words", () => {
   it("names a group the way lc-up does", () => {
-    expect(groupLabel("Foundation G13 | Math | Muhlisa", "MATH", "Toshmatov")).toBe("Foundation G13 · Math · Muhlisa");
-    expect(groupLabel("G7", "MATH", "Aliyev")).toBe("G7 · Math · Aliyev");
+    expect(groupLabel("Foundation G13 | Math | Muhlisa", "MATH", "Toshmatov")).toBe("Foundation G13 | Math | Muhlisa");
+    expect(groupLabel("G7", "MATH", "Aliyev")).toBe("G7 | Math | Aliyev");
     expect(groupLabel("Junior G21 Math", "MATH", "")).toBe("Junior G21 Math");
   });
 
@@ -25,7 +25,7 @@ describe("the lists' words", () => {
     expect(timeRange("", 2)).toBe("");
     expect(shortDay("2026-09-02")).toBe("2-sentabr, 2026");
     expect(shortDay(null)).toBe("");
-    expect(priceText(500000)).toBe("oyiga 500 000 so'm");
+    expect(priceText(500000)).toBe("oyiga 500,000 so'm");
   });
 
   it("colours a course's progress as lc-up does and flags its end", () => {

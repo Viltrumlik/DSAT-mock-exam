@@ -33,7 +33,8 @@ export const TEXT_ACTION = "ms-transition rounded-[6px] text-[13px] font-medium 
 
 // Tables: the card clips (rows have a hover background), the inner div scrolls sideways.
 export const TABLE_CARD = "overflow-hidden rounded-ms-card bg-ms-card shadow-ms-1";
-export const TABLE = "w-full border-separate border-spacing-0 text-[14px] text-ms-fg";
+// `ms-strips`: lc-up's row strips in the admin console (globals.css).
+export const TABLE = "ms-strips w-full border-separate border-spacing-0 text-[14px] text-ms-fg";
 const TH_BASE = "h-10 whitespace-nowrap border-b border-ms-border bg-ms-card px-3 text-[13px] font-medium text-ms-fg-3 first:pl-5 last:pr-5";
 export const TH = `${TH_BASE} text-left`;
 export const TH_R = `${TH_BASE} text-right`;

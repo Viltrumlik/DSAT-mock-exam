@@ -24,15 +24,14 @@ type Badge = { variant: BadgeVariant; label: string };
 const NB = " ";
 
 /**
- * "1 020 so'm". Grouped by threes with a non-breaking space — how the centre writes money —
- * rather than the en-US commas of /ops/finance, because this is the figure an admin reads off
- * before a paid send and it should look like the eskiz invoice.
+ * "1,020 so'm". Grouped by threes with commas, as lc-up and the rest of the admin console write money (owner
+ * 2026-12-02); a non-breaking space keeps "so'm" on the number's line.
  */
 export function money(amount: number | null | undefined): string {
   if (amount === null || amount === undefined || !Number.isFinite(amount)) return "—";
   // `|| 0` so a rounded-away amount reads "0 so'm", not "-0 so'm".
   const whole = Math.round(amount) || 0;
-  const digits = String(Math.abs(whole)).replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+  const digits = String(Math.abs(whole)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return `${whole < 0 ? "-" : ""}${digits}${NB}so'm`;
 }
 

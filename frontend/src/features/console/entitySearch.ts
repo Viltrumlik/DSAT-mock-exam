@@ -47,7 +47,7 @@ export function entityScope(console: "admin" | "builder", me: MeLike): EntityKin
 
 /** "1 250 000 so'm" — money grouped by spaces, unit after (design handoff v0.3). */
 export function formatSom(amount: number): string {
-  return `${Math.round(amount).toLocaleString("en-US").replace(/,/g, " ")} so'm`;
+  return `${Math.round(amount).toLocaleString("en-US")} so'm`;
 }
 
 function text(v: unknown): string {

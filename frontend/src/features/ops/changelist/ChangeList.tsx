@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -13,6 +13,7 @@ import {
   Button,
   Checkbox,
   ChipCount,
+  EmptyRow,
   EmptyState,
   ErrorState,
   FilterChip,
@@ -164,6 +165,8 @@ export type ChangeListProps<R extends { id: number }> = {
   filterChips?: { key: string; label: string }[];
   /** lc-up's list shape instead of the one-card changelist (the Students and Groups lists). */
   board?: ChangeListBoard;
+  /** The first column is a person's name: in the admin console it is a link in the primary blue, as lc-up draws it. */
+  personLinks?: boolean;
 };
 
 type Noun = { singular: string; plural: string };
@@ -296,10 +299,15 @@ export function ChangeList<R extends { id: number }>({
   mobileCard,
   filterChips,
   board,
+  personLinks = false,
 }: ChangeListProps<R>) {
   const router = useRouter();
   const pathname = usePathname();
-  const w = WORDS[useConsoleLang()];
+  const lang = useConsoleLang();
+  const w = WORDS[lang];
+  // The admin console (Uzbek) draws lc-up's list: strips, the empty list as its head and one red row. The builder's
+  // question bank draws this same frame in English and keeps its look.
+  const admin = lang === "uz";
   const { params, queryString, hrefFor, update } = useChangeListParams(filterKeys);
   const rows = data?.results;
   const filters = data?.filters ?? [];
@@ -343,8 +351,9 @@ export function ChangeList<R extends { id: number }>({
 
   // ── Filters sheet (below 1600 px, where the column does not fit) ──
   const [sheetOpen, setSheetOpen] = useState(false);
-  // The board's further filters, folded away on a phone until asked for.
-  const [moreOpen, setMoreOpen] = useState(false);
+  // The board's further filters, folded behind "Filtrlar" until asked for (open from the start while one is set).
+  const [moreOpen, setMoreOpen] = useState(() => Boolean(board?.moreActive));
+  const moreId = useId();
 
   // ── The bulk bar sinks out after the last tick is cleared, still saying how many it held ──
   const barOpen = hasActions && selectedIds.length > 0;
@@ -412,7 +421,8 @@ export function ChangeList<R extends { id: number }>({
   const table = (
     <table
       className={cn(
-        "w-full text-(length:--ms-fs-row)",
+        // `ms-strips`: lc-up's row strips in the admin console (globals.css); nothing outside it reads the class.
+        "ms-strips w-full text-(length:--ms-fs-row)",
         board ? board.minWidthClass : "border-separate border-spacing-0",
       )}
     >
@@ -485,6 +495,19 @@ export function ChangeList<R extends { id: number }>({
               ))}
             </tr>
           ))
+        ) : (!rows || rows.length === 0) && admin ? (
+          <EmptyRow
+            colSpan={colSpan}
+            title={w.noneMatch(noun)}
+            detail={board ? board.emptyDetail : narrowed ? w.tryAnother : undefined}
+            action={
+              board?.narrowed || chips.length ? (
+                <Button size="sm" variant="ghost" onClick={board ? board.onClear : clearAll}>
+                  {w.clearFilters}
+                </Button>
+              ) : undefined
+            }
+          />
         ) : !rows || rows.length === 0 ? (
           <tr>
             <td colSpan={colSpan}>
@@ -584,6 +607,7 @@ export function ChangeList<R extends { id: number }>({
                               e.stopPropagation();
                               markReturn(pathname, row.id);
                             }}
+                            data-name-link={personLinks || undefined}
                             className="rounded-[6px] font-semibold text-ms-fg hover:text-ms-primary-text hover:underline"
                           >
                             {children}
@@ -598,6 +622,7 @@ export function ChangeList<R extends { id: number }>({
                             e.stopPropagation();
                             markReturn(pathname, row.id);
                           }}
+                          data-name-link={personLinks || undefined}
                           className="block max-w-full truncate rounded-[6px] text-left font-semibold text-ms-fg hover:text-ms-primary-text hover:underline"
                         >
                           {col.render(row)}
@@ -649,7 +674,8 @@ export function ChangeList<R extends { id: number }>({
   ) : null;
 
   if (board) {
-    const empty = !loading && !error && Boolean(rows) && rows!.length === 0;
+    // The admin console keeps the table on an empty list (its head and one red row); the empty card is the builder's.
+    const empty = !admin && !loading && !error && Boolean(rows) && rows!.length === 0;
     const from = count === 0 ? 0 : firstNumber;
     const to = Math.min(count, page * pageSize);
     const fmt = w.number;
@@ -686,20 +712,6 @@ export function ChangeList<R extends { id: number }>({
               <RollNumber value={w.number(count)} />
             </span>
           ) : null}
-          <label className="inline-flex items-center gap-2 text-[14px] text-ms-fg-2">
-            <select
-              value={pageSize}
-              onChange={(e) => go({ ps: Number(e.target.value) })}
-              className="ms-transition h-[30px] rounded-ms-ctl border border-ms-border-input bg-ms-card pl-2 pr-1 text-[14px] tabular-nums text-ms-fg focus-visible:border-ms-primary"
-            >
-              {PAGE_SIZES.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-            {w.perPage}
-          </label>
           {headerAction ? <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">{headerAction}</div> : null}
         </header>
 
@@ -709,30 +721,38 @@ export function ChangeList<R extends { id: number }>({
           <div
             role="group"
             aria-label={w.filters}
-            // Fields are 40 px here, as on the board (lc-up's compact filter row).
-            className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] items-center gap-2 rounded-ms-card border border-ms-border bg-ms-card p-4 [--ms-h-ctl:40px]"
+            // lc-up's filter card: one row of fields (36 px) with "Filtrlar" after them, which opens the list's other
+            // filters in a second row; "Tozalash" ends the row.
+            className="flex min-w-0 flex-col gap-2 rounded-ms-card border border-ms-border bg-ms-card p-4 [--ms-h-ctl:36px]"
           >
-            {board.filters}
-            {board.moreFilters ? (
-              <>
-                <div data-more-filters className={cn("contents", !moreOpen && "max-md:hidden")}>
-                  {board.moreFilters}
-                </div>
+            <div className="flex min-w-0 flex-wrap items-center gap-2 [&>*:not([data-filter-button])]:min-w-[150px] [&>*:not([data-filter-button])]:flex-[1_1_150px]">
+              {board.filters}
+              {board.moreFilters ? (
                 <Button
-                  variant="ghost"
-                  size="sm"
+                  data-filter-button
                   icon="sliders"
                   aria-expanded={moreOpen}
+                  aria-controls={moreId}
                   onClick={() => setMoreOpen((v) => !v)}
-                  className="justify-self-start md:hidden"
+                  className="shrink-0"
                 >
-                  {moreOpen ? w.fewerFilters : `${w.moreFilters}${board.moreActive ? ` (${board.moreActive})` : ""}`}
+                  {`${w.filters}${board.moreActive ? ` (${board.moreActive})` : ""}`}
                 </Button>
-              </>
+              ) : null}
+              <Button data-filter-button variant="ghost" onClick={board.onClear} disabled={!board.narrowed} className="shrink-0">
+                {w.clearFilters}
+              </Button>
+            </div>
+            {board.moreFilters ? (
+              <div
+                id={moreId}
+                data-more-filters
+                hidden={!moreOpen}
+                className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))] items-center gap-2 border-t border-ms-border pt-3"
+              >
+                {board.moreFilters}
+              </div>
             ) : null}
-            <Button variant="ghost" size="sm" onClick={board.onClear} disabled={!board.narrowed} className="justify-self-start">
-              {w.clearFilters}
-            </Button>
           </div>
         ) : null}
 
@@ -765,13 +785,28 @@ export function ChangeList<R extends { id: number }>({
             />
           </div>
         ) : (
-          <section className="min-w-0 rounded-ms-card border border-ms-border bg-ms-card">
+          <section className="ms-list-frame min-w-0 rounded-ms-card border border-ms-border bg-ms-card">
             <BoardScroll fetching={fetching} busy={loading || fetching}>
               {table}
             </BoardScroll>
             {data ? (
               <nav aria-label={w.pagination} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ms-border px-4 py-3 text-[14px]">
                 <span className="tabular-nums text-ms-fg-2">{count > 0 ? w.range(fmt(from), fmt(to), count, noun) : w.count(0, noun)}</span>
+                {/* "20 tadan" at the foot beside the pages, where lc-up has it. */}
+                <label className="inline-flex items-center gap-2 text-[14px] text-ms-fg-2">
+                  <span className="sr-only">Sahifadagi qatorlar</span>
+                  <select
+                    value={pageSize}
+                    onChange={(e) => go({ ps: Number(e.target.value) })}
+                    className="ms-transition h-8 rounded-ms-ctl border border-ms-border-input bg-ms-card pl-2.5 pr-1 text-[14px] tabular-nums text-ms-fg focus-visible:border-ms-primary"
+                  >
+                    {PAGE_SIZES.map((n) => (
+                      <option key={n} value={n}>
+                        {n} {w.perPage}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 {pages > 1 ? (
                   <div className="ml-auto flex flex-wrap items-center gap-1">
                     {step(page - 1, "left", w.previous)}
@@ -807,9 +842,10 @@ export function ChangeList<R extends { id: number }>({
 
   return (
     <div className="flex flex-col">
-      <section className="animate-ms-card-in overflow-hidden rounded-ms-card bg-ms-card shadow-ms-1">
+      <section className="ms-list-frame animate-ms-card-in overflow-hidden rounded-ms-card bg-ms-card shadow-ms-1">
         {/* ── toolbar ── */}
-        <header className="flex flex-wrap items-center gap-3 border-b border-ms-border px-5 py-4">
+        {/* In the admin console the frame is the page (lc-up): its title and chips line up with the row strips. */}
+        <header className={cn("flex flex-wrap items-center gap-3 border-b border-ms-border py-4", admin ? "px-0" : "px-5")}>
           <h1 className="text-ms-title text-ms-fg">
             {title}
             {data ? (
@@ -838,7 +874,7 @@ export function ChangeList<R extends { id: number }>({
 
         {/* ── chip bar: quick filters, the filters in force, how many ── */}
         {quick || chips.length || data ? (
-          <div className="flex flex-wrap items-center gap-2 border-b border-ms-border px-5 py-3">
+          <div className={cn("flex flex-wrap items-center gap-2 border-b border-ms-border py-3", admin ? "px-0" : "px-5")}>
             {quick ? (
               <div role="group" aria-label={w.quick(quick.label)} className="flex flex-wrap items-center gap-2">
                 {[{ value: null as string | null, label: w.all, count: undefined as number | undefined }, ...quick.options].map((item) => {
@@ -937,7 +973,7 @@ export function ChangeList<R extends { id: number }>({
             ) : null}
 
             {data && !error ? (
-              <div className="border-t border-ms-border">
+              <div className={cn(!admin && "border-t border-ms-border")}>
                 <Pagination
                   page={page}
                   pages={pages}

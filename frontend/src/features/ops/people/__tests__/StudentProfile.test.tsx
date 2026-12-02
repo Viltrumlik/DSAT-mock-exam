@@ -401,7 +401,7 @@ describe("the left card", () => {
     route(core());
     await renderPage();
     const balance = card().querySelector('[data-testid="balance"]') as HTMLElement;
-    expect(balance.textContent).toContain("Balans, so'm−250 000");
+    expect(balance.textContent).toContain("Balans, so'm−250,000");
     expect(balance.className).toContain("bg-ms-critical-soft");
     expect(card().textContent).not.toMatch(/Owes|Paid up|In debt|Qarzi bor|To'langan/);
   });
@@ -509,7 +509,7 @@ describe("the left card", () => {
     route(core());
     await renderPage("tab=attendance");
     expect(card().textContent).toContain("Aziz Tursunov");
-    expect(card().textContent).toContain("−250 000");
+    expect(card().textContent).toContain("−250,000");
   });
 });
 
@@ -653,14 +653,14 @@ describe("Take payment", () => {
     const form = sheet()!;
     expect(form.textContent).toContain("Guruh");
     // The chips are the account's own numbers: its debt, the chosen group's month.
-    expect(button(form, "Qarz 250 000")).toBeDefined();
-    await click(button(form, "Qarz 250 000"));
+    expect(button(form, "Qarz 250,000")).toBeDefined();
+    await click(button(form, "Qarz 250,000"));
     expect(form.textContent).toContain("Qoldiq, so'm: 0");
-    expect(button(form, "250 000 so'm qabul qilish")!.disabled).toBe(true);
+    expect(button(form, "250,000 so'm qabul qilish")!.disabled).toBe(true);
     await click(form.querySelector('button[aria-haspopup="listbox"]'));
     await click([...document.body.querySelectorAll('[role="option"]')].find((o) => o.textContent?.includes("English G4")));
-    expect(button(form, "1 oy 300 000")).toBeDefined();
-    await click(button(form, "250 000 so'm qabul qilish"));
+    expect(button(form, "1 oy 300,000")).toBeDefined();
+    await click(button(form, "250,000 so'm qabul qilish"));
     expect(post).toHaveBeenCalledTimes(1);
     const [url, body] = post.mock.calls[0];
     expect(url).toBe("/billing/accounts/5/entries/");
@@ -689,7 +689,7 @@ describe("Groups", () => {
     route(core());
     await renderPage();
     const seat = host.querySelector('[data-testid="group-card"]') as HTMLElement;
-    expect(seat.querySelector('[data-course="junior"]')?.textContent).toBe("Junior G21 Math · Aliyev");
+    expect(seat.querySelector('[data-course="junior"]')?.textContent).toBe("Junior G21 Math | Aliyev");
     expect(seat.textContent).toContain("Faol");
     expect(seat.textContent).toContain("lc-up'dan sinxronlangan");
     const facts = Object.fromEntries([...seat.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]));
@@ -698,7 +698,7 @@ describe("Groups", () => {
       Kunlar: "Du Ch Ju",
       Vaqt: "16:00–18:00",
       Kurs: "Junior Math",
-      "Guruh narxi": "500 000 so'm",
+      "Guruh narxi": "500,000 so'm",
       "Guruh boshlanishi": "1-sentabr, 2026",
       "Guruhga qo'shilgan sana": "2-sentabr, 2026",
       "Guruhda faollashtirilgan sana": "3-sentabr, 2026",
@@ -781,12 +781,12 @@ describe("Payments", () => {
     );
     await renderPage("tab=payments");
     const payments = box("To'lovlar", host)!;
-    expect(payments.textContent).toContain("Shundan to'langan250 000");
-    expect(payments.textContent).toContain("To'lash qoldi250 000");
+    expect(payments.textContent).toContain("Shundan to'langan250,000");
+    expect(payments.textContent).toContain("To'lash qoldi250,000");
     const cells = [...payments.querySelectorAll("tbody tr")].map((tr) => tr.querySelectorAll("td")[1]);
     expect(cells.map((td) => [td.textContent, td.getAttribute("data-verdict")])).toEqual([
-      ["+300 000", "positive"],
-      ["−50 000", "critical"],
+      ["+300,000", "positive"],
+      ["−50,000", "critical"],
     ]);
     expect(payments.querySelector('button[aria-label="To\'lov usuli"]')).not.toBeNull();
     expect(payments.textContent).toContain("lc-up ID1");
@@ -800,7 +800,7 @@ describe("Discounts", () => {
     const discounts = box("Chegirma", host)!;
     const rows = [...discounts.querySelectorAll("tbody tr")].map((tr) => tr.textContent);
     expect(rows[0]).toContain("Guruh narxi");
-    expect(rows[1]).toContain("300 000 so'm");
+    expect(rows[1]).toContain("300,000 so'm");
     expect(rows[1]).toContain("sibling");
   });
 

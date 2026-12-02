@@ -199,7 +199,7 @@ function StudentsListInner() {
       ? [
           {
             key: "balance",
-            label: "Balans, so'm",
+            label: "Balans",
             // Most owed first (lc-up's balance is negative for a debt), and back.
             sortKeys: { desc: "debt" },
             className: "text-right",
@@ -208,7 +208,8 @@ function StudentsListInner() {
               r.lcup.balance === null ? (
                 <span className="text-ms-fg-3">—</span>
               ) : (
-                <RollNumber value={signedAmount(r.lcup.balance)} className="font-semibold tabular-nums" />
+                // lc-up: "-500,000 so'm" in the cell, not the unit in the head (owner 2026-12-02).
+                <RollNumber value={`${signedAmount(r.lcup.balance)} so'm`} className="font-semibold tabular-nums" />
               ),
           } satisfies ChangeListColumn<StudentRow>,
         ]

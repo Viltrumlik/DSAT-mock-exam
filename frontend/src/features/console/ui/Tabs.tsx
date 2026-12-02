@@ -98,6 +98,9 @@ export function Tabs<T extends string>({
       className={cn(
         "flex gap-1 overflow-x-auto border-b border-ms-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         "[[data-ms-temp=admin]_&]:gap-2 [[data-ms-temp=admin]_&]:bg-ms-card [[data-ms-temp=admin]_&]:px-1.5",
+        // In the admin console a row of tabs wider than its card wraps, so no tab hides behind a sideways scroll
+        // (the student page's twelve tabs in its 880 px column, 2026-12-02).
+        "[[data-ms-temp=admin]_&]:flex-wrap",
         className,
       )}
     >

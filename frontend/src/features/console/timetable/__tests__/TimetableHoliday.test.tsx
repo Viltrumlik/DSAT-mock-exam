@@ -140,7 +140,7 @@ describe("Timetable — lesson changes", () => {
     });
     await click(byText(dialog()!, "Dam olish kunini belgilash"));
     expect(post).toHaveBeenCalledWith("/classes/admin/lessons/holiday/", { day: "2026-11-18", reason: "Teachers' day" });
-    expect(dialog()?.textContent).toContain("1 ta talabaga qaytarildi: 38 500 so'm");
+    expect(dialog()?.textContent).toContain("1 ta talabaga qaytarildi: 38,500 so'm");
     get.mockClear();
     await click(byText(dialog()!, "Tayyor"));
     expect(dialog()).toBeNull();
@@ -154,7 +154,7 @@ describe("Timetable — lesson changes", () => {
     expect(dialog()?.textContent).toContain("18-noyabr kuni barcha guruhlarning darsi qayta o'tadi va hisoblanadi.");
     await click(byText(dialog()!, "Ortga qaytarish"));
     expect(post).toHaveBeenCalledWith("/classes/admin/lesson-changes/7/undo/", {});
-    expect(dialog()?.textContent).toContain("Jami hisoblandi: 77 000 so'm.");
+    expect(dialog()?.textContent).toContain("Jami hisoblandi: 77,000 so'm.");
     await click(byText(dialog()!, "Tayyor"));
     expect(dialog()).toBeNull();
   });

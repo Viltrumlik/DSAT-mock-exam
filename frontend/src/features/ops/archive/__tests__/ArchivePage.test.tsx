@@ -174,11 +174,12 @@ describe("students who left", () => {
   it("says the balance is today's, signed and tinted, for the money's holders", async () => {
     await mount({ [STUDENTS]: page([row({}), MALIKA]) });
     const head = [...host.querySelectorAll("th")].map((th) => th.textContent);
-    expect(head).toContain("Hozirgi balans, so'm");
+    // lc-up's "−375,000 so'm": the unit after the number in the cell, not in the head.
+    expect(head).toContain("Hozirgi balans");
     const cells = [...host.querySelectorAll<HTMLElement>("td[data-verdict]")];
     expect(cells.map((td) => [td.textContent, td.getAttribute("data-verdict")])).toEqual([
-      [`${MINUS}375 000`, "critical"],
-      ["146 429", "positive"],
+      [`${MINUS}375,000 so'm`, "critical"],
+      ["146,429 so'm", "positive"],
     ]);
     expect(rows().join(" ")).not.toMatch(/Qarzi bor|To'langan|Qarzdor|Ortiqcha/);
   });
@@ -187,7 +188,7 @@ describe("students who left", () => {
     const { balance: _b, ...noMoney } = row({});
     void _b;
     await mount({ [STUDENTS]: page([noMoney], { money: false, filters: [] }) });
-    expect([...host.querySelectorAll("th")].map((th) => th.textContent)).not.toContain("Hozirgi balans, so'm");
+    expect([...host.querySelectorAll("th")].map((th) => th.textContent)).not.toContain("Hozirgi balans");
     expect(host.textContent).not.toContain("Hozir qarzi bor");
   });
 
@@ -234,7 +235,11 @@ describe("students who left", () => {
 
   it("is calm when nobody left", async () => {
     await mount({ [STUDENTS]: page([]) });
-    expect(host.textContent).toContain("Hali hech kim guruhdan chiqmagan");
+    // lc-up's empty list: the head stays, one red row says it, a grey line says when someone appears.
+    const empty = host.querySelector("table tbody tr[data-empty-row]");
+    expect(empty?.textContent).toContain("Ma'lumot topilmadi");
+    expect(empty?.textContent).toContain("Talabaning guruhdagi o'rni tugagach, u shu yerda paydo bo'ladi.");
+    expect(host.querySelector("table thead")?.textContent).toContain("Talaba");
   });
 
   it("shows an error with Retry, not the empty state, when the archive does not load", async () => {
@@ -272,7 +277,9 @@ describe("archived groups", () => {
   it("is calm when no group is archived", async () => {
     state.search = "tab=groups";
     await mount({ [GROUPS]: { ...GROUP_PAGE, count: 0, results: [] } });
-    expect(host.textContent).toContain("Arxivlangan guruh yo'q");
+    const empty = host.querySelector("table tbody tr[data-empty-row]");
+    expect(empty?.textContent).toContain("Ma'lumot topilmadi");
+    expect(empty?.textContent).toContain("Guruh arxivlangach, shu yerda paydo bo'ladi.");
   });
 
   it("switches tabs through the address", async () => {

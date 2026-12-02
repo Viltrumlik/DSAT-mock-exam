@@ -1,6 +1,6 @@
 /**
  * /ops/finance: the overview's totals and groups, a month's payments with refunds marked, and a failed read that
- * must not look like "nothing here". Amounts are signed numbers only — "−150 000", "3 000" — with "so'm" in the
+ * must not look like "nothing here". Amounts are signed numbers only — "−150,000", "3,000" — with "so'm" in the
  * column's head (owner, 22 Nov 2026). Every word is Uzbek (console-uz, 2 Dec 2026). The Debtors tab has its own file (DebtorsPanel.test.tsx).
  */
 import { act, type ReactElement } from "react";
@@ -104,9 +104,9 @@ describe("finance overview", () => {
     const text = host.textContent ?? "";
     expect(text).toContain("Qarz uchun muzlatish: yoqilgan — har oyning 6-kunidan");
     expect(text).toContain("Jami qarz");
-    expect(text).toMatch(/2 500 000\s*so'm/); // a tile: the number, its unit beside it
-    expect(text).toMatch(/4 200 000\s*so'm/);
-    expect(text).toMatch(/300 000\s*so'm/);
+    expect(text).toMatch(/2,500,000\s*so'm/); // a tile: the number, its unit beside it
+    expect(text).toMatch(/4,200,000\s*so'm/);
+    expect(text).toMatch(/300,000\s*so'm/);
     // A total is not a balance: no "Paid" word ("To'langan") beside it.
     expect(text).not.toContain("To'langan");
     // lc-up's own names for the methods, as stored.
@@ -115,10 +115,10 @@ describe("finance overview", () => {
     expect(text).toContain("Oktabr, 2026");
     const row = [...host.querySelectorAll("tbody tr")].find((tr) => tr.textContent?.includes("Junior G21 | Math"));
     expect(row?.textContent).toContain("Vali Karimov");
-    expect(row?.textContent).toContain("600 000");
-    expect(row?.textContent).toContain("3 900 000");
+    expect(row?.textContent).toContain("600,000");
+    expect(row?.textContent).toContain("3,900,000");
     // What its debtors owe is their balance: below zero, tinted as a verdict.
-    const owed = [...(row?.querySelectorAll("td") ?? [])].find((td) => td.textContent === "−1 200 000");
+    const owed = [...(row?.querySelectorAll("td") ?? [])].find((td) => td.textContent === "−1,200,000");
     expect(owed?.getAttribute("data-verdict")).toBe("critical");
   });
 
@@ -133,9 +133,9 @@ describe("finance overview", () => {
 describe("the overview's findings", () => {
   it("names the group that owes the most, and the method most money came by", () => {
     expect(debtFinding([{ label: "G1", value: 300_000 }, { label: "G2", value: 900_000 }, { label: "G3", value: 0 }])).toBe(
-      "Eng ko'p qarz G2 guruhida: 900 000 so'm, umumiy qarzning 75%.",
+      "Eng ko'p qarz G2 guruhida: 900,000 so'm, umumiy qarzning 75%.",
     );
-    expect(debtFinding([{ label: "G1", value: 300_000 }])).toBe("Faqat G1 guruhida qarz bor: 300 000 so'm.");
+    expect(debtFinding([{ label: "G1", value: 300_000 }])).toBe("Faqat G1 guruhida qarz bor: 300,000 so'm.");
     expect(debtFinding([{ label: "G1", value: 0 }])).toBe("Hech bir guruhda qarz yo'q.");
     expect(methodFinding([{ label: "Naqd pul", value: 600 }, { label: "Plastik karta", value: 200 }])).toBe(
       "Oy to'lovlarining 75% Naqd pul orqali kelgan.",
@@ -157,7 +157,7 @@ describe("payments", () => {
 
     const refund = [...host.querySelectorAll("tbody tr")].find((tr) => tr.textContent?.includes("Malika Saidova"));
     expect(refund?.textContent).toContain("Qaytarish");
-    expect(refund?.textContent).toContain("−150 000");
+    expect(refund?.textContent).toContain("−150,000");
     expect(refund?.textContent).toContain("Bank hisobi");
     expect(refund?.textContent).toContain("10-oktabr, 2026");
 
@@ -166,9 +166,9 @@ describe("payments", () => {
 
     const text = host.textContent ?? "";
     expect(text).toContain("3 ta yozuv");
-    expect(text).toContain("To'lovlar 650 000");
-    expect(text).toContain("Qaytarishlar −150 000");
-    expect(text).toContain("Sof 500 000");
+    expect(text).toContain("To'lovlar 650,000");
+    expect(text).toContain("Qaytarishlar −150,000");
+    expect(text).toContain("Sof 500,000");
   });
 
   it("shows an error, not the empty state, when the month does not load", async () => {

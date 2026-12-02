@@ -22,12 +22,13 @@ const VARIANT: Record<ButtonVariant | "done", string> = {
 // icon-only square never share a class list.
 const SIZE: Record<ButtonSize, { text: string; square: string }> = {
   sm: { text: "h-9 gap-1.5 px-3 text-[14px]", square: "size-9 text-[14px]" },
-  md: { text: "h-(--ms-h-ctl) gap-2 px-[18px] text-[15px]", square: "size-(--ms-h-ctl) text-[15px]" },
+  // The admin console sets --ms-h-ctl 36 px and --ms-fs-btn 14 px (lc-up's buttons); the builder keeps 44 / 15.
+  md: { text: "h-(--ms-h-ctl) gap-2 px-[18px] text-(length:--ms-fs-btn)", square: "size-(--ms-h-ctl) text-(length:--ms-fs-btn)" },
 };
 
 /**
  * The console's buttons (design handoff v0.3, Controls board): primary (one per screen), secondary,
- * ghost, subtle, danger; 44 px, or 36 px for `sm`. The same classes dress a link that acts as a
+ * ghost, subtle, danger; 44 px (36 px in the admin console), or 36 px for `sm`. The same classes dress a link that acts as a
  * button. Disabled is grey whatever the variant, and every button gives under the finger.
  */
 export function buttonClass({

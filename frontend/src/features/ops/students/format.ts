@@ -13,16 +13,16 @@ export function subjectWord(subject: string | null | undefined): string {
 }
 
 /**
- * A group as lc-up names it: "Junior G21 · Math · Bekzod". A class paired with lc-up already carries lc-up's
- * "Junior G21 | Math | Bekzod" (its teacher's name is lc-up's); another class adds its subject, unless the name
- * says it, and its teacher's surname.
+ * A group as lc-up names it: "Junior G21 | Math | Bekzod" (owner 2026-12-02: "|" everywhere, as lc-up writes it). A
+ * class paired with lc-up already carries lc-up's name (its teacher's name is lc-up's); another class adds its subject,
+ * unless the name says it, and its teacher's surname.
  */
 export function groupLabel(name: string, subject?: string | null, teacherSurname?: string | null): string {
   const parts = name.split("|").map((p) => p.trim()).filter(Boolean);
-  if (parts.length > 1) return parts.join(" · ");
+  if (parts.length > 1) return parts.join(" | ");
   const word = subjectWord(subject);
   const named = word && name.toLowerCase().includes(word.toLowerCase());
-  return [name.trim(), named ? "" : word, (teacherSurname ?? "").trim()].filter(Boolean).join(" · ");
+  return [name.trim(), named ? "" : word, (teacherSurname ?? "").trim()].filter(Boolean).join(" | ");
 }
 
 /** The level a group's tag is coloured by: its own level, else the first word of its name. */

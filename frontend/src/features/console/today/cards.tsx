@@ -29,7 +29,7 @@ import { AVATAR_TONE, Avatar, Badge, Button, buttonClass, toneOf, uzDate, uzDate
 import { Card, Failed, Skeleton } from "./parts";
 
 const TZ = "Asia/Tashkent";
-const fmt = (n: number) => Math.round(n).toLocaleString("en-US").replace(/,/g, " ");
+const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
 /** "2026-11-11", by the learning center's clock. */
 export function tashkentDay(now: Date = new Date()): string {

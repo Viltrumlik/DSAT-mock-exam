@@ -243,6 +243,7 @@ function PeopleListInner<S extends PeopleSection>({
         headerAction={headerAction}
         rowLabel={(row) => row.name || row.username}
         board={board}
+        personLinks
       />
 
       {pending && copy ? (
