@@ -271,7 +271,7 @@ class JournalPublishView(APIView):
         if not result["ok"]:
             return Response(
                 {
-                    "detail": "Cannot publish: some homework lessons are incomplete.",
+                    "detail": "E'lon qilib bo'lmaydi: ba'zi darslarning uy vazifasi to'liq emas.",
                     "blocking_lessons": result["blocking_lessons"],
                 },
                 status=status.HTTP_409_CONFLICT,
@@ -415,11 +415,11 @@ class JournalImportView(APIView):
             try:
                 payload = json.loads(payload)
             except (ValueError, TypeError):
-                return Response({"detail": "Invalid journal JSON."}, status=400)
+                return Response({"detail": "Jurnal JSON'i noto'g'ri."}, status=400)
         subject = (payload.get("subject") or "").upper()
         level = (payload.get("level") or "").lower()
         if not structure.is_valid_course(subject, level):
-            return Response({"detail": "Invalid subject/level in import."}, status=400)
+            return Response({"detail": "Importdagi fan yoki daraja noto'g'ri."}, status=400)
 
         journal, _created = services.create_journal(
             subject=subject, level=level, actor=request.user, title=payload.get("title") or ""
@@ -428,8 +428,8 @@ class JournalImportView(APIView):
             return Response(
                 {
                     "detail": (
-                        f"{journal.display_title} already has sessions — clear it before "
-                        f"importing into it."
+                        f"{journal.display_title}: allaqachon darslar bor. Import qilishdan "
+                        f"oldin uni tozalang."
                     )
                 },
                 status=status.HTTP_409_CONFLICT,
@@ -561,7 +561,7 @@ class JournalSessionCreateView(APIView):
         journal = get_object_or_404(Journal, pk=pk)
         if journal.status == Journal.STATUS_ARCHIVED:
             return Response(
-                {"detail": "Journal is archived (read-only)."},
+                {"detail": "Jurnal arxivlangan (faqat o'qish)."},
                 status=status.HTTP_409_CONFLICT,
             )
         lesson_type = (request.data.get("type") or JournalLesson.TYPE_HOMEWORK).upper()
@@ -574,7 +574,7 @@ class JournalSessionCreateView(APIView):
                 midterm_exam = Midterm.objects.filter(pk=exam_id).first()
                 if midterm_exam is None:
                     return Response(
-                        {"detail": "Midterm not found."}, status=status.HTTP_400_BAD_REQUEST
+                        {"detail": "Midterm topilmadi."}, status=status.HTTP_400_BAD_REQUEST
                     )
         try:
             lesson = services.add_session(
@@ -598,7 +598,7 @@ class JournalMidtermOptionsView(APIView):
         subject = (request.query_params.get("subject") or "").upper()
         level = (request.query_params.get("level") or "").lower()
         if not structure.is_valid_course(subject, level):
-            return Response({"detail": "Invalid subject/level."}, status=400)
+            return Response({"detail": "Fan yoki daraja noto'g'ri."}, status=400)
 
         from midterms.models import Midterm
 
@@ -638,7 +638,7 @@ class JournalContentOptionsView(APIView):
         subject = (request.query_params.get("subject") or "").upper()
         level = (request.query_params.get("level") or "").lower()
         if not structure.is_valid_course(subject, level):
-            return Response({"detail": "Invalid subject/level."}, status=400)
+            return Response({"detail": "Fan yoki daraja noto'g'ri."}, status=400)
 
         platform_subject = Journal._PLATFORM_SUBJECT.get(subject)
         domain_subject = Journal._DOMAIN_SUBJECT.get(subject)
@@ -845,14 +845,14 @@ class LessonDetailView(APIView):
         journal = lesson.journal
         if journal.status == Journal.STATUS_ARCHIVED:
             return Response(
-                {"detail": "Journal is archived (read-only)."},
+                {"detail": "Jurnal arxivlangan (faqat o'qish)."},
                 status=status.HTTP_409_CONFLICT,
             )
         if lesson.is_midterm:
             touches = self._CONTENT_KEYS & set(request.data.keys())
             if touches or request.FILES.getlist("attachment_file"):
                 return Response(
-                    {"detail": "Midterm sessions have no homework fields."},
+                    {"detail": "Midterm darslarida uy vazifasi maydonlari yo'q."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             # Only the midterm config is writable on a midterm session.
@@ -867,7 +867,7 @@ class LessonDetailView(APIView):
                     exam = Midterm.objects.filter(pk=exam_id).first()
                     if exam is None:
                         return Response(
-                            {"detail": "Midterm not found."},
+                            {"detail": "Midterm topilmadi."},
                             status=status.HTTP_400_BAD_REQUEST,
                         )
                     lesson.midterm_exam = exam
@@ -879,7 +879,7 @@ class LessonDetailView(APIView):
                     )
                 except (TypeError, ValueError):
                     return Response(
-                        {"detail": "midterm_access_days_before must be a whole number."},
+                        {"detail": "midterm_access_days_before butun son bo'lsin."},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
                 changed.append("midterm_access_days_before")
@@ -992,7 +992,7 @@ class LessonDetailView(APIView):
         journal = lesson.journal
         if journal.status == Journal.STATUS_ARCHIVED:
             return Response(
-                {"detail": "Journal is archived (read-only)."},
+                {"detail": "Jurnal arxivlangan (faqat o'qish)."},
                 status=status.HTTP_409_CONFLICT,
             )
         services.delete_session(journal, lesson, request.user)
@@ -1025,7 +1025,7 @@ class ClassworkDetailView(APIView):
         lesson = self._get_lesson(journal_pk, pk)
         if lesson.is_midterm:
             return Response(
-                {"detail": "Midterm sessions have no classwork."},
+                {"detail": "Midterm darslarida sinf ishi yo'q."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         cw = services.ensure_classwork(lesson)
@@ -1036,12 +1036,12 @@ class ClassworkDetailView(APIView):
         journal = lesson.journal
         if journal.status == Journal.STATUS_ARCHIVED:
             return Response(
-                {"detail": "Journal is archived (read-only)."},
+                {"detail": "Jurnal arxivlangan (faqat o'qish)."},
                 status=status.HTTP_409_CONFLICT,
             )
         if lesson.is_midterm:
             return Response(
-                {"detail": "Midterm sessions have no classwork."},
+                {"detail": "Midterm darslarida sinf ishi yo'q."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         cw = services.ensure_classwork(lesson)
@@ -1145,13 +1145,13 @@ class LessonPublishView(APIView):
         lesson = get_object_or_404(JournalLesson, pk=pk, journal_id=journal_pk)
         if lesson.is_midterm:
             return Response(
-                {"detail": "Midterm lessons are not published."},
+                {"detail": "Midterm darslari e'lon qilinmaydi."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         reasons = lesson.validation_reasons()
         if reasons:
             return Response(
-                {"detail": "Lesson is incomplete.", "reasons": reasons},
+                {"detail": "Dars to'liq emas.", "reasons": reasons},
                 status=status.HTTP_409_CONFLICT,
             )
         lesson.status = JournalLesson.STATUS_PUBLISHED
@@ -1189,7 +1189,7 @@ class LessonBulkView(APIView):
             # Mirror the per-lesson PATCH lock: an archived journal is read-only, so
             # bulk clear/draft/publish must not mutate its lessons.
             return Response(
-                {"detail": "Journal is archived (read-only)."},
+                {"detail": "Jurnal arxivlangan (faqat o'qish)."},
                 status=status.HTTP_409_CONFLICT,
             )
         action = (request.data.get("action") or "").strip()
@@ -1372,7 +1372,7 @@ class RoadmapDetailView(APIView):
         if not value:
             return ""
         if urlparse(value).scheme.lower() not in ("http", "https"):
-            raise DjangoValidationError("A video link has to start with http:// or https://.")
+            raise DjangoValidationError("Video havolasi http:// yoki https:// bilan boshlansin.")
         return value
 
     def _get_lesson(self, journal_pk, pk):
@@ -1382,14 +1382,14 @@ class RoadmapDetailView(APIView):
         """The two refusals both endpoints share. Returns a Response, or None."""
         if lesson.journal.status == Journal.STATUS_ARCHIVED:
             return Response(
-                {"detail": "Journal is archived (read-only)."},
+                {"detail": "Jurnal arxivlangan (faqat o'qish)."},
                 status=status.HTTP_409_CONFLICT,
             )
         if lesson.is_midterm:
             # A midterm is a sitting, not a topic. There is nothing to read beforehand, and
             # offering the tab would suggest otherwise.
             return Response(
-                {"detail": "Midterm sessions have no roadmap."},
+                {"detail": "Midterm darslarida roadmap yo'q."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return None
@@ -1398,7 +1398,7 @@ class RoadmapDetailView(APIView):
         lesson = self._get_lesson(journal_pk, pk)
         if lesson.is_midterm:
             return Response(
-                {"detail": "Midterm sessions have no roadmap."},
+                {"detail": "Midterm darslarida roadmap yo'q."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         roadmap = services.ensure_roadmap(lesson)
@@ -1443,7 +1443,7 @@ class RoadmapDetailView(APIView):
                 kind = fields.get("kind")
                 if kind is not None and kind not in dict(JournalRoadmapSection.KIND_CHOICES):
                     return Response(
-                        {"detail": f"Unknown section kind {kind!r}."},
+                        {"detail": f"Noma'lum bo'lim turi: {kind!r}."},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
                 fields["order"] = position
@@ -1503,12 +1503,12 @@ class RoadmapSectionMediaView(APIView):
         lesson, section = self._section(journal_pk, pk, section_id)
         if lesson.journal.status == Journal.STATUS_ARCHIVED:
             return Response(
-                {"detail": "Journal is archived (read-only)."},
+                {"detail": "Jurnal arxivlangan (faqat o'qish)."},
                 status=status.HTTP_409_CONFLICT,
             )
         upload = request.FILES.get("file")
         if upload is None:
-            return Response({"detail": "No file was sent."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Fayl yuborilmadi."}, status=status.HTTP_400_BAD_REQUEST)
         if section.kind == JournalRoadmapSection.KIND_IMAGE:
             section.image = upload
             section.save(update_fields=["image", "updated_at"])
@@ -1517,7 +1517,7 @@ class RoadmapSectionMediaView(APIView):
             section.save(update_fields=["video_file", "updated_at"])
         else:
             return Response(
-                {"detail": "A text section takes no file."},
+                {"detail": "Matnli bo'limga fayl biriktirilmaydi."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return Response(
@@ -1531,7 +1531,7 @@ class RoadmapSectionMediaView(APIView):
         # DELETE null the picture out of a section.
         if lesson.journal.status == Journal.STATUS_ARCHIVED:
             return Response(
-                {"detail": "Journal is archived (read-only)."},
+                {"detail": "Jurnal arxivlangan (faqat o'qish)."},
                 status=status.HTTP_409_CONFLICT,
             )
         if section.image:

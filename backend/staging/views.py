@@ -55,7 +55,7 @@ DAY_MS = 86_400_000
 class IsToolboxUser(BasePermission):
     """The owner (super_admin), an admin, or a Django superuser."""
 
-    message = "The toolbox is for the owner and admins."
+    message = "Toolbox faqat ega va adminlar uchun."
 
     def has_permission(self, request, view):
         user = request.user
@@ -130,13 +130,20 @@ class StatusView(ToolboxView):
         })
 
 
+def _uz_date(day: date) -> str:
+    """"1-dekabr, 2026", as the console writes a date."""
+    from telegram_posts.texts import MONTHS
+
+    return f"{day.day}-{MONTHS[day.month - 1]}, {day.year}"
+
+
 def _day(value) -> date:
     try:
         day = parse_date(str(value or ""))
     except ValueError:  # well-formed but impossible, e.g. 2026-02-30
         day = None
     if day is None:
-        raise tm.ToolboxRefused("That is not a date.")
+        raise tm.ToolboxRefused("Bu sana emas.")
     return day
 
 
@@ -158,7 +165,7 @@ class TimeView(ToolboxView):
             if action == "to":
                 day, today = _day(data.get("date")), _today()
                 if day <= today:
-                    raise tm.ToolboxRefused(f"Pick a day after the test date ({today:%d %b %Y}).")
+                    raise tm.ToolboxRefused(f"Test sanasidan ({_uz_date(today)}) keyingi kunni tanlang.")
                 action, days = "forward", (day - today).days
                 detail["days"] = days
             request_id = tm.ask(action, by=display_name(request.user), days=days, checkpoint=checkpoint)
@@ -225,7 +232,7 @@ def _room(value):
     pk = _int(value)
     room = Classroom.objects.filter(pk=pk).first() if pk else None
     if room is None:
-        raise tm.ToolboxRefused("Choose a group.")
+        raise tm.ToolboxRefused("Guruhni tanlang.")
     return room
 
 
@@ -233,7 +240,7 @@ def _person(value):
     pk = _int(value)
     user = User.objects.filter(pk=pk).first() if pk else None
     if user is None:
-        raise tm.ToolboxRefused("Choose a person.")
+        raise tm.ToolboxRefused("Foydalanuvchini tanlang.")
     return user
 
 
@@ -401,7 +408,7 @@ class SignInLinkView(ToolboxView):
         def work():
             user = _person(data.get("user_id"))
             if not tools.may_sign_in_as(request.user, user):
-                raise tm.ToolboxRefused("Only the owner can sign in as someone ranked as high as you.", status=403)
+                raise tm.ToolboxRefused("Lavozimi siznikidek yoki undan yuqori odam sifatida faqat ega kira oladi.", status=403)
             scheme, host = request.scheme, request.get_host()
             link = tools.sign_in_link(user, host_for=lambda side: tools.console_origin(scheme, host, side), by=request.user)
             return link, {"name": display_name(user), "expires_at": link["expires_at"].isoformat()}
@@ -431,7 +438,7 @@ class SignInView(ToolboxView):
         # Only on the host the link was made for: a student's link opened on the admin host would otherwise replace
         # the admin's own sign-in there (the console rules below let a learner through on that host).
         if getattr(request, "lms_console", "") != tools.side_of(user):
-            return Response({"detail": "Open this link on the site it was made for."}, status=http.HTTP_403_FORBIDDEN)
+            return Response({"detail": "Bu havolani u yaratilgan saytda oching."}, status=http.HTTP_403_FORBIDDEN)
         refusal = _console_refusal_for(request, user)
         if refusal is not None:
             return refusal  # before the link is used up: it still works on the right host

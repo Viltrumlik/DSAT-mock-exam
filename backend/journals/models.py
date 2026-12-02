@@ -117,7 +117,7 @@ class Journal(models.Model):
             return self.title.strip()
         subject_label = dict(self.SUBJECT_CHOICES).get(self.subject, self.subject)
         level_label = dict(self.LEVEL_CHOICES).get(self.level, self.level)
-        return f"{subject_label} {level_label} Journal"
+        return f"{subject_label} {level_label} jurnali"
 
     @classmethod
     def allowed_levels_for_subject(cls, subject: str) -> tuple[str, ...]:
@@ -290,10 +290,10 @@ class JournalLesson(models.Model):
             return []
         reasons: list[str] = []
         if not (self.instructions or "").strip():
-            reasons.append("Homework instructions are empty")
+            reasons.append("Uy vazifasi ko'rsatmasi bo'sh")
         if not self.has_content:
             reasons.append(
-                "Homework has no content (add an assessment, past paper, file, link, or enable file upload)"
+                "Uy vazifasida mazmun yo'q (test, past paper, fayl yoki havola qo'shing yoki fayl yuklashni yoqing)"
             )
         return reasons
 
@@ -303,7 +303,7 @@ class JournalLesson(models.Model):
             return []
         cw = getattr(self, "classwork", None)
         if cw is None:
-            return ["Classwork not set up"]
+            return ["Sinf ishi sozlanmagan"]
         return cw.validation_reasons()
 
     def roadmap_validation_reasons(self) -> list[str]:
@@ -326,7 +326,7 @@ class JournalLesson(models.Model):
         have a half-written roadmap attached.
         """
         if self.is_midterm:
-            return [] if self.midterm_exam_id else ["No midterm exam selected"]
+            return [] if self.midterm_exam_id else ["Midterm imtihoni tanlanmagan"]
         return (
             self.homework_validation_reasons()
             + self.classwork_validation_reasons()
@@ -480,9 +480,9 @@ class JournalClasswork(models.Model):
         """A session's in-class plan needs at least a new-topic brief."""
         reasons: list[str] = []
         if not (self.new_topic_title or "").strip():
-            reasons.append("New topic title is empty")
+            reasons.append("Yangi mavzu sarlavhasi bo'sh")
         if not (self.new_topic_instructions or "").strip():
-            reasons.append("New topic instructions are empty")
+            reasons.append("Yangi mavzu ko'rsatmasi bo'sh")
         return reasons
 
     @property
@@ -911,7 +911,7 @@ class JournalRoadmap(models.Model):
         empty = [s for s in sections if not s.is_filled]
         if empty:
             reasons.append(
-                f"Roadmap section {empty[0].order + 1} is empty — fill it in or remove it"
+                f"Roadmapning {empty[0].order + 1}-bo'limi bo'sh: uni to'ldiring yoki olib tashlang"
             )
         return reasons
 
