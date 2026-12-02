@@ -331,12 +331,12 @@ class TransferTests(Fixture):
 
     def test_refusals_and_idempotency(self):
         self.assertIn("O'tkazma turini", self.transfer(kind="gift").json()["detail"])
-        self.assertIn("boshqa usulga", self.transfer(kind="konvert", to_method="Naqd pul").json()["detail"])
-        self.assertIn("Qaysi usulga", self.transfer(kind="konvert", to_method="cash").json()["detail"])
+        # A konvert takes the kassa's money into an envelope (user, 2026-12-02): a second method is not kept.
+        self.assertEqual(self.transfer(kind="konvert", to_method="Bank hisobi").json()["to_method"], None)
         request_id = self.rid()
         self.transfer(request_id=request_id)
         self.assertEqual(self.transfer(request_id=request_id).status_code, 200)
-        self.assertEqual(CashTransfer.objects.count(), 1)
+        self.assertEqual(CashTransfer.objects.count(), 2)  # the konvert above, and this one once
         self.assertEqual(self.transfer(kind="olish", to_method="Bank hisobi").json()["to_method"], None)
 
 

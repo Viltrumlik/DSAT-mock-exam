@@ -512,13 +512,8 @@ def add_transfer(*, kind, day, amount, method, to_method, reason, request_id, by
     if kind not in TransferKind.values:
         raise MoneyRefused("O'tkazma turini tanlang.")
     method = clean_method(method)
-    if kind == TransferKind.CONVERT:
-        if to_method not in PaymentMethod.values:
-            raise MoneyRefused("Qaysi usulga o'tkazilayotganini tanlang.")
-        if to_method == method:
-            raise MoneyRefused("Konvert boshqa usulga bo'ladi.")
-    else:
-        to_method = ""
+    # A konvert takes the kassa's money into an envelope (user, 2026-12-02): no second method.
+    to_method = ""
     return _create_once(
         CashTransfer, request_id, kind=kind, day=clean_day(day, today), amount=clean_amount(amount), method=method,
         to_method=to_method, staff=by, staff_name=_name(by)[:200], reason=clean_text(reason), created_by=by,

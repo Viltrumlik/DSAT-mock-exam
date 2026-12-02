@@ -97,10 +97,10 @@ class BalanceTests(TestCase):
         cases = [
             # kind, method, to_method → (cash kassa, cash hisob), (bank kassa, bank hisob)
             (TransferKind.TO_ACCOUNT, CASH, "", ((-100, +100), (0, 0))),
-            (TransferKind.TAKE, CASH, "", ((0, -100), (0, 0))),
-            (TransferKind.PUT, CASH, "", ((0, +100), (0, 0))),
-            (TransferKind.CONVERT, CASH, BANK, ((0, -100), (0, +100))),
-            (TransferKind.CONVERT, CASH, "", ((0, -100), (0, 0))),
+            (TransferKind.TAKE, CASH, "", ((-100, 0), (0, 0))),
+            (TransferKind.PUT, CASH, "", ((+100, 0), (0, 0))),
+            (TransferKind.CONVERT, CASH, "", ((-100, 0), (0, 0))),
+            (TransferKind.TAKE, BANK, "", ((0, 0), (-100, 0))),
         ]
         opening()
         for kind, method, to_method, (cash, bank) in cases:

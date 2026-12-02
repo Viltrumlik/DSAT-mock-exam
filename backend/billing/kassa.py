@@ -46,15 +46,16 @@ MAX_OPENING = 100_000_000_000
 #: written; ``kassa.balances`` and the tests read it.
 #:
 #: * ``hisobga`` (lc-up's "Kassadagi pulni hisobga o'tkazish"): out of the kassa, into the account, same method.
-#: * ``olish`` ("Pul olish"): taken out of the account (the owner takes it).
-#: * ``qoyish`` ("Pul qo'yish"): put into the account from outside.
-#: * ``konvert`` ("Konvert"): out of the account in one method; with ``to_method``, back into the account in that one
-#:   (cash taken to the bank, say). Without ``to_method`` the money leaves the account.
+#: * ``olish`` ("Pul olish"): taken out of the kassa (the owner takes it).
+#: * ``qoyish`` ("Pul qo'yish"): put into the kassa from outside.
+#: * ``konvert`` ("Konvert"): the kassa's money put into an envelope: it leaves the kassa.
+#:
+#: User, 2026-12-02 ("Kassa naqdi"): pul olish, pul qo'yish and konvert touch the money in the kassa.
 TRANSFER_MOVES: dict[str, tuple[tuple[str, str, int], ...]] = {
     TransferKind.TO_ACCOUNT.value: ((KASSA, "method", -1), (HISOB, "method", +1)),
-    TransferKind.TAKE.value: ((HISOB, "method", -1),),
-    TransferKind.PUT.value: ((HISOB, "method", +1),),
-    TransferKind.CONVERT.value: ((HISOB, "method", -1), (HISOB, "to_method", +1)),
+    TransferKind.TAKE.value: ((KASSA, "method", -1),),
+    TransferKind.PUT.value: ((KASSA, "method", +1),),
+    TransferKind.CONVERT.value: ((KASSA, "method", -1),),
 }
 
 
