@@ -48,7 +48,7 @@ const BACK = (
     className="inline-flex items-center gap-1 text-[13px] font-medium text-ms-fg-3 hover:text-ms-fg"
   >
     <Icon name="left" size="sm" className="size-4" />
-    Campaigns
+    Kampaniyalar
   </Link>
 );
 
@@ -63,20 +63,20 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 /** "Student's name · Same text for all: "Mock imtihon"" — what fills each slot. */
 function slotsLabel(c: Campaign): string {
-  if (c.slot_roles.length === 0) return "No slots";
+  if (c.slot_roles.length === 0) return "O'zgaruvchi yo'q";
   return c.slot_roles
     .map((role, i) => (role === "text" ? `${roleLabel(role)}: “${c.slot_texts[i] ?? ""}”` : roleLabel(role)))
     .join(" · ");
 }
 
 const RESULT_FIGURES: { key: keyof Campaign["result"]; label: string }[] = [
-  { key: "sent", label: "sent" },
-  { key: "delivered", label: "delivered" },
-  { key: "undelivered", label: "not delivered" },
-  { key: "failed", label: "failed" },
-  { key: "rejected", label: "rejected" },
-  { key: "uncertain", label: "uncertain" },
-  { key: "errors", label: "errors" },
+  { key: "sent", label: "ta yuborildi" },
+  { key: "delivered", label: "ta yetkazildi" },
+  { key: "undelivered", label: "ta yetkazilmadi" },
+  { key: "failed", label: "ta yuborilmadi" },
+  { key: "rejected", label: "ta rad etildi" },
+  { key: "uncertain", label: "ta noaniq" },
+  { key: "errors", label: "ta xato" },
 ];
 
 /** How it went by operator, and what did not arrive, with Resend: once something has gone out. */
@@ -89,7 +89,7 @@ function Outcome({ campaign, pricePerPart }: { campaign: Campaign; pricePerPart:
   return (
     <>
       {stats.data && stats.data.by_operator.length > 0 ? (
-        <Section title="By operator">
+        <Section title="Operatorlar bo'yicha">
           <div className="px-3 py-2.5">
             <OperatorChart data={stats.data.by_operator} />
           </div>
@@ -97,7 +97,7 @@ function Outcome({ campaign, pricePerPart }: { campaign: Campaign; pricePerPart:
       ) : null}
       {/* Without the price the confirm could not name what Resend costs. */}
       {pricePerPart ? (
-        <UndeliveredList filter={{ campaign: campaign.id }} pricePerPart={pricePerPart} emptyText="Nothing undelivered so far." />
+        <UndeliveredList filter={{ campaign: campaign.id }} pricePerPart={pricePerPart} emptyText="Hozircha yetkazilmagan SMS yo'q." />
       ) : null}
     </>
   );
@@ -117,7 +117,7 @@ export function CampaignPage({ id }: { id: number }) {
   if (!Number.isInteger(id) || id <= 0) {
     return (
       <div className="space-y-2 py-8 text-center">
-        <p className="text-sm font-semibold text-ms-fg">That campaign doesn&apos;t exist.</p>
+        <p className="text-sm font-semibold text-ms-fg">Bunday kampaniya yo&apos;q.</p>
         {BACK}
       </div>
     );
@@ -127,7 +127,7 @@ export function CampaignPage({ id }: { id: number }) {
     return (
       <div className="space-y-3">
         {BACK}
-        <LoadError what="campaign" onRetry={() => void detail.refetch()} />
+        <LoadError what="kampaniya" onRetry={() => void detail.refetch()} />
       </div>
     );
   }
@@ -145,29 +145,29 @@ export function CampaignPage({ id }: { id: number }) {
   const started = c.status !== "SCHEDULED" && c.status !== "CANCELLED";
 
   const onCancel = () => {
-    if (!window.confirm("Cancel this campaign? Nothing has been sent yet, and nothing will be.")) return;
+    if (!window.confirm("Kampaniya bekor qilinsinmi? Hali hech narsa yuborilmagan va yuborilmaydi.")) return;
     setNotice(null);
     setError(null);
     cancel.mutate(undefined, {
-      onSuccess: () => setNotice("Cancelled. Nothing was sent."),
+      onSuccess: () => setNotice("Bekor qilindi. Hech narsa yuborilmadi."),
       onError: (e) => setError(errorText(e)),
     });
   };
 
   const onRetry = () => {
     const parts = failed.reduce((sum, m) => sum + (m.parts || 1), 0);
-    const cost = price ? `~${money(parts * price)}` : "~ cost unknown";
-    const again = `${plural(failed.length, "recipient")} whose SMS failed (${cost})`;
+    const cost = price ? `~${money(parts * price)}` : "~ narxi noma'lum";
+    const again = `SMS yuborilmagan ${plural(failed.length, "qabul qiluvchi")}ga (${cost})`;
     const question = stopped
-      ? `Resume this campaign? It sends again to ${again} and to everyone it had not reached yet.`
-      : `Send again to ${again}?`;
+      ? `Kampaniya davom ettirilsinmi? U ${again} va hali yetib bormagan hammaga qayta yuboradi.`
+      : `${again} qayta yuborilsinmi?`;
     if (!window.confirm(question)) return;
     setNotice(null);
     setError(null);
     retry.mutate(undefined, {
       onSuccess: (r) => {
         setRetriedAt(Date.now());
-        setNotice(`Sending again to ${plural(r.queued, "recipient")}.`);
+        setNotice(`${plural(r.queued, "qabul qiluvchi")}ga qayta yuborilmoqda.`);
         void detail.refetch();
       },
       onError: (e) => setError(errorText(e)),
@@ -179,25 +179,25 @@ export function CampaignPage({ id }: { id: number }) {
       {BACK}
       <OpsPageHeader
         section="SMS"
-        title={`Campaign #${c.id}`}
+        title={`Kampaniya #${c.id}`}
         description={`${c.audience_label} · ${dateTime(c.scheduled_at)}`}
         actions={
           <>
             <Link href={`${NEW_CAMPAIGN_PATH}?from=${c.id}`} className={LINK_BUTTON_SECONDARY}>
-              Repeat
+              Takrorlash
             </Link>
             {canCancel ? (
               <Button size="sm" variant="danger" disabled={busy} onClick={onCancel}>
-                Cancel campaign
+                Kampaniyani bekor qilish
               </Button>
             ) : due ? (
               <span role="status" className="text-[13px] font-medium text-ms-fg-3">
-                Starting…
+                Boshlanmoqda…
               </span>
             ) : null}
             {canRetry ? (
               <Button size="sm" disabled={busy} onClick={onRetry}>
-                {stopped ? "Retry" : "Retry failed"}
+                {stopped ? "Qayta urinish" : "Yuborilmaganlarni qayta yuborish"}
               </Button>
             ) : null}
           </>
@@ -209,26 +209,26 @@ export function CampaignPage({ id }: { id: number }) {
       {c.error ? <Alert tone="danger">{c.error}</Alert> : null}
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Section title="The campaign">
+        <Section title="Kampaniya">
           <dl>
-            <Row label="Status">
+            <Row label="Holat">
               <Badge variant={badge.variant}>{badge.label}</Badge>
             </Row>
-            <Row label="To">{c.audience_label}</Row>
-            <Row label="Goes out">{dateTime(c.scheduled_at)}</Row>
-            <Row label="Started">{dateTime(c.started_at)}</Row>
-            <Row label="Finished">{dateTime(c.finished_at)}</Row>
-            <Row label="By">{c.created_by_name || "—"}</Row>
-            <Row label="Created">{dateTime(c.created_at)}</Row>
+            <Row label="Kimga">{c.audience_label}</Row>
+            <Row label="Yuborish vaqti">{dateTime(c.scheduled_at)}</Row>
+            <Row label="Boshlangan">{dateTime(c.started_at)}</Row>
+            <Row label="Tugagan">{dateTime(c.finished_at)}</Row>
+            <Row label="Kim yaratgan">{c.created_by_name || "—"}</Row>
+            <Row label="Yaratilgan">{dateTime(c.created_at)}</Row>
           </dl>
         </Section>
 
-        <Section title={`Template #${c.template_eskiz_id}`}>
+        <Section title={`Shablon #${c.template_eskiz_id}`}>
           <div className="space-y-2 px-3 py-2.5 text-[13px]">
             <p className="whitespace-pre-wrap">{c.original || c.pattern}</p>
             <p className="whitespace-pre-wrap text-ms-fg-3">{c.pattern}</p>
             <p>
-              <span className="text-ms-fg-3">Slots: </span>
+              <span className="text-ms-fg-3">{"O'zgaruvchilar: "}</span>
               {slotsLabel(c)}
             </p>
           </div>
@@ -236,7 +236,7 @@ export function CampaignPage({ id }: { id: number }) {
       </div>
 
       {started ? (
-        <Section title="Result">
+        <Section title="Natija">
           <div className="space-y-3 px-3 py-2.5">
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] tabular-nums">
               {RESULT_FIGURES.map(({ key, label }) => (
@@ -246,7 +246,7 @@ export function CampaignPage({ id }: { id: number }) {
               ))}
             </ul>
             <div>
-              <p className={`${CAPTION_TEXT} mb-1`}>Left out</p>
+              <p className={`${CAPTION_TEXT} mb-1`}>Chiqarib tashlanganlar</p>
               <SkippedList skipped={c.result?.skipped} />
             </div>
           </div>
@@ -258,18 +258,18 @@ export function CampaignPage({ id }: { id: number }) {
       {started && c.status !== "SENDING" ? <Outcome campaign={c} pricePerPart={price} /> : null}
 
       {messages.length === 0 ? (
-        <p className="text-[13px] text-ms-fg-3">Nothing has been sent yet.</p>
+        <p className="text-[13px] text-ms-fg-3">Hali hech narsa yuborilmagan.</p>
       ) : (
         <div className={`${BOX} overflow-x-auto`}>
           <table className={TABLE}>
             <thead>
               <tr>
-                <th className={TH}>Recipient</th>
-                <th className={TH}>Phone</th>
-                <th className={TH}>Status</th>
-                <th className={`${TH} text-right`}>Parts</th>
-                <th className={TH}>Sent</th>
-                <th className={TH}>Note</th>
+                <th className={TH}>Qabul qiluvchi</th>
+                <th className={TH}>Telefon</th>
+                <th className={TH}>Holat</th>
+                <th className={`${TH} text-right`}>Qismlar</th>
+                <th className={TH}>Yuborilgan</th>
+                <th className={TH}>Izoh</th>
               </tr>
             </thead>
             <tbody>

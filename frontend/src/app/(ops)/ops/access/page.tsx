@@ -26,10 +26,10 @@ import { OpsPageHeader } from "@/features/ops/OpsPageHeader";
 type Tab = "grant" | "by_user" | "by_resource" | "manage";
 
 const TABS: { key: Tab; label: string; icon: IconName }[] = [
-  { key: "grant", label: "Grant access", icon: "key" },
-  { key: "by_user", label: "By user", icon: "user" },
-  { key: "by_resource", label: "By resource", icon: "bookmark" },
-  { key: "manage", label: "Manage grants", icon: "clipboard" },
+  { key: "grant", label: "Ruxsat berish", icon: "key" },
+  { key: "by_user", label: "Foydalanuvchi bo'yicha", icon: "user" },
+  { key: "by_resource", label: "Test bo'yicha", icon: "bookmark" },
+  { key: "manage", label: "Berilgan ruxsatlar", icon: "clipboard" },
 ];
 
 export default function OpsAccessPage() {
@@ -40,13 +40,13 @@ export default function OpsAccessPage() {
   return (
     <div className="flex flex-col gap-5">
       <OpsPageHeader
-        section="Access"
-        title="Access management"
-        description="Grant and manage access to past papers, mock exams, practice tests, and assessments — by student, by resource, in bulk, or per classroom."
+        section="Ruxsatlar"
+        title="Ruxsatlar"
+        description="Past paper, Mock imtihon, amaliy test va topshiriqlarga ruxsat berish va ularni boshqarish: talaba bo'yicha, test bo'yicha, bir nechta talabaga birdan yoki butun guruhga."
       />
 
       <Tabs<Tab>
-        label="Access management"
+        label="Ruxsatlar"
         idPrefix="access"
         value={tab}
         onChange={setTab}

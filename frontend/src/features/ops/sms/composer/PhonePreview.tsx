@@ -11,12 +11,12 @@ export function PhonePreview({ text, parts, ascii }: { text: string; parts: numb
           {text}
         </p>
       ) : (
-        <p className="px-2 py-6 text-center text-[13px] text-ms-fg-3">Pick a message to see it here.</p>
+        <p className="px-2 py-6 text-center text-[13px] text-ms-fg-3">Bu yerda ko&apos;rish uchun xabarni tanlang.</p>
       )}
       {text ? (
         <figcaption className="mt-2 px-1 text-[12px] text-ms-fg-3">
-          {plural(parts, "SMS part")} each
-          {ascii ? "" : ". Non-Latin letters: 70 characters a part."}
+          Har biri: {plural(parts, "SMS qismi")}
+          {ascii ? "" : ". Lotin bo'lmagan belgilar: bir qismda 70 ta belgi."}
         </figcaption>
       ) : null}
     </figure>

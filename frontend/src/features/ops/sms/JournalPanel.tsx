@@ -36,9 +36,9 @@ const dayOf = (m: SmsMessage) => todayInTashkent(new Date(m.created_at));
 
 function dayHeading(day: string): string {
   const today = todayInTashkent();
-  if (day === today) return "Today";
+  if (day === today) return "Bugun";
   const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-  if (day === yesterday) return "Yesterday";
+  if (day === yesterday) return "Kecha";
   return dayLabel(day);
 }
 
@@ -62,11 +62,11 @@ function Recipient({ m }: { m: SmsMessage }) {
 }
 
 const COLUMNS: ChangeListColumn<SmsMessage>[] = [
-  { key: "time", label: "Time", render: (m) => time(m.created_at) },
-  { key: "recipient", label: "Recipient", render: (m) => <Recipient m={m} /> },
+  { key: "time", label: "Vaqt", render: (m) => time(m.created_at) },
+  { key: "recipient", label: "Qabul qiluvchi", render: (m) => <Recipient m={m} /> },
   {
     key: "phone",
-    label: "Phone",
+    label: "Telefon",
     render: (m) => (
       <span className="inline-flex items-center gap-1.5 tabular-nums">
         <OperatorDot operator={m.operator} />
@@ -74,11 +74,11 @@ const COLUMNS: ChangeListColumn<SmsMessage>[] = [
       </span>
     ),
   },
-  { key: "source", label: "Source", render: (m) => <span className="block max-w-[14rem] truncate">{m.source.label}</span> },
-  { key: "status", label: "Status", render: (m) => <StatusPill message={m} /> },
+  { key: "source", label: "Manba", render: (m) => <span className="block max-w-[14rem] truncate">{m.source.label}</span> },
+  { key: "status", label: "Holat", render: (m) => <StatusPill message={m} /> },
   {
     key: "text",
-    label: "Text",
+    label: "Matn",
     render: (m) => (
       <span title={m.text} className="block max-w-[14rem] truncate text-ms-fg-3">
         {m.text}
@@ -119,8 +119,8 @@ export function JournalPanel() {
   for (const key of MESSAGE_FILTER_KEYS) {
     const value = params.filters[key];
     if (!value || key === "resendable") continue;
-    if (key === "from") chips.push({ key, label: `From ${dayLabel(value)}` });
-    else if (key === "to") chips.push({ key, label: `To ${dayLabel(value)}` });
+    if (key === "from") chips.push({ key, label: `Dan: ${dayLabel(value)}` });
+    else if (key === "to") chips.push({ key, label: `Gacha: ${dayLabel(value)}` });
     else {
       const facet = facets.find((f) => f.key === key);
       const option = facet?.options.find((o) => o.value === value);
@@ -134,7 +134,7 @@ export function JournalPanel() {
       const blob = await smsApi.exportMessages(params);
       downloadBlob(blob, `sms-journal-${todayInTashkent()}.csv`);
     } catch {
-      toast({ tone: "danger", title: "The export didn't download", description: "Try again in a moment." });
+      toast({ tone: "danger", title: "Eksport yuklab olinmadi", description: "Birozdan keyin qayta urinib ko'ring." });
     } finally {
       setExporting(false);
     }
@@ -145,7 +145,7 @@ export function JournalPanel() {
       <ChangeList<SmsMessage>
         // The dates are no facet, so the journal names its own chips; the list removes and clears them.
         filterChips={chips}
-        title="Journal"
+        title="Jurnal"
         noun={{ singular: "SMS", plural: "SMS" }}
         columns={COLUMNS}
         data={query.data}
@@ -155,7 +155,7 @@ export function JournalPanel() {
         onRetry={() => void query.refetch()}
         filterKeys={MESSAGE_FILTER_KEYS}
         onRowClick={setOpen}
-        searchPlaceholder="Search phone, name or text"
+        searchPlaceholder="Telefon, ism yoki matn bo'yicha qidirish"
         rowLabel={(m) => `${m.user?.name || m.phone} ${m.created_at}`}
         groupBy={dayOf}
         groupLabel={dayHeading}
@@ -164,7 +164,7 @@ export function JournalPanel() {
           <span className="flex flex-wrap items-center gap-2">
             <DateRangeFilter from={from} to={to} onChange={(range) => update(range)} />
             <button type="button" className={buttonClass({ variant: "secondary" })} disabled={exporting} onClick={() => void exportCsv()}>
-              {exporting ? "Exporting…" : "Export"}
+              {exporting ? "Eksport qilinmoqda…" : "Eksport qilish"}
             </button>
           </span>
         }

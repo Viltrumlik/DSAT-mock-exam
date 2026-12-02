@@ -12,13 +12,13 @@ import { useCapturedMessages, useClearMessages } from "./toolboxHooks";
 import { CARD, CONTROL, ErrorLine, TD, TH } from "./ui";
 
 const CHANNELS: { id: Channel | ""; label: string }[] = [
-  { id: "", label: "Every channel" },
+  { id: "", label: "Barcha kanallar" },
   { id: "sms", label: "SMS" },
   { id: "telegram", label: "Telegram" },
-  { id: "email", label: "E-mail" },
+  { id: "email", label: "Email" },
   { id: "push", label: "Push" },
 ];
-const CHANNEL_LABEL: Record<Channel, string> = { sms: "SMS", telegram: "Telegram", email: "E-mail", push: "Push" };
+const CHANNEL_LABEL: Record<Channel, string> = { sms: "SMS", telegram: "Telegram", email: "Email", push: "Push" };
 
 /** What the copy would have sent: every SMS, Telegram message, e-mail and push, newest first. Nothing reached anyone. */
 export function MessagesPanel() {
@@ -31,7 +31,7 @@ export function MessagesPanel() {
   const button = buttonClass({ variant: "secondary", size: "sm" });
 
   function clearAll() {
-    if (!window.confirm("Delete every captured message? They are only the copy's record of what it would have sent.")) return;
+    if (!window.confirm("Barcha ushlangan xabarlar o'chirilsinmi? Ular faqat nusxa nimani yuborgan bo'lishini ko'rsatadi.")) return;
     clear.mutate(undefined, { onSuccess: () => setPage(1) });
   }
 
@@ -39,15 +39,15 @@ export function MessagesPanel() {
     <section className={cn(CARD, "flex flex-col gap-3 p-4")} aria-labelledby="tb-messages">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="tb-messages" className="text-[15px] font-semibold text-ms-fg">
-          Messages{data ? <span className="font-normal text-ms-fg-2"> · {data.count}</span> : null}
+          Xabarlar{data ? <span className="font-normal text-ms-fg-2"> · {data.count}</span> : null}
         </h2>
         <button type="button" disabled={clear.isPending || !data?.count} onClick={clearAll} className={buttonClass({ variant: "danger", size: "sm" })}>
-          Clear all
+          {"Hammasini o'chirish"}
         </button>
       </div>
-      <div role="search" aria-label="Filter the messages" className="flex flex-col gap-2 sm:flex-row">
+      <div role="search" aria-label="Xabarlarni filtrlash" className="flex flex-col gap-2 sm:flex-row">
         <select
-          aria-label="Channel"
+          aria-label="Kanal"
           value={channel}
           onChange={(e) => {
             setChannel(e.target.value as Channel | "");
@@ -61,7 +61,7 @@ export function MessagesPanel() {
         </select>
         <SearchField
           value={q}
-          placeholder="Phone, chat, address or name"
+          placeholder="Telefon, chat, manzil yoki ism"
           onSearch={(text) => {
             setQ(text);
             setPage(1);
@@ -73,13 +73,13 @@ export function MessagesPanel() {
       {clear.error ? <ErrorLine>{formatApiErrorForToast(clear.error)}</ErrorLine> : null}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[760px] text-ms-fg">
-          <caption className="sr-only">Captured messages, newest first</caption>
+          <caption className="sr-only">Ushlangan xabarlar, eng yangisi birinchi</caption>
           <thead>
             <tr>
-              <th scope="col" className={TH}>When</th>
-              <th scope="col" className={TH}>Channel</th>
-              <th scope="col" className={TH}>To</th>
-              <th scope="col" className={TH}>Message</th>
+              <th scope="col" className={TH}>Qachon</th>
+              <th scope="col" className={TH}>Kanal</th>
+              <th scope="col" className={TH}>Kimga</th>
+              <th scope="col" className={TH}>Xabar</th>
             </tr>
           </thead>
           <tbody>
@@ -97,12 +97,12 @@ export function MessagesPanel() {
           </tbody>
         </table>
       </div>
-      {data && !data.count ? <p className="text-[14px] text-ms-fg-2">Nothing captured{q || channel ? " that matches" : " yet"}.</p> : null}
+      {data && !data.count ? <p className="text-[14px] text-ms-fg-2">{q || channel ? "Mos xabar topilmadi." : "Hali xabar ushlanmagan."}</p> : null}
       {data && data.pages > 1 ? (
         <div className="flex items-center justify-end gap-2 text-[14px] text-ms-fg-2">
-          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className={button}>Newer</button>
-          <span>Page {data.page} of {data.pages}</span>
-          <button type="button" disabled={page >= data.pages} onClick={() => setPage(page + 1)} className={button}>Older</button>
+          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className={button}>Yangiroq</button>
+          <span>{data.page}-sahifa / {data.pages}</span>
+          <button type="button" disabled={page >= data.pages} onClick={() => setPage(page + 1)} className={button}>Eskiroq</button>
         </div>
       ) : null}
     </section>

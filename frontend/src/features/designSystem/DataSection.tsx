@@ -67,7 +67,7 @@ export function DataSection() {
   const today = tashkentToday();
   return (
     <div className="flex flex-col gap-5">
-      <Panel title="Stat tiles" note="A number, its label, its unit — and where it leads. Shown with loading and error.">
+      <Panel title="Statistika kartalari" note="Raqam, uning nomi, birligi va qayerga olib borishi. Yuklanish va xato holatlari bilan.">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <StatTile label="Owe money" value={13} unit="students" sub="9 450 000 so'm in total" tone="critical" href="/ops/finance" />
           <StatTile label="Frozen for debt" icon="ms-freeze" value={3} unit="students" sub="1 exempt" tone="frozen" href="/ops/students?status=frozen_debt" />
@@ -80,7 +80,7 @@ export function DataSection() {
         </div>
       </Panel>
 
-      <Panel title="Header card" note="Who, what state, what to do — before any tab. Did he come today? Does he owe?">
+      <Panel title="Sarlavha kartasi" note="Kim, qanday holatda, nima qilish kerak — har qanday tabdan oldin. Bugun keldimi? Qarzi bormi?">
         <HeaderCard
           className="shadow-none ring-1 ring-ms-line"
           avatar={<Avatar name="Bekzod Jo'rayev" size="lg" frozen />}
@@ -132,7 +132,7 @@ export function DataSection() {
       </Panel>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="Timeline" note="History, newest first.">
+        <Panel title="Tarix" note="Tarix, eng yangisi birinchi.">
           <Timeline
             events={EVENTS}
             filters={[
@@ -143,7 +143,7 @@ export function DataSection() {
             ]}
           />
         </Panel>
-        <Panel title="Chart" note="Only where the shape is the answer. Every bar opens that day; “Table” shows the exact values.">
+        <Panel title="Grafik" note="Faqat shakl javob bo'lgan joyda. Har bir ustun o'sha kunni ochadi; «Jadval» aniq qiymatlarni ko'rsatadi.">
           <BarChart
             title="SMS by day"
             sub="last 14 days"
@@ -159,7 +159,7 @@ export function DataSection() {
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="Attendance pattern" note="A weekday that keeps being missed.">
+        <Panel title="Davomat namunasi" note="Doim qoldiriladigan hafta kuni.">
           <AttendancePattern
             title="Bekzod, last 9 weeks"
             sub="Middle M5 · Mon Wed Fri"
@@ -172,7 +172,7 @@ export function DataSection() {
             link={{ href: "/ops/students", label: "Open attendance" }}
           />
         </Panel>
-        <Panel title="Mock scores" note="A score climbing towards a target. Blue bands — no red for low scores.">
+        <Panel title="Mock ballari" note="Maqsad sari o'sayotgan ball. Ko'k oraliqlar — past ball uchun qizil yo'q.">
           <ScoreTrend
             title="Mock scores · Bekzod"
             sub="Target 1450 · set by the student"
@@ -190,7 +190,7 @@ export function DataSection() {
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="A balance running out" note="Known balance solid, forecast dashed. With no history only the forecast is drawn.">
+        <Panel title="Tugayotgan balans" note="Ma'lum balans yaxlit chiziq, prognoz uzuq chiziq. Tarix bo'lmasa, faqat prognoz chiziladi.">
           <BalanceRunway
             title="SMS balance"
             sub="last 14 days · forecast dashed"
@@ -202,7 +202,7 @@ export function DataSection() {
             action={<Button size="sm" variant="primary">Top up</Button>}
           />
         </Panel>
-        <Panel title="Where debt sits" note="Bars plus the finding the numbers don't give.">
+        <Panel title="Qarz qayerda" note="Ustunlar va raqamlarning o'zi bermaydigan xulosa.">
           <ShareBars
             format={som}
             rows={[
@@ -220,7 +220,7 @@ export function DataSection() {
         </Panel>
       </div>
 
-      <Panel title="Spot illustrations" note="240 × 160, token colours only — they change with dark mode. One per screen, never in tables or dialogs.">
+      <Panel title="Rasmlar" note="240 × 160, faqat token ranglari — qorong'i mavzuda o'zgaradi. Har ekranda bitta, jadval yoki dialoglarda hech qachon.">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {SPOTS.map((s) => (
             <div key={s.name} className="flex flex-col items-center gap-1.5 rounded-[16px] bg-ms-surface p-5 text-center">

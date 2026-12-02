@@ -86,12 +86,12 @@ describe("SmsPage", () => {
   it("shows the balance banner above every tab while the balance is short", async () => {
     overview.mockReturnValue({ data: { forecast: SHORT } });
     await render("tab=journal");
-    expect(text()).toContain("does not cover the next 24 hours");
+    expect(text()).toContain("keyingi 24 soatga yetmaydi");
     overview.mockReturnValue({ data: { forecast: { ...SHORT, short: false } } });
     await act(async () => root.unmount());
     container.remove();
     await render("tab=journal");
-    expect(text()).not.toContain("does not cover the next 24 hours");
+    expect(text()).not.toContain("keyingi 24 soatga yetmaydi");
   });
 
   it("treats an unknown tab as the Overview", async () => {

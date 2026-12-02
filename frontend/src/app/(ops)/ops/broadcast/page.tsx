@@ -15,7 +15,7 @@
 import { useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
-import { Button } from "@/features/console/ui";
+import { Button, uzCount } from "@/features/console/ui";
 import { OpsPageHeader } from "@/features/ops/OpsPageHeader";
 import { AREA, CheckRow, FormField, Notice, Panel } from "@/features/ops/settings/settingsParts";
 import { CONTROL } from "@/features/questionsAdmin/questionLook";
@@ -29,12 +29,12 @@ import { useMe } from "@/hooks/useMe";
 import { formatApiErrorForToast } from "@/lib/apiError";
 
 const AUDIENCES: { value: BroadcastAudience; label: string }[] = [
-  { value: "centre_students", label: "Learning center students" },
-  { value: "public_students", label: "Public students" },
-  { value: "all_students", label: "All students" },
-  { value: "teachers", label: "Teachers" },
-  { value: "staff", label: "Staff" },
-  { value: "all", label: "Everyone" },
+  { value: "centre_students", label: "Markaz talabalari" },
+  { value: "public_students", label: "Ommaviy foydalanuvchilar" },
+  { value: "all_students", label: "Barcha talabalar" },
+  { value: "teachers", label: "O'qituvchilar" },
+  { value: "staff", label: "Xodimlar" },
+  { value: "all", label: "Hamma" },
 ];
 
 const TITLE_MAX = 160;
@@ -61,8 +61,8 @@ export default function BroadcastPage() {
   if (!isSuperAdmin) {
     return (
       <div className="flex flex-col gap-5">
-        <OpsPageHeader section="Broadcast" title="Broadcast" />
-        <Notice tone="info">Only a super admin can send a broadcast.</Notice>
+        <OpsPageHeader section="E'lon yuborish" title="E'lon yuborish" />
+        <Notice tone="info">E&apos;lonni faqat super admin yubora oladi.</Notice>
       </div>
     );
   }
@@ -71,7 +71,7 @@ export default function BroadcastPage() {
     setFailure(null);
     setSent(null);
     if (!title.trim()) {
-      setTitleError("Give the message a title.");
+      setTitleError("Xabarga sarlavha yozing.");
       return;
     }
     setTitleError(null);
@@ -103,14 +103,14 @@ export default function BroadcastPage() {
   return (
     <div className="flex flex-col gap-5">
       <OpsPageHeader
-        section="Broadcast"
-        title="Broadcast"
-        description="One announcement to a whole audience. It lands in every inbox it reaches and cannot be recalled."
+        section="E'lon yuborish"
+        title="E'lon yuborish"
+        description="Bitta e'lon butun auditoriyaga. U yetib borgan har bir kishining bildirishnomalariga tushadi va uni qaytarib olib bo'lmaydi."
       />
 
-      <Panel title="New announcement" icon="ms-broadcast" className="max-w-3xl">
+      <Panel title={"Yangi e'lon"} icon="ms-broadcast" className="max-w-3xl">
         <div className="flex flex-col gap-4 p-4 sm:p-5">
-          <FormField label="Audience" htmlFor="broadcast-audience">
+          <FormField label="Kimga" htmlFor="broadcast-audience">
             <select
               id="broadcast-audience"
               className={CONTROL}
@@ -126,11 +126,11 @@ export default function BroadcastPage() {
             </select>
           </FormField>
           <FormField
-            label="Title"
+            label="Sarlavha"
             htmlFor="broadcast-title"
             required
             error={titleError ?? undefined}
-            hint={`Up to ${TITLE_MAX} characters.`}
+            hint={`${TITLE_MAX} ta belgigacha.`}
           >
             <input
               id="broadcast-title"
@@ -142,7 +142,7 @@ export default function BroadcastPage() {
               onChange={(e) => setTitle(e.target.value)}
             />
           </FormField>
-          <FormField label="Message" htmlFor="broadcast-body" hint={`Optional. Up to ${BODY_MAX} characters.`}>
+          <FormField label="Xabar" htmlFor="broadcast-body" hint={`Ixtiyoriy. ${BODY_MAX} ta belgigacha.`}>
             <textarea
               id="broadcast-body"
               className={AREA}
@@ -153,7 +153,7 @@ export default function BroadcastPage() {
               onChange={(e) => setBody(e.target.value)}
             />
           </FormField>
-          <FormField label="Link" htmlFor="broadcast-link" hint="Optional. A page on the site, such as /events.">
+          <FormField label="Havola" htmlFor="broadcast-link" hint="Ixtiyoriy. Saytdagi sahifa, masalan /events.">
             <input
               id="broadcast-link"
               className={CONTROL}
@@ -164,14 +164,14 @@ export default function BroadcastPage() {
             />
           </FormField>
           <CheckRow id="broadcast-push" checked={push} disabled={reviewing} onChange={setPush}>
-            Also send it as a push notification to phones and browsers
+            Telefon va brauzerlarga push-bildirishnoma sifatida ham yuborish
           </CheckRow>
 
           {failure ? <Notice tone="danger">{failure}</Notice> : null}
           {sent ? (
             <Notice tone="success">
-              Sent to {sent.recipients} {sent.recipients === 1 ? "person" : "people"}
-              {sent.notified !== sent.recipients ? ` (${sent.notified} have notifications on)` : ""}.
+              Yuborildi: {uzCount(sent.recipients, "kishi")}
+              {sent.notified !== sent.recipients ? ` (${sent.notified} tasida bildirishnomalar yoqilgan)` : ""}.
             </Notice>
           ) : null}
 
@@ -180,24 +180,24 @@ export default function BroadcastPage() {
               <p className="flex items-start gap-2.5 text-[15px] leading-[22px] text-ms-fg">
                 <Icon name="send" size="sm" className="mt-[3px] text-ms-primary-text" />
                 <span className="min-w-0">
-                  Send <span className="font-semibold">“{title.trim()}”</span> to{" "}
+                  <span className="font-semibold">“{title.trim()}”</span> yuborilsinmi? Kimga:{" "}
                   <span className="font-semibold">{audienceLabel(audience)}</span>
-                  {push ? ", with a push notification" : ""}? It cannot be recalled.
+                  {push ? ", push-bildirishnoma bilan" : ""}. Uni qaytarib olib bo&apos;lmaydi.
                 </span>
               </p>
               <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="ghost" disabled={sending} onClick={() => setReviewing(false)}>
-                  Back
+                  Orqaga
                 </Button>
                 <Button variant="primary" icon="send" state={sending ? "busy" : "idle"} onClick={() => void send()}>
-                  Send
+                  Yuborish
                 </Button>
               </div>
             </div>
           ) : (
             <div className="flex justify-end">
               <Button variant="primary" onClick={review}>
-                Review
+                {"Ko'rib chiqish"}
               </Button>
             </div>
           )}

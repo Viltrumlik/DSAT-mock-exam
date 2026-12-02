@@ -99,7 +99,7 @@ let root: Root;
 const text = () => document.body.textContent ?? "";
 const buttons = () => Array.from(document.body.querySelectorAll("button"));
 const button = (label: string) => buttons().find((b) => b.textContent?.trim() === label)!;
-const sendButtons = () => buttons().filter((b) => b.textContent?.trim().startsWith("Send"));
+const sendButtons = () => buttons().filter((b) => b.textContent?.trim().toLowerCase().endsWith("yuborish"));
 const radio = (label: string) =>
   Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="radio"]')).find((b) => b.textContent?.trim() === label)!;
 const cardHead = (title: string) => buttons().find((b) => b.getAttribute("aria-expanded") !== null && b.textContent?.includes(title))!;
@@ -129,9 +129,9 @@ const lastDraft = () => previewDraft.mock.calls.at(-1)![0];
 /** Debtors, the named template, now: a draft the server has priced. */
 async function ready() {
   await render();
-  await click(radio("Debtors"));
+  await click(radio("Qarzdorlar"));
   await settle();
-  await click(button("Continue"));
+  await click(button("Davom etish"));
   await click(buttons().find((b) => b.textContent?.includes("Debt reminder"))!);
   await settle();
 }
@@ -161,36 +161,36 @@ afterEach(async () => {
 describe("CampaignComposer", () => {
   it("folds each done card into a one-line summary", async () => {
     await render();
-    await click(radio("Debtors"));
+    await click(radio("Qarzdorlar"));
     await settle();
-    await click(button("Continue"));
-    expect(cardHead("Who").textContent).toContain("142 students · Debtors");
+    await click(button("Davom etish"));
+    expect(cardHead("Kimga").textContent).toContain("142 ta talaba · Qarzdorlar");
 
     await click(buttons().find((b) => b.textContent?.includes("Debt reminder"))!);
     await settle();
-    await click(button("Continue"));
-    expect(cardHead("Message").textContent).toContain("Debt reminder · MASTER SAT'dan yozyabmiz.");
+    await click(button("Davom etish"));
+    expect(cardHead("Xabar").textContent).toContain("Debt reminder · MASTER SAT'dan yozyabmiz.");
 
-    await click(cardHead("Who"));
-    expect(cardHead("When").textContent).toContain("Now");
+    await click(cardHead("Kimga"));
+    expect(cardHead("Qachon").textContent).toContain("Hozir");
   });
 
   it("counts the audience before a template is chosen, then prices the whole draft", async () => {
     await render();
-    await click(radio("Debtors"));
+    await click(radio("Qarzdorlar"));
     expect(previewAudience).not.toHaveBeenCalled();
     await settle();
     expect(previewAudience.mock.calls[0][0]).toEqual({ audience: "debtors", audience_ids: [], excluded_user_ids: [] });
     expect(previewDraft).not.toHaveBeenCalled();
-    expect(text()).toContain("142 students · 1 no phone");
-    await click(button("Continue"));
+    expect(text()).toContain("142 ta talaba · 1 tasida telefon yo'q");
+    await click(button("Davom etish"));
     await click(buttons().find((b) => b.textContent?.includes("Debt reminder"))!);
     await settle();
     expect(lastDraft()).toEqual({
       template_id: 64942, slot_roles: ["student"], slot_texts: [""], audience: "debtors", audience_ids: [],
       excluded_user_ids: [], scheduled_at: null,
     });
-    expect(text()).toContain(`142 students · 1 no phone · 284 parts · ~${money(48280)}`);
+    expect(text()).toContain(`142 ta talaba · 1 tasida telefon yo'q · 284 ta qism · ~${money(48280)}`);
   });
 
   it("?from= prefills the template, roles, texts and audience from the campaign", async () => {
@@ -229,41 +229,41 @@ describe("CampaignComposer", () => {
     container.remove();
     source = { isPending: false, isError: true, data: undefined, refetch: vi.fn() };
     await render("from=7");
-    expect(text()).toContain("didn't load");
+    expect(text()).toContain("yuklanmadi");
   });
 
   it("?student= preselects that student and opens the message", async () => {
     await render("student=5");
     expect(previewAudience.mock.calls[0][0]).toEqual({ audience: "student", audience_ids: [5], excluded_user_ids: [] });
-    expect(cardHead("Who").textContent).toContain("Malika Karimova");
-    expect(cardHead("Message").getAttribute("aria-expanded")).toBe("true");
+    expect(cardHead("Kimga").textContent).toContain("Malika Karimova");
+    expect(cardHead("Xabar").getAttribute("aria-expanded")).toBe("true");
   });
 
   it("?students= (the Students list's bulk Send SMS) preselects every ticked student, once each", async () => {
     await render("students=5,9,5,x");
     expect(previewAudience.mock.calls[0][0]).toEqual({ audience: "student", audience_ids: [5, 9], excluded_user_ids: [] });
-    expect(cardHead("Message").getAttribute("aria-expanded")).toBe("true");
+    expect(cardHead("Xabar").getAttribute("aria-expanded")).toBe("true");
   });
 
   it("?classroom= preselects that class (the class page's Message class) and opens the message", async () => {
     await render("classroom=61");
     expect(previewAudience.mock.calls[0][0]).toEqual({ audience: "group", audience_ids: [61], excluded_user_ids: [] });
-    expect(cardHead("Who").textContent).toContain("Junior G21 | Math");
-    expect(cardHead("Message").getAttribute("aria-expanded")).toBe("true");
+    expect(cardHead("Kimga").textContent).toContain("Junior G21 | Math");
+    expect(cardHead("Xabar").getAttribute("aria-expanded")).toBe("true");
   });
 
   it("?audience=debtors (Finance's Remind all) chooses the debtors and opens the message", async () => {
     await render("audience=debtors");
     expect(previewAudience.mock.calls[0][0]).toEqual({ audience: "debtors", audience_ids: [], excluded_user_ids: [] });
-    expect(cardHead("Who").textContent).toContain("Debtors");
-    expect(cardHead("Message").getAttribute("aria-expanded")).toBe("true");
+    expect(cardHead("Kimga").textContent).toContain("Qarzdorlar");
+    expect(cardHead("Xabar").getAttribute("aria-expanded")).toBe("true");
   });
 
   it("keeps Send off while the preview is on its way", async () => {
     await render();
-    await click(radio("Debtors"));
+    await click(radio("Qarzdorlar"));
     await settle();
-    await click(button("Continue"));
+    await click(button("Davom etish"));
     previewDraft.mockImplementation(() => undefined); // no answer yet
     await click(buttons().find((b) => b.textContent?.includes("Debt reminder"))!);
     await settle();
@@ -278,12 +278,12 @@ describe("CampaignComposer", () => {
     await ready();
     const stale = vi.fn();
     previewDraft.mockImplementation((d: unknown, o: { onSuccess: (p: CampaignPreview) => void }) => stale(d, o));
-    await click(button("Continue"));
-    await click(radio("At a set time"));
-    await setValue(control("Goes out at"), "2026-11-03T15:00");
+    await click(button("Davom etish"));
+    await click(radio("Belgilangan vaqtda"));
+    await setValue(control("Yuborish vaqti"), "2026-11-03T15:00");
     await settle();
     const first = stale.mock.calls.at(-1)!;
-    await setValue(control("Goes out at"), "2026-11-03T16:00");
+    await setValue(control("Yuborish vaqti"), "2026-11-03T16:00");
     await act(async () => first[1].onSuccess(draftAnswer({ count: 1 })));
     expect(sendButtons().every((b) => b.disabled)).toBe(true);
   });
@@ -292,7 +292,7 @@ describe("CampaignComposer", () => {
     create.mockImplementation((_d: unknown, o: { onSuccess: (c: unknown) => void }) => o.onSuccess(campaign({ id: 9, status: "SENDING" })));
     await ready();
     await click(sendButtons()[0]);
-    expect(confirmSpy).toHaveBeenCalledWith(`Send 142 SMS, ~${money(48280)}, now?`);
+    expect(confirmSpy).toHaveBeenCalledWith(`Hozir 142 ta SMS yuborilsinmi (~${money(48280)})?`);
     expect(create.mock.calls[0][0]).toEqual(lastDraft());
     expect(push).toHaveBeenCalledWith("/ops/sms/campaigns/9");
     expect(toast).toHaveBeenCalled();
@@ -301,11 +301,11 @@ describe("CampaignComposer", () => {
   it("names the time when it goes out later, and sends nothing on Cancel", async () => {
     confirmSpy.mockReturnValue(false);
     await ready();
-    await click(button("Continue"));
-    await click(button("Tomorrow 10:00"));
+    await click(button("Davom etish"));
+    await click(button("Ertaga 10:00"));
     await settle();
     await click(sendButtons()[0]);
-    expect(confirmSpy).toHaveBeenCalledWith(`Send 142 SMS, ~${money(48280)}, at 4 Nov, 10:00?`);
+    expect(confirmSpy).toHaveBeenCalledWith(`4-noyabr, 10:00 da 142 ta SMS yuborilsinmi (~${money(48280)})?`);
     expect(lastDraft().scheduled_at).toBe(new Date("2026-11-04T10:00:00+05:00").toISOString());
     expect(create).not.toHaveBeenCalled();
   });
@@ -314,7 +314,7 @@ describe("CampaignComposer", () => {
     create.mockImplementation((_d: unknown, o: { onError: (e: unknown) => void }) => o.onError(new Error("Network Error")));
     await ready();
     await click(sendButtons()[0]);
-    expect(text()).toContain("may already have sent");
+    expect(text()).toContain("allaqachon yuborgan bo'lishi mumkin");
     expect(sendButtons().every((b) => b.disabled)).toBe(true);
   });
 
@@ -324,7 +324,7 @@ describe("CampaignComposer", () => {
     );
     await ready();
     await click(sendButtons()[0]);
-    expect(text()).toContain("may already have sent");
+    expect(text()).toContain("allaqachon yuborgan bo'lishi mumkin");
     expect(sendButtons().every((b) => b.disabled)).toBe(true);
   });
 
@@ -350,24 +350,24 @@ describe("CampaignComposer", () => {
   it("keeps Send off over the limit and for nobody", async () => {
     previewDraft.mockImplementation((_d: unknown, o: { onSuccess: (p: CampaignPreview) => void }) => o.onSuccess(draftAnswer({ count: 301, over_limit: true })));
     await ready();
-    expect(text()).toContain("More than 300 recipients");
+    expect(text()).toContain("Qabul qiluvchilar 300 tadan ko'p");
     expect(sendButtons().every((b) => b.disabled)).toBe(true);
     await act(async () => root.unmount());
     container.remove();
     previewDraft.mockImplementation((_d: unknown, o: { onSuccess: (p: CampaignPreview) => void }) => o.onSuccess(draftAnswer({ count: 0, cost: 0, parts_total: 0 })));
     await ready();
-    expect(text()).toContain("Nobody would receive it");
+    expect(text()).toContain("Hech kim olmaydi");
     expect(sendButtons().every((b) => b.disabled)).toBe(true);
   });
 
   it("says whether the balance covers it", async () => {
     await ready();
-    expect(text()).toContain("balance OK");
+    expect(text()).toContain("balans yetadi");
     await act(async () => root.unmount());
     container.remove();
     balance = 40_000;
     await ready();
-    expect(text()).toContain(`balance short by ${money(8280)}`);
+    expect(text()).toContain(`balansga ${money(8280)} yetmaydi`);
   });
 
   it("shows the SMS as the server filled it", async () => {
@@ -377,9 +377,9 @@ describe("CampaignComposer", () => {
 
   it("a removed person goes into the next preview", async () => {
     await ready();
-    await click(cardHead("Who"));
-    await click(button("See the list"));
-    await click(buttons().find((b) => b.getAttribute("aria-label") === "Remove Malika Karimova")!);
+    await click(cardHead("Kimga"));
+    await click(button("Ro'yxatni ko'rish"));
+    await click(buttons().find((b) => b.getAttribute("aria-label") === "Olib tashlash: Malika Karimova")!);
     await settle();
     expect(lastDraft().excluded_user_ids).toEqual([5]);
   });

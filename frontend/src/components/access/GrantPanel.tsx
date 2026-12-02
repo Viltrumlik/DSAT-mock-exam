@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { LibraryError } from "@/features/builderLibrary/sectionParts";
-import { Button, Segmented } from "@/features/console/ui";
+import { Button, Segmented, uzDate } from "@/features/console/ui";
 import { CONTROL, FIELD_LABEL, HINT } from "@/features/questionsAdmin/questionLook";
 import {
   accessApi,
@@ -15,7 +15,7 @@ import {
 import { classesApi } from "@/lib/api";
 import { fromLocalInput } from "@/lib/datetimeLocal";
 import { cn } from "@/lib/cn";
-import { StudentMultiSelect, type StudentRow } from "./StudentMultiSelect";
+import { StudentMultiSelect, type StudentPickerWords, type StudentRow } from "./StudentMultiSelect";
 import { ResourcePicker, type SelectedResource } from "./ResourcePicker";
 import { AccessAvatar, CARD, EYEBROW, LINE } from "./accessConsole";
 
@@ -25,20 +25,20 @@ type Mode = "resource_students" | "resource_classroom";
 type StepKey = "recipients" | "tests" | "confirm";
 
 const MODES: { key: Mode; label: string; icon: IconName; hint: string }[] = [
-  { key: "resource_students", label: "Tests → students", icon: "bookmark", hint: "Grant one or many tests to one or many students." },
-  { key: "resource_classroom", label: "Tests → classroom", icon: "cap", hint: "Grant one or many tests to every enrolled student (transactional)." },
+  { key: "resource_students", label: "Testlar → talabalar", icon: "bookmark", hint: "Bir yoki bir nechta talabaga bir yoki bir nechta testga ruxsat berish." },
+  { key: "resource_classroom", label: "Testlar → guruh", icon: "cap", hint: "Guruhdagi barcha talabalarga bir yoki bir nechta testga birdaniga ruxsat berish." },
 ];
 
 const SCOPES: { value: SubjectScope; label: string }[] = [
   { value: "math", label: "Math" },
   { value: "reading", label: "Reading" },
-  { value: "both", label: "Both" },
+  { value: "both", label: "Ikkalasi" },
 ];
 
 const STEP_LABELS: Record<StepKey, string> = {
-  recipients: "Recipients",
-  tests: "Tests",
-  confirm: "Confirm",
+  recipients: "Qabul qiluvchilar",
+  tests: "Testlar",
+  confirm: "Tasdiqlash",
 };
 
 // A mode card: a pickable row drawn as a card, its words stacked.
@@ -66,9 +66,20 @@ const STUDENT_PICKER_TINT = {
 
 type ClassroomRow = { id: number; name: string; subject?: string };
 
+/** The shared student picker's words in the console's Uzbek (the teacher's midterm screens keep its English). */
+const PICKER_WORDS: StudentPickerWords = {
+  allClassrooms: "Barcha guruhlar",
+  search: "Talabani ism, login yoki email bo'yicha qidirish…",
+  loading: "Talabalar yuklanmoqda…",
+  noMatch: "Mos talaba topilmadi.",
+  selected: "ta tanlandi",
+  clearAll: "Hammasini tozalash",
+  user: (id) => `Foydalanuvchi #${id}`,
+};
+
 function studentLabel(u: StudentRow): string {
   const name = `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim();
-  return name || u.email || u.username || `User #${u.id}`;
+  return name || u.email || u.username || `Foydalanuvchi #${u.id}`;
 }
 
 export function GrantPanel({
@@ -184,7 +195,7 @@ export function GrantPanel({
       onSuccess?.();
     } catch (e: unknown) {
       const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(typeof detail === "string" ? detail : "Could not grant access.");
+      setError(typeof detail === "string" ? detail : "Xatolik yuz berdi: ruxsat berilmadi.");
     } finally {
       setSubmitting(false);
     }
@@ -210,13 +221,13 @@ export function GrantPanel({
         <span className="grid size-14 place-items-center rounded-full bg-ms-positive-soft text-ms-positive-fg">
           <Icon name="check" size="xl" />
         </span>
-        <h2 className="mt-4 text-[20px] font-bold leading-7 text-ms-fg">Access granted</h2>
+        <h2 className="mt-4 text-[20px] font-bold leading-7 text-ms-fg">Ruxsat berildi</h2>
         <p className="mt-1.5 text-[14px] text-ms-fg-2">
-          <span className="font-semibold text-ms-fg">{result.created}</span> created,{" "}
-          {result.skipped} already had access ({result.requested} requested).
+          <span className="font-semibold text-ms-fg">{result.created}</span> ta yaratildi, {result.skipped} tasida ruxsat
+          allaqachon bor edi (so&apos;ralgan: {result.requested} ta).
         </p>
         <Button variant="primary" onClick={reset} className="mt-6">
-          Grant more access
+          Yana ruxsat berish
         </Button>
       </div>
     );
@@ -259,7 +270,7 @@ export function GrantPanel({
             {mode === "resource_classroom" ? (
               <div>
                 <label htmlFor={classroomFieldId} className={cn(FIELD_LABEL, "flex items-center gap-1.5")}>
-                  <Icon name="cap" size="sm" className="text-ms-fg-3" /> Classroom
+                  <Icon name="cap" size="sm" className="text-ms-fg-3" /> Guruh
                 </label>
                 <select
                   id={classroomFieldId}
@@ -267,7 +278,7 @@ export function GrantPanel({
                   onChange={(e) => setClassroomId(e.target.value ? Number(e.target.value) : "")}
                   className={CONTROL}
                 >
-                  <option value="">Select a classroom…</option>
+                  <option value="">Guruhni tanlang…</option>
                   {classrooms.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}{c.subject ? ` · ${c.subject}` : ""}</option>
                   ))}
@@ -276,9 +287,9 @@ export function GrantPanel({
             ) : (
               <div style={STUDENT_PICKER_TINT}>
                 <p className={cn(FIELD_LABEL, "flex items-center gap-1.5")}>
-                  <Icon name="users" size="sm" className="text-ms-fg-3" /> Students
+                  <Icon name="users" size="sm" className="text-ms-fg-3" /> Talabalar
                 </p>
-                <StudentMultiSelect value={userIds} onChange={setUserIds} onRowsChange={setStudentRows} />
+                <StudentMultiSelect value={userIds} onChange={setUserIds} onRowsChange={setStudentRows} words={PICKER_WORDS} />
               </div>
             )}
           </div>
@@ -303,9 +314,10 @@ export function GrantPanel({
         {step === "confirm" && (
           <div className="flex flex-col gap-5">
             <div>
-              <h2 className="text-[20px] font-bold leading-7 text-ms-fg">Review this grant</h2>
+              <h2 className="text-[20px] font-bold leading-7 text-ms-fg">Ruxsatni ko&apos;rib chiqing</h2>
               <p className="mt-1 text-[14px] text-ms-fg-2">
-                Confirm the details below. {mode === "resource_students" ? "Students" : "The classroom"} are notified immediately.
+                Quyidagi ma&apos;lumotlarni tasdiqlang. {mode === "resource_students" ? "Talabalarga" : "Guruhga"} darhol xabar
+                boradi.
               </p>
             </div>
 
@@ -313,20 +325,20 @@ export function GrantPanel({
               {/* Recipients */}
               <div className="min-w-0">
                 <p className={cn(EYEBROW, "mb-2")}>
-                  Recipients{recipientCount !== undefined ? ` · ${recipientCount}` : ""}
+                  Qabul qiluvchilar{recipientCount !== undefined ? ` · ${recipientCount}` : ""}
                 </p>
                 <div className="flex flex-col gap-2">
                   {lockUserIds ? (
                     <div className={cn(LINE, "py-3 text-[14px] font-semibold text-ms-fg")}>
-                      {lockUserIds.length} selected student{lockUserIds.length === 1 ? "" : "s"}
+                      {lockUserIds.length} ta talaba tanlangan
                     </div>
                   ) : mode === "resource_classroom" ? (
                     <div className={LINE}>
                       <span className="grid size-10 shrink-0 place-items-center rounded-ms-ctl bg-ms-primary-soft text-ms-primary-text"><Icon name="cap" /></span>
-                      <span className="truncate text-[14px] font-semibold text-ms-fg">{chosenClassroom?.name ?? "Classroom"}</span>
+                      <span className="truncate text-[14px] font-semibold text-ms-fg">{chosenClassroom?.name ?? "Guruh"}</span>
                     </div>
                   ) : studentRows.length === 0 ? (
-                    <p className="text-[14px] text-ms-fg-3">No recipients selected.</p>
+                    <p className="text-[14px] text-ms-fg-3">Qabul qiluvchi tanlanmagan.</p>
                   ) : (
                     studentRows.map((u) => (
                       <div key={u.id} className={LINE}>
@@ -340,7 +352,7 @@ export function GrantPanel({
 
               {/* Tests */}
               <div className="min-w-0">
-                <p className={cn(EYEBROW, "mb-2")}>Tests · {resources.length}</p>
+                <p className={cn(EYEBROW, "mb-2")}>Testlar · {resources.length}</p>
                 <div className="flex flex-col gap-2">
                   {resources.map((r) => (
                     <div key={`${r.resource_type}:${r.resource_id}`} className={LINE}>
@@ -354,17 +366,17 @@ export function GrantPanel({
 
             {showScope && (
               <div>
-                <p className={cn(EYEBROW, "mb-2")}>Sections</p>
-                <Segmented<SubjectScope> label="Sections" options={SCOPES} value={subjectScope} onChange={setSubjectScope} />
+                <p className={cn(EYEBROW, "mb-2")}>Bo&apos;limlar</p>
+                <Segmented<SubjectScope> label={"Bo'limlar"} options={SCOPES} value={subjectScope} onChange={setSubjectScope} />
                 <p className={HINT}>
-                  Math grants only the Math section, Reading only the Reading &amp; Writing section.
+                  Math faqat Math bo&apos;limini, Reading esa faqat Reading &amp; Writing bo&apos;limini ochadi.
                 </p>
               </div>
             )}
 
             <div className="grid items-end gap-4 sm:grid-cols-2">
               <div className="min-w-0">
-                <label htmlFor={expiresFieldId} className={FIELD_LABEL}>Expires at (optional)</label>
+                <label htmlFor={expiresFieldId} className={FIELD_LABEL}>Amal qilish muddati (ixtiyoriy)</label>
                 <input
                   id={expiresFieldId}
                   type="datetime-local"
@@ -372,18 +384,24 @@ export function GrantPanel({
                   onChange={(e) => setExpiresAt(e.target.value)}
                   className={CONTROL}
                 />
-                <p className={HINT}>Leave empty for permanent access.</p>
+                <p className={HINT}>Doimiy ruxsat uchun bo&apos;sh qoldiring.</p>
               </div>
               <div className="rounded-ms-ctl border border-ms-primary-soft-2 bg-ms-primary-soft p-4 text-[14px]">
                 <p className="flex flex-wrap items-center gap-1.5 font-medium text-ms-fg">
                   <span className="text-ms-primary-text"><Icon name="info" size="sm" /></span>
                   {mode === "resource_classroom"
-                    ? <><span className="font-bold">{chosenClassroom?.name ?? "The classroom"}</span> will get <span className="font-bold">{resources.length}</span> test(s)</>
-                    : <><span className="font-bold">{recipientCount}</span> student{recipientCount === 1 ? "" : "s"} will get <span className="font-bold">{resources.length}</span> test(s)</>}
+                    ? <><span className="font-bold">{chosenClassroom?.name ?? "Guruh"}</span> <span className="font-bold">{resources.length}</span> ta test oladi</>
+                    : <><span className="font-bold">{recipientCount}</span> ta talaba <span className="font-bold">{resources.length}</span> ta test oladi</>}
                 </p>
                 <p className="mt-0.5 text-ms-fg-2">
-                  with {expiresAt ? "temporary" : <span className="font-semibold text-ms-fg">permanent</span>} access
-                  {expiresAt ? ` until ${new Date(expiresAt).toLocaleDateString()}` : ""}.
+                  {expiresAt ? (
+                    // The typed day as written: the field is on Tashkent's clock.
+                    `${uzDate(expiresAt.slice(0, 10))} gacha vaqtinchalik ruxsat bilan.`
+                  ) : (
+                    <>
+                      <span className="font-semibold text-ms-fg">doimiy</span> ruxsat bilan.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -397,18 +415,18 @@ export function GrantPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         {stepIdx > 0 ? (
           <Button variant="secondary" icon="left" onClick={goBack}>
-            Back
+            Orqaga
           </Button>
         ) : <span />}
         <div className="flex flex-wrap items-center justify-end gap-4">
           {step === "recipients" && mode === "resource_students" && (
             <span className="text-[14px] font-medium text-ms-fg-3">
-              <span className="font-semibold text-ms-fg">{userIds.length}</span> selected
+              <span className="font-semibold text-ms-fg">{userIds.length}</span> ta tanlandi
             </span>
           )}
           {step === "tests" && (
             <span className="text-[14px] font-medium text-ms-fg-3">
-              <span className="font-semibold text-ms-fg">{resources.length}</span> selected
+              <span className="font-semibold text-ms-fg">{resources.length}</span> ta tanlandi
             </span>
           )}
           <Button
@@ -416,9 +434,9 @@ export function GrantPanel({
             onClick={goNext}
             disabled={!stepValid(step)}
             state={submitting ? "busy" : "idle"}
-            busyLabel="Grant access"
+            busyLabel="Ruxsat berish"
           >
-            {isLast ? "Grant access" : step === "recipients" ? "Continue to tests" : "Review grant"}
+            {isLast ? "Ruxsat berish" : step === "recipients" ? "Testlarga o'tish" : "Ko'rib chiqish"}
             <Icon name={isLast ? "check" : "arrow"} />
           </Button>
         </div>
@@ -447,7 +465,7 @@ function SelectedRecipientsBar({
     if (!chosenClassroom) return null;
     return (
       <div className={BAND}>
-        <p className={cn(EYEBROW, "mb-2")}><Icon name="cap" size="sm" /> Recipient</p>
+        <p className={cn(EYEBROW, "mb-2")}><Icon name="cap" size="sm" /> Qabul qiluvchi</p>
         <span className={cn(RECIPIENT_CHIP, "pl-1.5 pr-3")}>
           <span className="grid size-5 place-items-center rounded-[6px] bg-ms-primary-soft text-ms-primary-text"><Icon name="cap" size="sm" className="size-3" /></span>
           <span className="max-w-[220px] truncate">{chosenClassroom.name}</span>
@@ -460,15 +478,15 @@ function SelectedRecipientsBar({
     if (userCount <= 0) return null;
     return (
       <div className={BAND}>
-        <p className={cn(EYEBROW, "mb-1.5")}><Icon name="users" size="sm" /> Recipients</p>
-        <span className="text-[14px] font-semibold text-ms-fg">{userCount} student{userCount === 1 ? "" : "s"} selected</span>
+        <p className={cn(EYEBROW, "mb-1.5")}><Icon name="users" size="sm" /> Qabul qiluvchilar</p>
+        <span className="text-[14px] font-semibold text-ms-fg">{userCount} ta talaba tanlangan</span>
       </div>
     );
   }
   return (
     <div className={BAND}>
       <p className={cn(EYEBROW, "mb-2")}>
-        <Icon name="users" size="sm" /> {studentRows.length} recipient{studentRows.length === 1 ? "" : "s"} selected
+        <Icon name="users" size="sm" /> {studentRows.length} ta qabul qiluvchi tanlangan
       </p>
       <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
         {studentRows.map((u) => (
@@ -478,7 +496,7 @@ function SelectedRecipientsBar({
             {onRemove && (
               <button
                 type="button"
-                aria-label={`Remove ${studentLabel(u)}`}
+                aria-label={`Olib tashlash: ${studentLabel(u)}`}
                 onClick={() => onRemove(u.id)}
                 className="ms-press -my-1 -mr-1 grid size-6 place-items-center rounded-full text-ms-fg-3 hover:bg-ms-surface-2 hover:text-ms-fg"
               >
@@ -511,7 +529,7 @@ function Stepper({ steps, current }: { steps: StepKey[]; current: number }) {
                 {done ? <Icon name="check" size="sm" /> : i + 1}
               </span>
               <div className="hidden sm:block">
-                <p className="text-[12px] font-medium text-ms-fg-3">Step {i + 1}</p>
+                <p className="text-[12px] font-medium text-ms-fg-3">{i + 1}-qadam</p>
                 <p className={cn("text-[14px] font-semibold", active || done ? "text-ms-fg" : "text-ms-fg-3")}>
                   {STEP_LABELS[s]}
                 </p>

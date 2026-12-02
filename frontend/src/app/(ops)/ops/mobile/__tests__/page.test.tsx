@@ -119,57 +119,57 @@ afterEach(() => {
 describe("the release policy", () => {
   it("loads the policy into its fields and says who changed it last", async () => {
     await render();
-    expect(host.querySelector("h1")!.textContent).toBe("Mobile app");
+    expect(host.querySelector("h1")!.textContent).toBe("Mobil ilova");
     expect(field("policy-latest").value).toBe("1.2.0");
     expect(field("policy-minimum").value).toBe("1.1.0");
     expect(field("policy-url").value).toBe("https://apps.apple.com/app/id1");
     expect(host.querySelector<HTMLTextAreaElement>("#policy-message")!.value).toBe("Faster tests.");
-    expect(host.textContent).toContain("by owner@example.com");
-    expect(host.textContent).toContain("Last changed");
+    expect(host.textContent).toContain("· owner@example.com");
+    expect(host.textContent).toContain("Oxirgi o'zgarish:");
   });
 
   it("saves the four fields as typed and says when phones pick it up", async () => {
     await render();
     await type(field("policy-latest"), "1.3.0");
-    await click(buttonIs("Save policy"));
+    await click(buttonIs("Qoidalarni saqlash"));
     expect(api.savePolicy).toHaveBeenCalledWith({
       latest_version: "1.3.0",
       minimum_version: "1.1.0",
       update_url: "https://apps.apple.com/app/id1",
       message: "Faster tests.",
     });
-    expect(host.textContent).toContain("Saved. Phones pick it up within a minute.");
+    expect(host.textContent).toContain("Saqlandi. Telefonlar uni bir daqiqa ichida oladi.");
   });
 
   it("warns before the minimum is raised", async () => {
     await render();
-    expect(host.textContent).not.toContain("will stop at an update screen");
+    expect(host.textContent).not.toContain("yangilash oynasida to'xtaydi");
     await type(field("policy-minimum"), "1.2.0");
     expect(host.textContent).toContain(
-      "Every app older than 1.2.0 will stop at an update screen within a minute of saving. Make sure that version is already live in the App Store.",
+      "Saqlangandan keyin bir daqiqa ichida 1.2.0 dan eski barcha ilovalar yangilash oynasida to'xtaydi. Bu versiya App Store'da allaqachon chiqqanini tekshiring.",
     );
   });
 
   it("shows a refusal under the field the server named", async () => {
     api.savePolicy.mockRejectedValue({ response: { status: 400, data: { minimum_version: ["Not a version number."] } } });
     await render();
-    await click(buttonIs("Save policy"));
+    await click(buttonIs("Qoidalarni saqlash"));
     const minimum = field("policy-minimum").closest("div")!.parentElement!;
     expect(minimum.textContent).toContain("Not a version number.");
-    expect(host.textContent).not.toContain("Saved.");
+    expect(host.textContent).not.toContain("Saqlandi.");
   });
 
   it("says a save failed when the server gave no reason", async () => {
     api.savePolicy.mockRejectedValue(new Error("offline"));
     await render();
-    await click(buttonIs("Save policy"));
-    expect(host.textContent).toContain("That didn't save. Try again.");
+    await click(buttonIs("Qoidalarni saqlash"));
+    expect(host.textContent).toContain("Saqlanmadi. Qayta urinib ko'ring.");
   });
 
   it("says the policy did not load instead of showing empty fields", async () => {
     api.policy.mockRejectedValue(new Error("boom"));
     await render();
-    expect(host.textContent).toContain("The policy didn't load. Nothing has changed — reload to try again.");
+    expect(host.textContent).toContain("Xatolik yuz berdi: versiya qoidalari yuklanmadi. Hech narsa o'zgarmadi — qayta urinish uchun sahifani yangilang.");
     expect(host.querySelector("#policy-latest")).toBeNull();
   });
 });
@@ -180,22 +180,22 @@ describe("crash & error reports", () => {
     expect(api.diagnostics).toHaveBeenCalledWith({ days: 7, kind: "", app_version: "" });
     const row = host.querySelector('tr[data-group="41"]')!;
     expect(row.textContent).toContain("EXC_BAD_ACCESS in QuestionView");
-    expect(row.textContent).toContain("Crash");
+    expect(row.textContent).toContain("Ishdan chiqish");
     expect(row.textContent).toContain("3");
     expect(row.textContent).toContain("2");
-    expect(host.querySelector('tr[data-group="42"]')!.textContent).toContain("App error");
+    expect(host.querySelector('tr[data-group="42"]')!.textContent).toContain("Ilova xatosi");
     // The kind chips carry their totals.
-    expect(buttonIs("Crash · 3")).toBeDefined();
-    expect(buttonIs("App error · 5")).toBeDefined();
+    expect(buttonIs("Ishdan chiqish · 3")).toBeDefined();
+    expect(buttonIs("Ilova xatosi · 5")).toBeDefined();
   });
 
   it("filters by window, kind and version with the same query", async () => {
     await render();
-    await click(buttonIs("30 days"));
+    await click(buttonIs("30 kun"));
     expect(api.diagnostics).toHaveBeenLastCalledWith({ days: 30, kind: "", app_version: "" });
-    await click(buttonIs("Crash · 3"));
+    await click(buttonIs("Ishdan chiqish · 3"));
     expect(api.diagnostics).toHaveBeenLastCalledWith({ days: 30, kind: "crash", app_version: "" });
-    const version = host.querySelector<HTMLSelectElement>('select[aria-label="App version"]')!;
+    const version = host.querySelector<HTMLSelectElement>('select[aria-label="Ilova versiyasi"]')!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(version, "1.1.0");
       version.dispatchEvent(new Event("change", { bubbles: true }));
@@ -209,14 +209,14 @@ describe("crash & error reports", () => {
     await click(host.querySelector('tr[data-group="41"]')!);
     expect(api.diagnostic).toHaveBeenCalledWith(41);
     const d = dialog()!;
-    expect(d.querySelector("h2")!.textContent).toBe("Crash");
+    expect(d.querySelector("h2")!.textContent).toBe("Ishdan chiqish");
     expect(d.textContent).toContain("Crashed while drawing a question.");
     expect(d.textContent).toContain("1.2.0 (57)");
     expect(d.textContent).toContain("iPhone15,2 · iOS 18.1");
-    expect(d.textContent).toContain("Nobody");
-    expect(d.textContent).toContain("Payload — symbolicate call stacks against this build's dSYM");
+    expect(d.textContent).toContain("Hech kim");
+    expect(d.textContent).toContain("Payload — call stack'larni shu build'ning dSYM fayli bilan simvolizatsiya qiling");
     expect(d.querySelector("pre")!.textContent).toContain('"main"');
-    await click(d.querySelector('button[aria-label="Close"]')!);
+    await click(d.querySelector('button[aria-label="Yopish"]')!);
     await act(async () => {
       await new Promise((r) => setTimeout(r, 400));
     });
@@ -226,14 +226,14 @@ describe("crash & error reports", () => {
   it("says nothing was reported in the window", async () => {
     api.diagnostics.mockResolvedValue(summary({ groups: [], app_versions: [] }));
     await render();
-    expect(host.textContent).toContain("Nothing reported in the last 7 days");
-    expect(host.textContent).toContain("Crashes arrive the next time the app opens after one; errors as they happen.");
+    expect(host.textContent).toContain("Oxirgi 7 kunda hech narsa qayd etilmagan");
+    expect(host.textContent).toContain("Ishdan chiqish haqidagi hisobot ilova keyingi safar ochilganda keladi, xatolar esa darhol.");
   });
 
   it("never draws failed reports as none", async () => {
     api.diagnostics.mockRejectedValue(new Error("boom"));
     await render();
-    expect(host.textContent).toContain("The reports didn't load. They are still on the server — reload to try again.");
-    expect(host.textContent).not.toContain("Nothing reported");
+    expect(host.textContent).toContain("Xatolik yuz berdi: hisobotlar yuklanmadi. Ular serverda saqlanib turibdi — qayta urinish uchun sahifani yangilang.");
+    expect(host.textContent).not.toContain("hech narsa qayd etilmagan");
   });
 });

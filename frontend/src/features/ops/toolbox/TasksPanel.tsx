@@ -15,7 +15,7 @@ export function TasksPanel() {
 
   return (
     <section className={cn(CARD, "flex flex-col gap-3 p-4")} aria-labelledby="tb-tasks">
-      <h2 id="tb-tasks" className="text-[15px] font-semibold text-ms-fg">Run a beat task now</h2>
+      <h2 id="tb-tasks" className="text-[15px] font-semibold text-ms-fg">Beat vazifasini hozir ishga tushirish</h2>
       {run.error ? <ErrorLine>{formatApiErrorForToast(run.error)}</ErrorLine> : null}
       {result ? (
         result.ok ? (
@@ -24,20 +24,20 @@ export function TasksPanel() {
           </DoneLine>
         ) : (
           <ErrorLine>
-            <span className="font-semibold">{result.name}</span> failed: <code className="break-all">{result.result}</code>
+            <span className="font-semibold">{result.name}</span> bajarilmadi: <code className="break-all">{result.result}</code>
           </ErrorLine>
         )
       ) : null}
       {tasks.error ? <ErrorLine>{formatApiErrorForToast(tasks.error)}</ErrorLine> : null}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-ms-fg">
-          <caption className="sr-only">The beat&apos;s schedule</caption>
+          <caption className="sr-only">Beat jadvali</caption>
           <thead>
             <tr>
-              <th scope="col" className={TH}>Entry</th>
-              <th scope="col" className={TH}>Task</th>
-              <th scope="col" className={TH}>Schedule</th>
-              <th scope="col" className={cn(TH, "w-0")}><span className="sr-only">Run</span></th>
+              <th scope="col" className={TH}>Yozuv</th>
+              <th scope="col" className={TH}>Vazifa</th>
+              <th scope="col" className={TH}>Jadval</th>
+              <th scope="col" className={cn(TH, "w-0")}><span className="sr-only">Ishga tushirish</span></th>
             </tr>
           </thead>
           <tbody>
@@ -53,7 +53,7 @@ export function TasksPanel() {
                     onClick={() => run.mutate(t.name)}
                     className={buttonClass({ variant: "secondary", size: "sm" })}
                   >
-                    {run.isPending && run.variables === t.name ? "Running…" : "Run now"}
+                    {run.isPending && run.variables === t.name ? "Ishlamoqda…" : "Ishga tushirish"}
                   </button>
                 </td>
               </tr>

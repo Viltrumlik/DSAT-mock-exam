@@ -8,7 +8,7 @@ const VERDICTS = ["positive", "attention", "critical", "info", "frozen", "neutra
 
 export const COLOUR_GROUPS: { title: string; names: string[] }[] = [
   {
-    title: "Surfaces and text",
+    title: "Sirtlar va matn",
     names: [
       "bg", "surface", "surface-2", "surface-3", "card", "fg", "fg-2", "fg-3", "fg-disabled",
       "border", "border-strong", "line", "border-input", "scrim",
@@ -16,19 +16,19 @@ export const COLOUR_GROUPS: { title: string; names: string[] }[] = [
     ],
   },
   {
-    title: "Brand",
+    title: "Brend",
     names: [
       "primary", "primary-hover", "primary-press", "primary-text", "primary-soft", "primary-soft-2",
       "ring", "danger-btn", "danger-btn-hover",
     ],
   },
   {
-    title: "Verdicts",
+    title: "Holat ranglari",
     names: VERDICTS.flatMap((v) => [v, `${v}-soft`, `${v}-fg`, `${v}-line`]),
   },
-  { title: "Subjects", names: ["rw", "rw-soft", "rw-fg", "math", "math-soft", "math-fg"] },
-  { title: "Score bands", names: [1, 2, 3, 4].flatMap((n) => [`band${n}-bg`, `band${n}-fg`]) },
-  { title: "Avatars", names: [1, 2, 3, 4, 5, 6].flatMap((n) => [`av${n}-bg`, `av${n}-fg`]) },
+  { title: "Fanlar", names: ["rw", "rw-soft", "rw-fg", "math", "math-soft", "math-fg"] },
+  { title: "Ball oraliqlari", names: [1, 2, 3, 4].flatMap((n) => [`band${n}-bg`, `band${n}-fg`]) },
+  { title: "Avatarlar", names: [1, 2, 3, 4, 5, 6].flatMap((n) => [`av${n}-bg`, `av${n}-fg`]) },
   // The v0.4 category rail: ink-black in both themes (Shell board).
   { title: "Rail", names: ["rail-bg", "rail-fg", "rail-fg-2", "rail-hover", "rail-line"] },
 ];

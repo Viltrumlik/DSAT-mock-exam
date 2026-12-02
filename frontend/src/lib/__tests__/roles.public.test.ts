@@ -21,7 +21,7 @@ describe("public_student", () => {
     expect(homePathFor("public_student")).toBe("/mock-exam");
     expect(homePathFor("student")).toBe("/");
     expect(homePathFor(undefined)).toBe("/");
-    expect(ROLE_LABELS.public_student).toBe("Public student");
+    expect(ROLE_LABELS.public_student).toBe("Ommaviy foydalanuvchi");
   });
 
   it("may open only mock exams, the runner, events, the profile and their own review pages", () => {

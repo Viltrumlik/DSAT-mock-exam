@@ -41,7 +41,7 @@ export function StaffAccessCard({
       queryClient.setQueryData(staffKeys.permissions(id), state);
       onChanged();
     },
-    onError: (err) => push({ tone: "error", message: serverReason(err, "The permission did not change. Try again.") }),
+    onError: (err) => push({ tone: "error", message: serverReason(err, "Ruxsat o'zgarmadi. Qayta urinib ko'ring.") }),
   });
 
   const access = useMutation({
@@ -50,13 +50,13 @@ export function StaffAccessCard({
       push({
         tone: "success",
         message: res.active
-          ? `${name} can sign in again.`
-          : `${name}'s access is off; signed out of ${res.revoked} device${res.revoked === 1 ? "" : "s"}.`,
+          ? `${name} yana tizimga kira oladi.`
+          : `${name} uchun kirish o'chirildi: ${res.revoked} ta qurilmadan chiqarildi.`,
       });
       setConfirmOff(false);
       onChanged();
     },
-    onError: (err) => push({ tone: "error", message: serverReason(err, "That did not go through. Try again.") }),
+    onError: (err) => push({ tone: "error", message: serverReason(err, "Amal bajarilmadi. Qayta urinib ko'ring.") }),
   });
 
   const toggle = (state: StaffPermissions, code: string) => {
@@ -70,15 +70,15 @@ export function StaffAccessCard({
 
   return (
     <Fieldset
-      title="Permissions"
+      title="Ruxsatlar"
       icon={KeyRound}
-      description="What the role gives, and your exceptions for this person. Only you change these."
+      description="Lavozim beradigan ruxsatlar va shu xodim uchun siz qilgan istisnolar. Ularni faqat siz o'zgartirasiz."
     >
       <div className="space-y-4">
-        {q.isPending ? <p className="text-[14px] text-ms-fg-3">Loading…</p> : null}
-        {q.isError ? <p className="text-[14px] text-ms-critical-fg">Could not load the permissions.</p> : null}
+        {q.isPending ? <p className="text-[14px] text-ms-fg-3">Yuklanmoqda…</p> : null}
+        {q.isError ? <p className="text-[14px] text-ms-critical-fg">Xatolik yuz berdi: ruxsatlar yuklanmadi.</p> : null}
         {q.data ? (
-          <ul className="grid gap-1.5 sm:grid-cols-2" aria-label="Permissions">
+          <ul className="grid gap-1.5 sm:grid-cols-2" aria-label="Ruxsatlar">
             {q.data.tickable.map((code) => {
               const state = q.data;
               const held = state.effective.includes(code);
@@ -88,7 +88,7 @@ export function StaffAccessCard({
                   <label className="flex items-center gap-2 text-[14px] text-ms-fg">
                     <input type="checkbox" checked={held} disabled={tick.isPending} onChange={() => toggle(state, code)} />
                     <span>{PERMISSION_LABELS[code] ?? code}</span>
-                    {changed ? <span className="text-[12px] text-ms-fg-3">changed</span> : null}
+                    {changed ? <span className="text-[12px] text-ms-fg-3">{"o'zgartirilgan"}</span> : null}
                   </label>
                 </li>
               );
@@ -96,25 +96,26 @@ export function StaffAccessCard({
           </ul>
         ) : null}
         {q.data ? (
-          <p className="text-[13px] text-ms-fg-3">Role: {roleLabel(q.data.role)}. Unticked means they do not have it.</p>
+          <p className="text-[13px] text-ms-fg-3">Lavozim: {roleLabel(q.data.role)}. Belgilanmagan ruxsat unda yo&apos;q.</p>
         ) : null}
         <div className="flex justify-end border-t border-ms-line pt-4">
           {active ? (
             <Button variant="secondary" disabled={access.isPending} onClick={() => setConfirmOff(true)}>
-              Turn off access
+              {"Kirishni o'chirish"}
             </Button>
           ) : (
             <Button disabled={access.isPending} onClick={() => access.mutate(true)}>
-              Turn access back on
+              Kirishni qayta yoqish
             </Button>
           )}
         </div>
       </div>
       {confirmOff ? (
         <ConfirmDialog
-          title={`Turn off ${name}'s access?`}
-          body="They can no longer sign in, and every device they use is signed out now. Their account and its history stay; you can turn access back on."
-          confirmLabel="Turn off access"
+          title={`${name} uchun kirish o'chirilsinmi?`}
+          body="U endi tizimga kira olmaydi va hozir barcha qurilmalaridan chiqariladi. Akkaunti va uning tarixi saqlanadi; kirishni keyin qayta yoqishingiz mumkin."
+          confirmLabel="Kirishni o'chirish"
+          cancelLabel="Bekor qilish"
           danger
           busy={access.isPending}
           onConfirm={() => access.mutate(false)}

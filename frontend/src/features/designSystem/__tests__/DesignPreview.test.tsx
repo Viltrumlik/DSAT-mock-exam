@@ -40,7 +40,7 @@ describe("DesignPreview", () => {
     const tile = host.querySelector('[data-motion="fade-in"]') as HTMLElement;
     expect(tile).not.toBeNull();
     const before = tile.querySelector("[data-demo]");
-    const replay = [...tile.querySelectorAll("button")].find((b) => b.textContent === "Replay");
+    const replay = [...tile.querySelectorAll("button")].find((b) => b.textContent === "Qayta ko'rsatish");
     expect(replay).toBeDefined();
     await act(async () => replay!.click());
     const after = tile.querySelector("[data-demo]");

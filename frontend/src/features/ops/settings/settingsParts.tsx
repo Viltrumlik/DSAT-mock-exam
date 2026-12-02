@@ -89,7 +89,7 @@ export function CaptionCount({ children, tone = "muted" }: { children: ReactNode
 export function SkeletonRows({ count, thumb }: { count: number; thumb?: "square" | "round" }) {
   return (
     <div role="status" aria-busy="true" className="divide-y divide-ms-line">
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">Yuklanmoqda…</span>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="flex items-center gap-3 px-5 py-3.5">
           {thumb ? (
@@ -105,7 +105,7 @@ export function SkeletonRows({ count, thumb }: { count: number; thumb?: "square"
   );
 }
 
-/** A small text action: Try again, Refund. */
+/** A small text action: Qayta urinish, Qaytarish. */
 export const TEXT_BUTTON =
   "ms-transition rounded-[6px] text-[14px] font-semibold text-ms-primary-text hover:underline disabled:cursor-not-allowed disabled:text-ms-fg-disabled disabled:hover:no-underline";
 
@@ -117,7 +117,7 @@ export function LoadFailed({ children, onRetry }: { children: ReactNode; onRetry
         <Icon name="alert" size="sm" className="text-ms-critical-fg" />
         <span className="min-w-0 flex-1 font-semibold text-ms-fg">{children}</span>
         <button type="button" onClick={onRetry} className={TEXT_BUTTON}>
-          Try again
+          Qayta urinish
         </button>
       </div>
     </div>
@@ -245,7 +245,7 @@ export function FormDialog({
         <h2 id={titleId} className="min-w-0 break-words text-[20px] font-bold leading-7 tracking-[-0.01em] text-ms-fg">
           {title}
         </h2>
-        <Button variant="ghost" size="sm" icon="x" aria-label="Close" tooltip={false} onClick={onClose} />
+        <Button variant="ghost" size="sm" icon="x" aria-label="Yopish" tooltip={false} onClick={onClose} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px] py-5">{children}</div>
       {footer ? (

@@ -7,6 +7,7 @@ import { Badge, Button, EmptyState } from "@/features/console/ui";
 import api from "@/lib/api";
 import { accessApi, type ResourceAccessGrant } from "@/lib/accessApi";
 import { cn } from "@/lib/cn";
+import { ROLE_LABELS, type CanonicalRole } from "@/lib/roles";
 import { GrantPanel } from "./GrantPanel";
 import {
   AccessAvatar,
@@ -23,6 +24,8 @@ import {
   TH,
   TH_R,
   TR,
+  expiryLabel,
+  grantSourceLabel,
 } from "./accessConsole";
 
 type UserRow = {
@@ -38,11 +41,11 @@ type UserRow = {
 
 function userLabel(u: UserRow): string {
   const name = `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim();
-  return name || u.email || u.username || `User #${u.id}`;
+  return name || u.email || u.username || `Foydalanuvchi #${u.id}`;
 }
 
 function grantTarget(g: ResourceAccessGrant): string {
-  if (g.scope === "SUBJECT") return `Subject · ${g.subject}`;
+  if (g.scope === "SUBJECT") return `Fan · ${g.subject}`;
   return g.resource_label || `${g.resource_type} #${g.resource_id}`;
 }
 
@@ -92,7 +95,7 @@ export function UserAccessProfile({ onChanged }: { onChanged?: () => void }) {
       setGrants(res.results);
     } catch (e: unknown) {
       const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(typeof detail === "string" ? detail : "Could not load this user's access.");
+      setError(typeof detail === "string" ? detail : "Xatolik yuz berdi: foydalanuvchi ruxsatlari yuklanmadi.");
     } finally {
       setLoading(false);
     }
@@ -103,7 +106,7 @@ export function UserAccessProfile({ onChanged }: { onChanged?: () => void }) {
   }, [loadGrants]);
 
   const revoke = async (g: ResourceAccessGrant) => {
-    if (!confirm(`Revoke "${grantTarget(g)}" for ${g.user_email}?`)) return;
+    if (!confirm(`${g.user_email} uchun "${grantTarget(g)}" ruxsati bekor qilinsinmi?`)) return;
     setBusyId(g.id);
     try {
       await accessApi.revoke(g.id);
@@ -115,7 +118,7 @@ export function UserAccessProfile({ onChanged }: { onChanged?: () => void }) {
   };
 
   const extend = async (g: ResourceAccessGrant) => {
-    const input = prompt("New expiry (YYYY-MM-DD, or empty to clear):", "");
+    const input = prompt("Yangi muddat (YYYY-MM-DD; olib tashlash uchun bo'sh qoldiring):", "");
     if (input === null) return;
     const iso = input.trim() ? new Date(input.trim()).toISOString() : null;
     setBusyId(g.id);
@@ -131,11 +134,11 @@ export function UserAccessProfile({ onChanged }: { onChanged?: () => void }) {
     <div className="flex flex-col gap-4">
       {/* User picker */}
       <div className={cn(CARD, "p-3")}>
-        <SearchInput value={search} onChange={setSearch} placeholder="Search a user by name, username, or email…" />
+        <SearchInput value={search} onChange={setSearch} placeholder="Foydalanuvchini ism, login yoki email bo'yicha qidirish…" />
         {!active && (
           <div className="mt-2 flex max-h-[360px] flex-col gap-2 overflow-y-auto">
             {filtered.length === 0 ? (
-              <EmptyState icon="users" title="No users match." />
+              <EmptyState icon="users" title="Mos foydalanuvchi topilmadi." />
             ) : (
               filtered.map((u) => (
                 <button
@@ -149,7 +152,7 @@ export function UserAccessProfile({ onChanged }: { onChanged?: () => void }) {
                     <span className="block truncate text-[14px] font-semibold text-ms-fg">{userLabel(u)}</span>
                     {u.email && <span className="block truncate text-[13px] text-ms-fg-3">{u.email}</span>}
                   </span>
-                  {u.role && <Badge tone="neutral">{u.role}</Badge>}
+                  {u.role && <Badge tone="neutral">{ROLE_LABELS[u.role as CanonicalRole] ?? u.role}</Badge>}
                 </button>
               ))
             )}
@@ -170,7 +173,7 @@ export function UserAccessProfile({ onChanged }: { onChanged?: () => void }) {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="primary" icon="plus" onClick={() => setGranting((v) => !v)}>
-                Grant access
+                Ruxsat berish
               </Button>
               <Button
                 variant="secondary"
@@ -180,7 +183,7 @@ export function UserAccessProfile({ onChanged }: { onChanged?: () => void }) {
                   setGrants([]);
                 }}
               >
-                Change user
+                Foydalanuvchini almashtirish
               </Button>
             </div>
           </div>
@@ -204,11 +207,11 @@ export function UserAccessProfile({ onChanged }: { onChanged?: () => void }) {
               <table className={TABLE}>
                 <thead>
                   <tr>
-                    <th scope="col" className={TH}>Access to</th>
-                    <th scope="col" className={TH}>Source</th>
-                    <th scope="col" className={TH}>Status</th>
-                    <th scope="col" className={TH}>Expires</th>
-                    <th scope="col" className={TH_R}>Actions</th>
+                    <th scope="col" className={TH}>Nimaga ruxsat</th>
+                    <th scope="col" className={TH}>Manba</th>
+                    <th scope="col" className={TH}>Holat</th>
+                    <th scope="col" className={TH}>Muddati</th>
+                    <th scope="col" className={TH_R}>Amallar</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -217,7 +220,7 @@ export function UserAccessProfile({ onChanged }: { onChanged?: () => void }) {
                   ) : grants.length === 0 ? (
                     <tr>
                       <td colSpan={5}>
-                        <EmptyState icon="key" title="No access grants yet. Use “Grant access” to add some." />
+                        <EmptyState icon="key" title="Hali ruxsat berilmagan. Qo'shish uchun «Ruxsat berish» tugmasidan foydalaning." />
                       </td>
                     </tr>
                   ) : (
@@ -225,20 +228,20 @@ export function UserAccessProfile({ onChanged }: { onChanged?: () => void }) {
                       <tr key={g.id} className={TR}>
                         <td className={TD}>
                           {grantTarget(g)}
-                          {g.classroom_name && <div className="text-[13px] text-ms-fg-3">via {g.classroom_name}</div>}
+                          {g.classroom_name && <div className="text-[13px] text-ms-fg-3">{g.classroom_name} orqali</div>}
                         </td>
-                        <td className={cn(TD, "text-[13px] font-medium text-ms-fg-3")}>{g.source}</td>
+                        <td className={cn(TD, "text-[13px] font-medium text-ms-fg-3")}>{grantSourceLabel(g.source)}</td>
                         <td className={TD}>
                           <GrantStatus status={g.status} />
                         </td>
                         <td className={cn(TD, "whitespace-nowrap text-[13px] text-ms-fg-3")}>
-                          {g.expires_at ? new Date(g.expires_at).toLocaleDateString() : "—"}
+                          {expiryLabel(g.expires_at)}
                         </td>
                         <td className={TD}>
                           <div className="flex items-center justify-end gap-1">
-                            <RowAction title="Extend / set expiry" onClick={() => void extend(g)} icon="clock" busy={busyId === g.id} />
+                            <RowAction title="Muddatni uzaytirish / belgilash" onClick={() => void extend(g)} icon="clock" busy={busyId === g.id} />
                             {g.status === "ACTIVE" && (
-                              <RowAction title="Revoke" danger onClick={() => void revoke(g)} icon="shield" busy={busyId === g.id} />
+                              <RowAction title="Bekor qilish" danger onClick={() => void revoke(g)} icon="shield" busy={busyId === g.id} />
                             )}
                           </div>
                         </td>

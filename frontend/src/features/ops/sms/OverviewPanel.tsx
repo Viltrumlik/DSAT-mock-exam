@@ -33,10 +33,10 @@ import { TestSmsForm } from "./TestSmsForm";
 import { UndeliveredList } from "./UndeliveredList";
 
 const COST_SERIES = [
-  { key: "debt_warning", label: "Debt warnings", color: "var(--chart-1)" },
-  { key: "campaign", label: "Campaigns", color: "var(--chart-2)" },
-  { key: "automation", label: "Automations", color: "var(--chart-6)" },
-  { key: "test", label: "Tests", color: "var(--text-secondary)" },
+  { key: "debt_warning", label: "Qarz eslatmalari", color: "var(--chart-1)" },
+  { key: "campaign", label: "Kampaniyalar", color: "var(--chart-2)" },
+  { key: "automation", label: "Avtomatik SMS", color: "var(--chart-6)" },
+  { key: "test", label: "Test SMS", color: "var(--text-secondary)" },
 ];
 
 function Card({ title, children, foot }: { title: string; children: ReactNode; foot?: ReactNode }) {
@@ -55,17 +55,17 @@ const Figure = ({ children }: { children: ReactNode }) => (
 );
 
 function debtOffReason(debt: SmsOverview["debt"]): string {
-  if (!debt.env_enabled) return "the server's master switch is off";
-  if (!debt.db_enabled) return "switched off on the Debt warnings tab";
-  if (!debt.freeze_enabled) return "lc-up's debt freeze is off";
+  if (!debt.env_enabled) return "serverdagi asosiy kalit o'chiq";
+  if (!debt.db_enabled) return "Qarz eslatmalari bo'limida o'chirilgan";
+  if (!debt.freeze_enabled) return "lc-up'ning qarz uchun muzlatishi o'chiq";
   return "";
 }
 
 function eskizBadge(eskiz: SmsOverview["eskiz"]) {
-  if (eskiz.login_refused) return <Badge variant="danger">Login refused</Badge>;
-  if (eskiz.token_cached) return <Badge variant="success">Signed in</Badge>;
+  if (eskiz.login_refused) return <Badge variant="danger">Kirish rad etildi</Badge>;
+  if (eskiz.token_cached) return <Badge variant="success">Kirilgan</Badge>;
   // No token yet is normal: the account logs in on the next send, and logins are kept rare.
-  return <Badge variant="neutral">Signs in on the next send</Badge>;
+  return <Badge variant="neutral">Keyingi yuborishda kiradi</Badge>;
 }
 
 const percent = (rate: number | null) => (rate === null ? null : Math.round(rate * 100));
@@ -76,62 +76,62 @@ function Tiles({ o }: { o: SmsOverview }) {
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <StatTile
-        label="Balance"
+        label="Balans"
         value={o.balance}
         format={money}
         tone={o.forecast.short ? "bad" : "default"}
-        hint={o.balance === null ? "Couldn't ask eskiz just now." : `≈ ${covers} SMS · ${money(o.price_per_part)} a part`}
+        hint={o.balance === null ? "Hozir eskizdan so'rab bo'lmadi." : `≈ ${covers} ta SMS · bir qismi ${money(o.price_per_part)}`}
       />
       <StatTile
-        label="Today"
+        label="Bugun"
         value={o.today.total}
-        hint={`${today.delivered} delivered${o.debt.today_left > 0 ? ` · ${o.debt.today_left} left` : ""}`}
+        hint={`${today.delivered} ta yetkazildi${o.debt.today_left > 0 ? ` · ${o.debt.today_left} ta qoldi` : ""}`}
       />
       <StatTile
-        label="Delivered this month"
+        label="Shu oy yetkazilgan"
         value={percent(o.month.rate)}
         format={(n) => `${n}%`}
         tone={o.month.rate === null ? "default" : o.month.rate >= 0.9 ? "good" : "warn"}
-        hint={`${o.month.sent} sent`}
+        hint={`${o.month.sent} ta yuborildi`}
       />
-      <StatTile label="Cost this month" value={o.month.cost} format={money} hint="An estimate" />
+      <StatTile label="Shu oy xarajati" value={o.month.cost} format={money} hint="Taxminiy" />
     </div>
   );
 }
 
 function Charts({ stats }: { stats: SmsStats }) {
   if (!stats.by_day.length) {
-    return <p className="rounded-ms-card bg-ms-card px-5 py-8 text-center text-[14px] text-ms-fg-3 shadow-ms-1">No SMS in this range.</p>;
+    return <p className="rounded-ms-card bg-ms-card px-5 py-8 text-center text-[14px] text-ms-fg-3 shadow-ms-1">Bu davrda SMS yo&apos;q.</p>;
   }
   const inThousands = (v: number) => money(v * 1000);
   return (
     <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-      <Section title={`Delivery by day · ${percent(stats.totals.rate) ?? "—"}% delivered`} className="xl:col-span-2">
+      <Section title={`Kunlar bo'yicha yetkazilish · ${percent(stats.totals.rate) ?? "—"}% yetkazildi`} className="xl:col-span-2">
         <div className="px-2 py-3">
           <DeliveryChart data={stats.by_day} />
         </div>
       </Section>
-      <Section title="By operator">
+      <Section title="Operatorlar bo'yicha">
         <div className="px-2 py-3">
           <OperatorChart data={stats.by_operator} />
         </div>
       </Section>
-      <Section title={`Cost · ${money(stats.totals.cost)}`}>
+      <Section title={`Xarajat · ${money(stats.totals.cost)}`}>
         <div className="space-y-2 px-2 py-3">
-          <ul aria-label="Kinds" className="flex flex-wrap gap-x-3 gap-y-1 px-1 text-[12px] text-ms-fg-3">
+          <ul aria-label="Turlar" className="flex flex-wrap gap-x-3 gap-y-1 px-1 text-[12px] text-ms-fg-3">
             {COST_SERIES.map((s) => (
               <li key={s.key} className="inline-flex items-center gap-1.5">
                 <span aria-hidden className="size-2 rounded-sm" style={{ background: s.color }} />
                 {s.label}
               </li>
             ))}
-            <li className="ml-auto">thousand so&apos;m</li>
+            <li className="ml-auto">ming so&apos;m</li>
           </ul>
           <StackedBarChart data={costRows(stats.cost_by_month)} xKey="month" series={COST_SERIES} height={160} valueFormatter={inThousands} />
           <LineChart
             data={costByDayRows(stats.by_day)}
             xKey="day"
-            series={[{ key: "cost", label: "Per day", color: "var(--sms-accent)" }]}
+            series={[{ key: "cost", label: "Kunlik", color: "var(--sms-accent)" }]}
             height={110}
             valueFormatter={inThousands}
           />
@@ -157,7 +157,7 @@ export function OverviewPanel() {
 
   if (overview.isPending) return <Loading />;
   if (overview.isError || !overview.data) {
-    return <LoadError what="overview" onRetry={() => void overview.refetch()} />;
+    return <LoadError what="umumiy ma'lumot" onRetry={() => void overview.refetch()} />;
   }
 
   const o = overview.data;
@@ -167,13 +167,14 @@ export function OverviewPanel() {
     <div className="space-y-4">
       {!o.configured ? (
         <Alert tone="warning">
-          eskiz is not configured on this server — no SMS can be sent. Its login goes in the server&apos;s environment.
+          Bu serverda eskiz sozlanmagan — hech qanday SMS yuborib bo&apos;lmaydi. Uning login ma&apos;lumotlari server muhitiga
+          yoziladi.
         </Alert>
       ) : null}
       {!o.debt.env_enabled ? (
         <Alert tone="warning">
-          The debt warning&apos;s master switch is off on this server (SMS_DEBT_WARNINGS_ENABLED) — no warning goes
-          out, whatever the Debt warnings tab says.
+          Bu serverda qarz eslatmasining asosiy kaliti o&apos;chiq (SMS_DEBT_WARNINGS_ENABLED) — Qarz eslatmalari
+          bo&apos;limida nima belgilangan bo&apos;lishidan qat&apos;i nazar, hech qanday eslatma ketmaydi.
         </Alert>
       ) : null}
 
@@ -184,11 +185,11 @@ export function OverviewPanel() {
       {stats.isPending ? (
         <Loading />
       ) : stats.isError || !stats.data ? (
-        <LoadError what="statistics" onRetry={() => void stats.refetch()} />
+        <LoadError what="statistika" onRetry={() => void stats.refetch()} />
       ) : (
         <>
           <Charts stats={stats.data} />
-          <Section title="Debt warning: who paid">
+          <Section title="Qarz eslatmasi: kim to'ladi">
             <DebtEffect months={stats.data.debt_effect} />
           </Section>
         </>
@@ -197,36 +198,36 @@ export function OverviewPanel() {
       <UndeliveredList filter={dates} pricePerPart={o.price_per_part} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Card title="Sender" foot="The name the SMS arrive from.">
+        <Card title="Yuboruvchi" foot="SMS shu nomdan keladi.">
           <Figure>{o.sender || "—"}</Figure>
         </Card>
 
-        <Card title="eskiz" foot={o.eskiz.last_error ? `Last error: ${o.eskiz.last_error}` : "No errors."}>
+        <Card title="eskiz" foot={o.eskiz.last_error ? `Oxirgi xato: ${o.eskiz.last_error}` : "Xato yo'q."}>
           <p>{eskizBadge(o.eskiz)}</p>
         </Card>
 
         <Card
-          title="Debt warning"
+          title="Qarz eslatmasi"
           foot={
             <Link href={smsTabHref("debt")} className={TEXT_BUTTON}>
-              Debt warnings
+              Qarz eslatmalari
             </Link>
           }
         >
           <p className="flex flex-wrap items-center gap-2">
-            {o.debt.enabled ? <Badge variant="success">On</Badge> : <Badge variant="neutral">Off</Badge>}
-            <span>{o.debt.enabled ? `Sends at ${hourLabel(o.debt.hour)}` : off}</span>
+            {o.debt.enabled ? <Badge variant="success">Yoqilgan</Badge> : <Badge variant="neutral">{"O'chiq"}</Badge>}
+            <span>{o.debt.enabled ? `Soat ${hourLabel(o.debt.hour)} da yuboriladi` : off}</span>
           </p>
           {/* Either count: when every warning so far FAILED, nothing is "sent" yet some are still to go. */}
           {o.debt.today_sent > 0 || o.debt.today_left > 0 ? (
-            <p className="text-ms-fg">{`Today: ${o.debt.today_sent} sent · ${o.debt.today_left} left`}</p>
+            <p className="text-ms-fg">{`Bugun: ${o.debt.today_sent} ta yuborildi · ${o.debt.today_left} ta qoldi`}</p>
           ) : null}
           <p className="text-ms-fg">
             {o.debt.next_day
-              ? `Next: ${dayLabel(o.debt.next_day)} · ${plural(o.debt.next_count, "student")}`
+              ? `Keyingisi: ${dayLabel(o.debt.next_day)} · ${plural(o.debt.next_count, "talaba")}`
               : o.debt.enabled
-                ? "No warning day ahead."
-                : "Switched off — no warning day ahead until it is on."}
+                ? "Oldinda eslatma kuni yo'q."
+                : "O'chirilgan — yoqilmaguncha eslatma kuni yo'q."}
           </p>
         </Card>
       </div>

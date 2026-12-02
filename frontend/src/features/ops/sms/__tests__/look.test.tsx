@@ -15,21 +15,21 @@ import { message } from "./fixtures";
 describe("reasonOf", () => {
   const at = { checked_at: "2026-10-20T10:02:00+05:00", attempts: 1, error: "", eskiz_status: "" };
   it.each([
-    [{ status: "DELIVERED" }, "Delivered 10:02"],
-    [{ status: "DELIVERED", checked_at: null }, "Delivered"],
-    [{ status: "UNDELIVERED", eskiz_status: "REJECTED" }, "Operator rejected"],
-    [{ status: "UNDELIVERED", eskiz_status: "REJECTD" }, "Operator rejected"],
-    [{ status: "UNDELIVERED", eskiz_status: "EXPIRED" }, "Phone off or out of reach"],
-    [{ status: "UNDELIVERED", eskiz_status: "UNDELIV" }, "Not delivered"],
-    [{ status: "REJECTED", error: "HTTP 400: forbidden words: shavkat" }, "Forbidden word"],
-    [{ status: "REJECTED", error: "perfectum: Not allowed" }, "eskiz refused"],
-    [{ status: "FAILED" }, "eskiz not reached"],
-    [{ status: "FAILED", error: "HTTP 400: Please, fill the balance" }, "No balance on eskiz"],
-    [{ status: "FAILED", error: "HTTP 400: Please, fill the balance", attempts: 2 }, "No balance on eskiz · try 2"],
-    [{ status: "UNCERTAIN" }, "Unknown — may have gone"],
-    [{ status: "SENT" }, "Waiting for the operator"],
-    [{ status: "PENDING" }, "Waiting for the operator"],
-    [{ status: "UNDELIVERED", eskiz_status: "REJECTED", attempts: 2 }, "Operator rejected · try 2"],
+    [{ status: "DELIVERED" }, "Yetkazildi 10:02"],
+    [{ status: "DELIVERED", checked_at: null }, "Yetkazildi"],
+    [{ status: "UNDELIVERED", eskiz_status: "REJECTED" }, "Operator rad etdi"],
+    [{ status: "UNDELIVERED", eskiz_status: "REJECTD" }, "Operator rad etdi"],
+    [{ status: "UNDELIVERED", eskiz_status: "EXPIRED" }, "Telefon o'chiq yoki aloqadan tashqarida"],
+    [{ status: "UNDELIVERED", eskiz_status: "UNDELIV" }, "Yetkazilmadi"],
+    [{ status: "REJECTED", error: "HTTP 400: forbidden words: shavkat" }, "Taqiqlangan so'z"],
+    [{ status: "REJECTED", error: "perfectum: Not allowed" }, "eskiz rad etdi"],
+    [{ status: "FAILED" }, "eskizga ulanib bo'lmadi"],
+    [{ status: "FAILED", error: "HTTP 400: Please, fill the balance" }, "eskizda balans yo'q"],
+    [{ status: "FAILED", error: "HTTP 400: Please, fill the balance", attempts: 2 }, "eskizda balans yo'q · 2-urinish"],
+    [{ status: "UNCERTAIN" }, "Noma'lum — ketgan bo'lishi mumkin"],
+    [{ status: "SENT" }, "Operator javobi kutilmoqda"],
+    [{ status: "PENDING" }, "Operator javobi kutilmoqda"],
+    [{ status: "UNDELIVERED", eskiz_status: "REJECTED", attempts: 2 }, "Operator rad etdi · 2-urinish"],
   ] as const)("%o → %s", (over, text) => {
     expect(reasonOf({ ...at, ...over } as Parameters<typeof reasonOf>[0])).toBe(text);
   });
@@ -77,13 +77,13 @@ describe("motion", () => {
 describe("look", () => {
   it("a status pill says the reason in words", async () => {
     const el = await render(<StatusPill message={message({ status: "UNDELIVERED", eskiz_status: "REJECTED", attempts: 2 })} />);
-    expect(el.textContent).toBe("Operator rejected · try 2");
+    expect(el.textContent).toBe("Operator rad etdi · 2-urinish");
     expect(el.querySelector("[data-tone]")?.getAttribute("data-tone")).toBe("undelivered");
   });
 
   it("a stat tile shows its label, figure and hint", async () => {
-    const el = await render(<StatTile label="Balance" value={63460} format={(n) => `${n} so'm`} hint="≈ 373 SMS" />);
-    expect(el.textContent).toContain("Balance");
+    const el = await render(<StatTile label="Balans" value={63460} format={(n) => `${n} so'm`} hint="≈ 373 SMS" />);
+    expect(el.textContent).toContain("Balans");
     expect(el.textContent).toContain("63460 so'm");
     expect(el.textContent).toContain("≈ 373 SMS");
   });

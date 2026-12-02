@@ -28,14 +28,14 @@ export function DeliveryChartImpl({ data, height = 260 }: DeliveryChartProps) {
           <YAxis yAxisId="count" tick={axisTick} axisLine={false} tickLine={false} width={40} allowDecimals={false} />
           <YAxis yAxisId="rate" orientation="right" domain={[0, 100]} tick={axisTick} axisLine={false} tickLine={false} width={36} unit="%" />
           <Tooltip content={<ChartTooltip />} cursor={{ fill: CHART_GRID }} />
-          <Bar yAxisId="count" dataKey="delivered" name="Delivered" stackId="day" fill={TONE_COLOR.delivered} maxBarSize={36} />
-          <Bar yAxisId="count" dataKey="undelivered" name="Not delivered" stackId="day" fill={TONE_COLOR.undelivered} maxBarSize={36} />
-          <Bar yAxisId="count" dataKey="rejected" name="Refused" stackId="day" fill={TONE_COLOR.rejected} radius={[4, 4, 0, 0]} maxBarSize={36} />
+          <Bar yAxisId="count" dataKey="delivered" name="Yetkazildi" stackId="day" fill={TONE_COLOR.delivered} maxBarSize={36} />
+          <Bar yAxisId="count" dataKey="undelivered" name="Yetkazilmadi" stackId="day" fill={TONE_COLOR.undelivered} maxBarSize={36} />
+          <Bar yAxisId="count" dataKey="rejected" name="Rad etildi" stackId="day" fill={TONE_COLOR.rejected} radius={[4, 4, 0, 0]} maxBarSize={36} />
           <Line
             yAxisId="rate"
             type="linear"
             dataKey="percent"
-            name="Delivered %"
+            name="Yetkazilgan %"
             stroke="var(--sms-accent)"
             strokeWidth={2}
             dot={{ r: 3, fill: "var(--sms-accent)", strokeWidth: 0 }}

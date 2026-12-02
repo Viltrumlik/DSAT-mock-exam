@@ -122,18 +122,18 @@ describe("OverviewPanel: the four figures", () => {
   it("leads with the balance and what it covers, today, this month's delivery and its cost", async () => {
     await render({ data: data({ debt: { ...data().debt, today_sent: 195, today_left: 3 } }) });
     expect(text()).toContain(money(63460));
-    expect(text()).toContain("≈ 373 SMS");
-    expect(text()).toContain(`${money(170)} a part`);
-    expect(text()).toContain("2 delivered");
-    expect(text()).toContain("3 left");
+    expect(text()).toContain("≈ 373 ta SMS");
+    expect(text()).toContain(`bir qismi ${money(170)}`);
+    expect(text()).toContain("2 ta yetkazildi");
+    expect(text()).toContain("3 ta qoldi");
     expect(text()).toContain("94%");
     expect(text()).toContain(money(32300));
   });
 
   it("says the balance could not be read, not zero", async () => {
     await render({ data: data({ configured: false, balance: null }) });
-    expect(text()).toContain("eskiz is not configured on this server");
-    expect(text()).toContain("Couldn't ask eskiz");
+    expect(text()).toContain("Bu serverda eskiz sozlanmagan");
+    expect(text()).toContain("Hozir eskizdan so'rab bo'lmadi");
   });
 });
 
@@ -157,29 +157,29 @@ describe("OverviewPanel: the charts", () => {
 
   it("puts a new range in the address", async () => {
     await render({ data: data() });
-    const button = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "90 days")!;
+    const button = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "90 kun")!;
     await act(async () => button.click());
     expect(replace).toHaveBeenCalledWith("/ops/sms?range=90d", { scroll: false });
   });
 
   it("says when the range had no SMS instead of drawing an empty chart", async () => {
     await render({ data: data() }, { data: statsData({ by_day: [], by_operator: [], cost_by_month: [] }) });
-    expect(text()).toContain("No SMS in this range.");
+    expect(text()).toContain("Bu davrda SMS yo'q.");
     expect(document.querySelector("[data-testid='delivery-chart']")).toBeNull();
   });
 
   it("offers a retry when the statistics did not load", async () => {
     await render({ data: data() }, { isError: true, data: undefined });
-    expect(text()).toContain("The statistics didn't load.");
+    expect(text()).toContain("Xatolik yuz berdi: statistika yuklanmadi.");
   });
 
   it("shows what the debt warning made people do", async () => {
     await render({ data: data() });
-    expect(text()).toContain("194 warned");
+    expect(text()).toContain("194 ta talabaga eslatma yuborildi");
     expect(text()).toContain("40");
     expect(text()).toContain("88");
     expect(text()).toContain("120");
-    expect(text()).toContain("74 did not pay");
+    expect(text()).toContain("74 tasi birinchi eslatmadan keyin 5 kun ichida to'lamadi");
   });
 
   it("keeps those whose 5 days are not over apart from those who did not pay", async () => {
@@ -187,8 +187,8 @@ describe("OverviewPanel: the charts", () => {
       { data: data() },
       { data: statsData({ debt_effect: [{ month: "2026-11", warned: 194, paid_1: 40, paid_3: 40, paid_5: 40, open: 150, unpaid: 4 }] }) },
     );
-    expect(text()).toContain("150 still have time");
-    expect(text()).toContain("4 did not pay");
+    expect(text()).toContain("150 tasining hali vaqti bor");
+    expect(text()).toContain("4 tasi hozircha 5 kun ichida to'lamadi");
   });
 
   it("grows the debt bars only for a viewer who allows motion", async () => {
@@ -213,52 +213,52 @@ describe("OverviewPanel: the account, from before", () => {
   it("shows the sender and eskiz's health", async () => {
     await render({ data: data() });
     expect(text()).toContain("4546");
-    expect(text()).toContain("Signed in");
+    expect(text()).toContain("Kirilgan");
   });
 
   it("says when and to how many the debt warning goes next", async () => {
     await render({ data: data() });
-    expect(text()).toContain("Sends at 10:00");
-    expect(text()).toContain("Next: 1 Nov 2026 · 12 students");
+    expect(text()).toContain("Soat 10:00 da yuboriladi");
+    expect(text()).toContain("Keyingisi: 1-noyabr, 2026 · 12 ta talaba");
   });
 
   it("warns when the server's master switch keeps the debt warning off", async () => {
     await render({ data: data({ debt: { ...data().debt, enabled: false, env_enabled: false } }) });
-    expect(text()).toContain("master switch is off on this server");
-    expect(text()).toContain("the server's master switch is off");
+    expect(text()).toContain("Bu serverda qarz eslatmasining asosiy kaliti o'chiq");
+    expect(text()).toContain("serverdagi asosiy kalit o'chiq");
   });
 
   it("says the warning is switched off, not that no day is ahead, while it is off", async () => {
     await render({
       data: data({ debt: { ...data().debt, enabled: false, db_enabled: false, next_day: null, next_count: 0 } }),
     });
-    expect(text()).toContain("Switched off");
-    expect(text()).not.toContain("No warning day ahead");
+    expect(text()).toContain("O'chirilgan — yoqilmaguncha eslatma kuni yo'q.");
+    expect(text()).not.toContain("Oldinda eslatma kuni yo'q");
   });
 
   it("names a refused login and the last error", async () => {
     await render({
       data: data({ eskiz: { token_cached: false, login_refused: true, last_error: "HTTP 422: mobile_phone" } }),
     });
-    expect(text()).toContain("Login refused");
+    expect(text()).toContain("Kirish rad etildi");
     expect(text()).toContain("HTTP 422: mobile_phone");
   });
 
   it("shows what today's warning run did", async () => {
     await render({ data: data({ debt: { ...data().debt, today_sent: 0, today_left: 5 } }) });
-    expect(text()).toContain("Today: 0 sent · 5 left");
+    expect(text()).toContain("Bugun: 0 ta yuborildi · 5 ta qoldi");
   });
 
   it("offers a retry when the overview did not load, not an empty page", async () => {
     await render({ isError: true, data: undefined });
-    expect(text()).toContain("The overview didn't load.");
-    const retry = Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent === "Try again")!;
+    expect(text()).toContain("Xatolik yuz berdi: umumiy ma'lumot yuklanmadi.");
+    const retry = Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent === "Qayta urinish")!;
     await act(async () => retry.click());
     expect(refetch).toHaveBeenCalled();
   });
 
   it("shows it is loading", async () => {
     await render({ isPending: true, data: undefined });
-    expect(text()).toContain("Loading…");
+    expect(text()).toContain("Yuklanmoqda…");
   });
 });

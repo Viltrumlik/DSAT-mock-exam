@@ -72,13 +72,13 @@ describe("/ops/mobile on a device outside Tashkent", () => {
   });
 
   it("says when the release policy last changed by the school's clock", () => {
-    const changed = [...host.querySelectorAll("span")].find((s) => s.textContent?.startsWith("Last changed "));
-    expect(changed?.textContent).toBe("Last changed 9 Nov, 16:00");
+    const changed = [...host.querySelectorAll("span")].find((s) => s.textContent?.startsWith("Oxirgi o'zgarish: "));
+    expect(changed?.textContent).toBe("Oxirgi o'zgarish: 9-noyabr, 16:00");
   });
 
   it("dates a crash group's first and last report by the school's clock", () => {
     const cells = [...host.querySelectorAll("tbody td")].map((td) => td.textContent);
     // First seen, then last seen — the last one just after midnight, so on the school's 10th.
-    expect(cells.slice(-2)).toEqual(["9 Nov, 16:00", "10 Nov, 01:00"]);
+    expect(cells.slice(-2)).toEqual(["9-noyabr, 16:00", "10-noyabr, 01:00"]);
   });
 });

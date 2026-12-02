@@ -42,7 +42,7 @@ export function NewStaffModal({ me, onClose, onCreated }: { me: MeLike; onClose:
       void queryClient.invalidateQueries({ queryKey: peopleKeys.all });
       onCreated(created.id);
     } catch (err) {
-      setError(serverReason(err, "The account was not created. Check the details and try again."));
+      setError(serverReason(err, "Akkaunt yaratilmadi. Ma'lumotlarni tekshirib, qayta urinib ko'ring."));
     } finally {
       setBusy(false);
     }
@@ -52,15 +52,15 @@ export function NewStaffModal({ me, onClose, onCreated }: { me: MeLike; onClose:
     <Modal
       open
       onClose={onClose}
-      title="New staff account"
-      description="For someone who works here. You set their first password and tell it to them."
+      title="Yangi xodim akkaunti"
+      description="Markazda ishlaydigan xodim uchun. Birinchi parolni siz qo'yasiz va unga o'zingiz aytasiz."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            Bekor qilish
           </Button>
           <Button loading={busy} disabled={!ready} onClick={() => void submit()}>
-            Create account
+            Akkaunt yaratish
           </Button>
         </>
       }
@@ -68,10 +68,10 @@ export function NewStaffModal({ me, onClose, onCreated }: { me: MeLike; onClose:
       <div className="space-y-4">
         {error ? <Alert tone="danger">{error}</Alert> : null}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="First name" htmlFor="staff-first" required>
+          <Field label="Ism" htmlFor="staff-first" required>
             <Input id="staff-first" autoFocus value={form.first_name} onChange={set("first_name")} />
           </Field>
-          <Field label="Last name" htmlFor="staff-last" required>
+          <Field label="Familiya" htmlFor="staff-last" required>
             <Input id="staff-last" value={form.last_name} onChange={set("last_name")} />
           </Field>
         </div>
@@ -79,14 +79,14 @@ export function NewStaffModal({ me, onClose, onCreated }: { me: MeLike; onClose:
           <Input id="staff-email" type="email" autoComplete="off" value={form.email} onChange={set("email")} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Phone" htmlFor="staff-phone">
+          <Field label="Telefon" htmlFor="staff-phone">
             <Input id="staff-phone" type="tel" autoComplete="off" value={form.phone_number} onChange={set("phone_number")} />
           </Field>
-          <Field label="Username" htmlFor="staff-username">
+          <Field label="Login" htmlFor="staff-username">
             <Input id="staff-username" autoComplete="off" value={form.username} onChange={set("username")} />
           </Field>
         </div>
-        <Field label="Role" htmlFor="staff-role" hint={ROLE_DESCRIPTIONS[form.role]}>
+        <Field label="Lavozim" htmlFor="staff-role" hint={ROLE_DESCRIPTIONS[form.role]}>
           <Select id="staff-role" value={form.role} onChange={set("role")}>
             {roles.map((role) => (
               <option key={role} value={role}>
@@ -96,16 +96,16 @@ export function NewStaffModal({ me, onClose, onCreated }: { me: MeLike; onClose:
           </Select>
         </Field>
         {needsSubject ? (
-          <Field label="Subject" htmlFor="staff-subject" required>
+          <Field label="Fan" htmlFor="staff-subject" required>
             <Select id="staff-subject" value={form.subject} onChange={set("subject")}>
-              <option value="">— select —</option>
-              <option value="math">Mathematics</option>
+              <option value="">— tanlang —</option>
+              <option value="math">Math</option>
               <option value="english">English / Reading & Writing</option>
-              {form.role === "support_teacher" ? <option value="both">Both (support teachers only)</option> : null}
+              {form.role === "support_teacher" ? <option value="both">Ikkalasi (faqat yordamchi o'qituvchi uchun)</option> : null}
             </Select>
           </Field>
         ) : null}
-        <Field label="First password" htmlFor="staff-password" required hint="At least 8 characters.">
+        <Field label="Birinchi parol" htmlFor="staff-password" required hint="Kamida 8 ta belgi.">
           <Input id="staff-password" type="password" autoComplete="new-password" value={form.password} onChange={set("password")} />
         </Field>
       </div>

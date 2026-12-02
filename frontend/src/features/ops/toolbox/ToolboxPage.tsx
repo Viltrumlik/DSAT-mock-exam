@@ -15,12 +15,12 @@ import { TimeMachinePanel } from "./TimeMachinePanel";
 type ToolboxTab = "time" | "people" | "register" | "tasks" | "messages" | "status";
 
 const TABS: { id: ToolboxTab; label: string }[] = [
-  { id: "time", label: "Time machine" },
-  { id: "people", label: "People" },
-  { id: "register", label: "Register" },
-  { id: "tasks", label: "Run now" },
-  { id: "messages", label: "Messages" },
-  { id: "status", label: "Status" },
+  { id: "time", label: "Vaqt mashinasi" },
+  { id: "people", label: "Odamlar" },
+  { id: "register", label: "Davomat" },
+  { id: "tasks", label: "Vazifalar" },
+  { id: "messages", label: "Xabarlar" },
+  { id: "status", label: "Holat" },
 ];
 
 /**
@@ -33,11 +33,11 @@ export function ToolboxPage() {
   return (
     <div className="flex flex-col gap-5">
       <OpsPageHeader
-        section="Test copy"
+        section="Test nusxa"
         title="Toolbox"
-        description="Move the copy's date, make test students, fill registers and read what the copy would have sent. Every action is logged."
+        description="Nusxa sanasini oldinga surish, test talabalar yaratish, davomat to'ldirish va nusxa yuborgan bo'lishi kerak bo'lgan xabarlarni ko'rish. Har bir amal qayd etiladi."
       />
-      <Tabs label="Toolbox sections" idPrefix="toolbox" tabs={TABS} value={tab} onChange={setTab} />
+      <Tabs label="Toolbox bo'limlari" idPrefix="toolbox" tabs={TABS} value={tab} onChange={setTab} />
       <TabPanel idPrefix="toolbox" id={tab}>
         {tab === "time" ? <TimeMachinePanel /> : null}
         {tab === "people" ? <PeoplePanel /> : null}

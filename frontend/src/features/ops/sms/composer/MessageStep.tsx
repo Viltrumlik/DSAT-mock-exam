@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 
 import { Alert, Field, Input, Select } from "../consoleKit";
 import { cn } from "@/lib/cn";
-import { defaultRoles, firstLine, plural, roleLabel, slotLabel } from "../format";
+import { defaultRoles, firstLine, roleLabel, slotLabel } from "../format";
 import { LoadError } from "../panelKit";
 import type { EskizTemplate, SlotRole, TemplateSlot } from "../smsApi";
 import { useSmsTemplates } from "../smsHooks";
@@ -47,18 +47,18 @@ export function MessageStep({
   const setRole = (i: number, role: SlotRole) => onChange({ templateId, texts, roles: roles.map((r, j) => (j === i ? role : r)) });
   const setText = (i: number, value: string) => onChange({ templateId, roles, texts: texts.map((t, j) => (j === i ? value : t)) });
 
-  if (templates.isError) return <LoadError what="template list" onRetry={() => void templates.refetch()} />;
+  if (templates.isError) return <LoadError what="shablonlar ro'yxati" onRetry={() => void templates.refetch()} />;
 
   return (
     <div className="space-y-3">
       {templateId && templates.data && !chosen ? (
-        <Alert tone="warning">That template can no longer be used. Pick another one.</Alert>
+        <Alert tone="warning">Bu shablondan endi foydalanib bo&apos;lmaydi. Boshqasini tanlang.</Alert>
       ) : null}
-      <Field label="Find a template" htmlFor={`${uid}-search`}>
+      <Field label="Shablonni topish" htmlFor={`${uid}-search`}>
         <Input id={`${uid}-search`} inputSize="sm" value={search} onChange={(e) => setSearch(e.target.value)} />
       </Field>
       {!templates.isPending && usable.length === 0 ? (
-        <p className="text-[13px] text-ms-fg-3">No usable template yet — refresh the list on the Templates tab.</p>
+        <p className="text-[13px] text-ms-fg-3">Hali foydalanish mumkin bo&apos;lgan shablon yo&apos;q — Shablonlar bo&apos;limida ro&apos;yxatni yangilang.</p>
       ) : (
         <ul className="max-h-72 space-y-1.5 overflow-y-auto">
           {shown.map((t) => (
@@ -75,9 +75,9 @@ export function MessageStep({
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span className="font-semibold text-ms-fg">{t.label}</span>
                   {t.used_count > 0 ? (
-                    <span className="text-[12px] text-ms-fg-3">Used {plural(t.used_count, "time")}</span>
+                    <span className="text-[12px] text-ms-fg-3">{t.used_count} marta ishlatilgan</span>
                   ) : null}
-                  {t.status === "reklama" ? <span className="text-[12px] text-ms-fg-3">Ad price</span> : null}
+                  {t.status === "reklama" ? <span className="text-[12px] text-ms-fg-3">Reklama narxi</span> : null}
                 </span>
                 <span className="mt-0.5 block truncate text-ms-fg-3">{firstLine(t.original || t.pattern)}</span>
               </button>
@@ -87,12 +87,12 @@ export function MessageStep({
       )}
 
       {chosen && chosen.slots.length === 0 ? (
-        <p className="text-[13px] text-ms-fg-3">This template has no slots: everyone gets the same text.</p>
+        <p className="text-[13px] text-ms-fg-3">Bu shablonda o&apos;zgaruvchi yo&apos;q: hammaga bir xil matn boradi.</p>
       ) : null}
       {chosen
         ? chosen.slots.map((slot, i) => (
             <div key={i} className="space-y-2 border border-ms-border p-3">
-              <Field label={`Slot ${i + 1} — ${slotLabel(slot)}`} htmlFor={`${uid}-role-${i}`}>
+              <Field label={`${i + 1}-o'zgaruvchi — ${slotLabel(slot)}`} htmlFor={`${uid}-role-${i}`}>
                 <Select
                   id={`${uid}-role-${i}`}
                   selectSize="sm"
@@ -107,7 +107,7 @@ export function MessageStep({
                 </Select>
               </Field>
               {roles[i] === "text" ? (
-                <Field label={`Text for slot ${i + 1}`} htmlFor={`${uid}-text-${i}`}>
+                <Field label={`${i + 1}-o'zgaruvchi matni`} htmlFor={`${uid}-text-${i}`}>
                   <Input
                     id={`${uid}-text-${i}`}
                     inputSize="sm"
@@ -120,7 +120,7 @@ export function MessageStep({
           ))
         : null}
       {chosen && roles.includes("debt") ? (
-        <p className="text-[13px] text-ms-fg-3">A debt slot leaves out anyone who is not in debt when it sends.</p>
+        <p className="text-[13px] text-ms-fg-3">Qarz o&apos;zgaruvchisi yuborilayotganda qarzi bo&apos;lmagan har kimni chiqarib tashlaydi.</p>
       ) : null}
     </div>
   );

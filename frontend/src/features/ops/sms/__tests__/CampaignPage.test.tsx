@@ -91,34 +91,34 @@ afterEach(async () => {
 describe("CampaignPage", () => {
   it("shows Cancel while it is scheduled, and no Retry", async () => {
     await render({ data: { campaign: LATER, messages: [] } });
-    expect(text()).toContain("Scheduled");
+    expect(text()).toContain("Rejalashtirilgan");
     expect(text()).toContain("Group: Junior G21 | Math");
     expect(text()).toContain("Admin Aliyev");
-    expect(button("Cancel campaign")).toBeDefined();
-    expect(button("Retry failed")).toBeUndefined();
-    expect(text()).toContain("Nothing has been sent yet.");
+    expect(button("Kampaniyani bekor qilish")).toBeDefined();
+    expect(button("Yuborilmaganlarni qayta yuborish")).toBeUndefined();
+    expect(text()).toContain("Hali hech narsa yuborilmagan.");
   });
 
   it("cancels only after asking", async () => {
     await render({ data: { campaign: LATER, messages: [] } });
     confirmSpy.mockReturnValueOnce(false);
-    await act(async () => button("Cancel campaign")!.click());
+    await act(async () => button("Kampaniyani bekor qilish")!.click());
     expect(cancel).not.toHaveBeenCalled();
-    await act(async () => button("Cancel campaign")!.click());
+    await act(async () => button("Kampaniyani bekor qilish")!.click());
     expect(cancel).toHaveBeenCalled();
   });
 
   it("shows the result, each recipient's SMS, and Retry failed once done — never Cancel", async () => {
     await render({ data: { campaign: DONE, messages: DONE_MESSAGES } });
-    expect(button("Cancel campaign")).toBeUndefined();
-    expect(button("Retry failed")).toBeDefined();
-    expect(text()).toContain("2 sent");
-    expect(text()).toContain("1 delivered");
-    expect(text()).toContain("1 failed");
+    expect(button("Kampaniyani bekor qilish")).toBeUndefined();
+    expect(button("Yuborilmaganlarni qayta yuborish")).toBeDefined();
+    expect(text()).toContain("2 ta yuborildi");
+    expect(text()).toContain("1 ta yetkazildi");
+    expect(text()).toContain("1 ta yuborilmadi");
     expect(text()).toContain("Sardor Rasulov");
     const rows = [...container.querySelectorAll("tbody tr")].map((r) => r.textContent ?? "");
     expect(rows[0]).toContain("Malika Karimova");
-    expect(rows[0]).toContain("Delivered");
+    expect(rows[0]).toContain("Yetkazildi");
     expect(rows[1]).toContain("Bekzod Aliyev");
     expect(rows[1]).toContain("HTTP 500");
   });
@@ -126,16 +126,16 @@ describe("CampaignPage", () => {
   it("retries the failed ones after asking with their count and price", async () => {
     retry.mockImplementation((_v: unknown, opts: { onSuccess: (r: { queued: number }) => void }) => opts.onSuccess({ queued: 1 }));
     await render({ data: { campaign: DONE, messages: DONE_MESSAGES } });
-    await act(async () => button("Retry failed")!.click());
-    expect(confirmSpy).toHaveBeenCalledWith(`Send again to 1 recipient whose SMS failed (~${money(170)})?`);
+    await act(async () => button("Yuborilmaganlarni qayta yuborish")!.click());
+    expect(confirmSpy).toHaveBeenCalledWith(`SMS yuborilmagan 1 ta qabul qiluvchiga (~${money(170)}) qayta yuborilsinmi?`);
     expect(retry).toHaveBeenCalled();
-    expect(text()).toContain("Sending again to 1 recipient.");
+    expect(text()).toContain("1 ta qabul qiluvchiga qayta yuborilmoqda.");
   });
 
   it("says it is starting, with no Cancel, once its time has come", async () => {
     await render({ data: { campaign: campaign({ scheduled_at: "2020-01-01T09:30:00+05:00" }), messages: [] } });
-    expect(button("Cancel campaign")).toBeUndefined();
-    expect(text()).toContain("Starting…");
+    expect(button("Kampaniyani bekor qilish")).toBeUndefined();
+    expect(text()).toContain("Boshlanmoqda…");
   });
 
   it("offers Retry on a campaign that stopped, saying it also sends to the ones not reached", async () => {
@@ -147,41 +147,41 @@ describe("CampaignPage", () => {
     retry.mockImplementation((_v: unknown, opts: { onSuccess: (r: { queued: number }) => void }) => opts.onSuccess({ queued: 4 }));
     await render({ data: { campaign: stopped, messages: DONE_MESSAGES } });
     expect(text()).toContain("press Retry to continue");
-    await act(async () => button("Retry")!.click());
+    await act(async () => button("Qayta urinish")!.click());
     expect(String(confirmSpy.mock.calls[0][0])).toBe(
-      `Resume this campaign? It sends again to 1 recipient whose SMS failed (~${money(170)}) and to everyone it had not reached yet.`,
+      `Kampaniya davom ettirilsinmi? U SMS yuborilmagan 1 ta qabul qiluvchiga (~${money(170)}) va hali yetib bormagan hammaga qayta yuboradi.`,
     );
-    expect(text()).toContain("Sending again to 4 recipients.");
+    expect(text()).toContain("4 ta qabul qiluvchiga qayta yuborilmoqda.");
   });
 
   it("says the cost is unknown while the price has not loaded", async () => {
     overviewData = undefined;
     await render({ data: { campaign: DONE, messages: DONE_MESSAGES } });
-    await act(async () => button("Retry failed")!.click());
-    expect(confirmSpy).toHaveBeenCalledWith("Send again to 1 recipient whose SMS failed (~ cost unknown)?");
+    await act(async () => button("Yuborilmaganlarni qayta yuborish")!.click());
+    expect(confirmSpy).toHaveBeenCalledWith("SMS yuborilmagan 1 ta qabul qiluvchiga (~ narxi noma'lum) qayta yuborilsinmi?");
   });
 
   it("after a retry, refetches and hides Retry until the server answers again", async () => {
     retry.mockImplementation((_v: unknown, opts: { onSuccess: (r: { queued: number }) => void }) => opts.onSuccess({ queued: 1 }));
     await render({ data: { campaign: DONE, messages: DONE_MESSAGES }, dataUpdatedAt: 1 });
-    await act(async () => button("Retry failed")!.click());
+    await act(async () => button("Yuborilmaganlarni qayta yuborish")!.click());
     expect(refetch).toHaveBeenCalled();
-    expect(button("Retry failed")).toBeUndefined();
+    expect(button("Yuborilmaganlarni qayta yuborish")).toBeUndefined();
     // The same (old) answer again: still hidden.
     await act(async () => root.render(<CampaignPage id={7} />));
-    expect(button("Retry failed")).toBeUndefined();
+    expect(button("Yuborilmaganlarni qayta yuborish")).toBeUndefined();
     // A fresh answer that still has FAILED rows: back.
     detail.mockReturnValue({
       isPending: false, isError: false, refetch, dataUpdatedAt: Date.now() + 1_000,
       data: { campaign: DONE, messages: DONE_MESSAGES },
     });
     await act(async () => root.render(<CampaignPage id={7} />));
-    expect(button("Retry failed")).toBeDefined();
+    expect(button("Yuborilmaganlarni qayta yuborish")).toBeDefined();
   });
 
   it("has no Retry when nothing failed", async () => {
     await render({ data: { campaign: DONE, messages: [message()] } });
-    expect(button("Retry failed")).toBeUndefined();
+    expect(button("Yuborilmaganlarni qayta yuborish")).toBeUndefined();
   });
 
   it("shows the server's reason when an action is refused", async () => {
@@ -189,18 +189,18 @@ describe("CampaignPage", () => {
       opts.onError({ response: { data: { code: "not_scheduled", detail: "It has already started." } } }),
     );
     await render({ data: { campaign: LATER, messages: [] } });
-    await act(async () => button("Cancel campaign")!.click());
+    await act(async () => button("Kampaniyani bekor qilish")!.click());
     expect(text()).toContain("It has already started.");
   });
 
   it("says a bad address is no campaign, and offers a retry when it did not load", async () => {
     await render({}, 0);
-    expect(text()).toContain("That campaign doesn't exist.");
+    expect(text()).toContain("Bunday kampaniya yo'q.");
     await act(async () => root.unmount());
     container.remove();
 
     await render({ isError: true, data: undefined });
-    expect(text()).toContain("The campaign didn't load.");
+    expect(text()).toContain("Xatolik yuz berdi: kampaniya yuklanmadi.");
   });
 
   describe("the new parts", () => {
@@ -214,7 +214,7 @@ describe("CampaignPage", () => {
 
     it("Repeat opens the composer prefilled from this campaign", async () => {
       await render({ data: { campaign: DONE, messages: [] } });
-      const link = Array.from(document.body.querySelectorAll("a")).find((a) => a.textContent?.trim() === "Repeat")!;
+      const link = Array.from(document.body.querySelectorAll("a")).find((a) => a.textContent?.trim() === "Takrorlash")!;
       expect(link.getAttribute("href")).toBe("/ops/sms/campaigns/new?from=7");
     });
 
@@ -229,7 +229,7 @@ describe("CampaignPage", () => {
 
     it("makes no claim about what arrived: a delivery report can come later", async () => {
       await render({ data: { campaign: DONE, messages: [message()] } });
-      expect(text()).toContain("Nothing undelivered so far.");
+      expect(text()).toContain("Hozircha yetkazilmagan SMS yo'q.");
     });
 
     it("while it is sending: neither, since both would be out of date at once", async () => {

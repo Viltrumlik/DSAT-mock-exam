@@ -126,62 +126,62 @@ describe("the grants table", () => {
     await render(<GrantsManager />);
     expect(access.listGrants).toHaveBeenCalledWith({ status: "ACTIVE" });
     expect(Array.from(host.querySelectorAll("th")).map((th) => th.textContent)).toEqual([
-      "Student",
-      "Target",
-      "Source",
-      "Status",
-      "Expires",
-      "Actions",
+      "Talaba",
+      "Nimaga",
+      "Manba",
+      "Holat",
+      "Muddati",
+      "Amallar",
     ]);
     expect(rows()).toHaveLength(3);
 
     const first = rowOf("s1@example.com");
     expect(first.textContent).toContain("Student 1");
     expect(first.textContent).toContain("SAT Mock 1");
-    expect(first.textContent).toContain("via Group A");
-    expect(first.textContent).toContain("CLASSROOM");
-    expect(first.textContent).toContain("ACTIVE");
+    expect(first.textContent).toContain("Group A orqali");
+    expect(first.textContent).toContain("Guruh");
+    expect(first.textContent).toContain("Faol");
     expect(first.textContent).toContain("—");
-    expect(action(first, "History")).not.toBeNull();
-    expect(action(first, "Extend / set expiry")).not.toBeNull();
-    expect(action(first, "Revoke")).not.toBeNull();
+    expect(action(first, "Tarix")).not.toBeNull();
+    expect(action(first, "Muddatni uzaytirish / belgilash")).not.toBeNull();
+    expect(action(first, "Bekor qilish")).not.toBeNull();
 
     const revoked = rowOf("s2@example.com");
-    expect(revoked.textContent).toContain("REVOKED");
-    expect(revoked.textContent).toContain(new Date("2026-12-01T00:00:00+05:00").toLocaleDateString());
-    expect(action(revoked, "Revoke")).toBeNull();
+    expect(revoked.textContent).toContain("Bekor qilingan");
+    expect(revoked.textContent).toContain("1-dekabr, 2026");
+    expect(action(revoked, "Bekor qilish")).toBeNull();
 
-    expect(rowOf("s3@example.com").textContent).toContain("Subject · math");
-    expect(host.textContent).toContain("3 grant(s) total");
+    expect(rowOf("s3@example.com").textContent).toContain("Fan · math");
+    expect(host.textContent).toContain("Jami: 3 ta ruxsat");
   });
 
   it("says when more grants exist than are shown", async () => {
     access.listGrants.mockResolvedValue({ count: 40, next: "p2", previous: null, results: [grant(1)] });
     await render(<GrantsManager />);
-    expect(host.textContent).toContain("40 grant(s) total · showing 1");
+    expect(host.textContent).toContain("Jami: 40 ta ruxsat · 1 tasi ko'rsatilgan");
   });
 
   it("sends the filters as before", async () => {
     await render(<GrantsManager />);
     const [scope, status, source] = selects();
-    expect(Array.from(status.options).map((o) => o.textContent)).toEqual(["All statuses", "Active", "Revoked", "Expired"]);
+    expect(Array.from(status.options).map((o) => o.textContent)).toEqual(["Barcha holatlar", "Faol", "Bekor qilingan", "Muddati o'tgan"]);
     await choose(status, "");
     expect(access.listGrants).toHaveBeenLastCalledWith({ status: "" });
     await choose(scope, "SUBJECT");
     await choose(source, "BULK");
-    await type(host.querySelector<HTMLInputElement>('input[placeholder="Search by student name or email…"]')!, "ali");
+    await type(host.querySelector<HTMLInputElement>(`input[placeholder="Talaba ismi yoki email bo'yicha qidirish…"]`)!, "ali");
     expect(access.listGrants).toHaveBeenLastCalledWith({ status: "", scope: "SUBJECT", source: "BULK", q: "ali" });
 
     const calls = access.listGrants.mock.calls.length;
-    await click(Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Refresh")!);
+    await click(Array.from(host.querySelectorAll("button")).find((b) => b.textContent?.trim() === "Yangilash")!);
     expect(access.listGrants.mock.calls.length).toBe(calls + 1);
   });
 
   it("shows the empty state when no grant matches", async () => {
     access.listGrants.mockResolvedValue({ count: 0, next: null, previous: null, results: [] });
     await render(<GrantsManager />);
-    expect(host.textContent).toContain("No grants match these filters.");
-    expect(host.textContent).toContain("0 grant(s) total");
+    expect(host.textContent).toContain("Bu filtrlarga mos ruxsat topilmadi.");
+    expect(host.textContent).toContain("Jami: 0 ta ruxsat");
   });
 
   it("shows the server's refusal in its own words", async () => {
@@ -193,7 +193,7 @@ describe("the grants table", () => {
   it("falls back to its own words when the refusal has none", async () => {
     access.listGrants.mockRejectedValue(new Error("network"));
     await render(<GrantsManager />);
-    expect(host.querySelector('[role="alert"]')!.textContent).toBe("Could not load grants.");
+    expect(host.querySelector('[role="alert"]')!.textContent).toBe("Xatolik yuz berdi: ruxsatlar yuklanmadi.");
   });
 });
 
@@ -202,8 +202,8 @@ describe("revoke, extend, history", () => {
     const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
     access.revoke.mockResolvedValue(grant(1, { status: "REVOKED" }));
     await render(<GrantsManager />);
-    await click(action(rowOf("s1@example.com"), "Revoke")!);
-    expect(ask).toHaveBeenCalledWith("Revoke access for s1@example.com?");
+    await click(action(rowOf("s1@example.com"), "Bekor qilish")!);
+    expect(ask).toHaveBeenCalledWith("s1@example.com uchun ruxsat bekor qilinsinmi?");
     expect(access.revoke).toHaveBeenCalledWith(1);
     expect(access.listGrants).toHaveBeenCalledTimes(2);
   });
@@ -211,7 +211,7 @@ describe("revoke, extend, history", () => {
   it("does nothing when the question is declined", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     await render(<GrantsManager />);
-    await click(action(rowOf("s1@example.com"), "Revoke")!);
+    await click(action(rowOf("s1@example.com"), "Bekor qilish")!);
     expect(access.revoke).not.toHaveBeenCalled();
   });
 
@@ -219,10 +219,10 @@ describe("revoke, extend, history", () => {
     const ask = vi.spyOn(window, "prompt").mockReturnValueOnce("2026-12-31").mockReturnValueOnce("");
     access.extend.mockResolvedValue(grant(1));
     await render(<GrantsManager />);
-    await click(action(rowOf("s1@example.com"), "Extend / set expiry")!);
-    expect(ask).toHaveBeenCalledWith("New expiry (YYYY-MM-DD, or empty to clear):", "");
+    await click(action(rowOf("s1@example.com"), "Muddatni uzaytirish / belgilash")!);
+    expect(ask).toHaveBeenCalledWith("Yangi muddat (YYYY-MM-DD; olib tashlash uchun bo'sh qoldiring):", "");
     expect(access.extend).toHaveBeenLastCalledWith(1, new Date("2026-12-31").toISOString());
-    await click(action(rowOf("s1@example.com"), "Extend / set expiry")!);
+    await click(action(rowOf("s1@example.com"), "Muddatni uzaytirish / belgilash")!);
     expect(access.extend).toHaveBeenLastCalledWith(1, null);
   });
 
@@ -231,21 +231,21 @@ describe("revoke, extend, history", () => {
       { id: 1, grant: 1, action: "GRANTED", actor: 1, actor_email: "admin@example.com", note: "Paid in cash", snapshot: {}, created_at: "2026-11-01T09:00:00+05:00" },
     ]);
     await render(<GrantsManager />);
-    await click(action(rowOf("s1@example.com"), "History")!);
+    await click(action(rowOf("s1@example.com"), "Tarix")!);
     expect(access.events).toHaveBeenCalledWith(1);
     const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
-    expect(sheet.textContent).toContain("Audit trail");
-    expect(sheet.textContent).toContain("Grant #1");
+    expect(sheet.textContent).toContain("Amallar tarixi");
+    expect(sheet.textContent).toContain("Ruxsat #1");
     expect(sheet.textContent).toContain("s1@example.com · SAT Mock 1");
-    expect(sheet.textContent).toContain("GRANTED");
-    expect(sheet.textContent).toContain("by admin@example.com");
+    expect(sheet.textContent).toContain("Berildi");
+    expect(sheet.textContent).toContain("Kim: admin@example.com");
     expect(sheet.textContent).toContain("Paid in cash");
   });
 
   it("says when a grant has no events", async () => {
     access.events.mockResolvedValue([]);
     await render(<GrantsManager />);
-    await click(action(rowOf("s1@example.com"), "History")!);
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("No events recorded.");
+    await click(action(rowOf("s1@example.com"), "Tarix")!);
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Hech qanday amal qayd etilmagan.");
   });
 });

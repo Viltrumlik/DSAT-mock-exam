@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { Badge, Button, EmptyState } from "@/features/console/ui";
+import { Badge, Button, EmptyState, uzCount } from "@/features/console/ui";
 import {
   useBranches,
   useCreateBranch,
@@ -163,7 +163,7 @@ export default function OpsBranchesPage() {
     // Sized on a wrapper: CONTROL carries `w-full`, and `cn` would emit a second width beside it.
     <div className="w-full sm:w-56">
       <select
-        aria-label={`Branch for ${c.name}`}
+        aria-label={`${c.name} filiali`}
         className={CONTROL}
         value={c.branch ? String(c.branch) : ""}
         disabled={setBranch.isPending || branchRows.length === 0}
@@ -177,18 +177,18 @@ export default function OpsBranchesPage() {
               onSuccess: (r) => {
                 setNote(
                   r.students_affected != null
-                    ? `${r.detail} ${r.students_affected} student${r.students_affected === 1 ? "" : "s"} moved.`
+                    ? `${r.detail} ${uzCount(r.students_affected, "talaba")} ko'chirildi.`
                     : r.detail,
                 );
                 void classrooms.refetch();
                 void branches.refetch();
               },
-              onError: (err) => fail(err, "Couldn't change the branch."),
+              onError: (err) => fail(err, "Xatolik yuz berdi: filial o'zgarmadi."),
             },
           );
         }}
       >
-        <option value="">— no branch —</option>
+        <option value="">— filialsiz —</option>
         {branchRows.map((b) => (
           <option key={b.id} value={b.id}>
             {b.name} · {b.region_name}
@@ -208,7 +208,7 @@ export default function OpsBranchesPage() {
             <div className="min-w-0 flex-1 basis-[14rem]">
               <p className="truncate text-[15px] font-semibold leading-[22px] text-ms-fg">{c.name}</p>
               <p className="text-[13px] text-ms-fg-2">
-                {c.branch ? `${c.branch_name ?? ""} · ${c.region_name ?? ""}` : "No branch"}
+                {c.branch ? `${c.branch_name ?? ""} · ${c.region_name ?? ""}` : "Filial yo'q"}
               </p>
             </div>
             {branchPicker(c)}
@@ -220,9 +220,9 @@ export default function OpsBranchesPage() {
   return (
     <div className="flex flex-col gap-5">
       <OpsPageHeader
-        section="Branches"
-        title="Branches"
-        description="A student's branch comes from the classroom they study in — assign a classroom here and its whole roster appears on that branch's leaderboard."
+        section="Filiallar"
+        title="Filiallar"
+        description="Talabaning filiali u o'qiydigan guruhdan olinadi: guruhni shu yerda filialga biriktiring, shunda uning barcha talabalari o'sha filial reytingida ko'rinadi."
       />
 
       {error ? <Notice tone="danger">{error}</Notice> : null}
@@ -230,21 +230,20 @@ export default function OpsBranchesPage() {
 
       {unassigned.length > 0 && !classrooms.isPending ? (
         <Notice tone="warning">
-          {unassigned.length} classroom{unassigned.length === 1 ? "" : "s"}{" "}
-          {unassigned.length === 1 ? "has" : "have"} no branch yet. Their students appear on the
-          Global board but on no branch board.
+          {uzCount(unassigned.length, "guruh")} hali filialga biriktirilmagan. Ularning talabalari umumiy
+          reytingda bor, lekin hech bir filial reytingida yo&apos;q.
         </Notice>
       ) : null}
 
       {/* Breadcrumb — the only way back up the drill-down. */}
-      <nav aria-label="Organisation" className="animate-ms-fade-in -mx-2 flex flex-wrap items-center gap-1 text-[14px]">
+      <nav aria-label="Tuzilma" className="animate-ms-fade-in -mx-2 flex flex-wrap items-center gap-1 text-[14px]">
         <CrumbStep current={crumb.kind === "regions"} onClick={() => setCrumb({ kind: "regions" })}>
-          Regions
+          Hududlar
         </CrumbStep>
         {crumb.kind === "unassigned" ? (
           <>
             <Icon name="right" size="sm" className="text-ms-fg-3" />
-            <CrumbStep current>No branch yet</CrumbStep>
+            <CrumbStep current>{"Hali filiali yo'q"}</CrumbStep>
           </>
         ) : null}
         {crumb.kind === "branches" || crumb.kind === "rooms" ? (
@@ -268,18 +267,18 @@ export default function OpsBranchesPage() {
 
       {/* Add forms — only at the top of the drill-down, where creating one makes sense. */}
       {crumb.kind === "regions" ? (
-        <Panel title="Add" icon="plus">
+        <Panel title={"Qo'shish"} icon="plus">
           <div className="grid gap-3 p-4 sm:p-5 lg:grid-cols-2">
             <div className="rounded-ms-ctl bg-ms-surface p-3.5">
               <label htmlFor="ops-new-region" className={FIELD_LABEL}>
-                New region
+                Yangi hudud
               </label>
               <div className="flex flex-wrap gap-2">
                 <div className="min-w-0 flex-1 basis-[10rem]">
                   <input
                     id="ops-new-region"
                     className={CONTROL}
-                    placeholder="Tashkent"
+                    placeholder="Toshkent"
                     value={regionName}
                     onChange={(e) => setRegionName(e.target.value)}
                   />
@@ -293,18 +292,18 @@ export default function OpsBranchesPage() {
                     setError(null);
                     createRegion.mutate(
                       { name: regionName },
-                      { onSuccess: () => setRegionName(""), onError: (e) => fail(e, "Couldn't add it.") },
+                      { onSuccess: () => setRegionName(""), onError: (e) => fail(e, "Xatolik yuz berdi: qo'shilmadi.") },
                     );
                   }}
                 >
-                  Add
+                  {"Qo'shish"}
                 </Button>
               </div>
             </div>
 
             <div className="rounded-ms-ctl bg-ms-surface p-3.5">
               <label htmlFor="ops-new-branch" className={FIELD_LABEL}>
-                New branch
+                Yangi filial
               </label>
               {/* Each control sized on its own wrapper, so the name takes what the region picker
                   and the button leave — and the row wraps on a phone instead of squeezing. */}
@@ -320,12 +319,12 @@ export default function OpsBranchesPage() {
                 </div>
                 <div className="w-36">
                   <select
-                    aria-label="Region for the new branch"
+                    aria-label="Yangi filial hududi"
                     className={CONTROL}
                     value={branchRegion}
                     onChange={(e) => setBranchRegion(e.target.value)}
                   >
-                    <option value="">— region —</option>
+                    <option value="">— hudud —</option>
                     {regionRows.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.name}
@@ -342,11 +341,11 @@ export default function OpsBranchesPage() {
                     setError(null);
                     createBranch.mutate(
                       { name: branchName, region: Number(branchRegion) },
-                      { onSuccess: () => setBranchName(""), onError: (e) => fail(e, "Couldn't add it.") },
+                      { onSuccess: () => setBranchName(""), onError: (e) => fail(e, "Xatolik yuz berdi: qo'shilmadi.") },
                     );
                   }}
                 >
-                  Add
+                  {"Qo'shish"}
                 </Button>
               </div>
             </div>
@@ -357,17 +356,17 @@ export default function OpsBranchesPage() {
       <Panel
         title={
           crumb.kind === "regions"
-            ? "Regions"
+            ? "Hududlar"
             : crumb.kind === "branches"
-              ? `Branches in ${crumb.regionName}`
+              ? `${crumb.regionName} filiallari`
               : crumb.kind === "rooms"
-                ? `Classrooms at ${crumb.branchName}`
-                : "Classrooms with no branch"
+                ? `${crumb.branchName} guruhlari`
+                : "Filialsiz guruhlar"
         }
         aside={
           crumb.kind === "regions" ? (
             <CaptionCount>
-              {rows.length} classroom{rows.length === 1 ? "" : "s"} in total
+              Jami: {uzCount(rows.length, "guruh")}
             </CaptionCount>
           ) : null
         }
@@ -384,15 +383,15 @@ export default function OpsBranchesPage() {
               void classrooms.refetch();
             }}
           >
-            This didn&apos;t load.
+            Xatolik yuz berdi: ro&apos;yxat yuklanmadi.
           </LoadFailed>
         ) : crumb.kind === "regions" ? (
           <div className="flex flex-col gap-2 p-4 sm:p-5">
             {regionRows.length === 0 && unassigned.length === 0 ? (
               <EmptyState
                 icon="ms-branch"
-                title="No regions yet"
-                detail="Add one, then a branch inside it — until there is a branch, no student has one."
+                title="Hali hudud yo'q"
+                detail="Avval hudud, keyin uning ichida filial qo'shing: filial bo'lmaguncha hech bir talabaning filiali bo'lmaydi."
               />
             ) : null}
 
@@ -406,8 +405,7 @@ export default function OpsBranchesPage() {
                   title={r.name}
                   detail={
                     <>
-                      {rBranches.length} branch{rBranches.length === 1 ? "" : "es"} · {roomCount} classroom
-                      {roomCount === 1 ? "" : "s"}
+                      {uzCount(rBranches.length, "filial")} · {uzCount(roomCount, "guruh")}
                     </>
                   }
                   onOpen={() => setCrumb({ kind: "branches", regionId: r.id, regionName: r.name })}
@@ -422,12 +420,8 @@ export default function OpsBranchesPage() {
                 icon="building"
                 tone="attention"
                 dashed
-                title="No branch yet"
-                detail={
-                  <>
-                    {unassigned.length} classroom{unassigned.length === 1 ? "" : "s"} on no branch board
-                  </>
-                }
+                title="Hali filiali yo'q"
+                detail={<>{uzCount(unassigned.length, "guruh")} hech bir filial reytingida yo&apos;q</>}
                 onOpen={() => setCrumb({ kind: "unassigned" })}
               />
             ) : null}
@@ -435,7 +429,7 @@ export default function OpsBranchesPage() {
         ) : crumb.kind === "branches" ? (
           <div className="flex flex-col gap-2 p-4 sm:p-5">
             {(branchesByRegion.get(crumb.regionId) ?? []).length === 0 ? (
-              <EmptyState icon="building" title="No branches here yet" detail="Add one from the Regions step." />
+              <EmptyState icon="building" title="Bu hududda hali filial yo'q" detail="Filialni Hududlar bosqichida qo'shing." />
             ) : (
               (branchesByRegion.get(crumb.regionId) ?? []).map((b) => {
                 const count = roomsByBranch.get(b.id)?.length ?? 0;
@@ -444,12 +438,8 @@ export default function OpsBranchesPage() {
                     key={b.id}
                     icon="building"
                     title={b.name}
-                    badge={!b.is_active ? <Badge tone="neutral">Inactive</Badge> : null}
-                    detail={
-                      <>
-                        {count} classroom{count === 1 ? "" : "s"}
-                      </>
-                    }
+                    badge={!b.is_active ? <Badge tone="neutral">Faol emas</Badge> : null}
+                    detail={uzCount(count, "guruh")}
                     onOpen={() =>
                       setCrumb({
                         kind: "rooms",
@@ -465,9 +455,9 @@ export default function OpsBranchesPage() {
             )}
           </div>
         ) : crumb.kind === "rooms" ? (
-          classroomList(roomsByBranch.get(crumb.branchId) ?? [], "No classrooms at this branch yet")
+          classroomList(roomsByBranch.get(crumb.branchId) ?? [], "Bu filialda hali guruh yo'q")
         ) : (
-          classroomList(unassigned, "Every classroom has a branch")
+          classroomList(unassigned, "Har bir guruhning filiali bor")
         )}
       </Panel>
     </div>

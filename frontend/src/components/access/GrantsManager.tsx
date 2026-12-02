@@ -4,11 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { LibraryError } from "@/features/builderLibrary/sectionParts";
-import { EmptyState, Sheet, buttonClass } from "@/features/console/ui";
+import { EmptyState, Sheet, buttonClass, uzCount, uzDate } from "@/features/console/ui";
 import { CONTROL } from "@/features/questionsAdmin/questionLook";
 import {
   accessApi,
-  resourceTypeLabel,
   type GrantEvent,
   type GrantFilters,
   type ResourceAccessGrant,
@@ -18,6 +17,10 @@ import {
   AccessAvatar,
   CARD,
   GrantStatus,
+  accessTypeLabel,
+  expiryLabel,
+  grantActionLabel,
+  grantSourceLabel,
   LoadingRows,
   RowAction,
   SearchInput,
@@ -30,8 +33,8 @@ import {
 } from "./accessConsole";
 
 function targetLabel(g: ResourceAccessGrant): string {
-  if (g.scope === "SUBJECT") return `Subject · ${g.subject}`;
-  return g.resource_label || `${resourceTypeLabel(g.resource_type ?? "")} #${g.resource_id}`;
+  if (g.scope === "SUBJECT") return `Fan · ${g.subject}`;
+  return g.resource_label || `${accessTypeLabel(g.resource_type ?? "")} #${g.resource_id}`;
 }
 
 export function GrantsManager({ refreshKey = 0 }: { refreshKey?: number }) {
@@ -52,7 +55,7 @@ export function GrantsManager({ refreshKey = 0 }: { refreshKey?: number }) {
       setCount(res.count);
     } catch (e: unknown) {
       const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(typeof detail === "string" ? detail : "Could not load grants.");
+      setError(typeof detail === "string" ? detail : "Xatolik yuz berdi: ruxsatlar yuklanmadi.");
     } finally {
       setLoading(false);
     }
@@ -63,7 +66,7 @@ export function GrantsManager({ refreshKey = 0 }: { refreshKey?: number }) {
   }, [load, refreshKey]);
 
   const revoke = async (g: ResourceAccessGrant) => {
-    if (!confirm(`Revoke access for ${g.user_email}?`)) return;
+    if (!confirm(`${g.user_email} uchun ruxsat bekor qilinsinmi?`)) return;
     setBusyId(g.id);
     try {
       await accessApi.revoke(g.id);
@@ -74,7 +77,7 @@ export function GrantsManager({ refreshKey = 0 }: { refreshKey?: number }) {
   };
 
   const extend = async (g: ResourceAccessGrant) => {
-    const input = prompt("New expiry (YYYY-MM-DD, or empty to clear):", "");
+    const input = prompt("Yangi muddat (YYYY-MM-DD; olib tashlash uchun bo'sh qoldiring):", "");
     if (input === null) return;
     const iso = input.trim() ? new Date(input.trim()).toISOString() : null;
     setBusyId(g.id);
@@ -96,14 +99,14 @@ export function GrantsManager({ refreshKey = 0 }: { refreshKey?: number }) {
           <SearchInput
             value={filters.q ?? ""}
             onChange={(q) => setFilter({ q })}
-            placeholder="Search by student name or email…"
+            placeholder="Talaba ismi yoki email bo'yicha qidirish…"
           />
         </div>
-        <FilterSelect value={filters.scope ?? ""} onChange={(v) => setFilter({ scope: v as GrantFilters["scope"] })} options={[["", "All scopes"], ["SUBJECT", "Subject"], ["RESOURCE", "Resource"]]} />
-        <FilterSelect value={filters.status ?? ""} onChange={(v) => setFilter({ status: v as GrantFilters["status"] })} options={[["", "All statuses"], ["ACTIVE", "Active"], ["REVOKED", "Revoked"], ["EXPIRED", "Expired"]]} />
-        <FilterSelect value={filters.source ?? ""} onChange={(v) => setFilter({ source: v as GrantFilters["source"] })} options={[["", "All sources"], ["MANUAL", "Manual"], ["BULK", "Bulk"], ["CLASSROOM", "Classroom"], ["PURCHASE", "Purchase"], ["SYSTEM", "System"]]} />
+        <FilterSelect value={filters.scope ?? ""} onChange={(v) => setFilter({ scope: v as GrantFilters["scope"] })} options={[["", "Barcha turlar"], ["SUBJECT", "Fan"], ["RESOURCE", "Test"]]} />
+        <FilterSelect value={filters.status ?? ""} onChange={(v) => setFilter({ status: v as GrantFilters["status"] })} options={[["", "Barcha holatlar"], ["ACTIVE", "Faol"], ["REVOKED", "Bekor qilingan"], ["EXPIRED", "Muddati o'tgan"]]} />
+        <FilterSelect value={filters.source ?? ""} onChange={(v) => setFilter({ source: v as GrantFilters["source"] })} options={[["", "Barcha manbalar"], ["MANUAL", "Qo'lda"], ["BULK", "Ommaviy"], ["CLASSROOM", "Guruh"], ["PURCHASE", "Xarid"], ["SYSTEM", "Tizim"]]} />
         <button type="button" onClick={() => void load()} className={buttonClass({ variant: "secondary" })}>
-          <Icon name="refresh" className={loading ? "animate-ms-spin" : undefined} /> Refresh
+          <Icon name="refresh" className={loading ? "animate-ms-spin" : undefined} /> Yangilash
         </button>
       </div>
 
@@ -115,12 +118,12 @@ export function GrantsManager({ refreshKey = 0 }: { refreshKey?: number }) {
           <table className={TABLE}>
             <thead>
               <tr>
-                <th scope="col" className={TH}>Student</th>
-                <th scope="col" className={TH}>Target</th>
-                <th scope="col" className={TH}>Source</th>
-                <th scope="col" className={TH}>Status</th>
-                <th scope="col" className={TH}>Expires</th>
-                <th scope="col" className={TH_R}>Actions</th>
+                <th scope="col" className={TH}>Talaba</th>
+                <th scope="col" className={TH}>Nimaga</th>
+                <th scope="col" className={TH}>Manba</th>
+                <th scope="col" className={TH}>Holat</th>
+                <th scope="col" className={TH}>Muddati</th>
+                <th scope="col" className={TH_R}>Amallar</th>
               </tr>
             </thead>
             <tbody>
@@ -129,7 +132,7 @@ export function GrantsManager({ refreshKey = 0 }: { refreshKey?: number }) {
               ) : grants.length === 0 ? (
                 <tr>
                   <td colSpan={6}>
-                    <EmptyState icon="search" title="No grants match these filters." />
+                    <EmptyState icon="search" title="Bu filtrlarga mos ruxsat topilmadi." />
                   </td>
                 </tr>
               ) : (
@@ -146,21 +149,21 @@ export function GrantsManager({ refreshKey = 0 }: { refreshKey?: number }) {
                     </td>
                     <td className={TD}>
                       {targetLabel(g)}
-                      {g.classroom_name && <div className="text-[13px] text-ms-fg-3">via {g.classroom_name}</div>}
+                      {g.classroom_name && <div className="text-[13px] text-ms-fg-3">{g.classroom_name} orqali</div>}
                     </td>
-                    <td className={cn(TD, "text-[13px] font-medium text-ms-fg-3")}>{g.source}</td>
+                    <td className={cn(TD, "text-[13px] font-medium text-ms-fg-3")}>{grantSourceLabel(g.source)}</td>
                     <td className={TD}>
                       <GrantStatus status={g.status} />
                     </td>
                     <td className={cn(TD, "whitespace-nowrap text-[13px] text-ms-fg-3")}>
-                      {g.expires_at ? new Date(g.expires_at).toLocaleDateString() : "—"}
+                      {expiryLabel(g.expires_at)}
                     </td>
                     <td className={TD}>
                       <div className="flex items-center justify-end gap-1">
-                        <RowAction title="History" onClick={() => setAuditFor(g)} icon="history" />
-                        <RowAction title="Extend / set expiry" onClick={() => void extend(g)} icon="clock" busy={busyId === g.id} />
+                        <RowAction title="Tarix" onClick={() => setAuditFor(g)} icon="history" />
+                        <RowAction title="Muddatni uzaytirish / belgilash" onClick={() => void extend(g)} icon="clock" busy={busyId === g.id} />
                         {g.status === "ACTIVE" && (
-                          <RowAction title="Revoke" danger onClick={() => void revoke(g)} icon="shield" busy={busyId === g.id} />
+                          <RowAction title="Bekor qilish" danger onClick={() => void revoke(g)} icon="shield" busy={busyId === g.id} />
                         )}
                       </div>
                     </td>
@@ -171,7 +174,10 @@ export function GrantsManager({ refreshKey = 0 }: { refreshKey?: number }) {
           </table>
         </div>
       </div>
-      <p className="text-[13px] text-ms-fg-3">{count} grant(s) total{count > grants.length ? ` · showing ${grants.length}` : ""}</p>
+      <p className="text-[13px] text-ms-fg-3">
+        Jami: {uzCount(count, "ruxsat")}
+        {count > grants.length ? ` · ${grants.length} tasi ko'rsatilgan` : ""}
+      </p>
 
       {auditFor && <AuditDrawer grant={auditFor} onClose={() => setAuditFor(null)} />}
     </div>
@@ -199,6 +205,14 @@ function FilterSelect({
   );
 }
 
+/** A history step's moment by Tashkent's clock: "1-dekabr, 2026, 14:05". */
+function eventMoment(iso: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return iso;
+  const time = at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tashkent" });
+  return `${uzDate(at)}, ${time}`;
+}
+
 function AuditDrawer({ grant, onClose }: { grant: ResourceAccessGrant; onClose: () => void }) {
   const [events, setEvents] = useState<GrantEvent[] | null>(null);
   useEffect(() => {
@@ -210,27 +224,27 @@ function AuditDrawer({ grant, onClose }: { grant: ResourceAccessGrant; onClose: 
       onClose={onClose}
       title={
         <>
-          <span className="text-ms-over mb-0.5 block text-ms-primary-text">Audit trail</span>
-          Grant #{grant.id}
+          <span className="text-ms-over mb-0.5 block text-ms-primary-text">Amallar tarixi</span>
+          Ruxsat #{grant.id}
         </>
       }
     >
       <p className="mb-4 text-[14px] text-ms-fg-2">{grant.user_email} · {targetLabel(grant)}</p>
       {events === null ? (
         <div role="status" className="flex items-center gap-2 text-[14px] text-ms-fg-3">
-          <Icon name="loader" size="sm" className="animate-ms-spin" /> Loading…
+          <Icon name="loader" size="sm" className="animate-ms-spin" /> Yuklanmoqda…
         </div>
       ) : events.length === 0 ? (
-        <p className="text-[14px] text-ms-fg-3">No events recorded.</p>
+        <p className="text-[14px] text-ms-fg-3">Hech qanday amal qayd etilmagan.</p>
       ) : (
         <ol className="flex flex-col gap-3">
           {events.map((ev) => (
             <li key={ev.id} className="rounded-ms-ctl border border-ms-border p-3">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                <span className="text-[14px] font-semibold text-ms-fg">{ev.action}</span>
-                <span className="text-[13px] text-ms-fg-3">{new Date(ev.created_at).toLocaleString()}</span>
+                <span className="text-[14px] font-semibold text-ms-fg">{grantActionLabel(ev.action)}</span>
+                <span className="text-[13px] text-ms-fg-3">{eventMoment(ev.created_at)}</span>
               </div>
-              {ev.actor_email && <p className="text-[13px] text-ms-fg-3">by {ev.actor_email}</p>}
+              {ev.actor_email && <p className="text-[13px] text-ms-fg-3">Kim: {ev.actor_email}</p>}
               {ev.note && <p className="mt-1 text-[13px] italic text-ms-fg-3">{ev.note}</p>}
             </li>
           ))}

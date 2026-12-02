@@ -17,16 +17,16 @@ export interface Figures {
 
 /** "142 students · 3 no phone · 284 parts · ~48 280 so'm". */
 export function figuresLine(f: Figures): string {
-  const bits = [plural(f.count, "student"), `${f.noPhone} no phone`];
-  if (f.parts !== undefined) bits.push(plural(f.parts, "part"));
+  const bits = [plural(f.count, "talaba"), `${f.noPhone} tasida telefon yo'q`];
+  if (f.parts !== undefined) bits.push(plural(f.parts, "qism"));
   if (f.cost !== undefined) bits.push(`~${money(f.cost)}`);
   return bits.join(" · ");
 }
 
 function BalanceLine({ cost, balance }: { cost: number; balance: number | null | undefined }) {
-  if (balance === null || balance === undefined) return <p className="text-[13px] text-ms-fg-3">balance not known</p>;
-  if (cost <= balance) return <p className="text-[13px] font-medium text-ms-positive-fg">balance OK</p>;
-  return <p className="text-[13px] font-semibold text-ms-critical-fg">balance short by {money(cost - balance)}</p>;
+  if (balance === null || balance === undefined) return <p className="text-[13px] text-ms-fg-3">balans noma&apos;lum</p>;
+  if (cost <= balance) return <p className="text-[13px] font-medium text-ms-positive-fg">balans yetadi</p>;
+  return <p className="text-[13px] font-semibold text-ms-critical-fg">balansga {money(cost - balance)} yetmaydi</p>;
 }
 
 /** What the send comes to, as the server worked it out for exactly what the cards now say. */
@@ -61,7 +61,7 @@ export function SummaryCard({
         <Alert tone="danger">
           {error}{" "}
           <button type="button" className={TEXT_BUTTON} onClick={onRetry}>
-            Try again
+            Qayta urinish
           </button>
         </Alert>
       ) : figures ? (
@@ -69,19 +69,19 @@ export function SummaryCard({
           {figuresLine(figures)}
         </p>
       ) : (
-        <p className="text-[13px] text-ms-fg-3">Choose who gets it and what it says.</p>
+        <p className="text-[13px] text-ms-fg-3">Kimga va nima yuborilishini tanlang.</p>
       )}
       {!error && figures?.cost !== undefined ? <BalanceLine cost={figures.cost} balance={balance} /> : null}
       {!error && overLimit && figures ? (
         <Alert tone="danger">
-          More than {limit} recipients ({figures.count}) — narrow the audience.
+          Qabul qiluvchilar {limit} tadan ko&apos;p ({figures.count}) — auditoriyani toraytiring.
         </Alert>
       ) : !error && nobody ? (
-        <Alert tone="warning">Nobody would receive it — see who is left out below.</Alert>
+        <Alert tone="warning">Hech kim olmaydi — kim chiqarib tashlanganini pastda ko&apos;ring.</Alert>
       ) : null}
       {!error && leftOut ? (
         <details>
-          <summary className={`${CAPTION_TEXT} cursor-pointer`}>Left out</summary>
+          <summary className={`${CAPTION_TEXT} cursor-pointer`}>Chiqarib tashlanganlar</summary>
           <div className="mt-1">
             <SkippedList skipped={skipped} />
           </div>

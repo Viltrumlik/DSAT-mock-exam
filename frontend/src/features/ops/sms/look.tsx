@@ -99,7 +99,7 @@ export function OperatorDot({ operator }: { operator: string }) {
 }
 
 /** A dot that breathes while something is going out now. */
-export function LiveDot({ label = "Sending now" }: { label?: string }) {
+export function LiveDot({ label = "Hozir yuborilmoqda" }: { label?: string }) {
   return (
     <span role="img" aria-label={label} title={label} className="relative inline-flex size-2">
       <span className="sms-pulse absolute inset-0 rounded-full bg-[var(--sms-accent)]" />
