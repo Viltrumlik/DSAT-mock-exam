@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Illustration, type IllustrationName } from "../graphics/Illustration";
 import { buttonClass } from "./Button";
+import { useConsoleLang } from "./lang";
 
 /**
  * What failed, and "Qayta urinish". Never drawn like an empty list: an error is not zero (design handoff v0.3, rule 4).
@@ -10,12 +11,16 @@ import { buttonClass } from "./Button";
  * "Xatolik yuz berdi: talabalar ro'yxati yuklanmadi."
  */
 export function ErrorState({ what, onRetry }: { what?: string; onRetry: () => void }) {
+  // The builder keeps its English (`useConsoleLang`); its pages pass an English `what`.
+  const en = useConsoleLang() === "en";
+  let line = en ? "Something went wrong." : "Xatolik yuz berdi.";
+  if (what) line = en ? `Couldn’t load ${what}. This is not zero.` : `Xatolik yuz berdi: ${what} yuklanmadi.`;
   return (
     <div role="alert" className="animate-ms-fade-in flex items-center gap-3 rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-3.5 py-3 text-[14px]">
       <Icon name="alert" className="shrink-0 text-ms-critical-fg" />
-      <span className="flex-1 text-ms-fg">{what ? `Xatolik yuz berdi: ${what} yuklanmadi.` : "Xatolik yuz berdi."}</span>
+      <span className="flex-1 text-ms-fg">{line}</span>
       <button type="button" onClick={onRetry} className={buttonClass({ variant: "ghost", size: "sm", className: "text-ms-primary-text" })}>
-        Qayta urinish
+        {en ? "Retry" : "Qayta urinish"}
       </button>
     </div>
   );
@@ -64,13 +69,14 @@ export function EmptyState({
 }
 
 /** Still coming: a turning ring and "Yuklanmoqda…", announced politely. For a list or a panel with no skeleton. */
-export function LoadingState({ label = "Yuklanmoqda…", className }: { label?: string; className?: string }) {
+export function LoadingState({ label, className }: { label?: string; className?: string }) {
+  const fallback = useConsoleLang() === "en" ? "Loading…" : "Yuklanmoqda…";
   return (
     <div role="status" aria-live="polite" className={className ?? "flex items-center justify-center gap-2 px-5 py-8 text-[14px] text-ms-fg-3"}>
       <span className="animate-ms-spin inline-flex">
         <Icon name="loader" size="sm" />
       </span>
-      {label}
+      {label ?? fallback}
     </div>
   );
 }
