@@ -75,7 +75,7 @@ class ExcuseReasonTests(PairedRegisterFixture):
     def test_an_excused_absence_without_a_reason_is_refused(self):
         resp = self.mark(self.session, "EXCUSED")
         self.assertEqual(resp.status_code, 400)
-        self.assertIn("reason", resp.json()["detail"].lower())
+        self.assertIn("sababni tanlang", resp.json()["detail"].lower())
         self.assertFalse(AttendanceRecord.objects.filter(session=self.session).exists())
 
     def test_a_reason_lcup_does_not_have_is_refused(self):

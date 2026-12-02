@@ -187,18 +187,18 @@ class AddTests(SeatCase):
 
     def test_a_class_with_no_price_refuses_a_paid_seat(self):
         room = self.make_room("Free", price=None)
-        with self.refused("no monthly price"):
+        with self.refused("oylik narxi yo'q"):
             self.add("active", oct_(1), room=room)
         self.assertFalse(M.objects.filter(classroom=room, user=self.student).exists())
 
     def test_a_price_of_nothing_is_no_price(self):
         room = self.make_room("Free", price=0)
-        with self.refused("no monthly price"):
+        with self.refused("oylik narxi yo'q"):
             self.add("active", oct_(1), room=room)
 
     def test_a_class_with_no_lesson_days_refuses_a_paid_seat(self):
         room = self.make_room("Nodays", days="")
-        with self.refused("no lesson days"):
+        with self.refused("dars kunlari belgilanmagan"):
             self.add("active", oct_(1), room=room)
 
     def test_a_trial_needs_neither(self):
@@ -208,47 +208,47 @@ class AddTests(SeatCase):
 
     def test_clicking_twice_adds_once(self):
         self.add("active", oct_(1))
-        with self.refused("already in"):
+        with self.refused("allaqachon Junior G1 guruhida"):
             self.add("active", oct_(1))
         self.assertEqual(self.balance(), -500_000)
         self.assertEqual(Span.objects.count(), 1)
 
     def test_only_trial_or_active(self):
-        with self.refused("trial or active"):
+        with self.refused("demo yoki faol"):
             self.add("frozen", oct_(1))
 
     def test_an_archived_class_takes_nobody(self):
         room = self.make_room("Old", is_active=False)
-        with self.refused("archived"):
+        with self.refused("arxivlangan"):
             self.add("trial", oct_(1), room=room)
 
     def test_a_full_class_takes_nobody_new(self):
         room = self.make_room("Small", max_students=1)
         other = User.objects.create_user(None, password=None, username="b", role="student")
         self.add("trial", oct_(1), room=room, user=other)
-        with self.refused("full"):
+        with self.refused("to'lgan"):
             self.add("trial", oct_(1), room=room)
 
     def test_someone_who_teaches_the_class_is_refused(self):
         M.objects.create(classroom=self.room, user=self.student, role=M.ROLE_TA)
-        with self.refused("staff"):
+        with self.refused("xodimi"):
             self.add("trial", oct_(1))
 
     def test_a_staff_account_is_refused(self):
-        with self.refused("student"):
+        with self.refused("talaba akkaunti"):
             self.add("trial", oct_(1), user=self.teacher)
 
     def test_a_public_account_new_to_the_centre_is_refused(self):
         User.objects.filter(pk=self.student.pk).update(role="public_student")
         self.student.refresh_from_db()
-        with self.refused("New student"):
+        with self.refused("Yangi talaba qo'shish"):
             self.add("trial", oct_(1))
         self.assertFalse(M.objects.filter(user=self.student).exists())
 
     def test_a_date_years_away_is_a_slip_of_the_hand(self):
-        with self.refused("a year"):
+        with self.refused("bir yildan"):
             self.add("active", date(2006, 10, 1), today=oct_(1))
-        with self.refused("a year"):
+        with self.refused("bir yildan"):
             self.add("active", date(2062, 10, 1), today=oct_(1))
 
     def test_a_start_next_week_is_fine(self):
@@ -271,29 +271,29 @@ class ActivateTests(SeatCase):
     def test_clicking_twice_charges_once(self):
         self.add("trial", oct_(14))
         self.activate()
-        with self.refused("not on trial"):
+        with self.refused("demo darsda emas"):
             self.activate()
         self.assertEqual(self.balance(), -192_000)
 
     def test_someone_active_is_not_on_trial(self):
         self.add("active", oct_(1))
-        with self.refused("not on trial"):
+        with self.refused("demo darsda emas"):
             self.activate()
 
     def test_someone_who_left_is_refused(self):
         self.add("trial", oct_(14))
         self.leave(oct_(14))
-        with self.refused("left"):
+        with self.refused("chiqib ketgan"):
             self.activate()
 
     def test_someone_never_here_is_refused(self):
-        with self.refused("not in this group"):
+        with self.refused("bu guruhda yo'q"):
             self.activate()
 
     def test_a_class_with_no_price_refuses(self):
         room = self.make_room("Free", price=None)
         self.add("trial", oct_(14), room=room)
-        with self.refused("no monthly price"):
+        with self.refused("oylik narxi yo'q"):
             S.activate(room, self.student, oct_(21), today=oct_(21), by=self.boss)
         self.assertEqual(self.row(room).seat_status, M.SEAT_TRIAL)
 
@@ -350,29 +350,29 @@ class FreezeAndReturnTests(SeatCase):
     def test_clicking_freeze_twice_is_refused(self):
         self.add("active", oct_(1))
         self.freeze(oct_(19))
-        with self.refused("already frozen"):
+        with self.refused("allaqachon muzlatilgan"):
             self.freeze(oct_(19))
         self.assertEqual(self.balance(), -308_000)
 
     def test_a_trial_has_nothing_to_freeze(self):
         self.add("trial", oct_(1))
-        with self.refused("on trial"):
+        with self.refused("demo darsda"):
             self.freeze()
 
     def test_someone_who_left_cannot_be_frozen(self):
         self.add("active", oct_(1))
         self.leave(oct_(12))
-        with self.refused("left"):
+        with self.refused("chiqib ketgan"):
             self.freeze()
 
     def test_a_freeze_cannot_be_in_the_future(self):
         self.add("active", oct_(1))
-        with self.refused("later than today"):
+        with self.refused("bugundan keyin bo'lolmaydi"):
             self.freeze(oct_(21), today=oct_(19))
 
     def test_a_freeze_cannot_be_before_the_seat_began(self):
         self.add("active", oct_(12))
-        with self.refused("began"):
+        with self.refused("boshlangan kundan"):
             self.freeze(oct_(5), today=oct_(19))
 
     def test_a_member_the_ledger_never_billed_is_frozen_with_no_money(self):
@@ -385,19 +385,19 @@ class FreezeAndReturnTests(SeatCase):
         self.add("active", oct_(1))
         self.freeze(oct_(19))
         self.come_back(oct_(26))
-        with self.refused("not frozen"):
+        with self.refused("muzlatilmagan"):
             self.come_back(oct_(26))
         self.assertEqual(self.balance(), -423_000)
 
     def test_someone_active_cannot_return(self):
         self.add("active", oct_(1))
-        with self.refused("not frozen"):
+        with self.refused("muzlatilmagan"):
             self.come_back()
 
     def test_a_return_must_come_after_the_freeze(self):
         self.add("active", oct_(1))
         self.freeze(oct_(19))
-        with self.refused("after"):
+        with self.refused("keyin bo'lishi kerak"):
             self.come_back(oct_(19))
 
     def test_a_class_that_lost_its_price_refuses_a_return(self):
@@ -405,7 +405,7 @@ class FreezeAndReturnTests(SeatCase):
         self.freeze(oct_(19))
         Classroom.objects.filter(pk=self.room.pk).update(monthly_price=None)
         self.room.refresh_from_db()
-        with self.refused("no monthly price"):
+        with self.refused("oylik narxi yo'q"):
             self.come_back()
 
     def test_the_history_says_who_froze_them(self):
@@ -457,7 +457,7 @@ class MoveTests(SeatCase):
     def test_a_frozen_seat_has_to_return_first(self):
         self.add("active", oct_(1))
         self.freeze(oct_(12))
-        with self.refused("Return"):
+        with self.refused("muzdan chiqaring"):
             self.move()
 
     def test_a_personal_price_moves_with_them(self):
@@ -473,26 +473,26 @@ class MoveTests(SeatCase):
     def test_clicking_twice_moves_once(self):
         self.add("active", oct_(1))
         self.move()
-        with self.refused("left"):
+        with self.refused("chiqib ketgan"):
             self.move()
         self.assertEqual(self.balance(), -522_000)
 
     def test_not_to_the_same_group(self):
         self.add("active", oct_(1))
-        with self.refused("already in that group"):
+        with self.refused("allaqachon o'sha guruhda"):
             self.move(to=self.room)
 
     def test_not_into_a_group_they_are_in(self):
         self.add("active", oct_(1))
         self.add("active", oct_(1), room=self.other)
-        with self.refused("already in"):
+        with self.refused("allaqachon Middle G2 guruhida"):
             self.move()
         self.assertEqual(self.row().status, M.STATUS_ACTIVE)
 
     def test_a_group_with_no_price_refuses_and_changes_nothing(self):
         free = self.make_room("Free", price=None)
         self.add("active", oct_(1))
-        with self.refused("no monthly price"):
+        with self.refused("oylik narxi yo'q"):
             self.move(to=free)
         self.assertEqual(self.row().status, M.STATUS_ACTIVE)
         self.assertEqual(self.seat().state, SeatState.ACTIVE)
@@ -500,11 +500,11 @@ class MoveTests(SeatCase):
 
     def test_not_into_the_future(self):
         self.add("active", oct_(1))
-        with self.refused("later than today"):
+        with self.refused("bugundan keyin bo'lolmaydi"):
             self.move(day=oct_(21), today=oct_(19))
 
     def test_someone_not_here_is_refused(self):
-        with self.refused("not in this group"):
+        with self.refused("bu guruhda yo'q"):
             self.move()
 
 
@@ -545,24 +545,24 @@ class LeaveTests(SeatCase):
     def test_a_frozen_seat_cannot_leave_before_its_freeze(self):
         self.add("active", oct_(1))
         self.freeze(oct_(12))
-        with self.refused("began"):
+        with self.refused("boshlangan kundan"):
             self.leave(oct_(5), today=oct_(19))
 
     def test_clicking_twice_gives_back_once(self):
         self.add("active", oct_(1))
         self.leave(oct_(19))
-        with self.refused("left"):
+        with self.refused("chiqib ketgan"):
             self.leave(oct_(19))
         self.assertEqual(self.balance(), -308_000)
 
     def test_a_leave_cannot_be_in_the_future(self):
         self.add("active", oct_(1))
-        with self.refused("later than today"):
+        with self.refused("bugundan keyin bo'lolmaydi"):
             self.leave(oct_(21), today=oct_(19))
 
     def test_a_leave_cannot_be_before_a_seat_that_has_begun(self):
         self.add("active", oct_(12))
-        with self.refused("began"):
+        with self.refused("boshlangan kundan"):
             self.leave(oct_(5), today=oct_(19))
 
     def test_someone_who_never_came_after_a_future_start_owes_nothing(self):
@@ -623,17 +623,17 @@ class FixDateTests(SeatCase):
         self.add("active", oct_(1))
         self.freeze(oct_(12))
         S.return_seat(self.room, self.student, oct_(19), today=oct_(19), by=self.boss)
-        with self.refused("after"):
+        with self.refused("keyin bo'lishi kerak"):
             self.fix(oct_(12))
 
     def test_a_freeze_date_stays_after_the_start(self):
         self.add("active", oct_(12))
         self.freeze(oct_(19))
-        with self.refused("began"):
+        with self.refused("boshlangan kundan"):
             self.fix(oct_(5))
 
     def test_someone_never_here_is_refused(self):
-        with self.refused("not in this group"):
+        with self.refused("bu guruhda yo'q"):
             self.fix(oct_(5))
 
     def test_a_leaving_date_for_a_seat_that_left_frozen_moves_no_money(self):
@@ -852,6 +852,6 @@ class LastGroupTests(SeatCase):
 
     def test_a_refused_leave_changes_no_role(self):
         self.add("active", oct_(1))
-        with self.refused("later than today"):
+        with self.refused("bugundan keyin bo'lolmaydi"):
             self.leave(oct_(21), today=oct_(19))
         self.assertEqual(self.after(), ("student", False, ""))

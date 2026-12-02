@@ -247,14 +247,14 @@ class ClassroomChangeFormTests(ClassroomFixture):
         today = self.today(self.paired, WEDNESDAY)
         self.assertIsNone(today["marked"])
         self.assertEqual(today["change"]["kind"], "cancel")
-        self.assertEqual(today["change"]["text"], "Lesson cancelled: Teacher ill")
+        self.assertEqual(today["change"]["text"], "Dars bekor qilindi: Teacher ill")
 
     def test_a_centre_holiday_and_a_move_away_say_so_on_the_header(self):
         from classes import lesson_changes
 
         AttendanceSession.objects.create(classroom=self.paired, date=WEDNESDAY)
         lesson_changes.cancel(None, WEDNESDAY, "New Year", by=self.admin, today=WEDNESDAY)
-        self.assertEqual(self.today(self.paired, WEDNESDAY)["change"]["text"], "Centre holiday: New Year")
+        self.assertEqual(self.today(self.paired, WEDNESDAY)["change"]["text"], "Dam olish kuni: New Year")
 
     def test_an_unpaired_class_has_no_lcup_block(self):
         self.assertIsNone(self.get(self.url(self.unpaired.pk)).json()["lcup"])
@@ -329,7 +329,7 @@ class ClassroomChangeFormTests(ClassroomFixture):
     def test_history_lists_the_seats(self):
         body = self.part(self.paired, "history")
         titles = [i["title"] for i in body["items"]]
-        self.assertIn("Added — Aziz Tursunov", titles)
+        self.assertIn("Qo'shildi — Aziz Tursunov", titles)
         self.assertFalse(body["truncated"])
 
     def test_unknown_part_missing_class_and_a_teacher(self):

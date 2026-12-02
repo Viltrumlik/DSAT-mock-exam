@@ -29,6 +29,7 @@ from users.phone_utils import clean_parent_phone
 
 from .models import Classroom, ClassroomMembership as M
 from .models_membership_audit import ClassroomMembershipEvent as Event
+from .uz_words import uz_date
 
 _STUDENT, _ACTIVE, _REMOVED = M.ROLE_STUDENT, M.STATUS_ACTIVE, M.STATUS_REMOVED
 _WEEKDAYS = {Classroom.DAYS_ODD: [1, 3, 5], Classroom.DAYS_EVEN: [2, 4, 6]}
@@ -72,10 +73,9 @@ def closing_refusal(room) -> str | None:
     count = students_in(room)
     if not count:
         return None
-    who = "1 student is" if count == 1 else f"{count} students are"
     return (
-        f"{who} still in {room.name}. Move or remove them first (the class's Students), so each one's money stops "
-        "on the right day."
+        f"{room.name} guruhida hali {count} ta talaba bor. Avval ularni ko'chiring yoki guruhdan chiqaring (guruhning "
+        "Talabalar bo'limi), shunda har birining to'lovi to'g'ri kunda to'xtaydi."
     )
 
 
@@ -93,25 +93,32 @@ def _check_open() -> None:
 
 def _check_day(day: date, today: date) -> None:
     if abs((day - today).days) > _MAX_DAYS_AWAY:
-        raise SeatRefused(f"{day.isoformat()} is more than a year away. Check the date.")
+        raise SeatRefused(f"{uz_date(day)} bugundan bir yildan ham uzoq. Sanani tekshiring.")
 
 
 def _check_not_later_than_today(day: date, today: date) -> None:
     if day > today:
-        raise SeatRefused("The seat changes now, so this date cannot be later than today. Do it on that day.")
+        raise SeatRefused(
+            "O'zgarish hozir kuchga kiradi, shuning uchun sana bugundan keyin bo'lolmaydi. Buni o'sha kuni qiling."
+        )
 
 
 def _check_takes_seats(room) -> None:
     if not room.is_active:
-        raise SeatRefused(f"{room.name} is archived.")
+        raise SeatRefused(f"{room.name} guruhi arxivlangan.")
 
 
 def _check_billable(room) -> None:
     """A paid seat in a class with no price or no days would bill nothing, and nobody would notice."""
     if not room.monthly_price:
-        raise SeatRefused(f"{room.name} has no monthly price. Set it on the class first, or take them on trial.")
+        raise SeatRefused(
+            f"{room.name} guruhining oylik narxi yo'q. Avval guruhga narx qo'ying yoki talabani demo darsga oling."
+        )
     if not weekdays_of(room):
-        raise SeatRefused(f"{room.name} has no lesson days. Set them on the class first, or take them on trial.")
+        raise SeatRefused(
+            f"{room.name} guruhining dars kunlari belgilanmagan. Avval guruhda ularni belgilang yoki talabani demo "
+            "darsga oling."
+        )
 
 
 def enrol_refusal(user) -> str | None:
@@ -121,20 +128,21 @@ def enrol_refusal(user) -> str | None:
         # Owner, 2026-10-13: a first enrolment is always a new account; only someone coming back keeps theirs.
         if not (M.objects.filter(user=user, role=_STUDENT).exists() or Account.objects.filter(user=user).exists()):
             return (
-                f"{display_name(user)} has a public account and was never at the centre. A first enrolment is a "
-                "new account: use New student with their phone."
+                f"{display_name(user)} ommaviy foydalanuvchi va markazda hech qachon o'qimagan. Birinchi marta "
+                "yozilgan talabaga yangi akkaunt ochiladi: uni telefon raqami bilan \"Yangi talaba qo'shish\" orqali "
+                "kiriting."
             )
     elif role != acc_const.ROLE_STUDENT:
-        return "Only a student account can take a seat."
+        return "Guruhga faqat talaba akkaunti qo'shiladi."
     return None
 
 
 def _seated(room, user) -> M:
     row = M.objects.select_for_update().filter(classroom=room, user=user, role=_STUDENT).first()
     if row is None:
-        raise SeatRefused(f"{display_name(user)} is not in this group.")
+        raise SeatRefused(f"{display_name(user)} bu guruhda yo'q.")
     if row.status != _ACTIVE:
-        raise SeatRefused(f"{display_name(user)} has left this group.")
+        raise SeatRefused(f"{display_name(user)} bu guruhdan chiqib ketgan.")
     return row
 
 
@@ -167,13 +175,13 @@ def _check_after_last_span(seat, day: date) -> None:
     """Coming back on a day already paid for would charge its lesson twice."""
     last = seat.spans.filter(end__isnull=False).order_by("-end").first()
     if last and day <= last.end:
-        raise SeatRefused(f"This date must be after {last.end.isoformat()}, the last day this seat was paid for.")
+        raise SeatRefused(f"Sana o'rin to'langan oxirgi kundan ({uz_date(last.end)}) keyin bo'lishi kerak.")
 
 
 def _check_end(span, day: date, today: date) -> None:
     # A seat that has not begun yet may be called off before it does: it nets to nothing.
     if day < span.start and span.start <= today:
-        raise SeatRefused(f"That date is before this seat began, on {span.start.isoformat()}.")
+        raise SeatRefused(f"Bu sana o'rin boshlangan kundan ({uz_date(span.start)}) oldin.")
 
 
 def _end_seat(seat, day: date, why: str, state, *, today: date) -> None:
@@ -186,7 +194,7 @@ def _end_seat(seat, day: date, why: str, state, *, today: date) -> None:
     else:
         last = seat.spans.filter(end__isnull=False).order_by("-end").first()
         if last and day < last.end:
-            raise SeatRefused(f"That date is before the freeze that began on {last.end.isoformat()}.")
+            raise SeatRefused(f"Bu sana muzlatish boshlangan kundan ({uz_date(last.end)}) oldin.")
     seat.state = state
     seat.save(update_fields=["state"])
 
@@ -204,7 +212,7 @@ def _note(row, text: str, by) -> None:
 
 def _join(room, user, status, day, *, today, by, personal_price=None, why="") -> M:
     if status not in _LEDGER_STATE:
-        raise SeatRefused("A new seat is on trial or active.")
+        raise SeatRefused("Holatni tanlang: demo yoki faol.")
     _check_day(day, today)
     _check_takes_seats(room)
     if status == M.SEAT_ACTIVE:
@@ -212,19 +220,19 @@ def _join(room, user, status, day, *, today, by, personal_price=None, why="") ->
     fields = {"status": _ACTIVE, "seat_status": status, "seat_start_date": day, "seat_left_on": None}
     row = M.objects.select_for_update().filter(classroom=room, user=user).first()
     if row is not None and row.role != _STUDENT:
-        raise SeatRefused(f"{display_name(user)} is on this class's staff.")
+        raise SeatRefused(f"{display_name(user)} bu guruhning xodimi.")
     if row is not None and row.status == _ACTIVE:
-        raise SeatRefused(f"{display_name(user)} is already in {room.name}.")
+        raise SeatRefused(f"{display_name(user)} allaqachon {room.name} guruhida.")
     if row is None:
         # As in the join-code flow: someone coming back is not a net-new seat, so only a new row meets the cap.
         taken = room.memberships.filter(role=_STUDENT).exclude(status=_REMOVED).count()
         if room.max_students is not None and taken >= room.max_students:
-            raise SeatRefused(f"{room.name} is full.")
+            raise SeatRefused(f"{room.name} guruhi to'lgan.")
         row, created = M.objects.select_for_update().get_or_create(
             classroom=room, user=user, defaults={"role": _STUDENT, **fields}
         )
         if not created:
-            raise SeatRefused(f"{display_name(user)} is already in {room.name}.")
+            raise SeatRefused(f"{display_name(user)} allaqachon {room.name} guruhida.")
     else:
         for name, value in fields.items():
             setattr(row, name, value)
@@ -269,14 +277,17 @@ def new_student(room, *, full_name, phone, status, day, today, by, parent_name="
     _check_open()
     full_name = " ".join(str(full_name or "").split())
     if not full_name:
-        raise SeatRefused("Enter the student's full name.")
+        raise SeatRefused("Talabaning ism-familiyasini kiriting.")
     login = normalize_phone(phone)
     if not login:
-        raise SeatRefused("That is not an Uzbek phone number. They sign in with it, so it has to be one.")
+        raise SeatRefused(
+            "Bu O'zbekiston telefon raqami emas. Talaba shu raqam bilan kiradi, shuning uchun raqam O'zbekistonniki "
+            "bo'lishi kerak."
+        )
     try:
         parent_phone = clean_parent_phone(parent_phone)
     except ValueError as refused:
-        raise SeatRefused(f"Parent's phone: {refused}") from None
+        raise SeatRefused(f"Ota-ona telefoni: {refused}") from None
     user = create_centre_account(
         full_name[:200], login, now=timezone.now(), parent_name=str(parent_name or "").strip()[:200], parent_phone=parent_phone
     )
@@ -289,7 +300,7 @@ def activate(room, user, day, *, today, by) -> M:
     _check_open()
     row = _seated(room, user)
     if row.seat_status != M.SEAT_TRIAL:
-        raise SeatRefused(f"{display_name(user)} is not on trial.")
+        raise SeatRefused(f"{display_name(user)} demo darsda emas.")
     _check_day(day, today)
     _check_takes_seats(room)
     _check_billable(room)
@@ -308,9 +319,9 @@ def freeze(room, user, day, *, today, by) -> M:
     _check_open()
     row = _seated(room, user)
     if row.seat_status == M.SEAT_FROZEN:
-        raise SeatRefused(f"{display_name(user)} is already frozen.")
+        raise SeatRefused(f"{display_name(user)} allaqachon muzlatilgan.")
     if row.seat_status == M.SEAT_TRIAL:
-        raise SeatRefused(f"{display_name(user)} is on trial, so there is nothing to freeze.")
+        raise SeatRefused(f"{display_name(user)} demo darsda, uni muzlatib bo'lmaydi.")
     _check_not_later_than_today(day, today)
     _check_day(day, today)
     _end_seat(_find_seat(room, user), day, EndReason.FREEZE, SeatState.FROZEN, today=today)
@@ -325,7 +336,7 @@ def return_seat(room, user, day, *, today, by) -> M:
     _check_open()
     row = _seated(room, user)
     if row.seat_status != M.SEAT_FROZEN:
-        raise SeatRefused(f"{display_name(user)} is not frozen.")
+        raise SeatRefused(f"{display_name(user)} muzlatilmagan.")
     _check_day(day, today)
     _check_takes_seats(room)
     _check_billable(room)
@@ -345,9 +356,9 @@ def move(room, user, to_room, day, *, today, by) -> M:
     _check_open()
     row = _seated(room, user)
     if to_room.pk == room.pk:
-        raise SeatRefused(f"{display_name(user)} is already in that group.")
+        raise SeatRefused(f"{display_name(user)} allaqachon o'sha guruhda.")
     if row.seat_status == M.SEAT_FROZEN:
-        raise SeatRefused(f"{display_name(user)} is frozen. Return them first, then move them.")
+        raise SeatRefused(f"{display_name(user)} muzlatilgan. Avval muzdan chiqaring, keyin ko'chiring.")
     _check_not_later_than_today(day, today)
     _check_day(day, today)
     seat = _find_seat(room, user)
@@ -417,7 +428,7 @@ def fix_date(room, user, day, *, today, by) -> M:
     _check_open()
     row = M.objects.select_for_update().filter(classroom=room, user=user, role=_STUDENT).first()
     if row is None:
-        raise SeatRefused(f"{display_name(user)} is not in this group.")
+        raise SeatRefused(f"{display_name(user)} bu guruhda yo'q.")
     _check_day(day, today)
     seat = _find_seat(room, user)
     span = seat.spans.order_by("-id").first() if seat else None

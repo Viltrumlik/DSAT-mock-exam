@@ -23,6 +23,7 @@ from django.utils import timezone
 
 from .models_lesson_changes import LessonChange
 from .seat_actions import weekdays_of
+from .uz_words import uz_day
 
 #: The days an admin may change: from a month back to two months ahead (Ruling 4 of 2026-11-25).
 DAYS_BACK = 31
@@ -31,11 +32,9 @@ REASON_MAX = 300
 #: The 409 a class delete answers when its lesson changes stop it (``LessonChange.classroom`` is PROTECT), beside
 #: ``students_in_class``: they are its money's history, so it is archived instead.
 DELETE_REFUSED = {
-    "detail": "This class has cancelled or moved lessons on record; archive it instead.",
+    "detail": "Bu guruhda bekor qilingan yoki ko'chirilgan darslar bor, uni o'chirib bo'lmaydi. Uning o'rniga arxivlang.",
     "code": "lesson_changes",
 }
-
-_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 class ChangeRefused(Exception):
@@ -50,8 +49,8 @@ class DayChanges(NamedTuple):
 
 
 def short(day: date) -> str:
-    """How the console says a day: "8 Dec"."""
-    return f"{day.day} {_MONTHS[day.month - 1]}"
+    """How the console says a day: "8-dekabr" (``uz_words.uz_day``)."""
+    return uz_day(day)
 
 
 def _live():
@@ -90,13 +89,14 @@ def is_lesson_day(room, day: date) -> bool:
 
 
 def _words(kind: str, reason: str, new_day: date | None) -> str:
-    """A day off in the console's words: "Lesson cancelled: Teacher ill", "Lesson moved to 9 Dec: Room taken"."""
+    """A day off in the console's words: "Dars bekor qilindi: O'qituvchi kasal",
+    "Dars 9-dekabrga ko'chirildi: Xona band"."""
     if kind == "holiday":
-        head = "Centre holiday"
+        head = "Dam olish kuni"
     elif kind == LessonChange.Kind.MOVE:
-        head = f"Lesson moved to {short(new_day)}" if new_day else "Lesson moved"
+        head = f"Dars {short(new_day)}ga ko'chirildi" if new_day else "Dars ko'chirildi"
     else:
-        head = "Lesson cancelled"
+        head = "Dars bekor qilindi"
     return f"{head}: {reason}" if reason else head
 
 
@@ -140,16 +140,16 @@ def off_on(classroom_ids, day: date) -> dict[int, dict]:
 def _reason(reason) -> str:
     text = str(reason or "").strip()
     if not text:
-        raise ChangeRefused("A lesson change needs a reason.")
+        raise ChangeRefused("Sababni yozing.")
     if len(text) > REASON_MAX:
-        raise ChangeRefused(f"The reason is at most {REASON_MAX} characters.")
+        raise ChangeRefused(f"Sabab ko'pi bilan {REASON_MAX} ta belgi bo'lishi mumkin.")
     return text
 
 
 def _check_window(day: date, today: date) -> None:
     first, last = today - timedelta(days=DAYS_BACK), today + timedelta(days=DAYS_AHEAD)
     if not first <= day <= last:
-        raise ChangeRefused(f"Only a day from {short(first)} to {short(last)} can be changed.")
+        raise ChangeRefused(f"Faqat {short(first)}dan {short(last)}gacha bo'lgan kunni o'zgartirish mumkin.")
 
 
 def _holiday_on(day: date) -> bool:
@@ -159,9 +159,11 @@ def _holiday_on(day: date) -> bool:
 def _check_class_day(room, day: date) -> None:
     """``day`` is one of the class's weekday lesson days, and nothing has changed it yet."""
     if day.isoweekday() not in weekdays_of(room):
-        raise ChangeRefused(f"{room.name} has no lesson on {short(day)}.")
+        raise ChangeRefused(f"{room.name} guruhida {short(day)} kuni dars yo'q.")
     if _live().filter(classroom=room, day=day).exists():
-        raise ChangeRefused(f"{room.name}'s lesson on {short(day)} was already changed. Undo that first.")
+        raise ChangeRefused(
+            f"{room.name} guruhining {short(day)} kungi darsi allaqachon o'zgartirilgan. Avval uni ortga qaytaring."
+        )
 
 
 def _create(**fields) -> LessonChange:
@@ -169,7 +171,7 @@ def _create(**fields) -> LessonChange:
         with transaction.atomic():
             return LessonChange.objects.create(**fields)
     except IntegrityError:  # another admin changed the same day a moment ago
-        raise ChangeRefused("This day was changed a moment ago. Reload the page.") from None
+        raise ChangeRefused("Bu kun hozirgina o'zgartirildi. Sahifani yangilang.") from None
 
 
 def _with_money(change: LessonChange, *, today: date, by) -> LessonChange:
@@ -189,17 +191,18 @@ def cancel(room, day: date, reason, *, by, today: date) -> LessonChange:
     _check_window(day, today)
     if room is None:
         if _holiday_on(day):
-            raise ChangeRefused(f"{short(day)} is already a centre holiday.")
+            raise ChangeRefused(f"{short(day)} allaqachon dam olish kuni.")
         moved_in = _live().filter(kind=LessonChange.Kind.MOVE, new_day=day).select_related("classroom").first()
         if moved_in is not None:
             # A lesson moved to a holiday would still be charged: the new day of a move is never a holiday.
             raise ChangeRefused(
-                f"A lesson of {moved_in.classroom.name} was moved to {short(day)}. Undo that move first."
+                f"{moved_in.classroom.name} guruhining darsi {short(day)}ga ko'chirilgan. "
+                "Avval o'sha ko'chirishni ortga qaytaring."
             )
     else:
         _check_class_day(room, day)
         if _holiday_on(day):
-            raise ChangeRefused(f"{short(day)} is a centre holiday already.")
+            raise ChangeRefused(f"{short(day)} dam olish kuni.")
     change = _create(classroom=room, day=day, kind=LessonChange.Kind.CANCEL, reason=reason, created_by=by)
     return _with_money(change, today=today, by=by)
 
@@ -212,15 +215,19 @@ def move(room, day: date, new_day: date, reason, *, by, today: date) -> LessonCh
     _check_window(new_day, today)
     _check_class_day(room, day)
     if new_day == day:
-        raise ChangeRefused("Choose another day to move the lesson to.")
+        raise ChangeRefused("Darsni ko'chirish uchun boshqa kunni tanlang.")
     if _holiday_on(new_day):
-        raise ChangeRefused(f"{short(new_day)} is a centre holiday.")
+        raise ChangeRefused(f"{short(new_day)} dam olish kuni.")
     # A class has one register a day (``uniq_attendance_session_per_day``): a second lesson on a day it already
     # meets would be charged with nowhere to be marked.
     if new_day.isoweekday() in weekdays_of(room):
-        raise ChangeRefused(f"{room.name} already has a lesson on {short(new_day)}. Choose a day it does not meet.")
+        raise ChangeRefused(
+            f"{room.name} guruhida {short(new_day)} kuni dars bor. Guruhning dars kuni bo'lmagan kunni tanlang."
+        )
     if _live().filter(classroom=room, kind=LessonChange.Kind.MOVE, new_day=new_day).exists():
-        raise ChangeRefused(f"Another lesson of {room.name} was moved to {short(new_day)} already. Choose another day.")
+        raise ChangeRefused(
+            f"{room.name} guruhining boshqa darsi allaqachon {short(new_day)}ga ko'chirilgan. Boshqa kunni tanlang."
+        )
     change = _create(
         classroom=room, day=day, kind=LessonChange.Kind.MOVE, new_day=new_day, reason=reason, created_by=by
     )
@@ -234,7 +241,7 @@ def undo(change: LessonChange, *, by, today: date) -> LessonChange:
 
     change = LessonChange.objects.select_for_update().get(pk=change.pk)
     if change.undone_at is not None:
-        raise ChangeRefused("This change was undone already.")
+        raise ChangeRefused("Bu o'zgarish allaqachon ortga qaytarilgan.")
     _check_window(change.day, today)
     change.undone_at, change.undone_by = timezone.now(), by
     change.save(update_fields=["undone_at", "undone_by"])

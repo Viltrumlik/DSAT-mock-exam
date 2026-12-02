@@ -195,6 +195,10 @@ class AssignMidtermView(_ClassroomScopedView):
         return Response({"detail": "Midterm assigned to classroom.", **result}, status=http.HTTP_200_OK)
 
 
+#: The 403 of the desk's governance actions, which the admin console shows: Uzbek (owner, 2026-12-02).
+ADMIN_ONLY = "Faqat administratorlar uchun."
+
+
 class _AdminClassroomGovernanceView(APIView):
     """Base for the desk's governance actions on a classroom: its teacher, owner, support teachers, details
     and deletion. They need ``manage_groups``, which no teacher holds: a classroom role never opens them, or
@@ -218,7 +222,7 @@ class AssignTeacherView(_AdminClassroomGovernanceView):
     @transaction.atomic
     def post(self, request, classroom_pk):
         if not self._guard(request):
-            return Response({"detail": "Admin only."}, status=http.HTTP_403_FORBIDDEN)
+            return Response({"detail": ADMIN_ONLY}, status=http.HTTP_403_FORBIDDEN)
         classroom = get_object_or_404(Classroom, pk=classroom_pk)
         from lcup.guards import is_lcup_managed, lcup_managed_response
 
@@ -226,7 +230,7 @@ class AssignTeacherView(_AdminClassroomGovernanceView):
             return lcup_managed_response(["teacher"])
         user, role = self._teacher_user(request.data.get("user_id"))
         if role not in ("teacher", "super_admin"):
-            return Response({"detail": "User is not a teacher."}, status=http.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Bu foydalanuvchi o'qituvchi emas."}, status=http.HTTP_400_BAD_REQUEST)
 
         classroom.teacher = user
         classroom.save(update_fields=["teacher", "updated_at"])
@@ -235,7 +239,7 @@ class AssignTeacherView(_AdminClassroomGovernanceView):
             user=user,
             defaults={"role": ClassroomMembership.ROLE_TEACHER, "status": ClassroomMembership.STATUS_ACTIVE},
         )
-        return Response({"detail": "Teacher assigned.", "classroom_id": classroom.pk, "teacher_id": user.pk})
+        return Response({"detail": "O'qituvchi tayinlandi.", "classroom_id": classroom.pk, "teacher_id": user.pk})
 
 
 class TransferOwnershipView(_AdminClassroomGovernanceView):
@@ -244,7 +248,7 @@ class TransferOwnershipView(_AdminClassroomGovernanceView):
     @transaction.atomic
     def post(self, request, classroom_pk):
         if not self._guard(request):
-            return Response({"detail": "Admin only."}, status=http.HTTP_403_FORBIDDEN)
+            return Response({"detail": ADMIN_ONLY}, status=http.HTTP_403_FORBIDDEN)
         classroom = get_object_or_404(Classroom, pk=classroom_pk)
         from lcup.guards import is_lcup_managed, lcup_managed_response
 
@@ -252,7 +256,7 @@ class TransferOwnershipView(_AdminClassroomGovernanceView):
             return lcup_managed_response(["teacher"])
         user, role = self._teacher_user(request.data.get("user_id"))
         if role not in ("teacher", "super_admin"):
-            return Response({"detail": "New owner must be a teacher."}, status=http.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Yangi guruh egasi o'qituvchi bo'lishi kerak."}, status=http.HTTP_400_BAD_REQUEST)
 
         ClassroomMembership.objects.filter(
             classroom=classroom,
@@ -265,7 +269,7 @@ class TransferOwnershipView(_AdminClassroomGovernanceView):
         )
         classroom.teacher = user
         classroom.save(update_fields=["teacher", "updated_at"])
-        return Response({"detail": "Ownership transferred.", "classroom_id": classroom.pk, "owner_id": user.pk})
+        return Response({"detail": "Guruh egasi o'zgartirildi.", "classroom_id": classroom.pk, "owner_id": user.pk})
 
 
 class ClassroomGovernanceDeleteView(_AdminClassroomGovernanceView):
@@ -278,13 +282,13 @@ class ClassroomGovernanceDeleteView(_AdminClassroomGovernanceView):
     @transaction.atomic
     def delete(self, request, classroom_pk):
         if not self._guard(request):
-            return Response({"detail": "Admin only."}, status=http.HTTP_403_FORBIDDEN)
+            return Response({"detail": ADMIN_ONLY}, status=http.HTTP_403_FORBIDDEN)
         classroom = get_object_or_404(Classroom, pk=classroom_pk)
         from lcup.guards import is_lcup_managed, lcup_managed_response
 
         if is_lcup_managed(classroom):
             return lcup_managed_response(
-                ["class"], detail="This class follows an lc-up group. Archive or delete the group in lc-up."
+                ["class"], detail="Bu guruh lc-up guruhiga bog'langan. Guruhni lc-up'da arxivlang yoki o'chiring."
             )
         from .seat_actions import closing_refusal
 
@@ -367,13 +371,13 @@ class SupportTeacherAssignView(_AdminClassroomGovernanceView):
     @transaction.atomic
     def post(self, request, classroom_pk):
         if not self._guard(request):
-            return Response({"detail": "Admin only."}, status=http.HTTP_403_FORBIDDEN)
+            return Response({"detail": ADMIN_ONLY}, status=http.HTTP_403_FORBIDDEN)
         classroom = get_object_or_404(Classroom, pk=classroom_pk)
         user, role = self._teacher_user(request.data.get("user_id"))
 
         if role != acc_const.ROLE_SUPPORT_TEACHER:
             return Response(
-                {"detail": "User is not a support teacher."}, status=http.HTTP_400_BAD_REQUEST
+                {"detail": "Bu foydalanuvchi yordamchi o'qituvchi emas."}, status=http.HTTP_400_BAD_REQUEST
             )
         # `covers_domain_subject`, not a `!=` on the raw field: a support teacher whose
         # subject is "both" covers this classroom and a direct comparison would refuse them
@@ -382,8 +386,8 @@ class SupportTeacherAssignView(_AdminClassroomGovernanceView):
             return Response(
                 {
                     "detail": (
-                        f"Subject mismatch: this support teacher covers "
-                        f"{getattr(user, 'subject', None) or 'no subject'}, the classroom is "
+                        f"Fan mos emas: bu yordamchi o'qituvchining fani "
+                        f"{getattr(user, 'subject', None) or 'belgilanmagan'}, guruhniki esa "
                         f"{classroom.domain_subject}."
                     )
                 },
@@ -401,7 +405,7 @@ class SupportTeacherAssignView(_AdminClassroomGovernanceView):
         # Classroom.teacher is deliberately untouched.
         return Response(
             {
-                "detail": "Support teacher assigned.",
+                "detail": "Yordamchi o'qituvchi tayinlandi.",
                 "classroom_id": classroom.pk,
                 "user_id": user.pk,
                 "created": created,
@@ -412,21 +416,21 @@ class SupportTeacherAssignView(_AdminClassroomGovernanceView):
     @transaction.atomic
     def delete(self, request, classroom_pk, user_id):
         if not self._guard(request):
-            return Response({"detail": "Admin only."}, status=http.HTTP_403_FORBIDDEN)
+            return Response({"detail": ADMIN_ONLY}, status=http.HTTP_403_FORBIDDEN)
         classroom = get_object_or_404(Classroom, pk=classroom_pk)
         membership = ClassroomMembership.objects.filter(
             classroom=classroom, user_id=user_id, role=ClassroomMembership.ROLE_TA
         ).first()
         if membership is None:
             return Response(
-                {"detail": "Not a support teacher on this classroom."},
+                {"detail": "Bu foydalanuvchi guruhning yordamchi o'qituvchisi emas."},
                 status=http.HTTP_404_NOT_FOUND,
             )
         # Soft removal, matching every other membership exit: the row and its history survive
         # so past grading and attendance keep their author.
         membership.status = ClassroomMembership.STATUS_REMOVED
         membership.save(update_fields=["status"])
-        return Response({"detail": "Support teacher removed.", "user_id": int(user_id)})
+        return Response({"detail": "Yordamchi o'qituvchi olib tashlandi.", "user_id": int(user_id)})
 
 
 class ClassroomGovernanceUpdateView(_AdminClassroomGovernanceView):
@@ -477,7 +481,7 @@ class ClassroomGovernanceUpdateView(_AdminClassroomGovernanceView):
     @transaction.atomic
     def patch(self, request, classroom_pk):
         if not self._guard(request):
-            return Response({"detail": "Admin only."}, status=http.HTTP_403_FORBIDDEN)
+            return Response({"detail": ADMIN_ONLY}, status=http.HTTP_403_FORBIDDEN)
         classroom = get_object_or_404(Classroom, pk=classroom_pk)
 
         from .seat_actions import class_terms_changed
@@ -499,7 +503,7 @@ class ClassroomGovernanceUpdateView(_AdminClassroomGovernanceView):
             return Response(
                 {
                     "detail": (
-                        "Nothing editable was sent. Editable fields: "
+                        "O'zgartiriladigan maydon yuborilmadi. O'zgartirish mumkin bo'lgan maydonlar: "
                         + ", ".join(self.EDITABLE)
                         + "."
                     )

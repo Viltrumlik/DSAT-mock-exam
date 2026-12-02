@@ -114,7 +114,7 @@ def _course_q(value):
 
 
 def _room_choices(qs):
-    return [(v, f"Room {label}", n) for v, label, n in _present(qs, "room_number")]
+    return [(v, f"{label}-xona", n) for v, label, n in _present(qs, "room_number")]
 
 
 def _show_filter(today):
@@ -142,20 +142,20 @@ def _show_filter(today):
 
     def choices(qs):
         return [
-            ("all", "All", qs.count()),
-            ("ends", "Ends this week", qs.filter(to_q("ends")).count()),
-            ("trial", "Has demo students", qs.filter(to_q("trial")).count()),
+            ("all", "Barchasi", qs.count()),
+            ("ends", "Shu hafta tugaydi", qs.filter(to_q("ends")).count()),
+            ("trial", "Demo talabalar bor", qs.filter(to_q("trial")).count()),
         ]
 
-    return ("Show", choices, to_q)
+    return ("Ko'rsatish", choices, to_q)
 
 
 def list_filters(today=None) -> dict:
     """The changelist's facets plus the board's: course (level + subject), room and the chips."""
     return {
         **CLASS_FILTERS,
-        "course": ("Course", _course_choices, _course_q),
-        "room": ("Room", _room_choices, lambda v: Q(room_number=v) if v else None),
+        "course": ("Kurs", _course_choices, _course_q),
+        "room": ("Xona", _room_choices, lambda v: Q(room_number=v) if v else None),
         "show": _show_filter(today or timezone.localdate()),
     }
 

@@ -40,7 +40,7 @@ def _date(value):
     except ValueError:  # well-formed but impossible, e.g. 2026-02-30
         day = None
     if day is None:
-        raise L.ChangeRefused("That is not a date.")
+        raise L.ChangeRefused("Sana noto'g'ri.")
     return day
 
 
@@ -135,7 +135,7 @@ class LessonChangeListView(APIView):
         if params.get("classroom"):
             room_id = to_int(params["classroom"])
             if not room_id:
-                return Response({"detail": "That is not a class."}, status=http.HTTP_400_BAD_REQUEST)
+                return Response({"detail": "Guruh noto'g'ri."}, status=http.HTTP_400_BAD_REQUEST)
             rows = rows.filter(Q(classroom_id=room_id) | Q(classroom__isnull=True))
         rows = sorted(
             rows.select_related("classroom", "created_by", "undone_by"),

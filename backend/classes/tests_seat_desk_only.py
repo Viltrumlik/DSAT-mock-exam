@@ -56,7 +56,7 @@ class DeskOnlyTests(Fixture):
         self.seated()
         response = self.details({"is_active": False})
         self.assertEqual(response.status_code, 409)
-        self.assertIn("1 student is still in Junior G1", response.json()["detail"])
+        self.assertIn("Junior G1 guruhida hali 1 ta talaba bor", response.json()["detail"])
         self.room.refresh_from_db()
         self.assertTrue(self.room.is_active)
 

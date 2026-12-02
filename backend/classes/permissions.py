@@ -70,7 +70,7 @@ class _CapabilityPermission(BasePermission):
 
 
 class IsClassMemberCap(_CapabilityPermission):
-    message = "You are not a member of this class."
+    message = "Siz bu guruh a'zosi emassiz."
     capability = "is_member"
 
 
@@ -90,7 +90,7 @@ class CanGrade(_CapabilityPermission):
 
 
 class CanTakeAttendance(_CapabilityPermission):
-    message = "You do not have permission to manage attendance."
+    message = "Davomatni boshqarishga ruxsatingiz yo'q."
     capability = "can_take_attendance"
 
 
