@@ -30,7 +30,7 @@ MAX_STUDENTS = 5
 #: Tries at a free test phone, and at a name not yet used in one batch.
 MAX_TRIES = 20
 #: Same words as the seat actions' own (``classes.views_seats.LOCKED``).
-SEATS_LOCKED = "Markaz lc-up'dan chiqmaguncha guruhdagi joylar lc-up'da boshqariladi."
+SEATS_LOCKED = "Markaz lc-up'dan chiqmaguncha guruhdagi o'rinlar lc-up'da boshqariladi."
 REGISTER_MODES = ("present", "some_absent", "none")
 SIGN_IN_SALT = "staging-sign-in"
 #: A link works for ten minutes, once; its "used" mark outlives it.

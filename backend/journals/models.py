@@ -911,7 +911,7 @@ class JournalRoadmap(models.Model):
         empty = [s for s in sections if not s.is_filled]
         if empty:
             reasons.append(
-                f"Roadmapning {empty[0].order + 1}-bo'limi bo'sh: uni to'ldiring yoki olib tashlang"
+                f"Yo'l xaritasining {empty[0].order + 1}-bo'limi bo'sh: uni to'ldiring yoki olib tashlang"
             )
         return reasons
 

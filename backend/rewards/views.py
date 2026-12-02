@@ -94,7 +94,7 @@ class RewardRulesView(APIView):
 
 #: Who may move somebody else's coins, and run the shop, events, stories and Telegram posts those coins and
 #: notices belong to: ``events_shop``, which no teacher holds. Shared by those consoles' staff views.
-REWARD_STAFF = Requires(acc_const.PERM_EVENTS_SHOP, message="Staff only.")
+REWARD_STAFF = Requires(acc_const.PERM_EVENTS_SHOP, message="Faqat xodimlar uchun.")
 
 
 class MyWalletView(APIView):

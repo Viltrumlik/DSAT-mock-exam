@@ -1389,7 +1389,7 @@ class RoadmapDetailView(APIView):
             # A midterm is a sitting, not a topic. There is nothing to read beforehand, and
             # offering the tab would suggest otherwise.
             return Response(
-                {"detail": "Midterm darslarida roadmap yo'q."},
+                {"detail": "Midterm darslarida yo'l xaritasi yo'q."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return None
@@ -1398,7 +1398,7 @@ class RoadmapDetailView(APIView):
         lesson = self._get_lesson(journal_pk, pk)
         if lesson.is_midterm:
             return Response(
-                {"detail": "Midterm darslarida roadmap yo'q."},
+                {"detail": "Midterm darslarida yo'l xaritasi yo'q."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         roadmap = services.ensure_roadmap(lesson)

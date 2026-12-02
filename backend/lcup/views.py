@@ -109,7 +109,7 @@ class SyncView(_AdminView):
             tasks.dry_run.delay()
             return Response({"queued": True, "dry_run": True}, status=status.HTTP_202_ACCEPTED)
         if not lcup_enabled():
-            return _bad("lc-up integratsiyasi o'chirilgan (LCUP_ENABLED). Dry run bilan oldindan ko'rish mumkin.", status.HTTP_409_CONFLICT)
+            return _bad("lc-up integratsiyasi o'chirilgan (LCUP_ENABLED). Sinov rejimida oldindan ko'rish mumkin.", status.HTTP_409_CONFLICT)
         tasks.sync.delay()
         return Response({"queued": True, "dry_run": False}, status=status.HTTP_202_ACCEPTED)
 
