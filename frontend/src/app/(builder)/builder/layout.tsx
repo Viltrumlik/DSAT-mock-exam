@@ -5,6 +5,7 @@ import AuthGuard from "@/components/AuthGuard";
 import { OverlayFaceProvider } from "@/components/ui/OverlayFace";
 import { useMe } from "@/hooks/useMe";
 import { OpsShell } from "@/features/ops/shell/OpsShell";
+import { ConsoleLangProvider } from "@/features/console/ui/lang";
 import { BUILDER_CONSOLE, isBuilderEditorRoute } from "@/features/builderShell/builderNav";
 
 /**
@@ -25,13 +26,16 @@ function BuilderConsole({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { me } = useMe();
 
-  // Editor pages keep the whole window; they carry their own top bar and back link.
+  // Editor pages keep the whole window; they carry their own top bar and back link. Outside the shell, so they are
+  // told the builder's language here: the shared confirm dialog and toasts keep their English.
   if (isBuilderEditorRoute(pathname)) {
     return (
       <AuthGuard adminOnly>
-        <OverlayFaceProvider face="body">
-          <div className="min-h-screen bg-background text-foreground">{children}</div>
-        </OverlayFaceProvider>
+        <ConsoleLangProvider lang={BUILDER_CONSOLE.lang}>
+          <OverlayFaceProvider face="body">
+            <div className="min-h-screen bg-background text-foreground">{children}</div>
+          </OverlayFaceProvider>
+        </ConsoleLangProvider>
       </AuthGuard>
     );
   }

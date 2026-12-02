@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, type MouseEvent } from "react";
 import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
 import { Icon } from "@/components/ui/Icon";
+import { useConsoleLang } from "@/features/console/ui/lang";
 import { usePresence } from "@/features/console/ui/presence";
 import { cn } from "@/lib/cn";
 import type { ConsoleCategory, OpsNavItem } from "./opsNav";
@@ -12,9 +14,19 @@ export const MORE = "more";
 export const MORE_SHEET_ID = "ops-more";
 
 /**
- * The phone's tabs (PhoneStudent / PhoneGroup / PhoneDebtors boards): the four daily places — Today, Students, Groups,
- * Finance — then More. The first four `main` items the viewer may open become tabs (the Builder, which marks none,
- * gets its first four pages); every other page sits in More's sheet, under its section's caption.
+ * A tab named and drawn after its lc-up place (`byPlace`): the place's label and rail icon when the page is the place's
+ * first ("Dashboard" for Bugun, "Moliya"), else the page's own.
+ */
+function placeOf(item: OpsNavItem, categories: readonly ConsoleCategory[]): { label: string; railIcon?: LucideIcon } {
+  const category = categories.find((c) => c.groups.flatMap((g) => g.items).filter((i) => !i.hidden)[0]?.href === item.href);
+  return category ? { label: category.label, railIcon: category.railIcon } : { label: item.label };
+}
+
+/**
+ * The phone's tabs (PhoneStudent / PhoneGroup / PhoneDebtors boards): the four daily places — Dashboard, Talabalar,
+ * Guruhlar, Moliya in the admin console — then Yana (More). The first four `main` items the viewer may open become tabs
+ * (the Builder, which marks none, gets its first four pages); every other page sits in More's sheet, under its
+ * section's caption.
  */
 export function phoneTabs(categories: readonly ConsoleCategory[]): { shown: OpsNavItem[]; more: ConsoleCategory[] } {
   const items = categories.flatMap((c) => c.groups.flatMap((g) => g.items)).filter((i) => !i.hidden);
@@ -35,6 +47,7 @@ export function PhoneTabBar({
   counts,
   moreOpen,
   onToggleMore,
+  byPlace = false,
 }: {
   label: string;
   categories: readonly ConsoleCategory[];
@@ -42,7 +55,10 @@ export function PhoneTabBar({
   counts: SidebarCounts;
   moreOpen: boolean;
   onToggleMore: (from: HTMLElement) => void;
+  /** Name and draw each tab after its lc-up place (the admin console). */
+  byPlace?: boolean;
 }) {
+  const en = useConsoleLang() === "en";
   const { shown, more } = phoneTabs(categories);
   const moreOn = Boolean(activeHref) && !shown.some((i) => i.href === activeHref);
   const moreCount = more.reduce((n, c) => n + c.groups.reduce((m, g) => m + g.items.reduce((k, i) => k + (counts.get(i.href) ?? 0), 0), 0), 0);
@@ -50,12 +66,13 @@ export function PhoneTabBar({
   return (
     <nav
       id="ops-tabbar"
-      aria-label={`${label} sections`}
+      aria-label={label}
       className="fixed inset-x-0 bottom-0 z-40 grid border-t border-ms-border bg-ms-card pb-[env(safe-area-inset-bottom)] md:hidden"
       style={{ gridTemplateColumns: `repeat(${shown.length + (more.length ? 1 : 0)}, minmax(0, 1fr))` }}
     >
       {shown.map((item) => {
         const on = item.href === activeHref;
+        const place = byPlace ? placeOf(item, categories) : null;
         return (
           <Link
             key={item.href}
@@ -64,8 +81,8 @@ export function PhoneTabBar({
             aria-current={on ? "page" : undefined}
             className={cn(tab, on ? "font-bold text-ms-primary-text" : "font-medium text-ms-fg-3")}
           >
-            <TabIcon icon={item.icon} count={counts.get(item.href) ?? 0} />
-            {item.label}
+            <TabIcon icon={item.icon} glyph={place?.railIcon} count={counts.get(item.href) ?? 0} />
+            {place?.label ?? item.label}
           </Link>
         );
       })}
@@ -80,17 +97,17 @@ export function PhoneTabBar({
           className={cn(tab, moreOn ? "font-bold text-ms-primary-text" : "font-medium text-ms-fg-3")}
         >
           <TabIcon icon="grid" count={moreCount} />
-          More
+          {en ? "More" : "Yana"}
         </button>
       ) : null}
     </nav>
   );
 }
 
-function TabIcon({ icon, count }: { icon: OpsNavItem["icon"]; count: number }) {
+function TabIcon({ icon, glyph: Glyph, count }: { icon: OpsNavItem["icon"]; glyph?: LucideIcon; count: number }) {
   return (
     <span className="relative">
-      <Icon name={icon} size="xl" />
+      {Glyph ? <Glyph aria-hidden size={24} strokeWidth={1.7} className="shrink-0" /> : <Icon name={icon} size="xl" />}
       {count > 0 ? (
         <>
           <span
@@ -106,20 +123,26 @@ function TabIcon({ icon, count }: { icon: OpsNavItem["icon"]; count: number }) {
   );
 }
 
-/** More's sheet: every page that is not a tab, under its section's caption, each with its tile. */
+/**
+ * More's sheet: every page that is not a tab, under its section's caption, each with its tile. In the admin console
+ * (`byPlace`) the pages sit under their lc-up place and its nested headings (Sozlamalar › Ofis).
+ */
 export function MoreSheet({
   open,
   categories,
   activeHref,
   counts,
   onClose,
+  byPlace = false,
 }: {
   open: boolean;
   categories: readonly ConsoleCategory[];
   activeHref: string | null;
   counts: SidebarCounts;
   onClose: () => void;
+  byPlace?: boolean;
 }) {
+  const en = useConsoleLang() === "en";
   const { mounted, closing } = usePresence(open);
   const box = useRef<HTMLDivElement | null>(null);
   const { more } = phoneTabs(categories);
@@ -140,7 +163,7 @@ export function MoreSheet({
       <button
         type="button"
         tabIndex={-1}
-        aria-label="Close menu"
+        aria-label={en ? "Close menu" : "Menyuni yopish"}
         onClick={onClose}
         className={cn("fixed inset-0 z-40 bg-ms-scrim", closing ? "animate-ms-scrim-out pointer-events-none" : "animate-ms-scrim-in")}
       />
@@ -149,7 +172,7 @@ export function MoreSheet({
         id={MORE_SHEET_ID}
         role="dialog"
         aria-modal="true"
-        aria-label="More sections"
+        aria-label={en ? "More sections" : "Boshqa bo'limlar"}
         className={cn(
           "fixed inset-x-0 bottom-0 z-50 flex max-h-[82vh] flex-col overflow-y-auto rounded-t-ms-dlg border-t border-ms-border-strong bg-ms-card px-3 pb-[calc(16px+env(safe-area-inset-bottom))] pt-2",
           closing ? "animate-ms-sheet-out-bottom pointer-events-none" : "animate-ms-sheet-in-bottom",
@@ -160,8 +183,17 @@ export function MoreSheet({
           <section key={c.id} aria-label={c.label} className="flex flex-col gap-0.5">
             {c.home ? null : <h2 className="px-2.5 pb-1.5 pt-3 text-[12px] font-semibold uppercase tracking-[.04em] text-ms-fg-3">{c.label}</h2>}
             {c.groups
-              .flatMap((g) => g.items)
+              .flatMap((g): (OpsNavItem | { caption: string; key: string })[] =>
+                byPlace && g.caption ? [{ caption: g.caption, key: g.id }, ...g.items] : [...g.items],
+              )
               .map((item) => {
+                if ("caption" in item) {
+                  return (
+                    <h3 key={`caption-${item.key}`} className="px-2.5 pb-0.5 pt-2 text-[12px] font-medium text-ms-fg-3">
+                      {item.caption}
+                    </h3>
+                  );
+                }
                 const on = item.href === activeHref;
                 const count = counts.get(item.href) ?? 0;
                 return (

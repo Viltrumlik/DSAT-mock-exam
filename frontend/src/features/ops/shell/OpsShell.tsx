@@ -13,13 +13,15 @@ import { entityScope } from "@/features/console/entitySearch";
 import { canOpenConsole, consoleHref } from "@/features/console/consoleHref";
 import { PageOutlineProvider, usePublishedTabs } from "@/features/console/pageOutline";
 import { useRecent } from "@/features/console/recent";
+import { ConsoleLangProvider } from "@/features/console/ui/lang";
 import type { MenuItem } from "@/features/console/ui/Menu";
 import { financeApi } from "@/features/finance/financeApi";
 import { financeKeys } from "@/features/finance/financeHooks";
 import { useBranches } from "@/features/org/orgHooks";
 import { P, holds } from "@/features/ops/permissions";
 import { cn } from "@/lib/cn";
-import { OpsTopBar } from "./OpsTopBar";
+import { LcupRail } from "./LcupRail";
+import { OpsTopBar, PageCrumbs } from "./OpsTopBar";
 import { MoreSheet, PhoneTabBar } from "./PhoneNav";
 import { Sidebar } from "./Sidebar";
 import {
@@ -65,18 +67,27 @@ function searchWords(kinds: readonly string[]): string {
   return `Search ${words.join(", ")}`;
 }
 
+/** The same, in the admin console's words: "Qidirish: talabalar, guruhlar, telefonlar". */
+const KIND_UZ: Record<string, string> = { Students: "talabalar", Classes: "guruhlar", Questions: "savollar" };
+function searchWordsUz(kinds: readonly string[]): string {
+  const words = kinds.map((k) => KIND_UZ[k] ?? k.toLowerCase());
+  if (kinds.includes("Students")) words.push("telefonlar");
+  return `Qidirish: ${words.join(", ")}`;
+}
+
 /**
- * The consoles' frame (lc-up structure canvas, 22 Nov 2026 — Rail, TopBar and Shell boards; the owner picked the
- * light sidebar "A" after the v0.4 dark rail + panel was not liked):
- * - ≥ 1024 px: the 248 px sidebar with words, folding to 76 px icons (`[`, remembered per browser);
- * - 768–1023 px: the sidebar folded to icons;
- * - below 768 px: the bottom tabs (Today, Students, Groups, Finance, More) and More's sheet.
- * A top bar runs across the content column; the page fills the rest, up to 1600 px.
+ * The consoles' frame. Two rails, by `config.rail`:
+ * - "lcup", the admin console (console-uz/PLAN.md, owner 2026-12-02: lc-up's look, in Uzbek): lc-up's 96 px rail of
+ *   places with their flyouts (`LcupRail`), lc-up's top bar, the breadcrumb under it when there is a way back;
+ * - "sidebar", the builder, as it was (lc-up structure canvas, 22 Nov 2026): ≥ 1024 px the 248 px sidebar with words,
+ *   folding to 76 px icons (`[`, remembered per browser); 768–1023 px folded to icons.
+ * Below 768 px both have the bottom tabs and More's sheet. The page fills the rest, up to 1600 px.
  *
- * Its root is the console surface (`.ms`): the redesign's tokens, Geist instead of the body's reading serif. Admin
- * wears the v0.7 "calm vivid" temperature (`data-ms-temp="admin"`: ruled tables, verdict tints, radii 8/12); the
- * Builder (questions.mastersat.uz) wears the same frame with its own map and its rounder temperature. The
- * temperature is also put on `<html>` while the frame is mounted, so dialogs portalled into `<body>` match.
+ * Its root is the console surface (`.ms`): the redesign's tokens. Admin wears lc-up's look (`data-ms-temp="admin"`:
+ * Inter, #5272be, row-lined tables, radii 8/12); the Builder (questions.mastersat.uz) wears the same frame with its own
+ * map, its rounder temperature and its English words (`config.lang`, given to the shared parts by
+ * `ConsoleLangProvider`). The temperature is also put on `<html>` while the frame is mounted, so dialogs portalled
+ * into `<body>` match.
  *
  * Mounted inside AuthGuard, which renders nothing of its children until `/users/me` has loaded, so this never
  * renders on the server and the fold preference is read before the first paint.
@@ -86,9 +97,11 @@ function searchWords(kinds: readonly string[]): string {
  */
 export function OpsShell(props: { pathname: string; me: MeLike; children: React.ReactNode; config?: ConsoleConfig }) {
   return (
-    <PageOutlineProvider pathname={props.pathname}>
-      <Frame {...props} />
-    </PageOutlineProvider>
+    <ConsoleLangProvider lang={(props.config ?? OPS_CONSOLE).lang}>
+      <PageOutlineProvider pathname={props.pathname}>
+        <Frame {...props} />
+      </PageOutlineProvider>
+    </ConsoleLangProvider>
   );
 }
 
@@ -106,6 +119,8 @@ function Frame({
   const router = useRouter();
   const scope = config.temp === "builder" ? "builder" : "ops";
   const admin = config.temp === "admin";
+  const lcup = config.rail === "lcup";
+  const uz = config.lang === "uz";
 
   // ── The temperature on <html>, so portalled dialogs, menus and toasts wear it too ─────────────────────────────
   useLayoutEffect(() => {
@@ -174,23 +189,34 @@ function Frame({
 
   // ── Two searches, as in lc-up: the data search (people, groups, phones) and Sections ⌘K (pages + actions) ─────
   const entityKinds = useMemo(() => entityScope(config.temp, me), [config.temp, me]);
+  const searchLabel = uz ? searchWordsUz(entityKinds) : searchWords(entityKinds);
   const [searchOpen, setSearchOpen] = useState(false);
   const [sectionsOpen, setSectionsOpen] = useState(false);
   const { setTheme } = useTheme();
   const commands = useMemo(
     () =>
       consoleCommands(
-        categories.flatMap((c) => c.groups.map((g) => ({ ...g, caption: c.home ? null : c.label }))),
-        [
-          ...(otherConsole
-            ? [{ id: "switch", label: `Switch to ${otherConsole.label}`, group: "Actions" as const, icon: "switch" as const, href: otherConsole.href, keywords: ["console"] }]
-            : []),
-          { id: "theme-light", label: "Light theme", group: "Actions", icon: "sun", run: () => setTheme("light") },
-          { id: "theme-dark", label: "Dark theme", group: "Actions", icon: "moon", run: () => setTheme("dark") },
-          { id: "theme-system", label: "System theme", group: "Actions", icon: "monitor", run: () => setTheme("system") },
-        ],
+        // A page's hint is its place, and in the admin console its nested heading too ("Sozlamalar › Ofis").
+        categories.flatMap((c) => c.groups.map((g) => ({ ...g, caption: c.home ? null : uz && g.caption ? `${c.label} › ${g.caption}` : c.label }))),
+        uz
+          ? [
+              ...(otherConsole
+                ? [{ id: "switch", label: `${otherConsole.label}ga o'tish`, group: "Actions" as const, icon: "switch" as const, href: otherConsole.href, keywords: ["console", "konsol"] }]
+                : []),
+              { id: "theme-light", label: "Yorug' mavzu", group: "Actions", icon: "sun", run: () => setTheme("light"), keywords: ["light", "theme"] },
+              { id: "theme-dark", label: "Qorong'i mavzu", group: "Actions", icon: "moon", run: () => setTheme("dark"), keywords: ["dark", "theme"] },
+              { id: "theme-system", label: "Tizim mavzusi", group: "Actions", icon: "monitor", run: () => setTheme("system"), keywords: ["system", "theme"] },
+            ]
+          : [
+              ...(otherConsole
+                ? [{ id: "switch", label: `Switch to ${otherConsole.label}`, group: "Actions" as const, icon: "switch" as const, href: otherConsole.href, keywords: ["console"] }]
+                : []),
+              { id: "theme-light", label: "Light theme", group: "Actions", icon: "sun", run: () => setTheme("light") },
+              { id: "theme-dark", label: "Dark theme", group: "Actions", icon: "moon", run: () => setTheme("dark") },
+              { id: "theme-system", label: "System theme", group: "Actions", icon: "monitor", run: () => setTheme("system") },
+            ],
       ),
-    [categories, otherConsole, setTheme],
+    [categories, otherConsole, setTheme, uz],
   );
 
   // ── "+ New", the branch and the timetable: only what this person may do ─────────────────────────────────────
@@ -198,8 +224,8 @@ function Frame({
   const newItems = useMemo<MenuItem[]>(() => {
     if (!admin) return [];
     const list: MenuItem[] = [];
-    if (visibleHref("/ops/classrooms") && holds(me, P.manageGroups)) list.push({ label: "New group", icon: "layers", href: "/ops/classrooms?new=1" });
-    if (visibleHref("/ops/sms") && holds(me, P.sendSms)) list.push({ label: "SMS campaign", icon: "msg", href: "/ops/sms/campaigns/new" });
+    if (visibleHref("/ops/classrooms") && holds(me, P.manageGroups)) list.push({ label: "Yangi guruh", icon: "layers", href: "/ops/classrooms?new=1" });
+    if (visibleHref("/ops/sms") && holds(me, P.sendSms)) list.push({ label: "SMS kampaniya", icon: "msg", href: "/ops/sms/campaigns/new" });
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [admin, me, items]);
@@ -217,7 +243,8 @@ function Frame({
       return null;
     }
   });
-  const folded = desktop ? pref === "1" : true;
+  // lc-up's rail is already narrow: it never folds (PLAN console-uz: "the rail is already narrow, so there is no folding").
+  const folded = lcup ? false : desktop ? pref === "1" : true;
   const toggleFold = useCallback(() => {
     const next = pref === "1" ? "0" : "1";
     setPref(next);
@@ -246,7 +273,7 @@ function Frame({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
-      if (e.key === "[" && desktop) {
+      if (e.key === "[" && desktop && !lcup) {
         e.preventDefault();
         toggleFold();
         return;
@@ -267,70 +294,81 @@ function Frame({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [toggleFold, categories, router, desktop]);
+  }, [toggleFold, categories, router, desktop, lcup]);
 
   return (
-    <div className="ms min-h-screen" data-ms-temp={config.temp} data-sidebar={folded ? "folded" : "open"}>
+    <div className="ms min-h-screen" data-ms-temp={config.temp} data-rail={config.rail} data-sidebar={lcup ? undefined : folded ? "folded" : "open"}>
       <a
         href="#ops-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-2 focus:z-50 focus:rounded-full focus:bg-ms-inverse-bg focus:px-4 focus:py-2 focus:text-[14px] focus:font-semibold focus:text-ms-inverse-fg"
       >
-        Skip to content
+        {uz ? "Asosiy qismga o'tish" : "Skip to content"}
       </a>
       <Toaster />
-      <ShortcutsDialog />
+      <ShortcutsDialog sections={uz ? categories.map((c) => ({ letter: c.letter, label: c.label })) : undefined} />
 
-      <Sidebar
-        config={config}
-        categories={categories}
-        pathname={pathname}
-        activeHref={activeHref}
-        counts={counts}
-        folded={folded}
-        canFold={desktop}
-        onToggleFold={toggleFold}
-        otherConsole={otherConsole}
-      />
+      {lcup ? (
+        <LcupRail label={uz ? `${config.crumb} bo'limlari` : `${config.crumb} sections`} categories={categories} pathname={pathname} activeHref={activeHref} counts={counts} />
+      ) : (
+        <Sidebar
+          config={config}
+          categories={categories}
+          pathname={pathname}
+          activeHref={activeHref}
+          counts={counts}
+          folded={folded}
+          canFold={desktop}
+          onToggleFold={toggleFold}
+          otherConsole={otherConsole}
+        />
+      )}
 
       {/* No z-index here on purpose: a stacking context on this column would trap the pages'
           own `fixed z-50` dialogs beneath the sidebar. */}
       <div
         className={cn(
-          "flex min-h-screen min-w-0 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] transition-[padding] duration-200 ease-ms-out md:pb-0 md:pl-(--ms-side-folded)",
-          !folded && "lg:pl-(--ms-side)",
+          "flex min-h-screen min-w-0 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] transition-[padding] duration-200 ease-ms-out md:pb-0",
+          lcup ? "md:pl-24" : "md:pl-(--ms-side-folded)",
+          !lcup && !folded && "lg:pl-(--ms-side)",
         )}
       >
         <OpsTopBar
+          variant={lcup ? "lcup" : "classic"}
+          home={config.root}
           crumbs={crumbs}
           me={me}
           onOpenSearch={entityKinds.length ? () => setSearchOpen(true) : null}
           onOpenSections={() => setSectionsOpen(true)}
           attention={attention}
-          searchLabel={searchWords(entityKinds)}
+          searchLabel={searchLabel}
           newItems={newItems}
           branch={branches}
           timetableHref={timetableHref}
         />
         <main id="ops-main" className="min-w-0 flex-1 px-4 py-5 md:px-6 md:py-7 xl:px-8">
-          <div className="mx-auto w-full max-w-(--ms-content-max)">{children}</div>
+          <div className="mx-auto w-full max-w-(--ms-content-max)">
+            {lcup ? <PageCrumbs crumbs={crumbs} /> : null}
+            {children}
+          </div>
         </main>
       </div>
 
       <PhoneTabBar
-        label={config.crumb}
+        label={uz ? `${config.crumb} bo'limlari` : `${config.crumb} sections`}
         categories={categories}
         activeHref={activeHref}
         counts={counts}
         moreOpen={moreOpen}
+        byPlace={lcup}
         onToggleMore={(from) => {
           moreOpener.current = from;
           setMoreOpen((o) => !o);
         }}
       />
-      <MoreSheet open={moreOpen} categories={categories} activeHref={activeHref} counts={counts} onClose={closeMore} />
+      <MoreSheet open={moreOpen} categories={categories} activeHref={activeHref} counts={counts} onClose={closeMore} byPlace={lcup} />
 
       {/* Sections ⌘K: every page this person may open, then actions. */}
-      <CommandPalette open={sectionsOpen} onOpenChange={setSectionsOpen} commands={commands} placeholder="Type a section's name…" />
+      <CommandPalette open={sectionsOpen} onOpenChange={setSectionsOpen} commands={commands} placeholder={uz ? "Bo'lim nomini yozing…" : "Type a section's name…"} />
       {/* The data search: students, groups and phones (Admin), questions (Builder). ⌘K stays with Sections. */}
       {entityKinds.length ? (
         <CommandPalette
@@ -338,7 +376,7 @@ function Frame({
           onOpenChange={setSearchOpen}
           commands={[]}
           entityKinds={entityKinds}
-          placeholder={`${searchWords(entityKinds)}…`}
+          placeholder={`${searchLabel}…`}
           hotkey={false}
         />
       ) : null}
@@ -355,11 +393,11 @@ function useBranchesFor(enabled: boolean): { label: string; items: MenuItem[] } 
   const q = useBranches(enabled);
   const list = enabled && Array.isArray(q.data) ? q.data.filter((b) => b.is_active) : [];
   if (list.length === 0) return null;
-  const label = list.length === 1 ? list[0].name : "All branches";
+  const label = list.length === 1 ? list[0].name : "Barcha filiallar";
   const items: MenuItem[] = [
     ...list.map((b): MenuItem => ({ label: b.name, icon: "ms-branch", href: `/ops/classrooms?branch=${b.id}` })),
     "separator",
-    { label: "Manage branches", icon: "sliders", href: "/ops/branches" },
+    { label: "Filiallarni boshqarish", icon: "sliders", href: "/ops/branches" },
   ];
   return { label, items };
 }

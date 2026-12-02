@@ -62,27 +62,27 @@ describe("⌘K entity search", () => {
     expect(get).toHaveBeenCalledWith("/users/admin/people/", expect.objectContaining({ params: { section: "students", q: "bekzod", page_size: 25 } }));
     const all = options();
     expect(all[0]).toContain("Bekzod Jo'rayev");
-    expect(all[0]).toContain("Owes 750 000 so'm");
+    expect(all[0]).toContain("Qarzi: 750 000 so'm");
     expect(all[0]).toContain("Middle M5");
-    expect(all[1]).toContain("Frozen for debt");
-    expect(all.some((o) => o.includes("Middle M7") && o.includes("No teacher"))).toBe(true);
+    expect(all[1]).toContain("Qarz uchun muzlatilgan");
+    expect(all.some((o) => o.includes("Middle M7") && o.includes("O'qituvchi yo'q"))).toBe(true);
     await act(async () => {
       combobox().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
     expect(push).toHaveBeenCalledWith("/ops/students/21");
   });
 
-  it("says a search failed, and tries again on Retry", async () => {
+  it("says a search failed, and tries again on Qayta urinish", async () => {
     get.mockImplementation(async (url: string) => {
       if (url.startsWith("/classes/")) throw new Error("boom");
       return { data: PEOPLE };
     });
     act(() => root.render(<Harness kinds={["Students", "Classes"]} />));
     await type("bek");
-    expect(document.body.textContent).toContain("Couldn’t search classes.");
-    expect(document.body.textContent).not.toContain("Nothing called");
+    expect(document.body.textContent).toContain("Xatolik yuz berdi: guruhlar qidirilmadi.");
+    expect(document.body.textContent).not.toContain("topilmadi");
     const calls = get.mock.calls.length;
-    const retry = [...document.body.querySelectorAll("button")].find((b) => b.textContent === "Retry")!;
+    const retry = [...document.body.querySelectorAll("button")].find((b) => b.textContent === "Qayta urinish")!;
     await act(async () => retry.click());
     await act(async () => {
       await new Promise((r) => setTimeout(r, 260));
