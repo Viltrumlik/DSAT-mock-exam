@@ -10,24 +10,14 @@ import { useMe } from "@/hooks/useMe";
 import api from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { toast } from "@/features/console/toast";
-import { Badge, Button, CourseTag, Menu, buttonClass, type MenuItem } from "@/features/console/ui";
+import { Badge, Button, CourseTag, Menu, UZ_WEEKDAYS_SHORT, buttonClass, uzDate, uzMoney, type MenuItem } from "@/features/console/ui";
 import { FacetSelect, FilterText, QuickChips, facetCount, type QuickChip } from "@/features/ops/changelist/BoardFields";
 import { ChangeList, type ChangeListColumn } from "@/features/ops/changelist/ChangeList";
 import { useChangeListParams, type ChangeListParams, type ChangeListPatch } from "@/features/ops/changelist/useChangeListParams";
 import { withListFilters } from "@/features/ops/changelist/backLink";
 import { P, holds } from "@/features/ops/permissions";
-import {
-  courseOf,
-  daysText,
-  groupLabel,
-  groupLevel,
-  lessonsProgress,
-  percentText,
-  priceText,
-  shortDay,
-  timeRange,
-  type LessonsTone,
-} from "@/features/ops/students/format";
+import { courseOf, groupLabel, groupLevel, lessonsProgress, percentText, timeRange, type LessonsTone } from "@/features/ops/students/format";
+import { roomLabel } from "@/features/console/timetable/timetable";
 import { CLASSROOM_FILTER_KEYS, classroomKeys, type ClassroomPage, type ClassroomRow } from "./classroomsApi";
 import { CreateClassroomModal } from "./CreateClassroomModal";
 
@@ -41,9 +31,34 @@ import { CreateClassroomModal } from "./CreateClassroomModal";
  */
 
 export const SUBJECT_LABEL: Record<string, string> = { MATH: "Math", ENGLISH: "English" };
-export const DAYS_LABEL: Record<string, string> = { ODD: "Odd days", EVEN: "Even days" };
+export const DAYS_LABEL: Record<string, string> = { ODD: "Toq kunlar", EVEN: "Juft kunlar" };
 
-/** "Odd days 14:00", whichever half is known. */
+/** A group's lesson days as lc-up writes them: odd days "Du Ch Ju", even days "Se Pa Sh"; "" when unknown. */
+export function uzDaysText(days: string | null | undefined): string {
+  const [mo, tu, we, th, fr, sa] = UZ_WEEKDAYS_SHORT;
+  const map: Record<string, string> = { ODD: `${mo} ${we} ${fr}`, EVEN: `${tu} ${th} ${sa}` };
+  return days ? (map[days] ?? days) : "";
+}
+
+/** "Du Ch Ju · 16:00–18:00", whichever half is known; "" when neither is. */
+export function uzScheduleLine(days: string | null | undefined, time: string | null | undefined): string {
+  return [uzDaysText(days), (time ?? "").replace("-", "–")].filter(Boolean).join(" · ");
+}
+
+/** "oyiga 500 000 so'm": a group's price a month. */
+export function monthlyPriceText(price: number): string {
+  return `oyiga ${uzMoney(price)}`;
+}
+
+/** The progress flag in words, once `lessonsProgress` raises one: "Rejadan 2 ta ortiq", "Oxirgi dars", "2 ta dars qoldi". */
+export function lessonsFlagText(flag: string, done: number, total: number): string {
+  if (!flag) return "";
+  if (done > total) return `Rejadan ${done - total} ta ortiq`;
+  if (done === total) return "Oxirgi dars";
+  return `${total - done} ta dars qoldi`;
+}
+
+/** "Toq kunlar 14:00", whichever half is known. */
 export function scheduleText(days: string, time: string): string {
   return [DAYS_LABEL[days] ?? days, time].filter(Boolean).join(" ") || "—";
 }
@@ -99,11 +114,12 @@ const TONE: Record<LessonsTone, { bar: string; text: string }> = {
 };
 
 function LessonsDone({ done, total }: { done: number; total: number }) {
-  const { percent, tone, flag } = lessonsProgress(done, total);
+  const { percent, tone, flag: raised } = lessonsProgress(done, total);
+  const flag = lessonsFlagText(raised, done, total);
   const look = TONE[tone];
   return (
     <span className="flex items-center gap-2.5" data-lessons-tone={tone}>
-      <span role="img" aria-label={`${done} of ${total} lessons`} className="h-2 w-24 shrink-0 overflow-hidden rounded-full bg-ms-surface-2">
+      <span role="img" aria-label={`${done} / ${total} ta dars`} className="h-2 w-24 shrink-0 overflow-hidden rounded-full bg-ms-surface-2">
         <span className={cn("block h-full", look.bar)} style={{ width: `${Math.min(100, percent)}%` }} />
       </span>
       <span className={cn("min-w-16 font-bold tabular-nums", look.text)}>
@@ -164,14 +180,14 @@ function ClassroomListInner() {
   const clear = () => {
     const before: ChangeListPatch = { q: params.q || null, ...active };
     update(Object.fromEntries([...GROUP_FILTER_KEYS, "q"].map((k) => [k, null])));
-    toast.show({ icon: "filter", message: "Cleared the filters", undo: () => update(before) });
+    toast.show({ icon: "filter", message: "Filtrlar tozalandi", undo: () => update(before) });
   };
 
   // Math / English is the subject; the last two are the board's own; All clears both.
   const chips: QuickChip[] = [
     {
       key: "all",
-      label: "All",
+      label: "Barchasi",
       count: facetCount(filters, "show", "all"),
       on: !subject && !show,
       href: hrefFor({ subject: null, show: null }),
@@ -187,8 +203,8 @@ function ClassroomListInner() {
     })),
     ...(
       [
-        ["ends", "Ends this week", "var(--ms-attention)"],
-        ["trial", "Has demo students", "var(--ms-attention)"],
+        ["ends", "Shu hafta tugaydi", "var(--ms-attention)"],
+        ["trial", "Demo talabalari bor", "var(--ms-attention)"],
       ] as const
     ).map(([value, label, dot]) => ({
       key: value,
@@ -203,18 +219,18 @@ function ClassroomListInner() {
 
   const fields = (
     <>
-      <FilterText value={params.q} placeholder="Group name" icon="search" onCommit={(q) => update({ q })} />
-      <FacetSelect filter={facet("course")} label="Course" selected={active.course ?? null} onPick={pick("course")} />
-      <FacetSelect filter={facet("teacher")} label="Teacher" selected={active.teacher ?? null} onPick={pick("teacher")} />
-      <FacetSelect filter={facet("room")} label="Room" selected={active.room ?? null} onPick={pick("room")} />
-      <FilterText value={active.price ?? ""} placeholder="Price, so’m" inputMode="numeric" onCommit={pick("price")} />
+      <FilterText value={params.q} placeholder="Guruh nomi" icon="search" onCommit={(q) => update({ q })} />
+      <FacetSelect filter={facet("course")} label="Kurs" anyLabel="Barcha kurslar" selected={active.course ?? null} onPick={pick("course")} />
+      <FacetSelect filter={facet("teacher")} label="O'qituvchi" anyLabel="Barcha o'qituvchilar" selected={active.teacher ?? null} onPick={pick("teacher")} />
+      <FacetSelect filter={facet("room")} label="Xona" anyLabel="Barcha xonalar" selected={active.room ?? null} onPick={pick("room")} />
+      <FilterText value={active.price ?? ""} placeholder="Narx, so'm" inputMode="numeric" onCommit={pick("price")} />
       <FacetSelect
         filter={facet("days")}
-        label="Day"
-        anyLabel="Any day"
+        label="Kun"
+        anyLabel="Barcha kunlar"
         selected={active.days ?? null}
         onPick={pick("days")}
-        optionLabel={(v, l) => daysText(v) || l}
+        optionLabel={(v, l) => uzDaysText(v) || l}
       />
     </>
   );
@@ -223,45 +239,45 @@ function ClassroomListInner() {
   const moreKeys = ["status", "branch", "lcup"];
   const moreFields = (
     <>
-      <FacetSelect filter={facet("status")} label="Status" anyLabel="Active or archived" selected={active.status ?? null} onPick={pick("status")} />
-      <FacetSelect filter={facet("branch")} label="Branch" selected={active.branch ?? null} onPick={pick("branch")} />
-      <FacetSelect filter={facet("lcup")} label="lc-up" anyLabel="Paired or not" selected={active.lcup ?? null} onPick={pick("lcup")} />
+      <FacetSelect filter={facet("status")} label="Holat" anyLabel="Faol yoki arxivlangan" selected={active.status ?? null} onPick={pick("status")} />
+      <FacetSelect filter={facet("branch")} label="Filial" anyLabel="Barcha filiallar" selected={active.branch ?? null} onPick={pick("branch")} />
+      <FacetSelect filter={facet("lcup")} label="lc-up" anyLabel="Bog'langan yoki yo'q" selected={active.lcup ?? null} onPick={pick("lcup")} />
     </>
   );
 
   const columns: ChangeListColumn<GroupRow>[] = [
     {
       key: "name",
-      label: "Group",
+      label: "Guruh",
       sortKey: "name",
       render: (r) => groupLabel(r.name, r.subject, teacherSurname(r)),
       renderLinked: (r, link) => (
         <span className="flex min-w-0 flex-col gap-0.5 leading-tight">
           <span className="flex flex-wrap items-center gap-1.5">
             {link(groupLabel(r.name, r.subject, teacherSurname(r)))}
-            <span title="Students in the group">
+            <span title="Guruhdagi talabalar">
               <Badge tone="line" className="tabular-nums">
                 {r.students}
               </Badge>
             </span>
             {r.trial ? (
-              <span title="On a demo lesson, not counted as students">
+              <span title="Demo darsda: talaba sifatida sanalmaydi">
                 <Badge tone="attention" className="tabular-nums">
                   +{r.trial} demo
                 </Badge>
               </span>
             ) : null}
-            {r.is_active ? null : <Badge tone="neutral">Archived</Badge>}
+            {r.is_active ? null : <Badge tone="neutral">Arxivlangan</Badge>}
           </span>
           {r.monthly_price !== null && r.monthly_price !== undefined ? (
-            <span className="text-[13px] text-ms-fg-3">{priceText(r.monthly_price)}</span>
+            <span className="text-[13px] text-ms-fg-3">{monthlyPriceText(r.monthly_price)}</span>
           ) : null}
         </span>
       ),
     },
     {
       key: "time",
-      label: "Time",
+      label: "Vaqt",
       render: (r) => {
         const t = timeRange(r.lesson_time, r.lesson_hours);
         return t ? <span className="tabular-nums">{t}</span> : <span className="text-ms-fg-3">—</span>;
@@ -269,22 +285,22 @@ function ClassroomListInner() {
     },
     {
       key: "course",
-      label: "Course · room",
+      label: "Kurs · xona",
       render: (r) => {
         const course = courseOf(r.level, r.name, r.subject);
         return (
           <span className="inline-flex items-center gap-1.5">
             {course ? <CourseTag level={groupLevel(r.level, r.name)}>{course}</CourseTag> : <span className="text-ms-fg-3">—</span>}
-            {r.room_number ? <span className="text-[13px] text-ms-fg-3">Room {r.room_number}</span> : null}
+            {r.room_number ? <span className="text-[13px] text-ms-fg-3">{roomLabel(r.room_number)}</span> : null}
           </span>
         );
       },
     },
     {
       key: "days",
-      label: "Days",
+      label: "Kunlar",
       render: (r) => {
-        const days = daysText(r.lesson_days).split(" ").filter(Boolean);
+        const days = uzDaysText(r.lesson_days).split(" ").filter(Boolean);
         return days.length ? (
           <span className="flex gap-1">
             {days.map((d) => (
@@ -300,28 +316,28 @@ function ClassroomListInner() {
     },
     {
       key: "lessons",
-      label: "Lessons done",
+      label: "O'tilgan darslar",
       render: (r) => (r.lessons ? <LessonsDone done={r.lessons.done} total={r.lessons.total} /> : <span className="text-ms-fg-3">—</span>),
     },
     {
       key: "started",
-      label: "Started",
+      label: "Boshlangan",
       render: (r) =>
-        r.start_date ? <span className="tabular-nums text-ms-fg-2">{shortDay(r.start_date)}</span> : <span className="text-ms-fg-3">—</span>,
+        r.start_date ? <span className="tabular-nums text-ms-fg-2">{uzDate(r.start_date)}</span> : <span className="text-ms-fg-3">—</span>,
     },
     {
       key: "actions",
-      label: "Actions",
+      label: "Amallar",
       hideLabel: true,
       interactive: true,
       className: "w-px",
       render: (r) => {
         const items: MenuItem[] = [
-          { label: "Open group", icon: "layers", href: withListFilters(`/ops/classrooms/${r.id}`, queryString) },
-          ...(sms ? [{ label: "Message the group", icon: "msg" as const, href: `/ops/sms/campaigns/new?classroom=${r.id}` }] : []),
-          { label: "Timetable", icon: "cal", href: "/ops/timetable" },
+          { label: "Guruhni ochish", icon: "layers", href: withListFilters(`/ops/classrooms/${r.id}`, queryString) },
+          ...(sms ? [{ label: "Guruhga xabar yuborish", icon: "msg" as const, href: `/ops/sms/campaigns/new?classroom=${r.id}` }] : []),
+          { label: "Dars jadvali", icon: "cal", href: "/ops/timetable" },
         ];
-        return <Menu label={`Actions for ${r.name}`} items={items} />;
+        return <Menu label={`${r.name}: amallar`} items={items} />;
       },
     },
   ];
@@ -329,8 +345,8 @@ function ClassroomListInner() {
   return (
     <>
       <ChangeList<GroupRow>
-        title="Groups"
-        noun={{ singular: "group", plural: "groups" }}
+        title="Guruhlar"
+        noun={{ singular: "guruh", plural: "guruhlar" }}
         columns={columns}
         data={query.data}
         loading={query.isPending}
@@ -343,17 +359,17 @@ function ClassroomListInner() {
         headerAction={
           <>
             <Link href="/ops/timetable" className={buttonClass({ variant: "secondary", size: "sm" })}>
-              Timetable
+              Dars jadvali
             </Link>
             {canCreate ? (
               <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
-                New group
+                Yangi guruh
               </Button>
             ) : null}
           </>
         }
         board={{
-          chips: <QuickChips label="Show" chips={chips} />,
+          chips: <QuickChips label="Ko'rsatish" chips={chips} />,
           filters: fields,
           moreFilters: moreFields,
           moreActive: moreKeys.filter((k) => active[k]).length,
@@ -361,9 +377,9 @@ function ClassroomListInner() {
           onClear: clear,
           numbered: true,
           minWidthClass: "min-w-[1080px]",
-          errorTitle: "Could not load groups.",
-          emptyTitle: narrowed ? "No group matches these filters" : "No groups yet",
-          emptyDetail: narrowed ? "Remove a filter, or clear them all." : undefined,
+          errorTitle: "Guruhlar yuklanmadi.",
+          emptyTitle: narrowed ? "Bu filtrlarga mos guruh topilmadi" : "Hozircha guruh yo'q",
+          emptyDetail: narrowed ? "Filtrni olib tashlang yoki hammasini tozalang." : undefined,
         }}
       />
 

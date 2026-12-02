@@ -1,5 +1,5 @@
 import type { BadgeTone, CourseLevel } from "../ui";
-import { courseLevelOf } from "../ui";
+import { UZ_WEEKDAYS_SHORT, courseLevelOf, uzCount, uzDateShort, uzWeekday } from "../ui";
 import { hhmm, isNotMarked, type LessonRow, type LessonsToday } from "../lessonsToday";
 
 /**
@@ -52,11 +52,11 @@ export function axisOf(lessons: readonly LessonRow[]): Axis {
   return { start, end };
 }
 
-/** "Room 301" for a bare number, the room as written otherwise, "No room" for a blank. */
+/** "301-xona" for a bare number, the room as written otherwise, "Xonasiz" for a blank. */
 export function roomLabel(room: string | null | undefined): string {
   const r = String(room ?? "").trim();
-  if (!r) return "No room";
-  return /^\d+[a-z]?$/i.test(r) ? `Room ${r}` : r;
+  if (!r) return "Xonasiz";
+  return /^\d+[a-z]?$/i.test(r) ? `${r}-xona` : r;
 }
 
 export type PlacedLesson = {
@@ -76,7 +76,7 @@ export type RoomRow = { key: string; label: string; lanes: number; lessons: Plac
 const byRoom = (a: string, b: string) => (!a ? 1 : !b ? -1 : a.localeCompare(b, "en", { numeric: true, sensitivity: "base" }));
 
 /**
- * One row per `room_number` (natural order, "No room" last), each with its timed lessons placed on the axis.
+ * One row per `room_number` (natural order, "Xonasiz" last), each with its timed lessons placed on the axis.
  * A lesson with no readable time is not placed — the timetable names it under the grid instead.
  */
 export function roomRows(lessons: readonly LessonRow[], axis: Axis = axisOf(lessons)): RoomRow[] {
@@ -119,23 +119,23 @@ export type LessonState = { key: "now" | "not_marked" | "next" | "came" | "done"
 
 const came = (l: LessonRow) => l.register.present + l.register.late;
 
-/** A lesson card's badge, from the register's real state: In progress, Not marked, Next — and what an ended one held. */
+/** A lesson card's badge, from the register's real state: Davom etmoqda, Belgilanmagan, Keyingi — and what an ended one held. */
 export function lessonState(l: LessonRow): LessonState {
-  if (l.phase === "now") return { key: "now", label: "In progress", tone: "info" };
-  if (isNotMarked(l)) return { key: "not_marked", label: "Not marked", tone: "attention" };
-  if (l.phase === "upcoming") return { key: "next", label: "Next", tone: "line" };
-  if (l.phase === "ended" && l.register.marked > 0) return { key: "came", label: `Came ${came(l)} of ${l.register.roster}`, tone: "positive" };
+  if (l.phase === "now") return { key: "now", label: "Davom etmoqda", tone: "info" };
+  if (isNotMarked(l)) return { key: "not_marked", label: "Belgilanmagan", tone: "attention" };
+  if (l.phase === "upcoming") return { key: "next", label: "Keyingi", tone: "line" };
+  if (l.phase === "ended" && l.register.marked > 0) return { key: "came", label: `Keldi: ${came(l)} / ${l.register.roster}`, tone: "positive" };
   // Nobody on the register could be marked (no seats, or everyone frozen): nothing was owed.
-  if (l.phase === "ended" && l.register.taken) return { key: "done", label: "Ended", tone: "neutral" };
-  if (l.phase === "ended") return { key: "closed", label: "Closed unmarked", tone: "attention" };
-  return { key: "unknown", label: "No time set", tone: "line" };
+  if (l.phase === "ended" && l.register.taken) return { key: "done", label: "Tugagan", tone: "neutral" };
+  if (l.phase === "ended") return { key: "closed", label: "Belgilanmay yopilgan", tone: "attention" };
+  return { key: "unknown", label: "Vaqti belgilanmagan", tone: "line" };
 }
 
 /** A lesson on now, in the Today list: who came so far, or that nobody has marked it yet. */
 export function nowState(l: LessonRow): { label: string; tone: BadgeTone } {
-  if (l.register.marked > 0) return { label: `Came ${came(l)} of ${l.register.roster}`, tone: "positive" };
-  if (l.register.roster === 0) return { label: "No students", tone: "neutral" };
-  return { label: "Not marked", tone: "attention" };
+  if (l.register.marked > 0) return { label: `Keldi: ${came(l)} / ${l.register.roster}`, tone: "positive" };
+  if (l.register.roster === 0) return { label: "Talaba yo'q", tone: "neutral" };
+  return { label: "Belgilanmagan", tone: "attention" };
 }
 
 /** Where a lesson card goes: its group, on the attendance tab while its register still waits for marks. */
@@ -157,22 +157,20 @@ export function roomsIn(lessons: readonly LessonRow[]): string[] {
   return [...new Set(lessons.map((l) => String(l.classroom.room ?? "").trim()).filter(Boolean))].sort(byRoom);
 }
 
-/** "rooms 301–306" for an unbroken run of numbers, "room 301", "rooms 301, 303, 305", or the first three and "+2". */
+/** "301–306-xonalar" for an unbroken run of numbers, "301-xona", "xonalar: 301, 303, 305", or the first three and "+2". */
 export function roomsPhrase(rooms: readonly string[]): string {
   if (!rooms.length) return "";
-  if (rooms.length === 1) return `room ${rooms[0]}`;
+  if (rooms.length === 1) return `${rooms[0]}-xona`;
   const nums = rooms.map((r) => (/^\d+$/.test(r) ? Number(r) : NaN));
   if (nums.every((n) => Number.isFinite(n)) && nums.every((n, i) => i === 0 || n === nums[i - 1] + 1)) {
-    return `rooms ${rooms[0]}–${rooms[rooms.length - 1]}`;
+    return `${rooms[0]}–${rooms[rooms.length - 1]}-xonalar`;
   }
-  return rooms.length <= 3 ? `rooms ${rooms.join(", ")}` : `rooms ${rooms.slice(0, 3).join(", ")} +${rooms.length - 3}`;
+  return rooms.length <= 3 ? `xonalar: ${rooms.join(", ")}` : `xonalar: ${rooms.slice(0, 3).join(", ")} +${rooms.length - 3}`;
 }
 
-/** "N lessons · M rooms" for a day. */
+/** "N ta dars · M ta xona" for a day. */
 export function dayCountLine(d: LessonsToday): string {
-  const n = d.counts.lessons;
-  const m = roomsIn(d.lessons).length;
-  return `${n} ${n === 1 ? "lesson" : "lessons"} · ${m} ${m === 1 ? "room" : "rooms"}`;
+  return `${uzCount(d.counts.lessons, "dars")} · ${uzCount(roomsIn(d.lessons).length, "xona")}`;
 }
 
 // ─── Room usage ──────────────────────────────────────────────────────────────
@@ -194,12 +192,12 @@ export function roomUsage(rows: readonly RoomRow[], axis: Axis): RoomUse[] {
   });
 }
 
-/** "3 h", "1 h 30 min", "45 min". */
+/** "3 soat", "1 soat 30 daqiqa", "45 daqiqa". */
 export function duration(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  if (!h) return `${m} min`;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  if (!h) return `${m} daqiqa`;
+  return m ? `${h} soat ${m} daqiqa` : `${h} soat`;
 }
 
 // ─── Days ────────────────────────────────────────────────────────────────────
@@ -209,7 +207,7 @@ export type DayTabId = "today" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat" |
 export type DayTab = { id: DayTabId; short: string; date: string; long: string; parity: Parity | null };
 
 const IDS: DayTabId[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-const SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const SHORT = UZ_WEEKDAYS_SHORT;
 
 const utc = (iso: string) => {
   const [y, m, d] = iso.split("-").map(Number);
@@ -228,15 +226,13 @@ export function parityOf(weekday: number): Parity | null {
   return weekday % 2 === 0 ? "odd" : "even";
 }
 
-/** "Monday, 23 November". */
+/** "Dushanba, 23-noyabr". */
 export function longDay(iso: string): string {
-  const d = utc(iso);
-  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(d);
-  return `${weekday}, ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(d)}`;
+  return `${uzWeekday(iso)}, ${uzDateShort(iso)}`;
 }
 
 /**
- * Today, then Mon … Sun: each weekday is its NEXT lesson day on or after today (today's own weekday is today), so
+ * Bugun, then Du … Ya: each weekday is its NEXT lesson day on or after today (today's own weekday is today), so
  * the tabs read as the coming week's timetable and only today has registers to report.
  */
 export function dayTabs(today: string): DayTab[] {
@@ -244,7 +240,7 @@ export function dayTabs(today: string): DayTab[] {
   const at = weekdayOf(today);
   const tab = (id: DayTabId, short: string, date: string): DayTab => ({ id, short, date, long: longDay(date), parity: parityOf(weekdayOf(date)) });
   return [
-    tab("today", "Today", today),
+    tab("today", "Bugun", today),
     ...IDS.map((id, w) => {
       const d = new Date(base);
       d.setUTCDate(d.getUTCDate() + ((w - at + 7) % 7));
@@ -263,7 +259,7 @@ export function soonestOf(tabs: readonly DayTab[], parity: Parity): DayTabId {
 
 /** The day as rows for a spreadsheet: a header, then each lesson by room and start (untimed ones last). */
 export function exportRows(d: LessonsToday): (string | number)[][] {
-  const head = ["Date", "Room", "Start", "End", "Group", "Teacher", "Students", "State"];
+  const head = ["Sana", "Xona", "Boshlanishi", "Tugashi", "Guruh", "O'qituvchi", "Talabalar", "Holat"];
   const rows = [...d.lessons]
     .sort((a, b) => {
       const ra = String(a.classroom.room ?? "").trim();
@@ -276,7 +272,7 @@ export function exportRows(d: LessonsToday): (string | number)[][] {
       hhmm(l.starts_at),
       hhmm(l.ends_at),
       l.classroom.name,
-      l.teacher?.name ?? "No teacher",
+      l.teacher?.name ?? "O'qituvchi yo'q",
       l.register.roster,
       lessonState(l).label,
     ]);

@@ -13,13 +13,11 @@ import { peopleKeys } from "@/features/ops/changelist/peopleApi";
 import { panelId, tabHref, tabId } from "@/features/ops/detail/tabs";
 import { NotKept } from "@/features/ops/detail/NotKept";
 import { usePhone } from "@/features/ops/detail/usePhone";
-import { Tabs, tashkentToday } from "@/features/console/ui";
+import { Tabs, tashkentToday, uzDate } from "@/features/console/ui";
 import { P, holds, isOwner, type MeLike } from "@/features/ops/permissions";
 import { useMe } from "@/hooks/useMe";
 import { ConfirmDialog } from "@/features/ops/people/ConfirmDialog";
 import { Fieldset, LINK_CLASS, Pill, PlainBoxes, Row } from "@/features/ops/people/Fieldset";
-import { formatDay } from "@/features/ops/people/format";
-import { formatDate } from "@/features/ops/users/peopleColumns";
 import { ClassHeader, lessonToMark } from "./ClassHeader";
 import { ClassroomForm } from "./ClassroomForm";
 import { classroomKeys, isNotFound, serverReason, useClassroom, type ClassroomCore } from "./classroomsApi";
@@ -46,15 +44,15 @@ import { TelegramSection } from "./sections/TelegramSection";
 type ClassTab = "attendance" | "students" | "homework" | "rating" | "history" | "notes" | "telegram" | "staff" | "details";
 
 const LABEL: Record<ClassTab, string> = {
-  attendance: "Attendance",
-  students: "Students",
-  homework: "Homework",
-  rating: "Rating",
-  history: "History",
-  notes: "Notes",
+  attendance: "Davomat",
+  students: "Talabalar",
+  homework: "Uy vazifasi",
+  rating: "Reyting",
+  history: "Tarix",
+  notes: "Izohlar",
   telegram: "Telegram",
-  staff: "Staff",
-  details: "Details",
+  staff: "Xodimlar",
+  details: "Batafsil",
 };
 
 const DESKTOP: ClassTab[] = ["attendance", "homework", "rating", "history", "notes", "telegram", "staff", "details"];
@@ -94,29 +92,29 @@ function mayMark(me: MeLike): boolean {
  */
 function ClassSummary({ room }: { room: ClassroomCore }) {
   return (
-    <Fieldset title="Summary" icon={Info} tone="accent" description="The class at a glance">
-      <Row label="lc-up group" icon={Link2}>
+    <Fieldset title="Qisqacha" icon={Info} tone="accent" description="Guruh bir qarashda">
+      <Row label="lc-up guruhi" icon={Link2}>
         {/* Plain text, not a pill: lc-up's group names run to two lines. */}
         {!room.lcup ? (
-          <Pill tone="line">Not paired</Pill>
+          <Pill tone="line">{"Bog'lanmagan"}</Pill>
         ) : room.lcup.managed ? (
           room.lcup.group_name
         ) : (
           <>
             {room.lcup.group_name}
             <span className="mt-1 block">
-              <Pill tone="attention">Not followed</Pill>
+              <Pill tone="attention">Kuzatilmaydi</Pill>
             </span>
           </>
         )}
       </Row>
-      <Row label="Lesson length" icon={Clock}>
-        {room.lesson_hours == null ? "—" : `${room.lesson_hours} h`}
+      <Row label="Dars davomiyligi" icon={Clock}>
+        {room.lesson_hours == null ? "—" : `${room.lesson_hours} soat`}
       </Row>
-      <Row label="Started" icon={CalendarDays}>
-        {formatDay(room.start_date)}
+      <Row label="Boshlangan" icon={CalendarDays}>
+        {uzDate(room.start_date) || "—"}
       </Row>
-      <Row label="Join code" icon={KeyRound}>
+      <Row label="Qo'shilish kodi" icon={KeyRound}>
         {room.join_code ? (
           <span className="rounded-[8px] bg-ms-surface-2 px-2 py-0.5 font-ms-mono text-[14px] tracking-wider">{room.join_code}</span>
         ) : (
@@ -126,16 +124,16 @@ function ClassSummary({ room }: { room: ClassroomCore }) {
       <Row label="Telegram" icon={Send}>
         {room.telegram_group_url ? (
           <a href={room.telegram_group_url} target="_blank" rel="noreferrer" className={LINK_CLASS}>
-            Group link
+            Guruh havolasi
           </a>
         ) : room.telegram_chat_id ? (
-          <Pill tone="positive">Group attached</Pill>
+          <Pill tone="positive">Guruh ulangan</Pill>
         ) : (
-          <Pill tone="line">Not linked</Pill>
+          <Pill tone="line">Ulanmagan</Pill>
         )}
       </Row>
-      <Row label="Created" icon={CalendarPlus}>
-        {formatDate(room.created_at)}
+      <Row label="Yaratilgan" icon={CalendarPlus}>
+        {uzDate(room.created_at) || "—"}
       </Row>
     </Fieldset>
   );
@@ -165,7 +163,7 @@ export function ClassroomPage({ id }: { id: number }) {
   };
 
   useEffect(() => {
-    if (room) document.title = `${room.name} · Groups`;
+    if (room) document.title = `${room.name} · Guruhlar`;
     // Today's "Recently opened" (this browser only).
     if (room) recordRecent({ kind: "class", id: room.id, name: room.name, href: `/ops/classrooms/${room.id}` });
   }, [room]);
@@ -173,7 +171,7 @@ export function ClassroomPage({ id }: { id: number }) {
   if (query.isPending) {
     return (
       <div className="mx-auto w-full max-w-[1360px] space-y-4 p-4 md:px-7 md:py-6" aria-busy>
-        <span className="sr-only">Loading…</span>
+        <span className="sr-only">Yuklanmoqda…</span>
         <div className="h-36 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
         <div className="h-64 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
       </div>
@@ -183,15 +181,15 @@ export function ClassroomPage({ id }: { id: number }) {
     const missing = isNotFound(query.error);
     return (
       <div className="mx-auto w-full max-w-[1360px] space-y-2 p-4 text-sm md:px-7 md:py-6">
-        <p className="text-ms-fg-3">{missing ? "This class does not exist." : "Could not load this class."}</p>
+        <p className="text-ms-fg-3">{missing ? "Bunday guruh yo'q." : "Guruh yuklanmadi."}</p>
         <p className="flex gap-3">
           {missing ? null : (
             <button type="button" className={LINK_CLASS} onClick={() => void query.refetch()}>
-              Retry
+              Qayta urinish
             </button>
           )}
           <Link href={backHref} className={LINK_CLASS}>
-            Back to Groups
+            Guruhlarga qaytish
           </Link>
         </p>
       </div>
@@ -209,10 +207,10 @@ export function ClassroomPage({ id }: { id: number }) {
     setBusy(true);
     try {
       await classesApi.governanceUpdate(id, { is_active: isActive });
-      push({ tone: "success", message: isActive ? `${room.name} is active again.` : `${room.name} archived.` });
+      push({ tone: "success", message: isActive ? `${room.name} yana faol.` : `${room.name} arxivlandi.` });
       refresh();
     } catch (e: unknown) {
-      push({ tone: "error", message: serverReason(e, "That did not go through. Try again.") });
+      push({ tone: "error", message: serverReason(e, "Amalga oshmadi. Qayta urinib ko'ring.") });
     } finally {
       setBusy(false);
     }
@@ -222,11 +220,11 @@ export function ClassroomPage({ id }: { id: number }) {
     setBusy(true);
     try {
       await classesApi.governanceDelete(id);
-      push({ tone: "success", message: `Deleted ${room.name}.` });
+      push({ tone: "success", message: `${room.name} o'chirildi.` });
       void queryClient.invalidateQueries({ queryKey: classroomKeys.all });
       router.push(backHref);
     } catch (e: unknown) {
-      push({ tone: "error", message: serverReason(e, "Could not delete the class.") });
+      push({ tone: "error", message: serverReason(e, "Guruh o'chirilmadi.") });
     } finally {
       setBusy(false);
       setConfirmDelete(false);
@@ -245,7 +243,7 @@ export function ClassroomPage({ id }: { id: number }) {
   else if (tab === "homework") body = <ClassHomeworkSection id={id} />;
   else if (tab === "rating") body = <RatingSection roomId={id} />;
   else if (tab === "history") body = <ClassHistorySection id={id} />;
-  else if (tab === "notes") body = <NotKept>Notes on a group are not kept in this system yet.</NotKept>;
+  else if (tab === "notes") body = <NotKept>{"Guruh izohlari hozircha bu tizimda saqlanmaydi."}</NotKept>;
   else if (tab === "telegram") body = <TelegramSection id={id} />;
   else if (tab === "staff") body = <StaffSection room={room} onChanged={refresh} canManage={canManage} />;
   else if (tab === "details") {
@@ -264,7 +262,7 @@ export function ClassroomPage({ id }: { id: number }) {
         className="inline-flex items-center gap-1 text-sm font-medium text-ms-fg-3 hover:text-ms-fg"
       >
         <ChevronLeft aria-hidden className="h-4 w-4" />
-        Groups
+        Guruhlar
       </Link>
 
       <ClassHeader
@@ -282,9 +280,9 @@ export function ClassroomPage({ id }: { id: number }) {
 
       <div className="flex flex-col gap-[18px] md:flex-row md:items-start">
         {phone ? null : <RosterAside room={room} onChanged={refresh} canMoney={canMoney} className="md:w-[340px] md:shrink-0" />}
-        <section aria-label="Group sections" className="min-w-0 flex-1 rounded-ms-card border border-ms-border bg-ms-card">
+        <section aria-label="Guruh bo'limlari" className="min-w-0 flex-1 rounded-ms-card border border-ms-border bg-ms-card">
           <Tabs<ClassTab>
-            label="Group sections"
+            label="Guruh bo'limlari"
             className="px-3"
             value={tab}
             onChange={openTab}
@@ -292,7 +290,7 @@ export function ClassroomPage({ id }: { id: number }) {
             ids={{ tab: (key) => tabId("class", key), panel: (key) => panelId("class", key) }}
             tabs={tabs.map((key) => ({
               id: key,
-              label: phone && key === "attendance" ? "Register" : LABEL[key],
+              label: phone && key === "attendance" ? "Jurnal" : LABEL[key],
               count: counts[key]?.count,
               tone: counts[key]?.tone,
             }))}
@@ -307,9 +305,10 @@ export function ClassroomPage({ id }: { id: number }) {
       {mark ? <MarkLessonSheet open={marking} onClose={() => setMarking(false)} roomId={id} date={mark.date} today={mark.today} /> : null}
       {confirmDelete ? (
         <ConfirmDialog
-          title={`Delete ${room.name}?`}
-          body="The class and its seats are deleted. This cannot be undone — archive it instead to keep its history."
-          confirmLabel="Delete"
+          title={`${room.name} o'chirilsinmi?`}
+          body="Guruh va undagi o'rinlar o'chiriladi. Buni ortga qaytarib bo'lmaydi — tarixini saqlash uchun uni arxivlang."
+          confirmLabel="O'chirish"
+          cancelLabel="Bekor qilish"
           danger
           busy={busy}
           onCancel={() => (busy ? undefined : setConfirmDelete(false))}

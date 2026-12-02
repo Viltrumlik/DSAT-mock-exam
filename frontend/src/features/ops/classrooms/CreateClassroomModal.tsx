@@ -5,6 +5,7 @@ import { classesApi } from "@/lib/api";
 import { levelsForSubject, levelLabel } from "@/lib/levels";
 import { useBranches, useRegions } from "@/features/org/orgHooks";
 import { Alert, Button, Checkbox, Field, Input, Modal, Select } from "@/components/ui";
+import { uzCount } from "@/features/console/ui";
 import { serverReason } from "./classroomsApi";
 
 /**
@@ -95,10 +96,10 @@ export function CreateClassroomModal({
   const hasAnyBranch = (branches.data ?? []).some((b) => b.is_active);
 
   async function submit() {
-    if (!form.name.trim()) return setError("Give the classroom a name.");
-    if (!form.level) return setError("Choose a level for the classroom.");
+    if (!form.name.trim()) return setError("Guruh nomini kiriting.");
+    if (!form.level) return setError("Guruh darajasini tanlang.");
     // Required only once the school has a branch: a school without regions is not blocked.
-    if (hasAnyBranch && !form.branchId) return setError("Choose the region and branch this class meets at.");
+    if (hasAnyBranch && !form.branchId) return setError("Guruh o'tadigan hudud va filialni tanlang.");
     setBusy(true);
     setError(null);
     try {
@@ -115,7 +116,7 @@ export function CreateClassroomModal({
         support_teacher_ids: form.supportIds.length ? form.supportIds : undefined,
         branch: form.branchId ? Number(form.branchId) : undefined,
       });
-      const assigned = form.teacherId ? " Teacher assigned and added to the classroom." : "";
+      const assigned = form.teacherId ? " O'qituvchi biriktirildi va guruhga qo'shildi." : "";
       // What the SERVER accepted: an id whose role or subject does not hold is skipped.
       const supportCount = (made?.support_teacher_ids ?? []).length;
       const wanted = form.supportIds.length;
@@ -123,12 +124,12 @@ export function CreateClassroomModal({
         wanted === 0
           ? ""
           : supportCount === wanted
-            ? ` ${supportCount} support teacher${supportCount === 1 ? "" : "s"} assigned.`
-            : ` ${supportCount} of ${wanted} support teachers assigned — the rest don’t cover this subject.`;
+            ? ` ${uzCount(supportCount, "yordamchi o'qituvchi")} biriktirildi.`
+            : ` ${wanted} ta yordamchi o'qituvchidan ${supportCount} tasi biriktirildi — qolganlari bu fanni o'qitmaydi.`;
       const id = typeof made?.id === "number" ? made.id : null;
-      onCreated(id, `Classroom “${form.name.trim()}” created.${assigned}${support}`);
+      onCreated(id, `“${form.name.trim()}” guruhi yaratildi.${assigned}${support}`);
     } catch (e: unknown) {
-      setError(serverReason(e, "Could not create the classroom."));
+      setError(serverReason(e, "Guruh yaratilmadi."));
     } finally {
       setBusy(false);
     }
@@ -140,37 +141,37 @@ export function CreateClassroomModal({
     <Modal
       open
       onClose={onClose}
-      title="Add classroom"
-      description="Set up a classroom and assign its teacher. Teachers can’t create their own."
+      title="Yangi guruh"
+      description="Guruhni sozlang va o'qituvchisini biriktiring. O'qituvchilar guruhni o'zlari yarata olmaydi."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            Bekor qilish
           </Button>
           <Button
             loading={busy}
             disabled={!form.name.trim() || !form.level || (hasAnyBranch && !form.branchId)}
             onClick={() => void submit()}
           >
-            Create classroom
+            Guruh yaratish
           </Button>
         </>
       }
     >
       <div className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
-        <Field label="Class name" htmlFor="create-name" required>
+        <Field label="Guruh nomi" htmlFor="create-name" required>
           <Input
             id="create-name"
             required
             autoFocus
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder="SAT Math — Evening Group"
+            placeholder="SAT Math — kechki guruh"
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Subject" htmlFor="create-subject">
+          <Field label="Fan" htmlFor="create-subject">
             <Select
               id="create-subject"
               value={form.subject}
@@ -185,14 +186,14 @@ export function CreateClassroomModal({
               <option value="MATH">Math</option>
             </Select>
           </Field>
-          <Field label="Level" htmlFor="create-level" required>
+          <Field label="Daraja" htmlFor="create-level" required>
             <Select
               id="create-level"
               required
               value={form.level}
               onChange={(e) => setForm({ ...form, level: e.target.value })}
             >
-              <option value="">— Choose level —</option>
+              <option value="">— Darajani tanlang —</option>
               {levelsForSubject(form.subject).map((l) => (
                 <option key={l} value={l}>
                   {levelLabel(l)}
@@ -202,17 +203,17 @@ export function CreateClassroomModal({
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Lesson days" htmlFor="create-days">
+          <Field label="Dars kunlari" htmlFor="create-days">
             <Select
               id="create-days"
               value={form.lesson_days}
               onChange={(e) => setForm({ ...form, lesson_days: e.target.value as CreateForm["lesson_days"] })}
             >
-              <option value="ODD">Odd days</option>
-              <option value="EVEN">Even days</option>
+              <option value="ODD">Toq kunlar</option>
+              <option value="EVEN">Juft kunlar</option>
             </Select>
           </Field>
-          <Field label="Lesson time" htmlFor="create-time">
+          <Field label="Dars vaqti" htmlFor="create-time">
             <Input
               id="create-time"
               value={form.lesson_time}
@@ -220,22 +221,22 @@ export function CreateClassroomModal({
               placeholder="18:00"
             />
           </Field>
-          <Field label="Room" htmlFor="create-room">
+          <Field label="Xona" htmlFor="create-room">
             <Input
               id="create-room"
               value={form.room_number}
               onChange={(e) => setForm({ ...form, room_number: e.target.value })}
-              placeholder="Optional"
+              placeholder="Ixtiyoriy"
             />
           </Field>
-          <Field label="Monthly price (so'm)" htmlFor="create-price">
+          <Field label="Oylik narx (so'm)" htmlFor="create-price">
             <Input
               id="create-price"
               type="number"
               min={1}
               value={form.monthlyPrice}
               onChange={(e) => setForm({ ...form, monthlyPrice: e.target.value })}
-              placeholder="Optional"
+              placeholder="Ixtiyoriy"
             />
           </Field>
         </div>
@@ -243,13 +244,13 @@ export function CreateClassroomModal({
             when the school has a branch at all. */}
         {hasAnyBranch ? (
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Region" htmlFor="create-region" required>
+            <Field label="Hudud" htmlFor="create-region" required>
               <Select
                 id="create-region"
                 value={form.regionId}
                 onChange={(e) => setForm({ ...form, regionId: e.target.value, branchId: "" })}
               >
-                <option value="">— Choose region —</option>
+                <option value="">— Hududni tanlang —</option>
                 {(regions.data ?? []).map((r) => (
                   <option key={r.id} value={String(r.id)}>
                     {r.name}
@@ -258,12 +259,12 @@ export function CreateClassroomModal({
               </Select>
             </Field>
             <Field
-              label="Branch"
+              label="Filial"
               htmlFor="create-branch"
               required
               hint={
                 form.regionId && branchOptions.length === 0
-                  ? "This region has no branches yet — add one on the Branches page."
+                  ? "Bu hududda hali filial yo'q — uni Filiallar sahifasida qo'shing."
                   : undefined
               }
             >
@@ -273,7 +274,7 @@ export function CreateClassroomModal({
                 value={form.branchId}
                 onChange={(e) => setForm({ ...form, branchId: e.target.value })}
               >
-                <option value="">{form.regionId ? "— Choose branch —" : "— Pick a region first —"}</option>
+                <option value="">{form.regionId ? "— Filialni tanlang —" : "— Avval hududni tanlang —"}</option>
                 {branchOptions.map((b) => (
                   <option key={b.id} value={String(b.id)}>
                     {b.name}
@@ -284,13 +285,13 @@ export function CreateClassroomModal({
           </div>
         ) : null}
 
-        <Field label="Teacher" htmlFor="create-teacher">
+        <Field label="O'qituvchi" htmlFor="create-teacher">
           <Select
             id="create-teacher"
             value={form.teacherId}
             onChange={(e) => setForm({ ...form, teacherId: e.target.value })}
           >
-            <option value="">— Assign a teacher later —</option>
+            <option value="">{"— O'qituvchini keyinroq biriktirish —"}</option>
             {teachers.map((t) => (
               <option key={t.id} value={String(t.id)}>
                 {t.name} ({t.email})
@@ -299,17 +300,17 @@ export function CreateClassroomModal({
           </Select>
           {teachersFailed ? (
             <p role="status" className="mt-1 text-[12px] text-ms-fg-3">
-              Could not load the teachers. You can create the group and assign a teacher later.
+              {"O'qituvchilar yuklanmadi. Guruhni yaratib, o'qituvchini keyinroq biriktirishingiz mumkin."}
             </p>
           ) : null}
         </Field>
 
         <Field
-          label="Support teachers"
+          label="Yordamchi o'qituvchilar"
           hint={
             candidates.length === 0
-              ? "No support teacher covers this subject yet."
-              : "Optional. They can grade, take attendance and be booked by these students."
+              ? "Bu fan bo'yicha hali yordamchi o'qituvchi yo'q."
+              : "Ixtiyoriy. Ular baho qo'yadi, davomat oladi, bu talabalar esa ularga yozila oladi."
           }
         >
           {candidates.length === 0 ? null : (
@@ -334,9 +335,9 @@ export function CreateClassroomModal({
         </Field>
 
         <Field
-          label="Telegram group"
+          label="Telegram guruhi"
           htmlFor="create-telegram-chat"
-          hint="Optional, and the only way to attach a group. Add the bot to it as an administrator (invite + ban rights), send /chatid there, and paste the number here. Each student then gets their own single-use invite from the class page, and a frozen account is taken out automatically."
+          hint="Ixtiyoriy va guruhni ulashning yagona yo'li. Botni guruhga administrator qilib qo'shing (taklif qilish + chetlatish huquqlari), u yerda /chatid yuboring va raqamni shu yerga qo'ying. Shundan so'ng har bir talaba guruh sahifasidan o'zining bir martalik taklif havolasini oladi, muzlatilgan akkaunt esa avtomatik chiqariladi."
         >
           <Input
             id="create-telegram-chat"

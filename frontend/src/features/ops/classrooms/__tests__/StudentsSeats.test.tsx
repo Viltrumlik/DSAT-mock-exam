@@ -113,7 +113,7 @@ function setValue(el: HTMLInputElement | HTMLSelectElement, value: string) {
 
 const dateInput = () => dialog()!.querySelector('input[type="date"]') as HTMLInputElement;
 const menu = () => document.body.querySelector('[role="menu"]') as HTMLElement | null;
-const more = (name: string) => rowOf(name).querySelector(`button[aria-label="More actions for ${name}"]`) as HTMLButtonElement | null;
+const more = (name: string) => rowOf(name).querySelector(`button[aria-label="${name}: boshqa amallar"]`) as HTMLButtonElement | null;
 
 async function click(el: HTMLElement | undefined) {
   await act(async () => {
@@ -161,9 +161,9 @@ describe("while lc-up runs", () => {
   it("a class that follows it offers none of this", async () => {
     route();
     await mount({ ...ROOM, seats_open: false, lcup: { managed: true, group_name: "G1", status: "confirmed", locked_fields: [] } });
-    expect(host.textContent).toContain("Students come from lc-up");
-    expect(button(host, "New student")).toBeUndefined();
-    for (const label of ["Activate", "Freeze", "Return", "Move", "Leave", "Fix date"]) {
+    expect(host.textContent).toContain("Talabalar lc-up'dan keladi");
+    expect(button(host, "Yangi talaba")).toBeUndefined();
+    for (const label of ["Faollashtirish", "Muzlatish", "Muzdan chiqarish", "Ko'chirish", "Guruhdan chiqarish", "Sanani tuzatish"]) {
       expect(button(host, label)).toBeUndefined();
     }
   });
@@ -171,16 +171,16 @@ describe("while lc-up runs", () => {
   it("any other class keeps the old add and remove, with no money", async () => {
     route();
     await mount({ ...ROOM, seats_open: false });
-    expect(button(host, "New student")).toBeUndefined();
-    expect(button(rowOf("Vali Active"), "Remove")).toBeDefined();
-    expect(button(rowOf("Vali Active"), "Freeze")).toBeUndefined();
+    expect(button(host, "Yangi talaba")).toBeUndefined();
+    expect(button(rowOf("Vali Active"), "Olib tashlash")).toBeDefined();
+    expect(button(rowOf("Vali Active"), "Muzlatish")).toBeUndefined();
   });
 
   it("still shows the badges", async () => {
     route();
     await mount({ ...ROOM, seats_open: false });
     expect(rowOf("Ali Demo").textContent).toContain("DEMO");
-    expect(rowOf("Sara Frozen").textContent).toContain("Frozen");
+    expect(rowOf("Sara Frozen").textContent).toContain("Muzlatilgan");
   });
 });
 
@@ -201,7 +201,7 @@ describe("the Demo block", () => {
     expect(paying.textContent).toContain("Sara Frozen");
     expect(paying.textContent).not.toContain("Ali Demo");
     expect(paying.compareDocumentPosition(demo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(Array.from(demo.querySelectorAll("th")).map((th) => th.textContent?.trim())).toEqual(["Name", "Added on", "Lessons attended", ""]);
+    expect(Array.from(demo.querySelectorAll("th")).map((th) => th.textContent?.trim())).toEqual(["Ism", "Qo'shilgan sana", "Kelgan darslar", ""]);
   });
 
   it("shows the day added, the lessons attended, the DEMO badge and Activate / Remove", async () => {
@@ -209,17 +209,17 @@ describe("the Demo block", () => {
     await mount();
     const demo = rowOf("Ali Demo");
     expect(demo.textContent).toContain("DEMO");
-    expect(demo.textContent).toMatch(/Oct\s+12/);
+    expect(demo.textContent).toContain("12-oktabr");
     expect(demo.querySelectorAll("td")[2].textContent).toBe("1");
-    expect(buttonsIn(demo).filter(Boolean).slice(0, 2)).toEqual(["Activate", "Remove"]);
+    expect(buttonsIn(demo).filter(Boolean).slice(0, 2)).toEqual(["Faollashtirish", "Olib tashlash"]);
   });
 
   it("asks to remove with Remove, not Leave", async () => {
     route();
     await mount();
-    await click(button(rowOf("Ali Demo"), "Remove"));
-    expect(dialog()!.textContent).toContain("Remove Ali Demo from this group?");
-    expect(button(dialog()!, "Remove")).toBeDefined();
+    await click(button(rowOf("Ali Demo"), "Olib tashlash"));
+    expect(dialog()!.textContent).toContain("Ali Demo bu guruhdan olib tashlansinmi?");
+    expect(button(dialog()!, "Olib tashlash")).toBeDefined();
   });
 
   it("is not drawn when nobody is on a demo", async () => {
@@ -232,7 +232,7 @@ describe("the Demo block", () => {
     route();
     await mount({ ...ROOM, seats_open: false });
     expect(blockHeading()!.textContent).toBe("Demo (1)");
-    expect(button(rowOf("Ali Demo"), "Remove")).toBeDefined();
+    expect(button(rowOf("Ali Demo"), "Olib tashlash")).toBeDefined();
   });
 });
 
@@ -240,15 +240,15 @@ describe("once lc-up is off", () => {
   it("offers on each row the actions that fit its seat", async () => {
     route();
     await mount();
-    expect(await offered("Ali Demo")).toEqual(["Activate", "Remove", "Move", "Fix date"]);
-    expect(await offered("Vali Active")).toEqual(["Freeze", "Move", "Leave", "Fix date"]);
-    expect(await offered("Sara Frozen")).toEqual(["Return", "Leave", "Fix date"]);
+    expect(await offered("Ali Demo")).toEqual(["Faollashtirish", "Olib tashlash", "Ko'chirish", "Sanani tuzatish"]);
+    expect(await offered("Vali Active")).toEqual(["Muzlatish", "Ko'chirish", "Guruhdan chiqarish", "Sanani tuzatish"]);
+    expect(await offered("Sara Frozen")).toEqual(["Muzdan chiqarish", "Guruhdan chiqarish", "Sanani tuzatish"]);
   });
 
   it("keeps one action on the row, and the rest out of the table that would cut them off", async () => {
     route();
     await mount();
-    expect(buttonsIn(rowOf("Vali Active")).filter(Boolean)).toEqual(["Freeze"]);
+    expect(buttonsIn(rowOf("Vali Active")).filter(Boolean)).toEqual(["Muzlatish"]);
     await click(more("Vali Active")!);
     expect(menu()).not.toBeNull();
     expect(host.contains(menu())).toBe(false);
@@ -257,9 +257,9 @@ describe("once lc-up is off", () => {
   it("closes the menu once an action in it is chosen", async () => {
     route();
     await mount();
-    await choose("Vali Active", "Leave");
+    await choose("Vali Active", "Guruhdan chiqarish");
     expect(menu()).toBeNull();
-    expect(dialog()!.textContent).toContain("Vali Active leaves this group?");
+    expect(dialog()!.textContent).toContain("Vali Active bu guruhdan chiqarilsinmi?");
   });
 
   it("names the student in full for when the row cuts the name short", async () => {
@@ -272,10 +272,10 @@ describe("once lc-up is off", () => {
     route();
     post.mockResolvedValue({ data: {} });
     await mount();
-    await click(button(rowOf("Vali Active"), "Freeze"));
-    expect(dialog()!.textContent).toContain("Freeze Vali Active?");
+    await click(button(rowOf("Vali Active"), "Muzlatish"));
+    expect(dialog()!.textContent).toContain("Vali Active muzlatilsinmi?");
     expect(dateInput().value).toBe(todayIso());
-    await click(button(dialog()!, "Freeze"));
+    await click(button(dialog()!, "Muzlatish"));
     expect(post).toHaveBeenCalledWith("/classes/admin/classrooms/45/seats/2/freeze/", { date: todayIso() });
     expect(dialog()).toBeNull();
     expect(onChanged).toHaveBeenCalled();
@@ -284,36 +284,36 @@ describe("once lc-up is off", () => {
   it("Activate says the first month is charged whole, then each lesson, when billing is per lesson", async () => {
     route({ perLesson: true });
     await mount();
-    await click(button(rowOf("Ali Demo"), "Activate"));
+    await click(button(rowOf("Ali Demo"), "Faollashtirish"));
     await settle();
     const text = dialog()!.textContent ?? "";
-    expect(text).toContain("the first month is charged in full");
+    expect(text).toContain("birinchi oy to'liq hisoblanadi");
     expect(text).toContain("500 000 so'm");
-    expect(text).toContain("each lesson day is charged");
-    expect(text).not.toContain("lessons left this month");
+    expect(text).toContain("har bir dars kuni hisoblanadi");
+    expect(text).not.toContain("oyning qolgan darslari");
   });
 
   it("Activate keeps the monthly wording when billing is monthly", async () => {
     route({ perLesson: false });
     await mount();
-    await click(button(rowOf("Ali Demo"), "Activate"));
+    await click(button(rowOf("Ali Demo"), "Faollashtirish"));
     await settle();
-    expect(dialog()!.textContent).toContain("they pay for the lessons left this month, and the whole month after that");
+    expect(dialog()!.textContent).toContain("u shu oyning qolgan darslari va undan keyingi butun oy uchun to'laydi");
   });
 
   it("sends the date the admin chose", async () => {
     route();
     post.mockResolvedValue({ data: {} });
     await mount();
-    await click(button(rowOf("Ali Demo"), "Activate"));
+    await click(button(rowOf("Ali Demo"), "Faollashtirish"));
     setValue(dateInput(), "2026-10-21");
-    await click(button(dialog()!, "Activate"));
+    await click(button(dialog()!, "Faollashtirish"));
     expect(post).toHaveBeenCalledWith("/classes/admin/classrooms/45/seats/1/activate/", { date: "2026-10-21" });
   });
 
   it.each([
-    ["Return", "Sara Frozen", "return", 3],
-    ["Leave", "Vali Active", "leave", 2],
+    ["Muzdan chiqarish", "Sara Frozen", "return", 3],
+    ["Guruhdan chiqarish", "Vali Active", "leave", 2],
   ])("%s goes to its own endpoint", async (label, name, action, id) => {
     route();
     post.mockResolvedValue({ data: {} });
@@ -326,42 +326,42 @@ describe("once lc-up is off", () => {
   it("speaks of money when a paying seat leaves", async () => {
     route();
     await mount();
-    await choose("Vali Active", "Leave");
-    expect(dialog()!.textContent).toContain("goes back to their balance");
+    await choose("Vali Active", "Guruhdan chiqarish");
+    expect(dialog()!.textContent).toContain("qolgani balansiga qaytadi");
   });
 
-  it.each(["Remove", "Fix date"])("speaks of no money when a demo seat chooses %s", async (label) => {
+  it.each(["Olib tashlash", "Sanani tuzatish"])("speaks of no money when a demo seat chooses %s", async (label) => {
     route();
     await mount();
     await choose("Ali Demo", label);
-    expect(dialog()!.textContent).toContain("A demo costs nothing");
-    expect(dialog()!.textContent).not.toContain("balance");
-    expect(dialog()!.textContent).not.toContain("voided");
+    expect(dialog()!.textContent).toContain("Demo bepul");
+    expect(dialog()!.textContent).not.toContain("balans");
+    expect(dialog()!.textContent).not.toContain("bekor qilinib");
   });
 
   it("starts Fix date from the date being fixed", async () => {
     route();
     post.mockResolvedValue({ data: {} });
     await mount();
-    await choose("Vali Active", "Fix date");
+    await choose("Vali Active", "Sanani tuzatish");
     expect(dateInput().value).toBe("2026-10-12");
     setValue(dateInput(), "2026-10-14");
-    await click(button(dialog()!, "Fix date"));
+    await click(button(dialog()!, "Sanani tuzatish"));
     expect(post).toHaveBeenCalledWith("/classes/admin/classrooms/45/seats/2/fix-date/", { date: "2026-10-14" });
   });
 
   it("starts a frozen seat's Fix date from the day it froze", async () => {
     route();
     await mount();
-    await choose("Sara Frozen", "Fix date");
+    await choose("Sara Frozen", "Sanani tuzatish");
     expect(dateInput().value).toBe("2026-10-20");
-    expect(dialog()!.textContent).toContain("Frozen from");
+    expect(dialog()!.textContent).toContain("Muzlatilgan sana");
   });
 
   it("starts from today when nothing says when it froze", async () => {
     route({ roster: { students: [{ ...row(3, "Sara Frozen", "frozen"), seat_frozen_on: null }], left: [] } });
     await mount();
-    await choose("Sara Frozen", "Fix date");
+    await choose("Sara Frozen", "Sanani tuzatish");
     expect(dateInput().value).toBe(todayIso());
   });
 
@@ -369,8 +369,8 @@ describe("once lc-up is off", () => {
     route();
     post.mockRejectedValue({ response: { data: { detail: "Junior G1 has no monthly price." } } });
     await mount();
-    await click(button(rowOf("Ali Demo"), "Activate"));
-    await click(button(dialog()!, "Activate"));
+    await click(button(rowOf("Ali Demo"), "Faollashtirish"));
+    await click(button(dialog()!, "Faollashtirish"));
     expect(dialog()!.textContent).toContain("Junior G1 has no monthly price.");
     expect(onChanged).not.toHaveBeenCalled();
   });
@@ -379,21 +379,21 @@ describe("once lc-up is off", () => {
     route();
     post.mockResolvedValue({ data: {} });
     await mount();
-    await choose("Vali Active", "Move");
+    await choose("Vali Active", "Ko'chirish");
     const select = dialog()!.querySelector("select") as HTMLSelectElement;
-    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["— Choose a group —", "Middle G2"]);
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["— Guruhni tanlang —", "Middle G2"]);
     setValue(select, "46");
-    await click(button(dialog()!, "Move"));
+    await click(button(dialog()!, "Ko'chirish"));
     expect(post).toHaveBeenCalledWith("/classes/admin/classrooms/45/seats/2/move/", { date: todayIso(), to_classroom: 46 });
   });
 
   it("says so with a retry when the groups cannot be read", async () => {
     route({ rooms: false });
     await mount();
-    await choose("Vali Active", "Move");
-    expect(dialog()!.textContent).toContain("Could not load the groups.");
+    await choose("Vali Active", "Ko'chirish");
+    expect(dialog()!.textContent).toContain("Guruhlar yuklanmadi.");
     route();
-    await click(button(dialog()!, "Retry"));
+    await click(button(dialog()!, "Qayta urinish"));
     expect(dialog()!.querySelector("select")).not.toBeNull();
   });
 
@@ -401,14 +401,14 @@ describe("once lc-up is off", () => {
     route();
     post.mockResolvedValue({ data: {} });
     await mount();
-    setValue(host.querySelector('input[placeholder^="Search"]') as HTMLInputElement, "fr");
+    setValue(host.querySelector('input[placeholder^="Ism, login"]') as HTMLInputElement, "fr");
     await settle();
-    await click(button(host, "Add"));
+    await click(button(host, "Qo'shish"));
     const status = dialog()!.querySelector("select") as HTMLSelectElement;
     expect(status.value).toBe("trial");
     setValue(status, "active");
     setValue(dateInput(), "2026-10-21");
-    await click(button(dialog()!, "Add to group"));
+    await click(button(dialog()!, "Guruhga qo'shish"));
     expect(post).toHaveBeenCalledWith("/classes/admin/classrooms/45/seats/", { user_id: 9, status: "active", date: "2026-10-21" });
     expect(classes.addMember).not.toHaveBeenCalled();
   });
@@ -416,7 +416,7 @@ describe("once lc-up is off", () => {
   it("finds someone coming back among the public accounts too", async () => {
     route();
     await mount();
-    setValue(host.querySelector('input[placeholder^="Search"]') as HTMLInputElement, "ba");
+    setValue(host.querySelector('input[placeholder^="Ism, login"]') as HTMLInputElement, "ba");
     await settle();
     expect(host.textContent).toContain("Back Again");
   });
@@ -426,17 +426,17 @@ describe("once lc-up is off", () => {
     post.mockResolvedValue({ data: {} });
     await mount();
     expect(host.textContent).toContain("Olim Left");
-    await click(button(rowOf("Olim Left"), "Fix date"));
+    await click(button(rowOf("Olim Left"), "Sanani tuzatish"));
     expect(dateInput().value).toBe("2026-10-05");
     setValue(dateInput(), "2026-10-07");
-    await click(button(dialog()!, "Fix date"));
+    await click(button(dialog()!, "Sanani tuzatish"));
     expect(post).toHaveBeenCalledWith("/classes/admin/classrooms/45/seats/4/fix-date/", { date: "2026-10-07" });
   });
 });
 
 describe("a new student", () => {
   async function fill() {
-    await click(button(host, "New student"));
+    await click(button(host, "Yangi talaba"));
     const by = (id: string) => dialog()!.querySelector(`#${id}`) as HTMLInputElement;
     setValue(by("new-student-name"), "Karimova Malika");
     setValue(by("new-student-phone"), "90 555 00 11");
@@ -449,11 +449,11 @@ describe("a new student", () => {
   it("marks the fields the server refuses blank", async () => {
     route();
     await mount();
-    await click(button(host, "New student"));
+    await click(button(host, "Yangi talaba"));
     const label = (id: string) => dialog()!.querySelector(`label[for="${id}"]`)!.textContent;
-    expect(label("new-student-name")).toBe("Full name*");
-    expect(label("new-student-phone")).toBe("Phone*");
-    expect(label("new-student-parent")).toBe("Parent's name");
+    expect(label("new-student-name")).toBe("F.I.Sh.*");
+    expect(label("new-student-phone")).toBe("Telefon*");
+    expect(label("new-student-parent")).toBe("Ota-onaning ismi");
     const field = (id: string) => dialog()!.querySelector(`#${id}`) as HTMLInputElement;
     expect([field("new-student-name").required, field("new-student-phone").required, field("new-student-parent").required]).toEqual([true, true, false]);
   });
@@ -463,7 +463,7 @@ describe("a new student", () => {
     post.mockResolvedValue({ data: { login: { phone: "998905550011", code: "0011" } } });
     await mount();
     await fill();
-    await click(button(dialog()!, "Create student"));
+    await click(button(dialog()!, "Talaba yaratish"));
     expect(post).toHaveBeenCalledWith("/classes/admin/classrooms/45/seats/new-student/", {
       full_name: "Karimova Malika", phone: "90 555 00 11", parent_name: "Karim", parent_phone: "90 777 77 77",
       status: "active", date: "2026-10-21",
@@ -487,11 +487,11 @@ describe("a new student", () => {
     post.mockResolvedValueOnce({ data: {} });
     await mount();
     await fill();
-    await click(button(dialog()!, "Create student"));
+    await click(button(dialog()!, "Talaba yaratish"));
     expect(dialog()!.textContent).toContain("type a different phone for a sibling");
     expect(dialog()!.textContent).toContain("Middle G2");
     expect(dialog()!.querySelector('a[href="/ops/students/12"]')).not.toBeNull();
-    await click(button(dialog()!, "Add Sara Karimova to this group"));
+    await click(button(dialog()!, "Bu guruhga qo'shish: Sara Karimova"));
     expect(post).toHaveBeenLastCalledWith("/classes/admin/classrooms/45/seats/", { user_id: 12, status: "active", date: "2026-10-21" });
     expect(dialog()).toBeNull();
   });
@@ -506,9 +506,9 @@ describe("a new student", () => {
     });
     await mount();
     await fill();
-    await click(button(dialog()!, "Create student"));
+    await click(button(dialog()!, "Talaba yaratish"));
     expect(dialog()!.textContent).toContain("Type a different phone.");
-    expect(button(dialog()!, "Add Pub to this group")).toBeUndefined();
+    expect(button(dialog()!, "Bu guruhga qo'shish: Pub")).toBeUndefined();
   });
 
   it("shows any other refusal in words", async () => {
@@ -516,7 +516,7 @@ describe("a new student", () => {
     post.mockRejectedValue({ response: { status: 400, data: { detail: "That is not an Uzbek phone number." } } });
     await mount();
     await fill();
-    await click(button(dialog()!, "Create student"));
+    await click(button(dialog()!, "Talaba yaratish"));
     expect(dialog()!.textContent).toContain("That is not an Uzbek phone number.");
   });
 });
@@ -538,9 +538,9 @@ describe("a failed read", () => {
       url === "/users/admin/people/" ? Promise.reject(new Error("down")) : Promise.resolve({ data: ROSTER }),
     );
     await mount();
-    setValue(host.querySelector('input[placeholder^="Search"]') as HTMLInputElement, "fr");
+    setValue(host.querySelector('input[placeholder^="Ism, login"]') as HTMLInputElement, "fr");
     await settle();
-    expect(host.textContent).toContain("Could not search.");
-    expect(button(host, "Retry")).toBeDefined();
+    expect(host.textContent).toContain("Qidiruv bajarilmadi.");
+    expect(button(host, "Qayta urinish")).toBeDefined();
   });
 });

@@ -71,17 +71,17 @@ describe("RoomTimeline", () => {
   it("draws a row per room, No room last, and each card across its hours with its state", () => {
     act(() => root.render(<RoomTimeline lessons={TODAY.lessons} isToday />));
     const rooms = [...host.querySelectorAll("ul[aria-label]")].map((u) => u.getAttribute("aria-label"));
-    expect(rooms).toEqual(["Room 301", "Room 302", "No room"]);
+    expect(rooms).toEqual(["301-xona", "302-xona", "Xonasiz"]);
     const c = cards();
     expect(c["5"].dataset.state).toBe("now");
-    expect(c["5"].textContent).toContain("In progress");
+    expect(c["5"].textContent).toContain("Davom etmoqda");
     expect(c["5"].textContent).toContain("14:00–16:00");
-    expect(c["5"].textContent).toContain("12 st.");
+    expect(c["5"].textContent).toContain("12 talaba");
     expect(c["5"].getAttribute("href")).toBe("/ops/classrooms/5");
     expect(c["6"].dataset.state).toBe("not_marked");
     expect(c["6"].getAttribute("href")).toBe("/ops/classrooms/6?tab=attendance");
-    expect(c["7"].textContent).toContain("No teacher");
-    expect(c["7"].textContent).toContain("Next");
+    expect(c["7"].textContent).toContain("O'qituvchi yo'q");
+    expect(c["7"].textContent).toContain("Keyingi");
     // The 11:00 lesson widens the axis to 11:00–20:00 (540 minutes); 14:00 is 180 minutes in.
     expect(parseFloat(c["5"].style.left.replace("calc(", ""))).toBeCloseTo((180 / 540) * 100, 3);
     expect(host.textContent).toContain("11:00");
@@ -143,48 +143,48 @@ describe("TimetableView", () => {
   it("opens on today, with the untimed lesson named under the grid", async () => {
     await renderView();
     expect(get).toHaveBeenCalledWith("/classes/admin/lessons/today/");
-    expect(tab("Today")?.getAttribute("aria-selected")).toBe("true");
-    expect(radio("Odd days")?.getAttribute("aria-checked")).toBe("true");
-    expect(host.textContent).toContain("No time set:");
+    expect(tab("Bugun")?.getAttribute("aria-selected")).toBe("true");
+    expect(radio("Toq kunlar")?.getAttribute("aria-checked")).toBe("true");
+    expect(host.textContent).toContain("Vaqti belgilanmagan:");
     expect(host.querySelector('a[href="/ops/classrooms/9"]')?.textContent).toBe("Night class");
-    expect(host.textContent).toContain("Red line = now. Colour = course. A card opens its group");
+    expect(host.textContent).toContain("Qizil chiziq — hozirgi vaqt. Rang — kurs. Karta o'z guruhini ochadi");
   });
 
   it("asks for another day by its date, and Even days jumps to the soonest even day", async () => {
     await renderView();
-    await click(tab("Mon"));
+    await click(tab("Du"));
     expect(get).toHaveBeenLastCalledWith("/classes/admin/lessons/today/", { params: { date: "2026-11-23" } });
     expect(host.querySelector("[data-now-label]")).toBeNull();
     expect(cards()["7"].dataset.state).toBe("next");
-    await click(radio("Even days"));
+    await click(radio("Juft kunlar"));
     expect(get).toHaveBeenLastCalledWith("/classes/admin/lessons/today/", { params: { date: "2026-11-19" } });
-    expect(tab("Thu")?.getAttribute("aria-selected")).toBe("true");
+    expect(tab("Pa")?.getAttribute("aria-selected")).toBe("true");
   });
 
   it("says a Sunday has no lessons, and why", async () => {
     await renderView();
-    await click(tab("Sun"));
-    expect(host.textContent).toContain("No lessons on Sundays.");
-    expect(host.textContent).toContain("odd days (Mon, Wed, Fri) or even days (Tue, Thu, Sat)");
+    await click(tab("Ya"));
+    expect(host.textContent).toContain("Yakshanba kunlari dars bo'lmaydi.");
+    expect(host.textContent).toContain("toq kunlarda (Du, Ch, Ju) yoki juft kunlarda (Se, Pa, Sh)");
   });
 
   it("shows each room's usage on demand", async () => {
     await renderView();
-    const usage = [...host.querySelectorAll("button")].find((b) => b.textContent === "Room usage")!;
+    const usage = [...host.querySelectorAll("button")].find((b) => b.textContent === "Xonalar bandligi")!;
     await click(usage);
     expect(usage.getAttribute("aria-pressed")).toBe("true");
     const rows = [...host.querySelectorAll("table tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
     expect(rows).toEqual([
-      ["Room 301", "2", "4 h", "44 %"],
-      ["Room 302", "1", "2 h", "22 %"],
-      ["No room", "1", "2 h", "22 %"],
+      ["301-xona", "2", "4 soat", "44 %"],
+      ["302-xona", "1", "2 soat", "22 %"],
+      ["Xonasiz", "1", "2 soat", "22 %"],
     ]);
   });
 
   it("says a failure failed — never an empty day", async () => {
     get.mockRejectedValue(new Error("down"));
     await renderView();
-    expect(host.textContent).toContain("Xatolik yuz berdi: the lessons of Wednesday, 18 November yuklanmadi.");
-    expect(host.textContent).not.toContain("No lessons");
+    expect(host.textContent).toContain("Xatolik yuz berdi: Chorshanba, 18-noyabr darslari yuklanmadi.");
+    expect(host.textContent).not.toContain("dars yo'q");
   });
 });

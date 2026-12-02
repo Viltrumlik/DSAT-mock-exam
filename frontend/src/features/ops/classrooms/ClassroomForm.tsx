@@ -33,7 +33,7 @@ function Field({ id, label, locked, children }: { id: string; label: string; loc
         {locked ? (
           <span className="inline-flex items-center gap-1 text-[13px] font-normal text-ms-fg-3">
             <Lock aria-hidden className="h-3 w-3" />
-            Set in lc-up
+            {"lc-up'da belgilanadi"}
           </span>
         ) : null}
       </label>
@@ -93,7 +93,7 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    if (!off("name") && !name.trim()) return setError("Give the classroom a name.");
+    if (!off("name") && !name.trim()) return setError("Guruh nomini kiriting.");
     setSaving(true);
     setError(null);
     try {
@@ -115,38 +115,37 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
       if (hours.trim()) payload.lesson_hours = Number(hours);
       for (const field of locked) delete payload[field];
       await classesApi.governanceUpdate(room.id, payload as Parameters<typeof classesApi.governanceUpdate>[1]);
-      push({ tone: "success", message: "Saved." });
+      push({ tone: "success", message: "Saqlandi." });
       onSaved();
     } catch (err: unknown) {
-      setError(serverReason(err, "Could not save the classroom."));
+      setError(serverReason(err, "Guruh saqlanmadi."));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Fieldset title="Details" icon={SquarePen} description="What the class is, when and where it meets">
+    <Fieldset title="Guruh ma'lumotlari" icon={SquarePen} description="Guruh nima, qachon va qayerda o'tadi">
       <form onSubmit={(e) => void save(e)} className="space-y-6" noValidate>
         {locked.size > 0 ? (
           <p className="flex items-start gap-2.5 rounded-ms-ctl border border-ms-info-line bg-ms-info-soft px-3.5 py-3 text-[14px] text-ms-info-fg">
             <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
             {/* The group's name is in the Summary beside this form; lc-up's names run long. */}
             <span>
-              This class follows its lc-up group. Its name, schedule, room, branch and price come from lc-up at every
-              sync — change them there.
+              {"Bu guruh lc-up'dagi guruhiga ergashadi. Nomi, jadvali, xonasi, filiali va narxi har sinxronlashda lc-up'dan keladi — ularni o'sha yerda o'zgartiring."}
             </span>
           </p>
         ) : null}
 
-        <Group title="Class">
+        <Group title="Guruh">
           <div className="sm:col-span-2">
-            <Field id={id("name")} label="Name" locked={off("name")}>
+            <Field id={id("name")} label="Nomi" locked={off("name")}>
               <input id={id("name")} value={name} disabled={off("name")} onChange={(e) => setName(e.target.value)} className={INPUT} />
             </Field>
           </div>
-          <Field id={id("level")} label="Level" locked={off("level")}>
+          <Field id={id("level")} label="Daraja" locked={off("level")}>
             <select id={id("level")} value={level} disabled={off("level")} onChange={(e) => setLevel(e.target.value)} className={INPUT}>
-              <option value="">— No level —</option>
+              <option value="">— Darajasiz —</option>
               {levels.map((l) => (
                 <option key={l} value={l}>
                   {levelLabel(l as never)}
@@ -155,18 +154,18 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
               {level && !levels.includes(level) ? <option value={level}>{level}</option> : null}
             </select>
           </Field>
-          <Field id={id("max")} label="Max students">
+          <Field id={id("max")} label="Eng ko'p talaba soni">
             <input
               id={id("max")}
               type="number"
               min={1}
               value={maxStudents}
               onChange={(e) => setMaxStudents(e.target.value)}
-              placeholder="No limit"
+              placeholder="Cheklanmagan"
               className={INPUT}
             />
           </Field>
-          <Field id={id("price")} label="Monthly price (so'm)" locked={off("monthly_price")}>
+          <Field id={id("price")} label="Oylik narx (so'm)" locked={off("monthly_price")}>
             <input
               id={id("price")}
               type="number"
@@ -174,23 +173,23 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
               value={price}
               disabled={off("monthly_price")}
               onChange={(e) => setPrice(e.target.value)}
-              placeholder="Not set"
+              placeholder="Belgilanmagan"
               className={INPUT}
             />
           </Field>
         </Group>
 
-        <Group title="Schedule">
-          <Field id={id("days")} label="Lesson days" locked={off("lesson_days")}>
+        <Group title="Jadval">
+          <Field id={id("days")} label="Dars kunlari" locked={off("lesson_days")}>
             <select id={id("days")} value={days} disabled={off("lesson_days")} onChange={(e) => setDays(e.target.value)} className={INPUT}>
-              <option value="ODD">Odd days</option>
-              <option value="EVEN">Even days</option>
+              <option value="ODD">Toq kunlar</option>
+              <option value="EVEN">Juft kunlar</option>
             </select>
           </Field>
-          <Field id={id("time")} label="Lesson time" locked={off("lesson_time")}>
+          <Field id={id("time")} label="Dars vaqti" locked={off("lesson_time")}>
             <input id={id("time")} value={time} disabled={off("lesson_time")} onChange={(e) => setTime(e.target.value)} placeholder="18:00" className={INPUT} />
           </Field>
-          <Field id={id("hours")} label="Lesson hours" locked={off("lesson_hours")}>
+          <Field id={id("hours")} label="Dars davomiyligi (soat)" locked={off("lesson_hours")}>
             <input
               id={id("hours")}
               type="number"
@@ -201,7 +200,7 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
               className={INPUT}
             />
           </Field>
-          <Field id={id("start")} label="Start date" locked={off("start_date")}>
+          <Field id={id("start")} label="Boshlanish sanasi" locked={off("start_date")}>
             <input
               id={id("start")}
               type="date"
@@ -213,8 +212,8 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
           </Field>
         </Group>
 
-        <Group title="Place">
-          <Field id={id("region")} label="Region" locked={off("branch")}>
+        <Group title="Joy">
+          <Field id={id("region")} label="Hudud" locked={off("branch")}>
             <select
               id={id("region")}
               value={regionId}
@@ -225,7 +224,7 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
               }}
               className={INPUT}
             >
-              <option value="">— Choose region —</option>
+              <option value="">— Hududni tanlang —</option>
               {(regions.data ?? []).map((r) => (
                 <option key={r.id} value={String(r.id)}>
                   {r.name}
@@ -233,7 +232,7 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
               ))}
             </select>
           </Field>
-          <Field id={id("branch")} label="Branch" locked={off("branch")}>
+          <Field id={id("branch")} label="Filial" locked={off("branch")}>
             <select
               id={id("branch")}
               value={branchId}
@@ -241,11 +240,11 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
               onChange={(e) => setBranchId(e.target.value)}
               className={INPUT}
             >
-              <option value="">— No branch —</option>
+              <option value="">— Filialsiz —</option>
               {branchOptions.map((b) => (
                 <option key={b.id} value={String(b.id)}>
                   {b.name}
-                  {b.is_active ? "" : " (closed)"}
+                  {b.is_active ? "" : " (yopilgan)"}
                 </option>
               ))}
               {/* Until the branch list loads, keep the class's own branch selectable by name. */}
@@ -254,20 +253,20 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
               ) : null}
             </select>
           </Field>
-          <Field id={id("room")} label="Room" locked={off("room_number")}>
+          <Field id={id("room")} label="Xona" locked={off("room_number")}>
             <input id={id("room")} value={roomNumber} disabled={off("room_number")} onChange={(e) => setRoomNumber(e.target.value)} className={INPUT} />
           </Field>
         </Group>
 
-        <Group title="Telegram and notes">
-          <Field id={id("chat")} label="Telegram chat id">
+        <Group title="Telegram va izoh">
+          <Field id={id("chat")} label="Telegram chat ID">
             <input id={id("chat")} value={chatId} onChange={(e) => setChatId(e.target.value)} placeholder="-1001234567890" className={INPUT} />
           </Field>
-          <Field id={id("url")} label="Telegram link">
+          <Field id={id("url")} label="Telegram havolasi">
             <input id={id("url")} value={groupUrl} onChange={(e) => setGroupUrl(e.target.value)} placeholder="https://t.me/…" className={INPUT} />
           </Field>
           <div className="sm:col-span-2">
-            <Field id={id("description")} label="Description">
+            <Field id={id("description")} label="Tavsif">
               <textarea
                 id={id("description")}
                 value={description}
@@ -292,7 +291,7 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
             disabled={saving}
             className={buttonClass({ variant: "primary" })}
           >
-            {saving ? "Saving…" : "Save"}
+            {saving ? "Saqlanmoqda…" : "Saqlash"}
           </button>
         </div>
       </form>

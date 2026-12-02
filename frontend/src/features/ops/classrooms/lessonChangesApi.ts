@@ -1,6 +1,7 @@
 "use client";
 
 import api from "@/lib/api";
+import { uzCount, uzMoney } from "@/features/console/ui";
 
 /**
  * A lesson day called off or moved, and a centre holiday (owner, 2026-11-25; `backend/classes/views_lesson_changes.py`).
@@ -82,23 +83,17 @@ export async function fetchLessonChanges(): Promise<LessonChangeList> {
   return (await api.get<LessonChangeList>("/classes/admin/lesson-changes/")).data;
 }
 
-/** "1 250 000" — whole so'm grouped by spaces, as the console writes money. */
-function grouped(amount: number): string {
-  return Math.round(amount).toLocaleString("en-US").replace(/,/g, " ");
-}
-
-/** The money line after a cancel or a holiday: "Given back to 3 students: 115 500 so'm". */
+/** The money line after a cancel or a holiday: "3 ta talabaga qaytarildi: 115 500 so'm". */
 export function givenBackLine(money: LessonMoney): string {
-  if (!money.voided) return "Nothing had been charged for it, so nothing is given back.";
-  const who = money.students === 1 ? "1 student" : `${money.students} students`;
-  return `Given back to ${who}: ${grouped(money.amount)} so'm`;
+  if (!money.voided) return "Bu kun uchun hech narsa hisoblanmagan, shuning uchun hech narsa qaytarilmaydi.";
+  return `${uzCount(money.students, "talaba")}ga qaytarildi: ${uzMoney(money.amount)}`;
 }
 
-/** What a change or an undo did to the balances in all: "Given back in all: 38 500 so'm", "Balances unchanged." */
+/** What a change or an undo did to the balances in all: "Jami qaytarildi: 38 500 so'm.", "Balanslar o'zgarmadi." */
 export function netLine(money: LessonMoney): string {
-  if (!money.voided && !money.charged) return "No money moved.";
+  if (!money.voided && !money.charged) return "Pul harakati bo'lmadi.";
   const net = money.amount - money.charged_amount;
-  if (net > 0) return `Given back in all: ${grouped(net)} so'm.`;
-  if (net < 0) return `Charged in all: ${grouped(-net)} so'm.`;
-  return "Balances unchanged.";
+  if (net > 0) return `Jami qaytarildi: ${uzMoney(net)}.`;
+  if (net < 0) return `Jami hisoblandi: ${uzMoney(-net)}.`;
+  return "Balanslar o'zgarmadi.";
 }
