@@ -162,7 +162,7 @@ class AudienceTests(Fixture):
                 self.resolve(audience="filter", audience_filter=raw)
             self.assertEqual(
                 (caught.exception.code, caught.exception.message),
-                ("audience", "Choose at least one subject, level, branch or day."),
+                ("audience", "Kamida bitta fan, daraja, filial yoki kunni tanlang."),
             )
 
     def test_filter_values_are_checked(self):
@@ -227,7 +227,7 @@ class AudienceTests(Fixture):
         recipients, skipped = campaigns.resolve(old, now=NOW)
         self.assertEqual(len(recipients), 1)
         self.assertEqual(skipped["excluded"], [])
-        self.assertEqual(campaigns.audience_label(old), "Group: Junior G21 | Math")
+        self.assertEqual(campaigns.audience_label(old), "Guruh: Junior G21 | Math")
 
     def test_labels(self):
         def label(**extra):
@@ -235,7 +235,7 @@ class AudienceTests(Fixture):
 
         self.learner(101, "a", room=self.room)
         self.seat(User.objects.get(username="a"), self.room2)
-        self.assertEqual(label(audience="group", audience_ids=[self.room.pk, self.room2.pk]), "2 groups")
+        self.assertEqual(label(audience="group", audience_ids=[self.room.pk, self.room2.pk]), "2 ta guruh")
         branch_room = self.classroom("Branch | Math", branch=self.chilonzor)
         self.seat(User.objects.get(username="a"), branch_room)
         self.assertEqual(
@@ -250,7 +250,7 @@ class AudienceTests(Fixture):
         campaign = self.create(audience="filter", audience_filter={"subjects": ["MATH"]})
         SmsCampaign.objects.filter(pk=campaign.pk).update(audience_filter={"branches": [99999], "subjects": ["MATH"]})
         campaign.refresh_from_db()
-        self.assertEqual(campaigns.audience_label(campaign), "Math · a deleted branch")
+        self.assertEqual(campaigns.audience_label(campaign), "Math · o'chirilgan filial")
 
     def test_an_audience_is_counted_before_any_template(self):
         malika = self.learner(101, "malika", phone="998901234567", room=self.room)
@@ -846,10 +846,10 @@ class AudienceLabelTests(Fixture):
         malika = self.learner(101, "malika")
         aziza = self.learner(102, "aziza", phone="998902222222")
         label = lambda audience, ids: campaigns.audience_label(SmsCampaign(audience=audience, audience_ids=ids))  # noqa: E731
-        self.assertEqual(label("debtors", []), "Debtors")
-        self.assertEqual(label("group", [self.room.pk]), "Group: Junior G21 | Math")
-        self.assertEqual(label("student", [malika.pk]), "Student: Malika Karimova")
-        self.assertEqual(label("student", [malika.pk, aziza.pk]), "2 students")
+        self.assertEqual(label("debtors", []), "Qarzdorlar")
+        self.assertEqual(label("group", [self.room.pk]), "Guruh: Junior G21 | Math")
+        self.assertEqual(label("student", [malika.pk]), "Talaba: Malika Karimova")
+        self.assertEqual(label("student", [malika.pk, aziza.pk]), "2 ta talaba")
 
 
 class ForbiddenWordTests(Fixture):

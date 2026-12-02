@@ -13,8 +13,8 @@ from .models import GroupLinkStatus, LcupAbsenceReason, LcupMembership
 #: What a closed register of a paired class says while lc-up is its source (owner, 2026-10-14:
 #: "lc-up ustun, biz faqat bo'shliqni to'ldiramiz").
 LOCKED_REASON = (
-    "Attendance for this class comes from lc-up once the lesson is over. "
-    "Correct it in lc-up — it reaches here within 15 minutes."
+    "Bu guruhning davomati dars tugagach lc-up'dan keladi. "
+    "Uni lc-up'da tuzating: o'zgarish 15 daqiqa ichida bu yerga yetadi."
 )
 
 
@@ -32,7 +32,7 @@ def pushes_to_lcup(classroom) -> bool:
 FROZEN = "frozen"
 
 #: Why a register offers no mark for such a student (owner, 2026-10-17: "Belgilab bo'lmaydi").
-FROZEN_REASON = "Frozen in lc-up. lc-up takes no attendance for them — unfreeze them in lc-up first."
+FROZEN_REASON = "lc-up'da muzlatilgan. lc-up ular uchun davomat olmaydi: avval lc-up'da muzdan chiqaring."
 
 
 def frozen_in_lcup(classroom) -> set[int]:

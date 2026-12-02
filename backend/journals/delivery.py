@@ -280,7 +280,7 @@ def release_homework(
     if session.homework_validation_reasons():
         raise DeliveryError(
             "incomplete",
-            "This session's homework is not ready: "
+            "Bu darsning uy vazifasi tayyor emas: "
             + "; ".join(session.homework_validation_reasons()),
         )
 

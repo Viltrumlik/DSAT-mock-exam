@@ -82,7 +82,7 @@ class JournalFilterTests(ApiFixture):
         self.assertEqual(self.ids(template=64942), [self.m1.pk])
         self.assertEqual(self.options("template"), {"#64942": 1, "#70000": 1})
         self.assertEqual(self.ids(campaign=self.campaign.pk), [self.m2.pk])
-        self.assertEqual(self.options("campaign"), {f"#{self.campaign.pk} · Debtors": 1})
+        self.assertEqual(self.options("campaign"), {f"#{self.campaign.pk} · Qarzdorlar": 1})
 
     def test_journal_template_label_uses_alias(self):
         EskizTemplate.objects.filter(eskiz_id=64942).update(alias="Debt reminder")
@@ -101,8 +101,8 @@ class JournalFilterTests(ApiFixture):
         S.objects.filter(pk=self.m2.pk).update(status=S.STATUS_FAILED, error="HTTP 400: Please, fill the balance")
         S.objects.filter(pk=self.m3.pk).update(status=S.STATUS_FAILED, error="eskiz unreachable: ConnectTimeout")
         body = self.get("messages/export/").content.decode("utf-8-sig")
-        self.assertIn("No balance on eskiz", body)
-        self.assertIn("eskiz not reached", body)
+        self.assertIn("eskizda balans yo'q", body)
+        self.assertIn("eskizga ulanib bo'lmadi", body)
 
     def test_from_to_are_inclusive_tashkent_days(self):
         self.assertEqual(self.ids(**{"from": "2026-11-01", "to": "2026-11-01"}), [self.m1.pk])
@@ -123,12 +123,12 @@ class JournalFilterTests(ApiFixture):
         m1, m2, m3 = rows[self.m1.pk], rows[self.m2.pk], rows[self.m3.pk]
         self.assertEqual(m1["operator"], "Beeline")
         self.assertEqual(m1["groups"], ["Junior G21 | Math", "Senior S1 | English"])
-        self.assertEqual(m1["source"], {"type": "debt_warning", "id": None, "label": "Debt warning"})
+        self.assertEqual(m1["source"], {"type": "debt_warning", "id": None, "label": "Qarz eslatmasi"})
         self.assertEqual(m1["template"], {"id": 64942, "label": "#64942"})
         self.assertEqual(m1["cost"], 170)
         self.assertIn("checked_at", m1)
         self.assertEqual(m2["groups"], ["Senior S1 | English"])
-        self.assertEqual(m2["source"], {"type": "campaign", "id": self.campaign.pk, "label": f"Campaign #{self.campaign.pk} · Debtors"})
+        self.assertEqual(m2["source"], {"type": "campaign", "id": self.campaign.pk, "label": f"Kampaniya #{self.campaign.pk} · Qarzdorlar"})
         self.assertEqual(m3["source"], {"type": "test", "id": None, "label": "Test"})
         self.assertEqual(m3["template"], {"id": None, "label": ""})
         self.assertEqual(m3["groups"], [])

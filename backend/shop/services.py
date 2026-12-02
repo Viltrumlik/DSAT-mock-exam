@@ -23,6 +23,17 @@ from rewards import strikes as strikes_service
 from .models import ShopItem, ShopOrder
 
 
+#: What the console reads when an order is no longer waiting (the model's labels stay English).
+_SETTLED_WORDS = {
+    ShopOrder.STATUS_FULFILLED: "topshirilgan",
+    ShopOrder.STATUS_CANCELLED: "bekor qilingan",
+}
+
+
+def _already(order) -> str:
+    return f"Bu buyurtma allaqachon {_SETTLED_WORDS.get(order.status, order.status.lower())}."
+
+
 def _reference(item) -> str:
     """What the wallet history will say. The ledger is the only record of what was bought."""
     return f"Shop: {item.name}"
@@ -72,9 +83,9 @@ def fulfil(order_id: int, *, actor, note: str = "") -> ShopOrder:
     """An administrator handed the thing over."""
     order = ShopOrder.objects.select_for_update().filter(pk=order_id).first()
     if order is None:
-        raise ValidationError("No such order.")
+        raise ValidationError("Bunday buyurtma yo'q.")
     if order.status != ShopOrder.STATUS_PENDING:
-        raise ValidationError(f"That order is already {order.get_status_display().lower()}.")
+        raise ValidationError(_already(order))
 
     order.status = ShopOrder.STATUS_FULFILLED
     order.settled_at = timezone.now()
@@ -115,9 +126,9 @@ def cancel(order_id: int, *, actor, note: str = "") -> ShopOrder:
     """
     order = ShopOrder.objects.select_for_update().filter(pk=order_id).first()
     if order is None:
-        raise ValidationError("No such order.")
+        raise ValidationError("Bunday buyurtma yo'q.")
     if order.status != ShopOrder.STATUS_PENDING:
-        raise ValidationError(f"That order is already {order.get_status_display().lower()}.")
+        raise ValidationError(_already(order))
 
     reason = f"Refund: {order.item_name}"
     refunded = True
@@ -136,7 +147,7 @@ def cancel(order_id: int, *, actor, note: str = "") -> ShopOrder:
     order.settled_at = timezone.now()
     order.settled_by = actor
     order.note = note or (
-        "" if refunded else "Strikes could not be refunded — the streak had already reset."
+        "" if refunded else "Strike qaytarilmadi: seriya allaqachon uzilgan edi."
     )
     order.save(update_fields=["status", "settled_at", "settled_by", "note"])
     return order

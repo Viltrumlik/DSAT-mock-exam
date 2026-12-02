@@ -43,10 +43,20 @@ _STATUS = {
     "frozen_debt": Q(is_frozen=True, frozen_reason=A.FROZEN_LCUP_DEBT),
     "frozen_admin": Q(is_frozen=True) & ~Q(frozen_reason=A.FROZEN_LCUP_DEBT),
 }
-_STATUS_LABELS = (("active", "Active"), ("frozen_debt", "Frozen — unpaid"), ("frozen_admin", "Frozen — by admin"))
+_STATUS_LABELS = (("active", "Faol"), ("frozen_debt", "Muzlatilgan: to'lanmagan"), ("frozen_admin", "Muzlatilgan: admin tomonidan"))
 _STAFF_STATUS = {"active": Q(is_frozen=False), "frozen": Q(is_frozen=True)}
-_ROLE_LABELS = dict(C.ROLE_CHOICES)
-_SUBJECT_LABELS = {"math": "Math", "english": "English", "both": "Both"}
+#: The console's words for a role (``C.ROLE_CHOICES`` keeps its English labels: a migration records them).
+_ROLE_LABELS = {
+    **dict(C.ROLE_CHOICES),
+    C.ROLE_STUDENT: "Talaba",
+    C.ROLE_PUBLIC_STUDENT: "Ommaviy foydalanuvchi",
+    C.ROLE_TEACHER: "O'qituvchi",
+    C.ROLE_SUPPORT_TEACHER: "Yordamchi o'qituvchi",
+    C.ROLE_ACCOUNTANT: "Buxgalter",
+    C.ROLE_ADMIN: "Administrator",
+    C.ROLE_SUPER_ADMIN: "Ega",
+}
+_SUBJECT_LABELS = {"math": "Math", "english": "English", "both": "Ikkalasi"}
 
 
 def _seat_q():
@@ -153,12 +163,12 @@ def _show_q(value):
     return None
 
 
-_SHOW_LABELS = (("owes", "Owe money"), ("trial", "Demo"), ("frozen", "Frozen"), ("nogroup", "No group"))
+_SHOW_LABELS = (("owes", "Qarzi bor"), ("trial", "Demo"), ("frozen", "Muzlatilgan"), ("nogroup", "Guruhsiz"))
 
 _SHOW = (
-    "Show",
+    "Ko'rsatish",
     # "all" counts the list with every OTHER filter applied — the chip bar's "All". Asking for it filters nothing.
-    lambda qs: [("all", "All", qs.count())] + [(v, label, qs.filter(_show_q(v)).count()) for v, label in _SHOW_LABELS],
+    lambda qs: [("all", "Barchasi", qs.count())] + [(v, label, qs.filter(_show_q(v)).count()) for v, label in _SHOW_LABELS],
     _show_q,
 )
 
@@ -218,8 +228,8 @@ def _phone_filters(qs, params):
 
 
 _SAME_NAME = (
-    "Duplicates",
-    lambda qs: [("yes", "Same name", qs.filter(pk__in=_same_name_ids()).count())],
+    "Takrorlar",
+    lambda qs: [("yes", "Bir xil ism", qs.filter(pk__in=_same_name_ids()).count())],
     lambda v: Q(pk__in=_same_name_ids()) if v == "yes" else None,
 )
 
@@ -231,10 +241,10 @@ def _signin_q(value):
 
 # "Never" is no session at all: JWT sign-in never writes last_login, and sessions are never pruned.
 _SIGNED_IN = (
-    "Signed in",
+    "Kirgan",
     lambda qs: [
-        ("never", "Never", qs.filter(_signin_q("never")).count()),
-        ("yes", "Has signed in", qs.filter(_signin_q("yes")).count()),
+        ("never", "Hech qachon", qs.filter(_signin_q("never")).count()),
+        ("yes", "Kirgan", qs.filter(_signin_q("yes")).count()),
     ],
     _signin_q,
 )
@@ -250,24 +260,24 @@ def _present_choices(qs, field, labels):
 
 FILTERS = {
     "students": {
-        "status": ("Status", lambda qs: _fixed(qs, _STATUS, _STATUS_LABELS), _STATUS.get),
-        "group": ("Group", _group_choices, lambda v: _seated_in(pk=_int(v)) if _int(v) else None),
-        "teacher": ("Teacher", _teacher_choices, lambda v: _seated_in(teacher_id=_int(v)) if _int(v) else None),
-        "course": ("Course", _course_choices, _course_q),
+        "status": ("Holat", lambda qs: _fixed(qs, _STATUS, _STATUS_LABELS), _STATUS.get),
+        "group": ("Guruh", _group_choices, lambda v: _seated_in(pk=_int(v)) if _int(v) else None),
+        "teacher": ("O'qituvchi", _teacher_choices, lambda v: _seated_in(teacher_id=_int(v)) if _int(v) else None),
+        "course": ("Kurs", _course_choices, _course_q),
         "show": _SHOW,
         "lcup": (
             "lc-up",
             lambda qs: [
-                ("linked", "Linked", qs.filter(lcup_student_link__isnull=False).count()),
-                ("unlinked", "Not linked", qs.filter(lcup_student_link__isnull=True).count()),
+                ("linked", "Bog'langan", qs.filter(lcup_student_link__isnull=False).count()),
+                ("unlinked", "Bog'lanmagan", qs.filter(lcup_student_link__isnull=True).count()),
             ],
             lambda v: {"linked": Q(lcup_student_link__isnull=False), "unlinked": Q(lcup_student_link__isnull=True)}.get(v),
         ),
         "debt": (
-            "Debt",
+            "Qarz",
             lambda qs: [
-                ("owes", "Owes", qs.filter(_owes_q()).count()),
-                ("clear", "Paid up", qs.exclude(_owes_q()).count()),
+                ("owes", "Qarzi bor", qs.filter(_owes_q()).count()),
+                ("clear", "Qarzi yo'q", qs.exclude(_owes_q()).count()),
             ],
             lambda v: {"owes": _owes_q(), "clear": ~_owes_q()}.get(v),
         ),
@@ -275,18 +285,18 @@ FILTERS = {
         "signin": _SIGNED_IN,
     },
     "public": {
-        "status": ("Status", lambda qs: _fixed(qs, _STATUS, _STATUS_LABELS), _STATUS.get),
+        "status": ("Holat", lambda qs: _fixed(qs, _STATUS, _STATUS_LABELS), _STATUS.get),
         "joined": (
-            "Joined",
+            "Qo'shilgan",
             lambda qs: [(v, label, qs.filter(_joined_q(v)).count())
-                        for v, label in (("7d", "Last 7 days"), ("30d", "Last 30 days"), ("older", "Earlier"))],
+                        for v, label in (("7d", "Oxirgi 7 kun"), ("30d", "Oxirgi 30 kun"), ("older", "Avvalroq"))],
             _joined_q,
         ),
         "verified": (
             "Email",
             lambda qs: [
-                ("yes", "Verified", qs.filter(email_verified=True).count()),
-                ("no", "Not verified", qs.filter(email_verified=False).count()),
+                ("yes", "Tasdiqlangan", qs.filter(email_verified=True).count()),
+                ("no", "Tasdiqlanmagan", qs.filter(email_verified=False).count()),
             ],
             lambda v: {"yes": Q(email_verified=True), "no": Q(email_verified=False)}.get(v),
         ),
@@ -294,13 +304,13 @@ FILTERS = {
         "signin": _SIGNED_IN,
     },
     "staff": {
-        "role": ("Role", lambda qs: _present_choices(qs, "role", _ROLE_LABELS), lambda v: Q(role=v) if v else None),
+        "role": ("Lavozim", lambda qs: _present_choices(qs, "role", _ROLE_LABELS), lambda v: Q(role=v) if v else None),
         "subject": (
-            "Subject", lambda qs: _present_choices(qs, "subject", _SUBJECT_LABELS), lambda v: Q(subject=v) if v else None
+            "Fan", lambda qs: _present_choices(qs, "subject", _SUBJECT_LABELS), lambda v: Q(subject=v) if v else None
         ),
         "status": (
-            "Status",
-            lambda qs: _fixed(qs, _STAFF_STATUS, (("active", "Active"), ("frozen", "Frozen"))),
+            "Holat",
+            lambda qs: _fixed(qs, _STAFF_STATUS, (("active", "Faol"), ("frozen", "Muzlatilgan"))),
             _STAFF_STATUS.get,
         ),
     },
@@ -432,7 +442,7 @@ class PeopleListView(APIView):
         params = request.query_params
         section = (params.get("section") or "").strip()
         if section not in SECTIONS:
-            return Response({"detail": "section must be students, public or staff."}, status=400)
+            return Response({"detail": "section students, public yoki staff bo'lsin."}, status=400)
         qs = manageable_users_queryset(request.user).filter(SECTIONS[section])
         qs = apply_search(qs, params.get("q") or "", PEOPLE_SEARCH)
         qs = _phone_filters(qs, params)

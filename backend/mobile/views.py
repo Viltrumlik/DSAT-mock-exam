@@ -272,7 +272,7 @@ class _StaffView(APIView):
 
     def _guard(self, request):
         if not _is_console_staff(request.user):
-            return Response({"detail": "Staff only."}, status=http.HTTP_403_FORBIDDEN)
+            return Response({"detail": "Faqat xodimlar uchun."}, status=http.HTTP_403_FORBIDDEN)
         return None
 
 
@@ -298,7 +298,7 @@ class AdminPolicyView(_StaffView):
             return refusal
         platform = (request.query_params.get("platform") or PLATFORM_IOS).lower()
         if platform not in _PLATFORMS:
-            return Response({"detail": "Unknown platform."}, status=http.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Noma'lum platforma."}, status=http.HTTP_400_BAD_REQUEST)
         row = AppReleasePolicy.objects.filter(platform=platform).select_related("updated_by").first()
         return Response(_policy_payload(platform, row))
 
@@ -308,7 +308,7 @@ class AdminPolicyView(_StaffView):
         data = request.data if isinstance(request.data, dict) else {}
         platform = str(data.get("platform") or PLATFORM_IOS).lower()
         if platform not in _PLATFORMS:
-            return Response({"detail": "Unknown platform."}, status=http.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Noma'lum platforma."}, status=http.HTTP_400_BAD_REQUEST)
         row = AppReleasePolicy.objects.filter(platform=platform).first() or AppReleasePolicy(platform=platform)
         for field in ("latest_version", "minimum_version", "update_url", "message"):
             if field in data:

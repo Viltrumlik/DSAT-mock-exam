@@ -29,7 +29,7 @@ ACTIONS = ("forward", "back", "today", "refresh")
 #: ``*.json``, so the machine never reads it. One older than STALE_LOCK_SECONDS was left by a worker that died.
 LOCK = ".ask.lock"
 STALE_LOCK_SECONDS = 30
-BEING_MADE = "Another request is being made right now. Try again in a moment."
+BEING_MADE = "Hozir boshqa so'rov yozilmoqda. Birozdan keyin qayta urinib ko'ring."
 
 
 class ToolboxRefused(Exception):
@@ -124,9 +124,9 @@ def ask(action: str, *, by: str, days: int | None = None, checkpoint: int | None
     would refuse (days not 1..MAX_DAYS, a checkpoint it does not hold), while it is busy, while a request waits or is
     being made, and (503) when its folder cannot be written."""
     if action not in ACTIONS:
-        raise ToolboxRefused(f"Unknown action {action!r}.")
+        raise ToolboxRefused(f"Noma'lum amal: {action!r}.")
     if action == "forward" and (type(days) is not int or not 1 <= days <= MAX_DAYS):
-        raise ToolboxRefused(f"Move 1 to {MAX_DAYS} days at a time.")
+        raise ToolboxRefused(f"Bir martada 1 kundan {MAX_DAYS} kungacha suring.")
     try:
         folder = _requests()
         folder.mkdir(parents=True, exist_ok=True)
@@ -134,7 +134,7 @@ def ask(action: str, *, by: str, days: int | None = None, checkpoint: int | None
             return _leave(folder, action, by=by, days=days, checkpoint=checkpoint)
     except OSError as exc:
         reason = exc.strerror or type(exc).__name__
-        raise ToolboxRefused(f"The time machine's folder cannot be written ({reason}).", status=503) from None
+        raise ToolboxRefused(f"Vaqt mashinasining papkasiga yozib bo'lmadi ({reason}).", status=503) from None
 
 
 def _leave(folder: Path, action: str, *, by: str, days: int | None, checkpoint: int | None) -> str:
@@ -145,12 +145,12 @@ def _leave(folder: Path, action: str, *, by: str, days: int | None, checkpoint: 
     if action == "back":
         held = {cp.get("id") for cp in state["checkpoints"] if isinstance(cp, dict)}
         if type(checkpoint) is not int or checkpoint not in held:
-            raise ToolboxRefused(f"There is no checkpoint {checkpoint}.")
+            raise ToolboxRefused(f"{checkpoint} nazorat nuqtasi yo'q.")
         request["checkpoint"] = checkpoint
     if state["busy"]:
-        raise ToolboxRefused("The time machine is working on another request. Wait for it to finish.", status=409)
+        raise ToolboxRefused("Vaqt mashinasi boshqa so'rovni bajaryapti. Tugashini kuting.", status=409)
     if pending():
-        raise ToolboxRefused("A request is already waiting for the time machine.", status=409)
+        raise ToolboxRefused("Vaqt mashinasini allaqachon bitta so'rov kutyapti.", status=409)
     name = f"{time.time_ns()}-{request['id']}"
     temporary = folder / f".{name}.tmp"  # not *.json: the machine never reads a half-written request
     temporary.write_text(json.dumps(request), encoding="utf-8")

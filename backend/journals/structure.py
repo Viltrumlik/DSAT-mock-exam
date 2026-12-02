@@ -55,8 +55,8 @@ def months_for(subject: str, level: str) -> int:
     key = _key(subject, level)
     if key not in COURSE_STRUCTURE:
         raise InvalidCourse(
-            f"No course exists for subject={subject!r} level={level!r} "
-            f"(English has no Foundation)."
+            f"subject={subject!r} level={level!r} uchun kurs yo'q "
+            f"(English'da Foundation yo'q)."
         )
     return COURSE_STRUCTURE[key]
 

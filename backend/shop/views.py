@@ -133,11 +133,11 @@ class AdminItemDetailView(_StaffView):
             item.is_active = False
             item.save(update_fields=["is_active", "updated_at"])
             return Response({
-                "detail": "Students have ordered this, so it was hidden rather than deleted.",
+                "detail": "Talabalar buni buyurtma qilgan, shuning uchun o'chirilmadi, yashirildi.",
                 "deleted": False,
             })
         item.delete()
-        return Response({"detail": "Deleted.", "deleted": True})
+        return Response({"detail": "O'chirildi.", "deleted": True})
 
 
 class AdminOrdersView(_StaffView):

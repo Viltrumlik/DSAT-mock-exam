@@ -15,9 +15,9 @@ def normalize_phone(value: Optional[str]) -> Optional[str]:
         return None
     compact = re.sub(r"[\s\-.]", "", s)
     if len(compact) < 7 or len(compact) > 16:
-        raise ValueError("Phone number must be between 7 and 16 characters (digits and optional leading +).")
+        raise ValueError("Telefon raqami 7 tadan 16 tagacha belgi bo'lsin (raqamlar va boshida ixtiyoriy +).")
     if not re.match(r"^\+?[0-9]+$", compact):
-        raise ValueError("Phone number may only contain digits and an optional leading +.")
+        raise ValueError("Telefon raqamida faqat raqamlar va boshida ixtiyoriy + bo'ladi.")
     return compact
 
 

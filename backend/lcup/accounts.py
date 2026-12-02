@@ -176,10 +176,10 @@ def issue_one_time_password(user, *, now) -> AccountClaim:
     """
     phone = normalize_phone(user.phone_number)
     if not phone:
-        raise OneTimePasswordRefused("This account has no phone number. Add one first.")
+        raise OneTimePasswordRefused("Bu akkauntda telefon raqami yo'q. Avval raqam qo'shing.")
     # The claim backend looks a phone up among OPEN claims; two open on one phone would be a coin toss.
     if AccountClaim.objects.filter(phone=phone, password_set_at__isnull=True).exclude(user=user).exists():
-        raise OneTimePasswordRefused("Another account is waiting to sign in with this phone number.")
+        raise OneTimePasswordRefused("Boshqa akkaunt shu telefon raqami bilan kirishni kutyapti.")
     with transaction.atomic():
         user.set_unusable_password()
         user.save(update_fields=["password"])

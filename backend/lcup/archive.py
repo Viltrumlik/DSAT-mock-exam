@@ -363,7 +363,7 @@ def summary() -> dict:
         r = by_entity.get(value) or {}
         entities.append({
             "entity": value,
-            "label": label,
+            "label": _ENTITY_WORDS.get(value, label),
             "total": r.get("total", 0),
             "live": r.get("total", 0) - r.get("gone", 0),
             "gone": r.get("gone", 0),
@@ -387,6 +387,21 @@ def summary() -> dict:
         "backfill": backfill,
         "runs": [run_row(r) for r in LcupArchiveRun.objects.all()[:10]],
     }
+
+
+#: The console's words for each kind of record (the ``ArchiveEntity`` labels stay English: a migration records them).
+_ENTITY_WORDS = {
+    E.FILIAL: "Filial",
+    E.COURSE: "Kurs",
+    E.PAYMENT_METHOD: "To'lov usuli",
+    E.ABSENCE_REASON: "Kelmaslik sababi",
+    E.TEACHER: "O'qituvchi",
+    E.GROUP: "Guruh",
+    E.STUDENT: "Talaba",
+    E.GROUP_MEMBER: "Guruh a'zosi",
+    E.ATTENDANCE: "Davomat",
+    E.PAYMENT: "To'lov",
+}
 
 
 def run_row(run: LcupArchiveRun) -> dict:

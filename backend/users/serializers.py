@@ -467,18 +467,18 @@ class UserSerializer(serializers.ModelSerializer):
         if value == '':
             return None
         if value is not None and len(value.strip()) < 3:
-            raise serializers.ValidationError("Username must be at least 3 characters.")
+            raise serializers.ValidationError("Login kamida 3 ta belgidan iborat bo'lsin.")
         _refuse_taken_username(value, self.instance)
         return value
 
     def validate_first_name(self, value):
         if value is not None and value.strip() and len(value.strip()) < 3:
-            raise serializers.ValidationError("First name must be at least 3 characters.")
+            raise serializers.ValidationError("Ism kamida 3 ta belgidan iborat bo'lsin.")
         return value
 
     def validate_last_name(self, value):
         if value is not None and value.strip() and len(value.strip()) < 3:
-            raise serializers.ValidationError("Last name must be at least 3 characters.")
+            raise serializers.ValidationError("Familiya kamida 3 ta belgidan iborat bo'lsin.")
         return value
 
     def validate_email(self, value):
@@ -492,7 +492,7 @@ class UserSerializer(serializers.ModelSerializer):
             user_qs = user_qs.exclude(pk=self.instance.pk)
 
         if user_qs.exists():
-            raise serializers.ValidationError("user with this email already exists.")
+            raise serializers.ValidationError("Bu email bilan foydalanuvchi allaqachon bor.")
         return value
 
     def validate_phone_number(self, value):
@@ -508,7 +508,7 @@ class UserSerializer(serializers.ModelSerializer):
         if self.instance and self.instance.pk:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
-            raise serializers.ValidationError("This phone number is already in use.")
+            raise serializers.ValidationError("Bu telefon raqami allaqachon band.")
         return normalized
 
     def _actor_is_authenticated(self) -> bool:
@@ -623,7 +623,7 @@ class UserSerializer(serializers.ModelSerializer):
             return None
         v = str(value).strip().lower()
         if v not in acc_const.ALL_STAFF_SUBJECTS:
-            raise serializers.ValidationError('Subject must be "math", "english" or "both".')
+            raise serializers.ValidationError('Fan "math", "english" yoki "both" bo\'lsin.')
         return v
 
     def get_class_teacher_eligible(self, obj):
@@ -709,7 +709,7 @@ class UserSerializer(serializers.ModelSerializer):
         if rc:
             if not actor or not actor.is_authenticated:
                 raise serializers.ValidationError(
-                    {"role": "Authentication required to set role."}
+                    {"role": "Lavozim berish uchun tizimga kirish kerak."}
                 )
             actor_subj = actor_subject_probe_for_domain_perm(actor)
             if not actor_subj or not (
@@ -717,25 +717,25 @@ class UserSerializer(serializers.ModelSerializer):
                 or authorize(actor, acc_const.PERM_MANAGE_USERS, subject=actor_subj)
             ):
                 raise serializers.ValidationError(
-                    {"role": "You do not have permission to assign roles."}
+                    {"role": "Sizda lavozim berish ruxsati yo'q."}
                 )
             # Privilege escalation guard: only assign a role at or below the actor's
             # own rank (a plain admin cannot mint a super_admin; only super_admin can).
             if self._ROLE_RANK.get(rc, 1) > self._actor_role_rank(actor):
                 raise serializers.ValidationError(
-                    {"role": "You cannot assign a role higher than your own."}
+                    {"role": "O'zingiznikidan yuqori lavozim bera olmaysiz."}
                 )
             # Giving a staff role, or taking one away, is managing staff: the owner's (``manage_staff``).
             current = normalized_role(instance) if instance is not None else None
             touches_staff = rc not in acc_const.LEARNER_ROLES or (current and current not in acc_const.LEARNER_ROLES)
             if rc != current and touches_staff and not authorize(actor, acc_const.PERM_MANAGE_STAFF):
-                raise serializers.ValidationError({"role": "Only the owner gives or takes away a staff role."})
+                raise serializers.ValidationError({"role": "Xodim lavozimini faqat ega beradi yoki oladi."})
             adom = user_domain_subject(actor)
             if adom and normalized_role(actor) == acc_const.ROLE_TEACHER:
                 incoming = (self.initial_data or {}).get("subject")
                 if incoming not in (None, "") and str(incoming).strip().lower() != adom:
                     raise serializers.ValidationError(
-                        {"subject": "You may only assign users within your subject."}
+                        {"subject": "Faqat o'z faningizdagi foydalanuvchilarni biriktira olasiz."}
                     )
             return rc
 
@@ -768,7 +768,7 @@ class UserSerializer(serializers.ModelSerializer):
             allowed = acc_const.allowed_subjects_for_role(role)
             if subj not in allowed:
                 raise serializers.ValidationError(
-                    {"subject": f"A {role} account requires subject: " + " or ".join(allowed) + "."}
+                    {"subject": f"{role} akkauntiga fan kerak: " + " yoki ".join(allowed) + "."}
                 )
         elif role in (
             acc_const.ROLE_ADMIN,
@@ -810,7 +810,7 @@ class UserSerializer(serializers.ModelSerializer):
                 allowed = acc_const.allowed_subjects_for_role(eff_role)
                 if subj not in allowed:
                     raise serializers.ValidationError(
-                        {"subject": f"A {eff_role} account requires subject: " + " or ".join(allowed) + "."}
+                        {"subject": f"{eff_role} akkauntiga fan kerak: " + " yoki ".join(allowed) + "."}
                     )
             elif eff_role in (
                 acc_const.ROLE_ADMIN,
@@ -840,14 +840,14 @@ class UserSerializer(serializers.ModelSerializer):
             allowed = acc_const.allowed_subjects_for_role(eff)
             if sj not in allowed:
                 raise serializers.ValidationError(
-                    {"subject": f"A {eff} account requires subject: " + " or ".join(allowed) + "."}
+                    {"subject": f"{eff} akkauntiga fan kerak: " + " yoki ".join(allowed) + "."}
                 )
         elif (
             eff in (acc_const.ROLE_ADMIN, acc_const.ROLE_TEST_ADMIN, acc_const.ROLE_TEST_AUDITOR)
             and sj not in (None, "")
         ):
             raise serializers.ValidationError(
-                {"subject": "Admin, test_admin, and test_auditor accounts must not have a subject set."}
+                {"subject": "admin, test_admin va test_auditor akkauntlarida fan bo'lmaydi."}
             )
         _sync_global_user_access(user)
         return user

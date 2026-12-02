@@ -51,7 +51,7 @@ def _dispatch_run(post, run_on) -> None:
 # ── create / edit ────────────────────────────────────────────────────────────
 
 
-_OFF_FOR_NOW = "Posting to Telegram groups is switched off on this server — a Now post can't go out."
+_OFF_FOR_NOW = "Bu serverda Telegram guruhlarga yozish o'chirilgan: hozirgi post yuborilmaydi."
 
 
 def _refuse_now_while_off(when: str) -> None:
@@ -77,22 +77,22 @@ def create_post(*, data: dict, user, now=None) -> GroupPost:
 def ensure_editable(post, data: dict | None = None) -> None:
     """Refuse an edit that cannot work. `data` is the edit itself, when it is known."""
     if post.is_event_post:
-        raise PostRefused("event_post", "This post comes from an event — edit the event instead.")
+        raise PostRefused("event_post", "Bu post tadbirdan olingan: tadbirning o'zini tahrirlang.")
     if post.deleted_at:
-        raise PostRefused("deleted", "This post was deleted from the groups.")
+        raise PostRefused("deleted", "Bu post guruhlardan o'chirilgan.")
     if post.when in (GroupPost.WHEN_NOW, GroupPost.WHEN_ONCE) and post.last_run_on:
-        raise PostRefused("already_sent", "This post's time has passed. Write a new post, or use Send missed now.")
+        raise PostRefused("already_sent", "Bu postning vaqti o'tib ketgan. Yangi post yozing yoki o'tkazib yuborilganini hozir yuboring.")
     # A post that has run keeps its kind of timing. Weekly → once would never send (the sweep skips a
     # post with a run), and weekly → now on the day it ran would send nothing (`due` sees the run).
     if data and "when" in data and data["when"] != post.when and post.last_run_on:
         raise PostRefused(
-            "already_ran", "This post has already run — its timing can't change. Pause it and write a new post."
+            "already_ran", "Bu post allaqachon yuborilgan: uning vaqtini o'zgartirib bo'lmaydi. Uni to'xtatib, yangi post yozing."
         )
     # A Now post is dispatched at once, but a paused post is never claimed, so the send would be lost
     # and the post stranded. ONCE and WEEKLY edits are fine: nothing is due while paused, and resume
     # restarts `active_from`.
     if post.is_paused and data and data.get("when") == GroupPost.WHEN_NOW:
-        raise PostRefused("paused", "Resume the post first, then send it now.")
+        raise PostRefused("paused", "Avval postni davom ettiring, keyin hozir yuboring.")
 
 
 def update_post(post, data: dict, *, now=None) -> GroupPost:
@@ -125,14 +125,14 @@ def update_post(post, data: dict, *, now=None) -> GroupPost:
 
 def pause(post) -> None:
     if post.deleted_at:
-        raise PostRefused("deleted", "This post was deleted from the groups.")
+        raise PostRefused("deleted", "Bu post guruhlardan o'chirilgan.")
     post.is_paused = True
     post.save(update_fields=["is_paused", "updated_at"])
 
 
 def resume(post, *, now=None) -> None:
     if post.deleted_at:
-        raise PostRefused("deleted", "This post was deleted from the groups.")
+        raise PostRefused("deleted", "Bu post guruhlardan o'chirilgan.")
     if not post.is_paused:
         # Nothing to resume. Moving active_from now would skip a run that is due this very minute.
         return
@@ -152,9 +152,9 @@ def _requeue(post, status: str, *, skip_uncertain: bool = False) -> tuple[int, i
     (`sender.is_uncertain`) stays as it is and is only counted.
     """
     if post.deleted_at:
-        raise PostRefused("deleted", "This post was deleted from the groups.")
+        raise PostRefused("deleted", "Bu post guruhlardan o'chirilgan.")
     if not sender.enabled():
-        raise PostRefused("off", "Posting to Telegram groups is switched off on this server.")
+        raise PostRefused("off", "Bu serverda Telegram guruhlarga yozish o'chirilgan.")
     if not post.last_run_on:
         return 0, 0
     rows = GroupPostDelivery.objects.filter(post=post, run_on=post.last_run_on, status=status)
@@ -181,7 +181,7 @@ def retry_failed(post) -> dict:
 def send_missed_now(post, *, now=None) -> dict:
     now = now or timezone.now()
     if post.kind == GroupPost.KIND_EVENT_REMINDER and (post.event is None or post.event.starts_at <= now):
-        raise PostRefused("too_late", "The event has started — its reminder would be wrong now.")
+        raise PostRefused("too_late", "Tadbir boshlangan: eslatma endi noto'g'ri bo'ladi.")
     return {"queued": _requeue(post, GroupPostDelivery.STATUS_MISSED)[0]}
 
 
@@ -234,7 +234,7 @@ def delete_from_groups(post, *, now=None) -> dict:
             stats["deleted"] += 1
         else:
             GroupPostDelivery.objects.filter(pk=row.pk).update(
-                error=f"Delete failed: {why}"[:400], updated_at=now
+                error=f"O'chirilmadi: {why}"[:400], updated_at=now
             )
             stats["failed"] += 1
     logger.info("telegram_post_deleted post=%s %s", post.pk, stats)

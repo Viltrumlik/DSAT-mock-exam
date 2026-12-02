@@ -131,14 +131,14 @@ class TimeMachineTests(ToolboxApiCase):
         self.assertEqual(self.post_time({"action": "forward", "days": 1}).status_code, 202)
         response = self.post_time({"action": "forward", "days": 1}, refused=True)
         self.assertEqual(response.status_code, 409)
-        self.assertIn("waiting", response.data["detail"])
+        self.assertIn("kutyapti", response.data["detail"])
         self.assertEqual(len(self.requests()), 1)
 
     def test_a_request_being_written_at_the_same_moment_is_a_conflict(self):
         self.lock(age=1)
         response = self.post_time({"action": "today"}, refused=True)
         self.assertEqual(response.status_code, 409)
-        self.assertIn("being made", response.data["detail"])
+        self.assertIn("yozilmoqda", response.data["detail"])
         self.assertEqual(self.requests(), [])
 
     def test_a_lock_left_by_a_dead_worker_is_taken_over_and_released(self):
@@ -150,10 +150,10 @@ class TimeMachineTests(ToolboxApiCase):
         (self.tm_dir / "requests").write_text("a file where the folder should be")
         response = self.post_time({"action": "today"}, refused=True)
         self.assertEqual(response.status_code, 503)
-        self.assertIn("cannot be written", response.data["detail"])
+        self.assertIn("yozib bo'lmadi", response.data["detail"])
         row = ToolboxAction.objects.get()
         self.assertEqual((row.user, row.action), (self.admin, "time.today"))
-        self.assertIn("cannot be written", row.detail["refused"])
+        self.assertIn("yozib bo'lmadi", row.detail["refused"])
 
     def test_a_busy_time_machine_is_a_conflict(self):
         self.state(busy={"id": "x", "action": "forward", "params": {"days": 1}, "by": "Owner", "started_at": "…"})

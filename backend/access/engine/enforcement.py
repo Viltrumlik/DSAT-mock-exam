@@ -151,5 +151,5 @@ def verify_targets(targets: Iterable, users: Iterable) -> None:
             failures.append(f"{rt}#{rid} (users: {ids})")
     if failures:
         raise AccessVerificationError(
-            "Access was recorded but is not yet usable for: " + "; ".join(failures)
+            "Ruxsat yozildi, lekin hali ishlamayapti: " + "; ".join(failures)
         )

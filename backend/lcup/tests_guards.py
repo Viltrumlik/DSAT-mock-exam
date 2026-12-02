@@ -104,7 +104,7 @@ class GuardHelperTests(TestCase):
         self.assertEqual(r.status_code, 409)
         self.assertEqual(
             r.data,
-            {"detail": "This class's students come from lc-up. Add or remove students there.", "code": "lcup_managed"},
+            {"detail": "Bu guruhning talabalari lc-up'dan keladi. Talabalarni o'sha yerda qo'shing yoki olib tashlang.", "code": "lcup_managed"},
         )
 
     def test_only_a_changed_value_counts_as_a_change(self):

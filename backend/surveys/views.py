@@ -87,7 +87,7 @@ class _AuthoringView(APIView):
         if _is_super_admin(request.user):
             return None
         return Response(
-            {"detail": "Only a super admin can manage surveys."}, status=http.HTTP_403_FORBIDDEN
+            {"detail": "So'rovnomalarni faqat super admin boshqaradi."}, status=http.HTTP_403_FORBIDDEN
         )
 
 
@@ -240,7 +240,7 @@ class SurveyAdminDetailView(_AuthoringView):
         wants_publish = str(request.data.get("status") or "") == Survey.STATUS_PUBLISHED
         if wants_publish and not survey.questions.exists():
             return Response(
-                {"detail": "Add at least one question before publishing."}, status=400
+                {"detail": "Nashr qilishdan oldin kamida bitta savol qo'shing."}, status=400
             )
         serializer = SurveySerializer(
             survey, data=request.data, partial=True, context={"request": request}
@@ -257,7 +257,7 @@ class SurveyAdminDetailView(_AuthoringView):
             # Deleting would cascade the responses away, and with them the evidence behind
             # every 40-point award the survey paid.
             return Response(
-                {"detail": "That survey has responses. Close it instead of deleting it."},
+                {"detail": "Bu so'rovnomaga javoblar bor. Uni o'chirmang, yoping."},
                 status=400,
             )
         survey.delete()
@@ -359,18 +359,18 @@ class SurveyQuestionReorderView(_AuthoringView):
         survey = get_object_or_404(Survey, pk=survey_id)
         raw = request.data.get("order")
         if not isinstance(raw, list):
-            return Response({"detail": "order must be a list of question ids."}, status=400)
+            return Response({"detail": "order savol id lari ro'yxati bo'lishi kerak."}, status=400)
         try:
             wanted = [int(x) for x in raw]
         except (TypeError, ValueError):
-            return Response({"detail": "order must be a list of question ids."}, status=400)
+            return Response({"detail": "order savol id lari ro'yxati bo'lishi kerak."}, status=400)
 
         questions = {q.id: q for q in survey.questions.select_for_update()}
         if set(wanted) != set(questions):
             # A partial list would silently drop whatever it omitted to the end of the form.
             # Refusing is the safe answer: the client is out of date and should refetch.
             return Response(
-                {"detail": "That ordering does not match this survey's questions."}, status=400
+                {"detail": "Bu tartib so'rovnoma savollariga mos kelmaydi."}, status=400
             )
 
         # A display condition may only point BACKWARDS. Dragging a question above the one it
@@ -391,9 +391,9 @@ class SurveyQuestionReorderView(_AuthoringView):
                 return Response(
                     {
                         "detail": (
-                            f"“{question.prompt}” is only shown depending on "
-                            f"“{source.prompt}”, so it has to stay below it. "
-                            "Move that question first, or clear the rule."
+                            f"“{question.prompt}” savoli “{source.prompt}” javobiga "
+                            "qarab ko'rsatiladi, shuning uchun undan pastda turishi kerak. "
+                            "Avval o'sha savolni suring yoki shartni olib tashlang."
                         )
                     },
                     status=400,
@@ -479,11 +479,11 @@ class SurveyResponsesCsvView(_AuthoringView):
         }
 
         writer = csv.writer(response)
-        header = ["Submitted at", "Student"]
+        header = ["Yuborilgan vaqt", "Talaba"]
         for q in questions:
             header.append(_csv_safe(q.prompt))
             if q.id in wants_comment:
-                header.append(_csv_safe(f"{q.prompt} — comment"))
+                header.append(_csv_safe(f"{q.prompt} — izoh"))
         writer.writerow(header)
 
         for r in results["responses"]:
@@ -491,7 +491,7 @@ class SurveyResponsesCsvView(_AuthoringView):
             row = [
                 r.submitted_at.isoformat() if r.submitted_at else "",
                 _csv_safe(
-                    "Anonymous" if r.is_anonymous
+                    "Anonim" if r.is_anonymous
                     else SurveyResponseSerializer().get_student_name(r)
                 ),
             ]

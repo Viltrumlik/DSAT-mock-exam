@@ -146,7 +146,7 @@ def usable_template(raw) -> EskizTemplate:
         eskiz_id = None
     row = EskizTemplate.objects.filter(eskiz_id=eskiz_id).first() if eskiz_id is not None else None
     if row is None or not row.usable or not row.pattern:
-        raise CampaignRefused("template", "Pick a template eskiz has approved (service or ad price).")
+        raise CampaignRefused("template", "eskiz tasdiqlagan shablonni tanlang (xizmat yoki reklama narxida).")
     return row
 
 
@@ -154,22 +154,22 @@ def clean_slots(pattern, roles, texts) -> tuple[list[str], list[str]]:
     """A role per slot and the typed texts, checked against the pattern's slots; non-text slots' texts become ""."""
     slots = T.slots(pattern)
     if not isinstance(roles, (list, tuple)) or len(roles) != len(slots) or any(r not in T.ROLES for r in roles):
-        raise CampaignRefused("slots", f"Choose student, debt or text for each of the template's {len(slots)} slots.")
+        raise CampaignRefused("slots", f"Shablonning {len(slots)} ta joyining har biri uchun talaba, qarz yoki matnni tanlang.")
     if not isinstance(texts, (list, tuple)) or len(texts) != len(slots):
-        raise CampaignRefused("slots", f"Send one text per slot ({len(slots)}).")
+        raise CampaignRefused("slots", f"Har bir joy uchun bitta matn yuboring ({len(slots)}).")
     roles = list(roles)
     texts = [str(t or "").strip() if r == T.ROLE_TEXT else "" for r, t in zip(roles, texts)]
     for number, (role, slot, text) in enumerate(zip(roles, slots, texts), 1):
         if role == T.ROLE_STUDENT and slot["kind"] == "d":
-            raise CampaignRefused("slots", f"Slot {number} takes a number: it cannot hold a name.")
+            raise CampaignRefused("slots", f"{number}-joyga son yoziladi: unga ism sig'maydi.")
         if role != T.ROLE_TEXT:
             continue
         if not text:
-            raise CampaignRefused("slots", f"Fill in the text for slot {number}.")
+            raise CampaignRefused("slots", f"{number}-joy uchun matnni to'ldiring.")
         if slot["kind"] == "d" and not _DIGITS.match(text):
-            raise CampaignRefused("slots", f"Slot {number} takes a number: digits only.")
+            raise CampaignRefused("slots", f"{number}-joyga son yoziladi: faqat raqamlar.")
         if slot["kind"] == "w" and len(text.split()) > slot["max"]:
-            raise CampaignRefused("slots", f"Slot {number} takes at most {slot['max']} words.")
+            raise CampaignRefused("slots", f"{number}-joyga ko'pi bilan {slot['max']} ta so'z sig'adi.")
     return roles, texts
 
 
@@ -178,23 +178,23 @@ _AUDIENCES = tuple(value for value, _ in SmsCampaign.AUDIENCE_CHOICES)
 
 def _audience(audience, raw_ids) -> tuple[str, tuple]:
     if audience not in _AUDIENCES:
-        raise CampaignRefused("audience", "Choose who gets it: students, classes, a filter or the debtors.")
+        raise CampaignRefused("audience", "Kimga yuborilishini tanlang: talabalar, guruhlar, filtr yoki qarzdorlar.")
     if audience in (SmsCampaign.AUDIENCE_DEBTORS, SmsCampaign.AUDIENCE_FILTER):
         return audience, ()
     ids = _ints(raw_ids)
     if not ids:
-        raise CampaignRefused("audience", "Pick at least one student." if audience == "student" else "Pick a class.")
+        raise CampaignRefused("audience", "Kamida bitta talabani tanlang." if audience == "student" else "Guruhni tanlang.")
     if audience == SmsCampaign.AUDIENCE_GROUP:
         if len(ids) > MAX_GROUPS:
-            raise CampaignRefused("audience", f"At most {MAX_GROUPS} classes in one campaign.")
+            raise CampaignRefused("audience", f"Bitta kampaniyada ko'pi bilan {MAX_GROUPS} ta guruh.")
         if Classroom.objects.filter(pk__in=ids, is_active=True).count() != len(ids):
-            raise CampaignRefused("audience", "Pick active classes only.")
+            raise CampaignRefused("audience", "Faqat faol guruhlarni tanlang.")
         return audience, tuple(ids)
     if len(ids) > LIMIT:
-        raise CampaignRefused("over_limit", f"At most {LIMIT} students in one campaign.")
+        raise CampaignRefused("over_limit", f"Bitta kampaniyada ko'pi bilan {LIMIT} ta talaba.")
     found = set(User.objects.filter(pk__in=ids, role__in=C.LEARNER_ROLES).values_list("pk", flat=True))
     if len(found) != len(ids):
-        raise CampaignRefused("audience", "A student in the list is not known.")
+        raise CampaignRefused("audience", "Ro'yxatdagi talabalardan biri topilmadi.")
     return audience, tuple(ids)
 
 
@@ -212,14 +212,14 @@ def _filter_values(key, raw) -> list:
     if key == "branches":
         ids = _ints(raw)
         if ids is None or Branch.objects.filter(pk__in=ids).count() != len(ids):
-            raise CampaignRefused("audience", "A branch in the filter is not known.")
+            raise CampaignRefused("audience", "Filtrdagi filiallardan biri topilmadi.")
         return ids
     if not isinstance(raw, (list, tuple)):
-        raise CampaignRefused("audience", f"The filter's {key} are a list.")
+        raise CampaignRefused("audience", f"Filtrdagi {key} ro'yxat bo'lishi kerak.")
     values = []
     for value in raw:
         if not isinstance(value, str) or value not in _FILTER_CHOICES[key]:
-            raise CampaignRefused("audience", f"The filter's {key} has an unknown value.")
+            raise CampaignRefused("audience", f"Filtrdagi {key} da noma'lum qiymat bor.")
         if value not in values:
             values.append(value)
     return values
@@ -228,11 +228,11 @@ def _filter_values(key, raw) -> list:
 def clean_filter(raw) -> dict:
     """``{"subjects", "levels", "branches", "days"}``, checked: at least one value in all."""
     if raw is not None and not isinstance(raw, dict):
-        raise CampaignRefused("audience", "The filter is an object.")
+        raise CampaignRefused("audience", "Filtr obyekt bo'lishi kerak.")
     raw = raw or {}
     chosen = {key: _filter_values(key, raw.get(key)) for key in ("subjects", "levels", "branches", "days")}
     if not any(chosen.values()):
-        raise CampaignRefused("audience", "Choose at least one subject, level, branch or day.")
+        raise CampaignRefused("audience", "Kamida bitta fan, daraja, filial yoki kunni tanlang.")
     return chosen
 
 
@@ -253,7 +253,7 @@ def filter_classrooms(f: dict):
 def _excluded(raw) -> tuple:
     ids = _ints(raw if raw is not None else [])
     if ids is None:
-        raise CampaignRefused("audience", "The people taken out are a list of ids.")
+        raise CampaignRefused("audience", "Chiqarib tashlanganlar id lar ro'yxati bo'lishi kerak.")
     return tuple(ids)
 
 
@@ -265,11 +265,11 @@ def _when(raw, now):
     except ValueError:  # well-formed but impossible, e.g. 2026-02-30
         when = None
     if when is None:
-        raise CampaignRefused("past", "The send time is not a date and time.")
+        raise CampaignRefused("past", "Yuborish vaqti sana va vaqt emas.")
     if timezone.is_naive(when):
         when = timezone.make_aware(when)
     if when < now - PAST_GRACE:
-        raise CampaignRefused("past", "That time has already passed.")
+        raise CampaignRefused("past", "Bu vaqt allaqachon o'tib ketgan.")
     return when
 
 
@@ -278,7 +278,7 @@ def clean(data, *, now) -> Draft:
     if data is None:
         data = {}
     if not isinstance(data, dict):
-        raise CampaignRefused("body", "Send a JSON object.")
+        raise CampaignRefused("body", "JSON obyekt yuboring.")
     template = usable_template(data.get("template_id"))
     roles, texts = clean_slots(template.pattern, data.get("slot_roles"), data.get("slot_texts"))
     audience, ids = _audience(data.get("audience"), data.get("audience_ids"))
@@ -479,9 +479,9 @@ def create(data, user, *, now=None) -> SmsCampaign:
     draft = clean(data, now=now)
     recipients, _ = resolve(draft, now=now)
     if not recipients:
-        raise CampaignRefused("empty", "Nobody in that audience can get it: see who is skipped in the preview.")
+        raise CampaignRefused("empty", "Bu auditoriyada uni hech kim ola olmaydi: kim tushib qolganini oldindan ko'rishda tekshiring.")
     if len(recipients) > LIMIT:
-        raise CampaignRefused("over_limit", f"{len(recipients)} recipients is more than {LIMIT}.")
+        raise CampaignRefused("over_limit", f"{len(recipients)} ta qabul qiluvchi {LIMIT} tadan ko'p.")
     campaign = SmsCampaign.objects.create(
         template_eskiz_id=draft.template_id, pattern=draft.pattern, original=draft.original,
         slot_roles=list(draft.slot_roles), slot_texts=list(draft.slot_texts),
@@ -627,7 +627,7 @@ def cancel(campaign, *, now=None) -> SmsCampaign:
         status=SmsCampaign.STATUS_CANCELLED, finished_at=now or timezone.now()
     )
     if not cancelled:
-        raise CampaignRefused("not_scheduled", "Only a scheduled campaign can be cancelled.")
+        raise CampaignRefused("not_scheduled", "Faqat rejalashtirilgan kampaniyani bekor qilish mumkin.")
     campaign.refresh_from_db()
     return campaign
 
@@ -635,7 +635,7 @@ def cancel(campaign, *, now=None) -> SmsCampaign:
 def check_retryable(campaign) -> None:
     """Retry is for a DONE or a stopped (FAILED) campaign only: ``not_done`` otherwise."""
     if campaign.status not in RETRYABLE:
-        raise CampaignRefused("not_done", "Only a finished or stopped campaign can be retried.")
+        raise CampaignRefused("not_done", "Faqat tugagan yoki to'xtagan kampaniyani qayta yuborish mumkin.")
 
 
 def to_resend(campaign, *, now=None) -> int:
@@ -660,7 +660,7 @@ def retry(campaign, *, now=None) -> int:
         status=SmsCampaign.STATUS_SENDING, started_at=now, finished_at=None, error="",
     )
     if not claimed:  # another click, another admin, got there first
-        raise CampaignRefused("not_done", "This campaign is already being sent again.")
+        raise CampaignRefused("not_done", "Bu kampaniya allaqachon qayta yuborilmoqda.")
     campaign.refresh_from_db()
     return queued
 
@@ -690,7 +690,7 @@ def _filter_label(chosen, branch_names) -> str:
     return " · ".join([
         *(_SUBJECT_LABELS.get(v, v) for v in chosen.get("subjects", ())),
         *(_LEVEL_LABELS.get(v, v) for v in chosen.get("levels", ())),
-        *(branch_names.get(v, "a deleted branch") for v in chosen.get("branches", ())),
+        *(branch_names.get(v, "o'chirilgan filial") for v in chosen.get("branches", ())),
         *(_DAY_LABELS.get(v, v) for v in chosen.get("days", ())),
     ])
 
@@ -716,18 +716,18 @@ def audience_labels(campaigns) -> dict[int, str]:
     for c in campaigns:
         ids = list(c.audience_ids or [])
         if c.audience == SmsCampaign.AUDIENCE_DEBTORS:
-            labels[c.pk] = "Debtors"
+            labels[c.pk] = "Qarzdorlar"
         elif c.audience == SmsCampaign.AUDIENCE_FILTER:
             labels[c.pk] = _filter_label(c.audience_filter or {}, branch_names)
         elif c.audience == SmsCampaign.AUDIENCE_GROUP and len(ids) > 1:
-            labels[c.pk] = f"{len(ids)} groups"
+            labels[c.pk] = f"{len(ids)} ta guruh"
         elif c.audience == SmsCampaign.AUDIENCE_GROUP:
-            labels[c.pk] = f"Group: {room_names.get(ids[0], 'a deleted class') if ids else 'none'}"
+            labels[c.pk] = f"Guruh: {room_names.get(ids[0], "o'chirilgan guruh") if ids else "yo'q"}"
         elif len(ids) == 1:
             person = people.get(ids[0])
-            labels[c.pk] = f"Student: {_name(person) if person else 'a deleted account'}"
+            labels[c.pk] = f"Talaba: {_name(person) if person else "o'chirilgan akkaunt"}"
         else:
-            labels[c.pk] = f"{len(ids)} students"
+            labels[c.pk] = f"{len(ids)} ta talaba"
     return labels
 
 

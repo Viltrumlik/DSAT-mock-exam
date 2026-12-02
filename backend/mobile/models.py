@@ -68,13 +68,13 @@ class AppReleasePolicy(models.Model):
             raw = (getattr(self, field) or "").strip()
             setattr(self, field, raw)
             if raw and parse_version(raw) is None:
-                errors[field] = "Write a version like 1.2.0."
+                errors[field] = "Versiyani 1.2.0 ko'rinishida yozing."
         minimum = parse_version(self.minimum_version)
         latest = parse_version(self.latest_version)
         if minimum and latest and minimum > latest:
             # Requiring a build newer than the newest one in the store would lock EVERY student
             # out with an Update button that leads to nothing newer.
-            errors["minimum_version"] = "The minimum can't be newer than the latest version in the store."
+            errors["minimum_version"] = "Eng past versiya App Store'dagi eng yangi versiyadan yangi bo'lolmaydi."
         if errors:
             raise ValidationError(errors)
 

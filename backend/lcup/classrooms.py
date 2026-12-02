@@ -110,14 +110,14 @@ def _lesson_hours(snapshot: dict) -> int:
 
 def create_classroom_for(link, *, teacher_users: list, branch) -> Classroom:
     if not teacher_users:
-        raise ValueError("an lc-up group needs a linked teacher before a class can be created for it")
+        raise ValueError("guruh yaratishdan oldin lc-up guruhiga o'qituvchi bog'langan bo'lishi kerak")
     snapshot = link.snapshot or {}
     subject = subject_from(snapshot)
     days = days_from(snapshot)
     if subject is None:
-        raise ValueError("cannot tell Math from English in this lc-up course")
+        raise ValueError("bu lc-up kursida Math yoki English ekanini aniqlab bo'lmadi")
     if days is None:
-        raise ValueError("lc-up lesson days are neither Mon/Wed/Fri nor Tue/Thu/Sat")
+        raise ValueError("lc-up dars kunlari Du/Ch/Ju ham, Se/Pa/Sh ham emas")
 
     owner = teacher_users[0]
     domain = acc_const.DOMAIN_MATH if subject == Classroom.SUBJECT_MATH else acc_const.DOMAIN_ENGLISH

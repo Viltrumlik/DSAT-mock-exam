@@ -30,7 +30,7 @@ MAX_STUDENTS = 5
 #: Tries at a free test phone, and at a name not yet used in one batch.
 MAX_TRIES = 20
 #: Same words as the seat actions' own (``classes.views_seats.LOCKED``).
-SEATS_LOCKED = "Seats are managed in lc-up until the centre leaves it."
+SEATS_LOCKED = "Markaz lc-up'dan chiqmaguncha guruhdagi joylar lc-up'da boshqariladi."
 REGISTER_MODES = ("present", "some_absent", "none")
 SIGN_IN_SALT = "staging-sign-in"
 #: A link works for ten minutes, once; its "used" mark outlives it.
@@ -64,7 +64,7 @@ def _free_phone(avoid: set[str]) -> str:
         phone = _random_phone()
         if phone not in avoid and not _held(phone):
             return phone
-    raise ToolboxRefused("No free test phone number turned up. Try again.")
+    raise ToolboxRefused("Bo'sh test telefon raqami topilmadi. Qayta urinib ko'ring.")
 
 
 def _test_names(taken: set[str]) -> tuple[str, str]:
@@ -77,7 +77,7 @@ def _test_names(taken: set[str]) -> tuple[str, str]:
             name = f"TEST {random.choice(FEMALE_NAMES)} {surname}a"
         if name not in taken:
             return name, f"TEST {father} {surname}"
-    raise ToolboxRefused("No new test name turned up. Try again.")
+    raise ToolboxRefused("Yangi test ismi topilmadi. Qayta urinib ko'ring.")
 
 
 def make_test_students(room, *, status, count, first_payment, by, today) -> list:
@@ -92,9 +92,9 @@ def make_test_students(room, *, status, count, first_payment, by, today) -> list
     from lcup.accounts import PhoneTaken
 
     if type(count) is not int or not 1 <= count <= MAX_STUDENTS:
-        raise ToolboxRefused(f"Make 1 to {MAX_STUDENTS} test students at a time.")
+        raise ToolboxRefused(f"Bir martada 1 tadan {MAX_STUDENTS} tagacha test talaba yarating.")
     if status not in (M.SEAT_TRIAL, M.SEAT_ACTIVE):
-        raise ToolboxRefused("A test student is on trial (Demo) or active (Paying).")
+        raise ToolboxRefused("Test talaba yo demo darsda, yo faol (to'lovchi) bo'ladi.")
     users, names, phones = [], set(), set()
     try:
         with transaction.atomic():
@@ -113,14 +113,14 @@ def make_test_students(room, *, status, count, first_payment, by, today) -> list
                         continue
                     break
                 else:
-                    raise ToolboxRefused("No free test phone number turned up. Try again.")
+                    raise ToolboxRefused("Bo'sh test telefon raqami topilmadi. Qayta urinib ko'ring.")
                 names.add(name)
                 phones.update((phone, parent_phone))
                 if first_payment and status == M.SEAT_ACTIVE:
                     account = Account.objects.get(user=row.user)
                     ledger.enter_money(
                         account, EntryKind.PAYMENT, ledger.least_payment(account), today, request_id=uuid.uuid4().hex,
-                        today=today, method=PaymentMethod.CASH, note="TEST first payment", by=by,
+                        today=today, method=PaymentMethod.CASH, note="TEST: birinchi to'lov", by=by,
                         seat=Seat.objects.filter(account=account, classroom=room).first(),
                     )
                     _after_money(account)
@@ -143,17 +143,17 @@ def set_balance(user, target, *, by, today) -> int:
     from billing.views import _after_money
 
     if type(target) is not int:
-        raise ToolboxRefused("A balance is a whole number of so'm.")
+        raise ToolboxRefused("Balans butun so'mda yoziladi.")
     account = Account.objects.filter(user=user).first()
     if account is None:
-        raise ToolboxRefused(f"{display_name(user)} has no account in the ledger.")
+        raise ToolboxRefused(f"{display_name(user)} uchun kassada hisob yo'q.")
     try:
         with transaction.atomic():
             diff = target - ledger.balance(account)
             if diff:
                 ledger.enter_money(
                     account, EntryKind.ADJUST, diff, today, request_id=uuid.uuid4().hex, today=today,
-                    note=f"TEST: balance set to {target:,}", by=by,
+                    note=f"TEST: balans {target:,} so'm qilib qo'yildi".replace(",", " "), by=by,
                 )
                 _after_money(account)
     except ledger.EntryRefused as refused:
@@ -171,7 +171,7 @@ def fill_register(room, day, mode, *, by) -> dict:
     from classes.views_attendance import _active_students
 
     if mode not in REGISTER_MODES:
-        raise ToolboxRefused("Mark everyone present, one or two absent, or nothing.")
+        raise ToolboxRefused("Hammasini keldi, bir-ikkitasini kelmadi deb belgilang yoki hech narsa belgilamang.")
     with transaction.atomic():
         session, opened = AttendanceSession.objects.get_or_create(
             classroom=room, date=day, defaults={"created_by": by}
@@ -202,7 +202,7 @@ def _schedule_text(schedule) -> str:
         return " ".join(str(getattr(schedule, f"_orig_{part}")) for part in parts)
     seconds = schedule.total_seconds() if isinstance(schedule, timedelta) else schedule
     if isinstance(seconds, (int, float)) and not isinstance(seconds, bool):
-        return f"every {int(seconds)}s"
+        return f"har {int(seconds)} soniyada"
     return str(schedule)
 
 
@@ -227,7 +227,7 @@ def run_task(name: str) -> dict:
 
     entry = settings.CELERY_BEAT_SCHEDULE.get(name)
     if not entry:
-        raise ToolboxRefused(f"There is no beat entry {name!r}.")
+        raise ToolboxRefused(f"{name!r} nomli beat vazifasi yo'q.")
     try:
         value = celery_app.tasks[entry["task"]].apply(kwargs=entry.get("kwargs", {})).get()
     except Exception as exc:  # noqa: BLE001 - shown to the person who pressed Run
@@ -287,12 +287,12 @@ def link_holder(token: str) -> tuple:
     otherwise — and when it was signed later than now: after the time machine goes Back, a link made at a later test
     date would have a negative age, which ``max_age`` lets through."""
     signer = signing.TimestampSigner(salt=SIGN_IN_SALT)
-    not_valid = ToolboxRefused("This sign-in link is not valid.", status=403)
+    not_valid = ToolboxRefused("Bu kirish havolasi yaroqsiz.", status=403)
     try:
         value = signer.unsign(token, max_age=SIGN_IN_MAX_AGE)
         signed_at = signing.b62_decode(token.rsplit(signer.sep, 2)[1])
     except signing.SignatureExpired:
-        raise ToolboxRefused("This sign-in link has expired. Make a new one in the toolbox.", status=403) from None
+        raise ToolboxRefused("Bu kirish havolasining muddati tugagan. Toolbox'da yangisini yarating.", status=403) from None
     except (signing.BadSignature, ValueError, IndexError):
         raise not_valid from None
     parts = value.split(":")
@@ -301,7 +301,7 @@ def link_holder(token: str) -> tuple:
     User = get_user_model()
     user = User.objects.filter(pk=int(parts[0]), is_active=True).first()
     if user is None:
-        raise ToolboxRefused("This account cannot be signed in to.", status=403)
+        raise ToolboxRefused("Bu akkauntga kirib bo'lmaydi.", status=403)
     maker = User.objects.filter(pk=int(parts[1])).first() if parts[1].isdigit() and int(parts[1]) else None
     return user, maker
 
@@ -309,4 +309,4 @@ def link_holder(token: str) -> tuple:
 def use_link(token: str) -> None:
     """A link works once: whoever opens it first uses it up."""
     if not cache.add(f"stg-signin:{token}", 1, SIGN_IN_USED_FOR):
-        raise ToolboxRefused("This sign-in link was already used. Make a new one in the toolbox.", status=403)
+        raise ToolboxRefused("Bu kirish havolasi allaqachon ishlatilgan. Toolbox'da yangisini yarating.", status=403)

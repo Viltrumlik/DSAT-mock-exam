@@ -44,13 +44,18 @@ INTERRUPTED_AFTER = timedelta(minutes=10)
 #: A row still PENDING this long after it was last touched was never attempted (the run died
 #: after opening it): the sweep fails it so the console shows it and Retry can send it.
 STALE_PENDING_AFTER = timedelta(hours=1)
-INTERRUPTED = "Interrupted while sending — it may or may not have arrived. Check the group before retrying."
-NEVER_SENT = "Never sent — an internal error stopped this run. Retry sends it."
-NO_ANSWER = "No answer from Telegram — it may have arrived. Check the group before Retry. ({})"
-LATE = "More than an hour late — not sent on its own."
+INTERRUPTED = "Yuborish uzilib qoldi: xabar yetib borgan-bormagani noma'lum. Qayta urinishdan oldin guruhni tekshiring."
+NEVER_SENT = "Yuborilmadi: ichki xatolik bu yuborishni to'xtatdi. Qayta urinish uni yuboradi."
+NO_ANSWER = "Telegram javob bermadi: xabar yetib borgan bo'lishi mumkin. Qayta urinishdan oldin guruhni tekshiring. ({})"
+LATE = "Bir soatdan ko'proq kechikdi: o'zi yuborilmadi."
 #: A FAILED row that begins like this is uncertain: the message may already be in the group, so no
 #: bulk action (Retry, Delete from groups) treats it as "never sent". The one place the rule lives.
-UNCERTAIN_PREFIXES = (INTERRUPTED, NO_ANSWER.split("{}")[0])
+#: The English wording these rows were written in before 2026-12-02 still counts: old rows keep their text.
+_LEGACY_UNCERTAIN = (
+    "Interrupted while sending — it may or may not have arrived. Check the group before retrying.",
+    "No answer from Telegram — it may have arrived. Check the group before Retry. (",
+)
+UNCERTAIN_PREFIXES = (INTERRUPTED, NO_ANSWER.split("{}")[0], *_LEGACY_UNCERTAIN)
 #: Telegram's file ids fit `GroupPost.image_file_id` (max_length=200); a longer one is not cached.
 FILE_ID_MAX = 200
 #: What Telegram answers to deleting a message that is already gone. That is the outcome we want.
@@ -118,7 +123,7 @@ def send_pending(post, run_on: date) -> dict:
             pk__in=[r.pk for r in rows], status=GroupPostDelivery.STATUS_PENDING
         ).update(
             status=GroupPostDelivery.STATUS_MISSED,
-            error="Nothing to send: the event was cancelled or has started.",
+            error="Yuboradigan narsa yo'q: tadbir bekor qilingan yoki boshlangan.",
             updated_at=timezone.now(),
         )
         stats["skipped"] = len(rows)
@@ -156,7 +161,7 @@ def take_down(chat_id, message_id) -> tuple[bool, str]:
     result = api.delete_message(chat_id, message_id)
     if result.ok or ALREADY_GONE in (result.description or "").lower():
         return True, ""
-    return False, result.description or "Telegram did not answer."
+    return False, result.description or "Telegram javob bermadi."
 
 
 def _take_down_if_deleted(post, row_pk, chat_id, message_id) -> None:
@@ -176,7 +181,7 @@ def _take_down_if_deleted(post, row_pk, chat_id, message_id) -> None:
             )
         else:
             GroupPostDelivery.objects.filter(pk=row_pk).update(
-                error=f"Delete failed: {why}"[:400], updated_at=now
+                error=f"O'chirilmadi: {why}"[:400], updated_at=now
             )
             logger.warning("telegram post %s → %s: deleted mid-send, take-down failed: %s", post.pk, chat_id, why)
     except Exception:
@@ -225,7 +230,7 @@ def _send_once(post, rendered, markup, chat_id):
         )
     data, name, content_type = _image_bytes(rendered.image)
     if not data:
-        return api.TgResult(False, error_code=400, description="The picture could not be read from storage.")
+        return api.TgResult(False, error_code=400, description="Rasmni xotiradan o'qib bo'lmadi.")
     result = api.send_photo(
         chat_id, caption=rendered.text, photo=data, filename=name,
         content_type=content_type, reply_markup=markup,
@@ -273,10 +278,10 @@ def _message_id(result):
 
 def _reason(result) -> str:
     if result.error_code is None and not _never_reached_telegram(result):
-        return NO_ANSWER.format(result.description or "no details")[:400]
-    prefix = "The bot is not in this group any more, or may not post. " if result.error_code == 403 else ""
+        return NO_ANSWER.format(result.description or "tafsilot yo'q")[:400]
+    prefix = "Bot bu guruhda endi yo'q yoki unga yozishga ruxsat yo'q. " if result.error_code == 403 else ""
     code = f"{result.error_code}: " if result.error_code else ""
-    return (prefix + code + (result.description or "Telegram did not answer."))[:400]
+    return (prefix + code + (result.description or "Telegram javob bermadi."))[:400]
 
 
 def _fail_interrupted(now) -> int:

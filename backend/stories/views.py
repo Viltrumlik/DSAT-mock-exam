@@ -105,4 +105,4 @@ class AdminStoryDetailView(_StaffView):
         # left in the bucket — Django never deletes a FileField's file, and reaping R2 objects
         # is a separate job that does not exist yet.)
         story.delete()
-        return Response({"detail": "Deleted.", "deleted": True})
+        return Response({"detail": "O'chirildi.", "deleted": True})

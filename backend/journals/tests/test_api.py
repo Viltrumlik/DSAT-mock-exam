@@ -180,7 +180,7 @@ class MidtermOptionTests(TestCase):
             self.journal, actor=self.admin, lesson_type=JournalLesson.TYPE_MIDTERM
         )
         self.assertFalse(lesson.is_ready)
-        self.assertIn("No midterm exam selected", lesson.validation_reasons())
+        self.assertIn("Midterm imtihoni tanlanmagan", lesson.validation_reasons())
 
         resp = self.client.patch(
             f"/api/journals/{self.journal.id}/lessons/{lesson.id}/",
@@ -356,8 +356,8 @@ class PublishTests(TestCase):
         resp = self.client.post(f"/api/journals/{self.journal.id}/publish/")
         self.assertEqual(resp.status_code, 409)
         reasons = resp.json()["blocking_lessons"][0]["reasons"]
-        self.assertTrue(any("Homework instructions" in r for r in reasons))
-        self.assertTrue(any("New topic title" in r for r in reasons))
+        self.assertTrue(any("Uy vazifasi ko'rsatmasi" in r for r in reasons))
+        self.assertTrue(any("Yangi mavzu sarlavhasi" in r for r in reasons))
 
         _fill(lesson)
         ok = self.client.post(f"/api/journals/{self.journal.id}/publish/")

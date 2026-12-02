@@ -44,13 +44,13 @@ def balance_off_reason(row: SmsSettings | None = None) -> str:
     from billing import conf as billing
 
     if not conf.balance_warnings_enabled():
-        return "SMS_BALANCE_WARNINGS_ENABLED is off on the server"
+        return "serverda SMS_BALANCE_WARNINGS_ENABLED o'chirilgan"
     if not (row or current()).balance_enabled:
-        return "the balance SMS is switched off in /ops/sms"
+        return "balans SMS /ops/sms da o'chirilgan"
     if not billing.ledger_is_ours():
-        return "the ledger is not ours yet"
+        return "kassa hali bizniki emas"
     if not billing.lesson_billing():
-        return "billing is not per lesson"
+        return "to'lov har dars uchun emas"
     return ""
 
 

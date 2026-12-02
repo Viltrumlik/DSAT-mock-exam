@@ -150,10 +150,10 @@ REASON_NOT_SEATED = "not_seated"
 
 #: What /ops/trials says about each — the admin fixes it where the sentence points.
 REASON_TEXT = {
-    REASON_NEEDS_REVIEW: "Their account match waits for review in lc-up → Students.",
-    REASON_IGNORED: "Marked “ignored” in lc-up → Students.",
-    REASON_NO_ACCOUNT: "No account here yet — the next lc-up sync creates one.",
-    REASON_NOT_SEATED: "Has an account here, but no seat in this class.",
+    REASON_NEEDS_REVIEW: "Akkaunt mosligi lc-up → Talabalar bo'limida ko'rib chiqishni kutyapti.",
+    REASON_IGNORED: "lc-up → Talabalar bo'limida “e'tiborsiz” deb belgilangan.",
+    REASON_NO_ACCOUNT: "Bu yerda hali akkaunt yo'q: keyingi lc-up sinxronlashi uni yaratadi.",
+    REASON_NOT_SEATED: "Bu yerda akkaunti bor, lekin bu guruhda joyi yo'q.",
 }
 
 

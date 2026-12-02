@@ -73,7 +73,7 @@ class OneTimePasswordTests(TestCase):
         nophone = make("nophone")
         r = self.post(nophone)
         self.assertEqual(r.status_code, 409)
-        self.assertIn("no phone number", r.json()["detail"])
+        self.assertIn("telefon raqami yo'q", r.json()["detail"])
         nophone.refresh_from_db()
         self.assertTrue(nophone.has_usable_password())
 
