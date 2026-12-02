@@ -134,6 +134,16 @@ export function Tabs<T extends string>({
     el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [value]);
 
+  // An arrow key can pick a tab that sits under "Yana": it is still `hidden` until the new value renders, and focusing a
+  // hidden button does nothing. So the focus moves once that tab is on the row (Codex on #434).
+  const focusAfterRender = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (focusAfterRender.current !== null && focusAfterRender.current === value) {
+      focusAfterRender.current = null;
+      tabEl(value)?.focus();
+    }
+  });
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const at = enabled.findIndex((t) => t.id === value);
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -142,6 +152,7 @@ export function Tabs<T extends string>({
     const next = e.key === "Home" ? 0 : e.key === "End" ? enabled.length - 1 : (at + step + enabled.length) % enabled.length;
     const id = enabled[next]?.id;
     if (!id) return;
+    focusAfterRender.current = id;
     onChange(id);
     tabEl(id)?.focus();
   };

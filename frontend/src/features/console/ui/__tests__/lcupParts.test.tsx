@@ -1,3 +1,4 @@
+import { useState } from "react";
 /**
  * lc-up's list parts in the admin console (console-uz/PLAN.md, owner 2026-12-02): "Jami: 0 so'm" in teal, one row of
  * filters with "Tozalash" at its end, a tab bar with an icon before each tab — and the builder's few shared words,
@@ -165,6 +166,25 @@ describe("Tabs with `more`", () => {
     expect(items.map((i) => i.textContent)).toEqual(["B", "C", "D", "E"]);
     act(() => items[2].click());
     expect(onChange).toHaveBeenCalledWith("d");
+  });
+
+  it("moves keyboard focus onto a tab the arrow key brings out from under 'Yana'", () => {
+    function Live() {
+      const [value, setValue] = useState<(typeof ids)[number]>("b");
+      return <Tabs label="Bo'limlar" value={value} onChange={setValue} more="Yana" tabs={ids.map((id) => ({ id, label: id.toUpperCase() }))} />;
+    }
+    // A browser ignores focus() on a `hidden` button; jsdom does not, so the test teaches it to.
+    const focus = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (this: HTMLElement) {
+      if (!this.hidden) focus.call(this);
+    });
+    render(<Live />);
+    const tab = (label: string) => [...host.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent === label)!;
+    expect(tab("C").hidden).toBe(true);
+    act(() => tab("B").focus());
+    act(() => tab("B").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    expect(tab("C").hidden).toBe(false);
+    expect(document.activeElement).toBe(tab("C"));
   });
 });
 
