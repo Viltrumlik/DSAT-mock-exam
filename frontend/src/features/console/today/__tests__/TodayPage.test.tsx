@@ -149,10 +149,10 @@ describe("TodayPage", () => {
       const dialog = document.querySelector('[role="dialog"]');
       expect(dialog?.querySelector("h2")?.textContent).toBe(`Darslar · ${longDay("2026-11-11")}`);
       expect(dialog?.textContent).toContain(dayCountLine(DATA["/classes/admin/lessons/today/"] as never));
-      expect(dialog?.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Today");
+      expect(dialog?.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Bugun");
       expect(dialog?.querySelectorAll("a[data-lesson]")).toHaveLength(2);
       expect(dialog?.querySelector('a[data-lesson="6"]')?.getAttribute("href")).toBe("/ops/classrooms/6?tab=attendance");
-      expect(dialog?.querySelector('a[data-lesson="3"]')?.textContent).toContain("Came 8 of 8");
+      expect(dialog?.querySelector('a[data-lesson="3"]')?.textContent).toContain("Keldi: 8 / 8");
     } finally {
       vi.useRealTimers();
     }

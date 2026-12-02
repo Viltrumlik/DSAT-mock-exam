@@ -15,13 +15,13 @@ const row = (phase: LessonRow["phase"], register: Partial<LessonRow["register"]>
 
 describe("a lesson's card on the timetable", () => {
   it("says the register's real state in words: in progress, not marked, next, and what an ended one held", () => {
-    expect(lessonState(row("now"))).toMatchObject({ key: "now", label: "In progress", tone: "info" });
-    expect(lessonState(row("ended"))).toMatchObject({ key: "not_marked", label: "Not marked", tone: "attention" });
-    expect(lessonState(row("upcoming"))).toMatchObject({ key: "next", label: "Next", tone: "line" });
-    expect(lessonState(row("ended", { taken: true, marked: 8, present: 7, late: 1 }))).toMatchObject({ key: "came", label: "Came 8 of 8", tone: "positive" });
-    expect(lessonState(row("ended", { state: "closed" }))).toMatchObject({ key: "closed", label: "Closed unmarked", tone: "attention" });
-    expect(lessonState(row("ended", { taken: true, roster: 0 }))).toMatchObject({ key: "done", label: "Ended" });
-    expect(lessonState(row("unknown"))).toMatchObject({ key: "unknown", label: "No time set" });
+    expect(lessonState(row("now"))).toMatchObject({ key: "now", label: "Davom etmoqda", tone: "info" });
+    expect(lessonState(row("ended"))).toMatchObject({ key: "not_marked", label: "Belgilanmagan", tone: "attention" });
+    expect(lessonState(row("upcoming"))).toMatchObject({ key: "next", label: "Keyingi", tone: "line" });
+    expect(lessonState(row("ended", { taken: true, marked: 8, present: 7, late: 1 }))).toMatchObject({ key: "came", label: "Keldi: 8 / 8", tone: "positive" });
+    expect(lessonState(row("ended", { state: "closed" }))).toMatchObject({ key: "closed", label: "Belgilanmay yopilgan", tone: "attention" });
+    expect(lessonState(row("ended", { taken: true, roster: 0 }))).toMatchObject({ key: "done", label: "Tugagan" });
+    expect(lessonState(row("unknown"))).toMatchObject({ key: "unknown", label: "Vaqti belgilanmagan" });
   });
 
   it("opens the group, on its attendance while the register still waits", () => {
@@ -31,9 +31,9 @@ describe("a lesson's card on the timetable", () => {
   });
 
   it("a lesson on now, in Today's list: who came so far, or not marked yet", () => {
-    expect(nowState(row("now", { marked: 11, present: 10, late: 1, roster: 12 }))).toEqual({ label: "Came 11 of 12", tone: "positive" });
-    expect(nowState(row("now"))).toEqual({ label: "Not marked", tone: "attention" });
-    expect(nowState(row("now", { roster: 0, taken: true }))).toEqual({ label: "No students", tone: "neutral" });
+    expect(nowState(row("now", { marked: 11, present: 10, late: 1, roster: 12 }))).toEqual({ label: "Keldi: 11 / 12", tone: "positive" });
+    expect(nowState(row("now"))).toEqual({ label: "Belgilanmagan", tone: "attention" });
+    expect(nowState(row("now", { roster: 0, taken: true }))).toEqual({ label: "Talaba yo'q", tone: "neutral" });
   });
 });
 

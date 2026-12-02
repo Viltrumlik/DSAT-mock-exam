@@ -525,10 +525,10 @@ describe("a failed read", () => {
   it("is an error with a retry, never an empty class", async () => {
     route({ roster: new Error("down") });
     await mount();
-    expect(host.textContent).toContain("Could not load.");
-    expect(host.textContent).not.toContain("Nothing");
+    expect(host.textContent).toContain("Xatolik yuz berdi: ma'lumot yuklanmadi.");
+    expect(host.textContent).not.toContain("Ma'lumot topilmadi");
     route();
-    await click(button(host, "Retry"));
+    await click(button(host, "Qayta urinish"));
     expect(host.textContent).toContain("Vali Active");
   });
 

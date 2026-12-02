@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StudioSummary } from "../summary";
+import { ConsoleLangProvider } from "../../ui/lang";
 
 const get = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { get: (...a: unknown[]) => get(...a) } }));
@@ -81,9 +82,12 @@ let root: Root;
 async function render() {
   await act(async () => {
     root.render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <StudioHome />
-      </QueryClientProvider>,
+      // The builder's shell speaks English (`BUILDER_CONSOLE.lang`), as the real builder layout provides.
+      <ConsoleLangProvider lang="en">
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <StudioHome />
+        </QueryClientProvider>
+      </ConsoleLangProvider>,
     );
   });
   for (let i = 0; i < 6; i++) await act(async () => new Promise((r) => setTimeout(r, 0)));

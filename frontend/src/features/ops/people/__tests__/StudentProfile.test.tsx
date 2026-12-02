@@ -737,8 +737,8 @@ describe("Groups", () => {
     await renderPage();
     await menuPick("Guruh amallari: Junior G21 Math", "Muzlatish");
     let dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain("Freeze Aziz Tursunov?");
-    await click(button(dialog, "Freeze"));
+    expect(dialog.textContent).toContain("Aziz Tursunov muzlatilsinmi?");
+    await click(button(dialog, "Muzlatish"));
     expect(post.mock.calls[0][0]).toBe("/classes/admin/classrooms/59/seats/7/freeze/");
 
     await click(host.querySelector('button[aria-label="Guruhda faollashtirilgan sanani o\'zgartirish"]'));
@@ -756,8 +756,8 @@ describe("Groups", () => {
     await click(button(host, "Qo'shish"));
     expect(post).not.toHaveBeenCalled(); // never the bare roster add, which writes no money
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain("Add Aziz Tursunov to this group?");
-    await click(button(dialog, "Add to group"));
+    expect(dialog.textContent).toContain("Aziz Tursunov bu guruhga qo'shilsinmi?");
+    await click(button(dialog, "Guruhga qo'shish"));
     expect(post.mock.calls[0][0]).toBe("/classes/admin/classrooms/4/seats/");
     expect(post.mock.calls[0][1]).toMatchObject({ user_id: 7, status: "trial" });
   });
