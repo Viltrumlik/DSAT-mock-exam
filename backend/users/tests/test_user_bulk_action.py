@@ -91,7 +91,7 @@ class UserBulkActionTests(TestCase):
         self.assertEqual(res.status_code, 200)
         by_id = {r["id"]: r for r in res.data["results"]}
         self.assertFalse(by_id[self.admin.id]["ok"])
-        self.assertIn("your own account", by_id[self.admin.id]["error"])
+        self.assertIn("o'z akkauntingiz", by_id[self.admin.id]["error"])
         self.admin.refresh_from_db()
         self.assertFalse(self.admin.is_frozen)
 
