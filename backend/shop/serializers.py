@@ -56,9 +56,22 @@ class ShopItemWriteSerializer(serializers.ModelSerializer):
         return value
 
 
+#: An order's status as the console and the shop page say it (``ShopOrder.STATUS_CHOICES`` keeps its English
+#: labels: a migration records them).
+ORDER_STATUS_WORDS = {
+    ShopOrder.STATUS_PENDING: "Topshirilishi kutilmoqda",
+    ShopOrder.STATUS_FULFILLED: "Topshirildi",
+    ShopOrder.STATUS_CANCELLED: "Bekor qilindi, qaytarildi",
+}
+
+
+def order_status_label(order) -> str:
+    return ORDER_STATUS_WORDS.get(order.status) or order.get_status_display()
+
+
 class ShopOrderSerializer(serializers.ModelSerializer):
     student_name = serializers.SerializerMethodField()
-    status_label = serializers.CharField(source="get_status_display", read_only=True)
+    status_label = serializers.SerializerMethodField()
     image_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -69,10 +82,13 @@ class ShopOrderSerializer(serializers.ModelSerializer):
             "created_at", "settled_at",
         ]
 
+    def get_status_label(self, obj) -> str:
+        return order_status_label(obj)
+
     def get_student_name(self, obj):
         user = obj.student
         name = f"{user.first_name or ''} {user.last_name or ''}".strip()
-        return name or user.username or user.email or "Student"
+        return name or user.username or user.email or "Talaba"
 
     def get_image_url(self, obj):
         return _image_url(obj.item, self.context.get("request"))

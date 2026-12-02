@@ -85,6 +85,6 @@ class ProfileAdditionsTests(TestCase):
         self.assertEqual([o["id"] for o in body["orders"]], [second.pk, first.pk])
         self.assertEqual(
             {k: body["orders"][0][k] for k in ("item", "currency", "price", "status", "status_label")},
-            {"item": "Notebook (blue)", "currency": "COIN", "price": 3, "status": "FULFILLED", "status_label": "Handed over"},
+            {"item": "Notebook (blue)", "currency": "COIN", "price": 3, "status": "FULFILLED", "status_label": "Topshirildi"},
         )
         self.assertFalse(body["truncated"])

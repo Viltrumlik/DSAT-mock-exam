@@ -271,7 +271,7 @@ class JournalPublishView(APIView):
         if not result["ok"]:
             return Response(
                 {
-                    "detail": "E'lon qilib bo'lmaydi: ba'zi darslarning uy vazifasi to'liq emas.",
+                    "detail": "Nashr qilib bo'lmaydi: ba'zi darslarning uy vazifasi to'liq emas.",
                     "blocking_lessons": result["blocking_lessons"],
                 },
                 status=status.HTTP_409_CONFLICT,
@@ -1145,7 +1145,7 @@ class LessonPublishView(APIView):
         lesson = get_object_or_404(JournalLesson, pk=pk, journal_id=journal_pk)
         if lesson.is_midterm:
             return Response(
-                {"detail": "Midterm darslari e'lon qilinmaydi."},
+                {"detail": "Midterm darslari nashr qilinmaydi."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         reasons = lesson.validation_reasons()

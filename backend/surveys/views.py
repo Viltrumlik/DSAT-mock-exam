@@ -240,7 +240,7 @@ class SurveyAdminDetailView(_AuthoringView):
         wants_publish = str(request.data.get("status") or "") == Survey.STATUS_PUBLISHED
         if wants_publish and not survey.questions.exists():
             return Response(
-                {"detail": "E'lon qilishdan oldin kamida bitta savol qo'shing."}, status=400
+                {"detail": "Nashr qilishdan oldin kamida bitta savol qo'shing."}, status=400
             )
         serializer = SurveySerializer(
             survey, data=request.data, partial=True, context={"request": request}

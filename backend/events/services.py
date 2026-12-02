@@ -164,7 +164,7 @@ def publish(event: Event, *, now=None) -> bool:
     if event.starts_at <= now:
         raise EventRefused(
             "started",
-            "Tadbir allaqachon boshlangan: endi e'lon qilish kech.",
+            "Tadbir allaqachon boshlangan: endi nashr qilish kech.",
         )
 
     claimed = Event.objects.filter(pk=event.pk, status=Event.STATUS_DRAFT).update(
@@ -221,7 +221,7 @@ def cancel_event(event: Event, *, actor=None, now=None) -> Event:
     if event.status == Event.STATUS_CANCELLED:
         return event
     if event.status != Event.STATUS_PUBLISHED:
-        raise EventRefused("not_open", "Faqat e'lon qilingan tadbirni bekor qilish mumkin.")
+        raise EventRefused("not_open", "Faqat nashr qilingan tadbirni bekor qilish mumkin.")
     if event.starts_at <= now:
         # Attendance may already have paid, and there is no honest way to unwind that here.
         raise EventRefused("started", "Tadbir allaqachon boshlangan, uni bekor qilib bo'lmaydi.")
@@ -245,7 +245,7 @@ def delete_draft(event: Event) -> None:
     """A draft nobody has seen is deleted; anything published is cancelled instead."""
     if event.status != Event.STATUS_DRAFT:
         raise EventRefused(
-            "not_a_draft", "Bu tadbir e'lon qilingan: uni o'chirmang, bekor qiling."
+            "not_a_draft", "Bu tadbir nashr qilingan: uni o'chirmang, bekor qiling."
         )
     event.delete()
 
