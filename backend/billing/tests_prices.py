@@ -89,7 +89,7 @@ class SetPersonalPriceTests(PersonalPriceCase):
         self.assertEqual(SeatPriceChange.objects.count(), 1)
 
     def test_a_reason_is_required(self):
-        with self.assertRaisesMessage(EntryRefused, "reason"):
+        with self.assertRaisesMessage(EntryRefused, "sababni yozing"):
             self.set_price(400_000, reason="  ")
         self.assertIsNone(Seat.objects.get(pk=self.seat.pk).personal_price)
 
