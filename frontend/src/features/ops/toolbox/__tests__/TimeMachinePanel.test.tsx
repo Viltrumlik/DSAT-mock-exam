@@ -83,12 +83,12 @@ describe("TimeMachinePanel", () => {
     ask.mockResolvedValue({ id: "r1" });
     const reload = render();
     await settle();
-    expect(host.textContent).toContain("25 Nov 2026");
+    expect(host.textContent).toContain("25-noyabr, 2026");
 
-    await act(async () => button("+1 day").click());
+    await act(async () => button("+1 kun").click());
     await settle();
     expect(ask).toHaveBeenCalledWith({ action: "forward", days: 1 });
-    expect(host.textContent).toContain("The time machine is working… (the copy restarts, 10–60 s)");
+    expect(host.textContent).toContain("Vaqt mashinasi ishlamoqda… (nusxa qayta ishga tushadi, 10–60 s)");
 
     const asked = time.mock.calls.length;
     time.mockResolvedValue(stateOf({ busy: RUNNING }));
@@ -114,11 +114,11 @@ describe("TimeMachinePanel", () => {
     await settle();
     const buttons = [...host.querySelectorAll("button")];
     expect(buttons.map((b) => b.textContent?.trim())).toEqual(
-      expect.arrayContaining(["+1 day", "+1 week", "Go to date", "Go back here", "Back to today", "Refresh from prod"]),
+      expect.arrayContaining(["+1 kun", "+1 hafta", "Sanaga o'tish", "Shu yerga qaytish", "Bugunga qaytish", "Prod'dan yangilash"]),
     );
     expect(buttons.filter((b) => !b.disabled).map((b) => b.textContent)).toEqual([]);
     expect(host.querySelector<HTMLInputElement>('input[type="date"]')?.disabled).toBe(true);
-    expect(host.textContent).toContain("The time machine is working");
+    expect(host.textContent).toContain("Vaqt mashinasi ishlamoqda");
   });
 
   it("keeps saying it is working while the restarting copy answers 502 or nothing", async () => {
@@ -126,7 +126,7 @@ describe("TimeMachinePanel", () => {
     ask.mockResolvedValue({ id: "r1" });
     const reload = render();
     await settle();
-    await act(async () => button("+1 day").click());
+    await act(async () => button("+1 kun").click());
     await settle();
 
     time.mockRejectedValue(Object.assign(new Error("Request failed with status code 502"), { response: { status: 502 } }));
@@ -134,7 +134,7 @@ describe("TimeMachinePanel", () => {
     time.mockRejectedValue(new Error("Network Error"));
     await advance(3_000);
     const asked = time.mock.calls.length;
-    expect(host.textContent).toContain("The time machine is working");
+    expect(host.textContent).toContain("Vaqt mashinasi ishlamoqda");
     expect(host.querySelector('[role="alert"]')).toBeNull();
     expect(reload).not.toHaveBeenCalled();
 
@@ -155,10 +155,10 @@ describe("TimeMachinePanel", () => {
     await settle();
     const rows = [...host.querySelectorAll("[data-day-row]")];
     expect(rows).toHaveLength(2);
-    expect(rows[0].textContent).toContain("26 Nov 2026");
+    expect(rows[0].textContent).toContain("26-noyabr, 2026");
     expect(rows[0].textContent).toContain("112");
     expect(rows[0].textContent).toContain("4 312 000");
-    expect(rows[1].textContent).toContain("27 Nov 2026");
+    expect(rows[1].textContent).toContain("27-noyabr, 2026");
     const alerts = [...host.querySelectorAll("[data-alert]")];
     expect(alerts.map((a) => a.textContent)).toEqual([expect.stringContaining("balance warnings: not installed")]);
     expect(alerts[0].className).toContain("attention");
@@ -174,12 +174,12 @@ describe("TimeMachinePanel", () => {
     render();
     await settle();
     const asked = time.mock.calls.length;
-    await act(async () => button("+1 day").click());
+    await act(async () => button("+1 kun").click());
     await settle();
     expect(time.mock.calls.length).toBeGreaterThan(asked);
     expect(host.textContent).toContain("A request is already waiting for the time machine.");
-    expect(host.textContent).toContain("The time machine is working");
-    expect(button("+1 day").disabled).toBe(true);
+    expect(host.textContent).toContain("Vaqt mashinasi ishlamoqda");
+    expect(button("+1 kun").disabled).toBe(true);
   });
 
   it("gives up after ten minutes without an answer, and says so", async () => {
@@ -187,15 +187,15 @@ describe("TimeMachinePanel", () => {
     ask.mockResolvedValue({ id: "r1" });
     const reload = render();
     await settle();
-    await act(async () => button("+1 day").click());
+    await act(async () => button("+1 kun").click());
     await settle();
 
     time.mockRejectedValue(new Error("Network Error"));
     await advance(9 * 60_000);
-    expect(host.textContent).not.toContain("has not answered");
+    expect(host.textContent).not.toContain("javob bermadi");
     await advance(60_000 + 3_000);
-    expect(host.textContent).toContain("The time machine has not answered; it may be stopped.");
-    expect(host.textContent).not.toContain("The time machine is working");
+    expect(host.textContent).toContain("Vaqt mashinasi javob bermadi; u to'xtagan bo'lishi mumkin.");
+    expect(host.textContent).not.toContain("Vaqt mashinasi ishlamoqda");
     const asked = time.mock.calls.length;
     await advance(60_000);
     expect(time.mock.calls.length).toBe(asked);
