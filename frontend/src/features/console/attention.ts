@@ -89,7 +89,7 @@ export function trialsItem(f: LcupFollowups): AttentionItem | null {
 
 export function debtItem(s: FinanceSummary): AttentionItem | null {
   if (!s.debtors) return null;
-  const detail = [s.frozen ? `${s.frozen} tasi qarz uchun muzlatilgan` : "", s.exempt ? `${s.exempt} tasi istisno` : ""].filter(Boolean).join(" · ");
+  const detail = [s.frozen ? `${s.frozen} tasi qarz uchun muzlatilgan` : "", s.exempt ? `${s.exempt} tasi muzlatishdan ozod` : ""].filter(Boolean).join(" · ");
   return {
     id: "debt",
     icon: "wallet",

@@ -43,7 +43,7 @@ export function freezeTile(
   const perLesson = lcup.rule === "lesson";
   if (lcup.frozen_for_debt)
     return { value: "Muzlatilgan", tone: "warning", sub: perLesson ? "balans noldan past" : `${day}-sanadan keyin to'lanmagan` };
-  if (lcup.exempt) return { value: "Istisno", tone: "info", sub: "qarz uchun muzlatilmaydi" };
+  if (lcup.exempt) return { value: "Muzlatishdan ozod", tone: "info", sub: "qarz uchun muzlatilmaydi" };
   if (!lcup.freeze_on) return { value: "O'chirilgan", tone: "neutral", sub: "hech kim qarz uchun muzlatilmaydi" };
   if (!owes) return { value: "Muzlatilmagan", tone: "success", sub: "qarz yo'q" };
   if (perLesson) return { value: "Keyingi tekshiruvda muzlatiladi", tone: "danger", sub: "balans noldan past" };

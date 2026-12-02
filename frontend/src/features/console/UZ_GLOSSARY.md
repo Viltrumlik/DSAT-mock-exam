@@ -301,3 +301,48 @@ The admin console (`/ops`, admin.mastersat.uz) is in Uzbek only. The owner asked
 | Dismiss (a toast) | Yopish |
 | Results | Natijalar |
 | move / open / close (⌘K footer) | tanlash / ochish / yopish |
+
+## Words the pages added (2026-12-02, page work)
+
+The page work met these terms; they are now the contract too. Where two areas had chosen differently, the first
+word below is the one kept.
+
+| English | O'zbekcha |
+|---|---|
+| Seat (a student's place in a group) | O'rin |
+| Freeze / Return from freeze | Muzlatish / Muzdan chiqarish |
+| Leave a group / Move to another group | Guruhdan chiqarish / Ko'chirish |
+| Activate | Faollashtirish |
+| Exempt from the debt freeze | Muzlatishdan ozod (never "Istisno") |
+| Register (attendance sheet) | Jurnal |
+| Came 8 of 8 | Keldi: 8 / 8 |
+| 9 of 10 (any fraction) | 9 / 10 |
+| Not marked / Closed unmarked | Belgilanmagan / Belgilanmay yopilgan |
+| In progress / Next / Ended | Davom etmoqda / Keyingi / Tugagan |
+| Room 301 / No room | 301-xona / Xonasiz |
+| Odd / Even days | Toq / Juft kunlar |
+| Centre holiday | Markaz dam olish kuni |
+| Cancel / Move a lesson | Darsni bekor qilish / Darsni ko'chirish |
+| Adjustment (ledger) | Tuzatish |
+| Charge (ledger row) | Yechib olish |
+| Money in / Money out | Kirim / Chiqim |
+| Balance after | Qoldiq |
+| Take a payment | To'lov qabul qilish |
+| Sync / Dry run | Sinxronlash / Sinov |
+| Pair, link (lc-up) / Linked | Bog'lash / Bog'langan |
+| Needs you | E'tibor talab qiladi |
+| Admin console (page eyebrow) | Admin panel |
+| Username | Login |
+| First / Last name | Ism / Familiya |
+| Session (support) | Mashg'ulot |
+| Practice test | Amaliy test (never "mashq testi") |
+| Draft / Publish / Published | Qoralama / Nashr qilish / Nashr qilingan |
+| Scheduled | Rejalashtirilgan |
+| Passed / Failed (an exam) / Retake | O'tdi / Yiqildi / Qayta topshirish |
+| Pass mark | O'tish bali |
+| Grant access / Revoke | Ruxsat berish / Bekor qilish |
+| Source | Manba |
+| Test copy / Time machine | Test nusxa / Vaqt mashinasi |
+| Delivered / Not delivered (SMS) | Yetkazildi / Yetkazilmadi |
+| Operator rejected | Operator rad etdi |
+| Chart / Table (toggle) | Grafik / Jadval |

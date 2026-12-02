@@ -400,7 +400,7 @@ describe("the debt-freeze tile", () => {
 
   it("says frozen, exempt or nothing owed as they are", () => {
     expect(freezeTile({ ...LCUP, frozen_for_debt: true }, true, 15)).toMatchObject({ value: "Muzlatilgan", tone: "warning" });
-    expect(freezeTile({ ...LCUP, exempt: true }, true, 15)).toMatchObject({ value: "Istisno", tone: "info" });
+    expect(freezeTile({ ...LCUP, exempt: true }, true, 15)).toMatchObject({ value: "Muzlatishdan ozod", tone: "info" });
     expect(freezeTile({ ...LCUP, balance: 0, debt: 0 }, false, 15)).toMatchObject({ value: "Muzlatilmagan", tone: "success" });
   });
 });

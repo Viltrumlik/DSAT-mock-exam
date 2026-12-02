@@ -253,7 +253,7 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
     }
     for (const p of options.practice_test_packs) {
       if (!selectedPackIds.has(p.id)) continue;
-      out.push({ key: `pack-${p.id}`, type: "practice", title: p.title || `To'plam #${p.id}`, meta: `Mashq testi · ${p.section_count} ta bo'lim`, onRemove: () => handlePackSelect(p) });
+      out.push({ key: `pack-${p.id}`, type: "practice", title: p.title || `To'plam #${p.id}`, meta: `Amaliy test · ${p.section_count} ta bo'lim`, onRemove: () => handlePackSelect(p) });
     }
     for (const a of options.assessment_sets) {
       if (!selectedAssessmentIds.has(a.id)) continue;

@@ -434,7 +434,7 @@ export default function JournalClassworkEditor({
             emptyText="Bu daraja uchun hali test to'plami yo'q."
           />
           <PickList
-            title="Past paperlar va mashq testlari"
+            title="Past paperlar va amaliy testlar"
             items={(options?.practice_tests ?? []).map((p) => ({
               id: p.id,
               label: String(p.title || `Past paper #${p.id}`),

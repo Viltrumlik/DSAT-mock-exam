@@ -32,7 +32,7 @@ describe("the items", () => {
   it("puts debt in so'm with the frozen and exempt", () => {
     const item = debtItem({ debtors: 13, total_debt: 9450000, frozen: 3, exempt: 1 } as never)!;
     expect(item.title).toBe("13 ta talaba 9 450 000 so'm qarzdor");
-    expect(item.detail).toBe("3 tasi qarz uchun muzlatilgan · 1 tasi istisno");
+    expect(item.detail).toBe("3 tasi qarz uchun muzlatilgan · 1 tasi muzlatishdan ozod");
     expect(debtItem({ debtors: 0, total_debt: 0, frozen: 0, exempt: 0 } as never)).toBeNull();
   });
 

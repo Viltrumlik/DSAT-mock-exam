@@ -202,7 +202,7 @@ describe("pick lists", () => {
     api.contentOptions.mockResolvedValue({ ...OPTIONS, assessment_sets: [], practice_tests: [] });
     await render();
     expect(pickList("Testlar").textContent).toContain("Bu daraja uchun hali test to'plami yo'q.");
-    expect(pickList("Past paperlar va mashq testlari").textContent).toContain("Bu fan uchun past paper yo'q.");
+    expect(pickList("Past paperlar va amaliy testlar").textContent).toContain("Bu fan uchun past paper yo'q.");
     expect(block("EXERCISES").textContent).toContain("Hali nashr qilingan lug'at to'plami yo'q.");
   });
 });
@@ -213,7 +213,7 @@ describe("saving", () => {
     api.saveClasswork.mockResolvedValue(saved);
     await render();
     await click(buttonIn(pickList("Testlar"), "Grammar set"));
-    await click(buttonIn(pickList("Past paperlar va mashq testlari"), "May 2024"));
+    await click(buttonIn(pickList("Past paperlar va amaliy testlar"), "May 2024"));
     expect(block("REVISION").textContent).toContain("Takrorlash Mashqlar bo'limida tanlangan 2 ta bandni qamraydi.");
     await type(host.querySelector<HTMLTextAreaElement>("#cw-rev")!, "Watch the signs.");
     await type(host.querySelector<HTMLInputElement>("#cw-title")!, "  Slope  ");
