@@ -8,6 +8,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChangeListAction, ChangeListColumn, ChangeListData, ChangeListProps } from "../ChangeList";
+import { ConsoleLangProvider } from "@/features/console/ui/lang";
 
 const replace = vi.fn();
 const push = vi.fn();
@@ -62,8 +63,8 @@ let root: Root;
 
 function render(props: Partial<ChangeListProps<Row>> = {}) {
   const all: ChangeListProps<Row> = {
-    title: "Students",
-    noun: { singular: "student", plural: "students" },
+    title: "Talabalar",
+    noun: { singular: "talaba", plural: "talabalar" },
     columns: COLUMNS,
     data: data(),
     loading: false,
@@ -129,15 +130,15 @@ afterEach(() => {
 describe("ChangeList", () => {
   it("renders the title with the total, the rows and the filter choices with counts", () => {
     render();
-    expect(host.querySelector("h1")?.textContent).toBe("Students 219");
+    expect(host.querySelector("h1")?.textContent).toBe("Talabalar 219");
     const rows = [...host.querySelectorAll("tbody tr")];
     expect(rows).toHaveLength(3);
     expect(rows[0].textContent).toContain("Aziz Tursunov");
-    expect(host.querySelector('aside[aria-label="Filters"] h3')?.textContent).toBe("Status");
+    expect(host.querySelector('aside[aria-label="Filtrlar"] h3')?.textContent).toBe("Status");
     const frozen = link("Frozen — unpaid");
     expect(frozen?.textContent).toContain("19");
-    // Nothing chosen: "All" is the current choice.
-    expect(link("All")?.getAttribute("aria-current")).toBe("true");
+    // Nothing chosen: "Barchasi" is the current choice.
+    expect(link("Barchasi")?.getAttribute("aria-current")).toBe("true");
   });
 
   it("choosing a filter puts it in the address and goes back to page 1", () => {
@@ -156,9 +157,9 @@ describe("ChangeList", () => {
     search = "status=frozen_debt&q=ali";
     render();
     expect(link("Frozen — unpaid")?.getAttribute("aria-current")).toBe("true");
-    expect(link("All")?.getAttribute("aria-current")).toBeNull();
+    expect(link("Barchasi")?.getAttribute("aria-current")).toBeNull();
     expect([...host.querySelectorAll("[data-filter-chip]")].map((c) => c.textContent)).toEqual(["Status: Frozen — unpaid"]);
-    click(buttons("Clear all")[0]);
+    click(buttons("Tozalash")[0]);
     const { params } = lastAddress();
     expect(params.has("status")).toBe(false);
     expect(params.get("q")).toBe("ali");
@@ -197,8 +198,8 @@ describe("ChangeList", () => {
     const bar = () => host.parentElement!.querySelector('[role="toolbar"][aria-label="Ommaviy amallar"]');
     expect(bar()).toBeNull();
 
-    click(host.querySelector('input[aria-label="Select 1"]')!);
-    click(host.querySelector('input[aria-label="Select 3"]')!);
+    click(host.querySelector('input[aria-label="Tanlash: 1"]')!);
+    click(host.querySelector('input[aria-label="Tanlash: 3"]')!);
     expect(bar()?.textContent).toContain("2 ta tanlandi");
     // The bar shows the short word; the button's name is the whole action.
     const freeze = bar()!.querySelector<HTMLButtonElement>('button[aria-label="Freeze selected students"]')!;
@@ -215,7 +216,7 @@ describe("ChangeList", () => {
   it("keeps the ticks when an action is cancelled, and × clears them", async () => {
     const run = vi.fn<ChangeListAction["run"]>(() => Promise.resolve(false));
     render({ actions: [{ key: "freeze", label: "Freeze selected students", run }] });
-    click(host.querySelector('input[aria-label="Select 2"]')!);
+    click(host.querySelector('input[aria-label="Tanlash: 2"]')!);
     const bar = () => host.querySelector('[role="toolbar"][aria-label="Ommaviy amallar"]');
     await act(async () => {
       bar()!.querySelector<HTMLButtonElement>('button[aria-label="Freeze selected students"]')!.click();
@@ -227,8 +228,8 @@ describe("ChangeList", () => {
 
   it("selects every row on the page from the header checkbox, which shows some as a dash", () => {
     render({ actions: [{ key: "freeze", label: "Freeze", run: vi.fn() }] });
-    const all = host.querySelector<HTMLInputElement>('input[aria-label="Select all on this page"]')!;
-    click(host.querySelector('input[aria-label="Select 2"]')!);
+    const all = host.querySelector<HTMLInputElement>('input[aria-label="Sahifadagi barchasini tanlash"]')!;
+    click(host.querySelector('input[aria-label="Tanlash: 2"]')!);
     expect(all.indeterminate).toBe(true);
     click(all);
     expect(all.indeterminate).toBe(false);
@@ -241,7 +242,7 @@ describe("ChangeList", () => {
     click(host.querySelectorAll("tbody tr")[1].querySelectorAll("td")[2]);
     expect(onRowClick).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }));
     onRowClick.mockClear();
-    click(host.querySelector('input[aria-label="Select 1"]')!);
+    click(host.querySelector('input[aria-label="Tanlash: 1"]')!);
     expect(onRowClick).not.toHaveBeenCalled();
     // The first column is a button too, so a keyboard can open the row.
     click(host.querySelectorAll("tbody tr")[0].querySelector("button")!);
@@ -267,7 +268,7 @@ describe("ChangeList", () => {
     push.mockClear();
 
     // Picking the row is not opening it.
-    click(host.querySelector('input[aria-label="Select 2"]')!);
+    click(host.querySelector('input[aria-label="Tanlash: 2"]')!);
     expect(push).not.toHaveBeenCalled();
 
     // A held modifier asks for a new tab — the link's job — never a navigation in place.
@@ -291,23 +292,24 @@ describe("ChangeList", () => {
     const onRetry = vi.fn();
     render({ data: undefined, error: true, onRetry });
     const alert = host.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain("Xatolik yuz berdi: students yuklanmadi");
-    expect(text()).not.toContain("No students match");
+    expect(alert?.textContent).toContain("Xatolik yuz berdi: talabalar ro'yxati yuklanmadi");
+    expect(text()).not.toContain("Ma'lumot topilmadi");
     click(buttons("Qayta urinish")[0]);
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it("an empty page says so, and offers to clear the filters that emptied it; loading shows skeleton rows", () => {
     render({ data: data({ count: 0, pages: 1, results: [] }) });
-    expect(text()).toContain("No students match");
-    expect(buttons("Clear filters")).toHaveLength(0);
+    expect(text()).toContain("Ma'lumot topilmadi");
+    expect(buttons("Tozalash")).toHaveLength(0);
     search = "status=frozen_debt";
     render({ data: data({ count: 0, pages: 1, results: [] }) });
-    click(buttons("Clear filters")[0]);
+    expect(text()).toContain("Boshqa so'z bilan qidiring yoki filtrlarni tozalang.");
+    click(buttons("Tozalash")[0]);
     expect(lastAddress().params.has("status")).toBe(false);
     render({ data: undefined, loading: true });
     expect(host.querySelectorAll("tbody tr[data-skeleton]").length).toBeGreaterThan(0);
-    expect(text()).not.toContain("No students match");
+    expect(text()).not.toContain("Ma'lumot topilmadi");
   });
 
   it("paginates: page links keep the search, the page size starts again at page 1", () => {
@@ -315,7 +317,7 @@ describe("ChangeList", () => {
     render();
     const nav = host.querySelector('nav[aria-label="Sahifalar"]')!;
     expect(nav.textContent).toContain("…");
-    expect(nav.textContent).toContain("1–25 / 219 ta student");
+    expect(nav.textContent).toContain("1–25 / 219 ta talaba");
     expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe("1");
     expect(link("Oldingi sahifa")).toBeUndefined();
 
@@ -363,9 +365,9 @@ describe("ChangeList chip bar and filter column", () => {
   it("offers the first filter's choices as quick chips, with counts", () => {
     search = "status=active";
     render();
-    const quick = host.querySelector('[role="group"][aria-label="Quick filter: Status"]')!;
+    const quick = host.querySelector('[role="group"][aria-label="Tezkor filtr: Status"]')!;
     const chips = [...quick.querySelectorAll("a")];
-    expect(chips.map((a) => a.textContent)).toEqual(["All", "Active200", "Frozen — unpaid19"]);
+    expect(chips.map((a) => a.textContent)).toEqual(["Barchasi", "Active200", "Frozen — unpaid19"]);
     expect(chips[1].getAttribute("aria-current")).toBe("true");
     click(chips[2]);
     expect(lastAddress().params.get("status")).toBe("frozen_debt");
@@ -383,21 +385,21 @@ describe("ChangeList chip bar and filter column", () => {
     search = "from=2026-11-01&status=active";
     render({ filterKeys: ["status", "from"], filterChips: [{ key: "from", label: "From 1 Nov 2026" }] });
     expect([...host.querySelectorAll("[data-filter-chip]")].map((c) => c.textContent)).toEqual(["From 1 Nov 2026"]);
-    click(buttons("Clear all")[0]);
+    click(buttons("Tozalash")[0]);
     expect(lastAddress().params.has("from")).toBe(false);
     expect(lastAddress().params.get("status")).toBe("active");
   });
 
-  it("folds a long filter group behind “Show N more”, keeping the chosen choice in view", () => {
+  it("folds a long filter group behind “Yana N tasini ko'rsatish”, keeping the chosen choice in view", () => {
     const options = Array.from({ length: 10 }, (_, i) => ({ value: `g${i}`, label: `Group ${i}`, count: i }));
     search = "group=g9";
     render({ filterKeys: ["group"], data: data({ filters: [{ key: "group", label: "Group", options, selected: "g9" }] }) });
-    const aside = host.querySelector('aside[aria-label="Filters"]')!;
+    const aside = host.querySelector('aside[aria-label="Filtrlar"]')!;
     const labels = () => [...aside.querySelectorAll("a")].map((a) => a.querySelector("span")?.textContent);
-    expect(labels()).toEqual(["All", "Group 0", "Group 1", "Group 2", "Group 3", "Group 4", "Group 9"]);
+    expect(labels()).toEqual(["Barchasi", "Group 0", "Group 1", "Group 2", "Group 3", "Group 4", "Group 9"]);
     // A choice with nothing in it stays, greyed.
     expect(aside.querySelector('a[href*="group=g0"]')?.className).toContain("text-ms-fg-disabled");
-    click([...aside.querySelectorAll("button")].find((b) => b.textContent === "Show 4 more"));
+    click([...aside.querySelectorAll("button")].find((b) => b.textContent === "Yana 4 tasini ko'rsatish"));
     expect(labels()).toHaveLength(11);
   });
 
@@ -441,10 +443,10 @@ describe("ChangeList motion", () => {
     const show = vi.spyOn(toast, "show");
     search = "status=frozen_debt&q=ali";
     render();
-    click(buttons("Clear all")[0]);
+    click(buttons("Tozalash")[0]);
     expect(lastAddress().params.has("status")).toBe(false);
     const shown = show.mock.calls.at(-1)![0];
-    expect(shown.message).toBe("Cleared 1 filter");
+    expect(shown.message).toBe("1 ta filtr tozalandi");
     act(() => void shown.undo!());
     expect(lastAddress().params.get("status")).toBe("frozen_debt");
     show.mockRestore();
@@ -477,9 +479,9 @@ describe("ChangeList groups and cards", () => {
 
   it("says it is loading, or that nothing matches, on narrow screens too", () => {
     render({ mobileCard: (r) => <span>{r.name}</span>, data: undefined, loading: true });
-    expect(host.querySelector("[data-mobile-state]")?.textContent).toBe("Loading…");
+    expect(host.querySelector("[data-mobile-state]")?.textContent).toBe("Yuklanmoqda…");
     render({ mobileCard: (r) => <span>{r.name}</span>, data: data({ count: 0, results: [] }) });
-    expect(host.querySelector("[data-mobile-state]")?.textContent).toBe("No students match.");
+    expect(host.querySelector("[data-mobile-state]")?.textContent).toBe("Ma'lumot topilmadi.");
   });
 });
 
@@ -500,19 +502,20 @@ describe("ChangeList board layout (lc-up's list shape)", () => {
     narrowed: false,
     onClear: vi.fn(),
     numbered: true,
-    errorTitle: "Could not load students.",
-    emptyTitle: "No students match these filters",
+    errorTitle: "Talabalar ro'yxati yuklanmadi.",
+    emptyTitle: "Ma'lumot topilmadi",
   };
 
   it("puts the title, the count and the page size above the chips, the filter card and the table", () => {
     render({ board: BOARD, data: data({ page: 2, page_size: 25 }) });
-    expect(host.querySelector("h1")?.textContent).toBe("Students");
+    expect(host.querySelector("h1")?.textContent).toBe("Talabalar");
     expect(host.querySelector("[data-list-count]")?.textContent).toBe("219");
+    expect(host.querySelector("header")?.textContent).toContain("tadan");
     expect(host.querySelector('[data-testid="chips"]')).not.toBeNull();
-    expect(host.querySelector('[role="group"][aria-label="Filters"] input[aria-label="Name"]')).not.toBeNull();
+    expect(host.querySelector('[role="group"][aria-label="Filtrlar"] input[aria-label="Name"]')).not.toBeNull();
     // No facet column or filter sheet: the page's filter card replaces them.
-    expect(host.querySelector('aside[aria-label="Filters"]')).toBeNull();
-    expect(text()).toContain("26–50 of 219");
+    expect(host.querySelector('aside[aria-label="Filtrlar"]')).toBeNull();
+    expect(text()).toContain("26–50 / 219 ta talaba");
     // Rows are numbered down the whole list.
     expect([...host.querySelectorAll("[data-row-number]")].map((td) => td.textContent)).toEqual(["26", "27", "28"]);
     expect([...host.querySelectorAll("thead th")].map((th) => th.textContent?.trim())).toEqual(["#", "Name", "Joined", "Note"]);
@@ -532,31 +535,31 @@ describe("ChangeList board layout (lc-up's list shape)", () => {
     const fold = host.querySelector("[data-more-filters]") as HTMLElement;
     expect(fold.querySelector('input[aria-label="Signed in"]')).not.toBeNull();
     expect(fold.className).toContain("max-md:hidden");
-    const toggle = buttons("More filters (1)")[0];
+    const toggle = buttons("Ko'proq filtr (1)")[0];
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     click(toggle);
     expect(fold.className).not.toContain("max-md:hidden");
-    expect(buttons("Fewer filters")[0].getAttribute("aria-expanded")).toBe("true");
+    expect(buttons("Kamroq filtr")[0].getAttribute("aria-expanded")).toBe("true");
   });
 
   it("a failed load is an alert with Retry above nothing — the filter card stays", () => {
     const props = render({ board: BOARD, error: true, data: undefined });
     const alert = host.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain("Could not load students.");
-    expect(alert?.textContent).toContain("Your filters are kept.");
+    expect(alert?.textContent).toContain("Talabalar ro'yxati yuklanmadi.");
+    expect(alert?.textContent).toContain("Filtrlaringiz saqlanib qoldi.");
     expect(host.querySelector('input[aria-label="Name"]')).not.toBeNull();
     expect(host.querySelector("table")).toBeNull();
-    click(buttons("Retry")[0]);
+    click(buttons("Qayta urinish")[0]);
     expect(props.onRetry).toHaveBeenCalled();
   });
 
   it("an empty result says what matched nothing and offers Clear filters", () => {
     const onClear = vi.fn();
     render({ board: { ...BOARD, narrowed: true, onClear, emptyDetail: "Teacher “Vali” is on." }, data: data({ results: [], count: 0 }) });
-    expect(text()).toContain("No students match these filters");
+    expect(text()).toContain("Ma'lumot topilmadi");
     expect(text()).toContain("Teacher “Vali” is on.");
     expect(host.querySelector("table")).toBeNull();
-    const clears = buttons("Clear filters");
+    const clears = buttons("Tozalash");
     expect(clears).toHaveLength(2); // the filter card's and the empty state's
     click(clears[1]);
     expect(onClear).toHaveBeenCalled();
@@ -593,5 +596,33 @@ describe("ChangeList board layout (lc-up's list shape)", () => {
     click(first.querySelector("td[data-verdict]") ?? undefined);
     expect(push).toHaveBeenCalledWith("/ops/students/1");
     expect(host.querySelector("thead th:last-child .sr-only")?.textContent).toBe("Actions");
+  });
+});
+
+describe("ChangeList in the builder", () => {
+  it("keeps the builder's English: the question bank draws this same frame", () => {
+    act(() =>
+      root.render(
+        <ConsoleLangProvider lang="en">
+          <ChangeList<Row>
+            title="Questions"
+            noun={{ singular: "question", plural: "questions" }}
+            columns={COLUMNS}
+            data={data()}
+            loading={false}
+            error={false}
+            onRetry={vi.fn()}
+            filterKeys={["status"]}
+            actions={[{ key: "x", label: "Retire", run: vi.fn() }]}
+          />
+        </ConsoleLangProvider>,
+      ),
+    );
+    expect(host.querySelector('aside[aria-label="Filters"]')).not.toBeNull();
+    expect(host.querySelector('input[aria-label="Select all on this page"]')).not.toBeNull();
+    expect(host.querySelector('input[aria-label="Select 1"]')).not.toBeNull();
+    expect(host.querySelector('input[type="search"]')?.getAttribute("placeholder")).toBe("Search questions");
+    expect(text()).toContain("219 questions");
+    expect(link("All")?.getAttribute("aria-current")).toBe("true");
   });
 });
