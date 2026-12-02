@@ -8,7 +8,7 @@ import { SeatActionDialog } from "@/features/ops/classrooms/sections/SeatDialogs
 import { useOrgClassrooms } from "@/features/org/orgHooks";
 import { formatApiErrorForToast } from "@/lib/apiError";
 import { cn } from "@/lib/cn";
-import { Badge, StatTile, buttonClass, type BadgeTone } from "@/features/console/ui";
+import { Badge, StatTile, UZ_WEEKDAYS_SHORT, buttonClass, uzCount, uzDate, type BadgeTone } from "@/features/console/ui";
 import { Pill } from "@/features/ops/people/Fieldset";
 import {
   lcupApi,
@@ -74,16 +74,21 @@ const CONTROL =
 const TEXT_BUTTON =
   "rounded-[6px] text-[14px] font-medium text-ms-primary-text hover:underline disabled:cursor-not-allowed disabled:text-ms-fg-disabled disabled:hover:no-underline";
 
-const DAY = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** lc-up numbers the weekdays 1 (Monday) to 7 (Sunday). */
+const DAY = ["", ...UZ_WEEKDAYS_SHORT];
 
 /** The console's 36 px button; `primary` is the one blue button of its row. */
 function Btn({ primary, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {
   return <button type="button" {...rest} className={buttonClass({ variant: primary ? "primary" : "secondary", size: "sm", className })} />;
 }
 
+/** A moment as "1-dekabr, 2026, 14:05", by the centre's clock; "—" for none. */
 function when(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+  const moment = new Date(iso);
+  if (Number.isNaN(moment.getTime())) return "—";
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tashkent", hour: "2-digit", minute: "2-digit", hour12: false }).format(moment);
+  return `${uzDate(moment)}, ${time}`;
 }
 
 /** A long list in one cell, cut to the column with the whole of it on hover. */
@@ -99,7 +104,7 @@ function Clipped({ text, width = "max-w-[14rem]" }: { text: string; width?: stri
 function Loading() {
   return (
     <div role="status" aria-busy className="flex flex-col gap-3">
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">Yuklanmoqda…</span>
       <div className="h-24 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
       <div className="h-64 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
     </div>
@@ -109,10 +114,10 @@ function Loading() {
 function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <div role="alert" className="rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-4 py-3 text-[14px]">
-      <span className="font-semibold text-ms-critical-fg">This list did not load.</span>{" "}
+      <span className="font-semibold text-ms-critical-fg">{"Ro'yxat yuklanmadi."}</span>{" "}
       <span className="text-ms-fg-2">{formatApiErrorForToast(error)}</span>{" "}
       <button type="button" onClick={onRetry} className={TEXT_BUTTON}>
-        Retry
+        Qayta urinish
       </button>
     </div>
   );
@@ -160,8 +165,8 @@ function RunRow({ run }: { run: LcupRun }) {
   return (
     <tr className={TR}>
       <td className={TD}>{when(run.started_at)}</td>
-      <td className={cn(TD, "text-ms-fg-3")}>{run.dry_run ? "Dry run" : "Sync"}</td>
-      <td className={TD}>{run.ok ? <Pill tone="positive">OK</Pill> : <Pill tone="critical">Errors</Pill>}</td>
+      <td className={cn(TD, "text-ms-fg-3")}>{run.dry_run ? "Sinov" : "Sinxronlash"}</td>
+      <td className={TD}>{run.ok ? <Pill tone="positive">Muvaffaqiyatli</Pill> : <Pill tone="critical">Xatolar</Pill>}</td>
       <td className={cn(TD_WRAP, "text-ms-fg-3")}>
         {counts.length ? counts.map(([key, n]) => `${key.replace(/_/g, " ")}: ${n}`).join(" · ") : "—"}
       </td>
@@ -195,14 +200,14 @@ function PhoneConflicts({ conflicts }: { conflicts: LcupPhoneConflict[] }) {
   return (
     <div className="border-t border-ms-border px-3 py-2">
       <p className="font-medium text-ms-fg">
-        lc-up phone already on another account ({conflicts.length})
+        lc-up telefoni boshqa akkauntda band ({conflicts.length})
       </p>
-      <p className="text-ms-fg-3">Their name follows lc-up; the phone waits until the other account no longer holds it.</p>
+      <p className="text-ms-fg-3">{"Ismi lc-up'ga ergashadi; telefon esa boshqa akkaunt uni bo'shatguncha kutadi."}</p>
       <ul className="mt-1.5 space-y-1">
         {conflicts.map((c) => (
           <li key={c.user_id}>
             {person({ id: c.user_id, name: c.name, role: c.role })}
-            <span className="text-ms-fg-3"> (lc-up: {c.lcup_name}) — held by </span>
+            <span className="text-ms-fg-3"> (lc-up: {c.lcup_name}) — egasi: </span>
             {c.held_by.map((h, i) => (
               <span key={h.id}>
                 {i > 0 ? ", " : null}
@@ -233,11 +238,11 @@ export function StatusPanel() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {(
           [
-            ["Students to review", c.needs_review_students, "students"],
-            ["Students with no match", c.unmatched_students, "students"],
-            ["Teachers to link", c.needs_review_teachers, "teachers"],
-            ["Groups to pair", c.groups_pending, "groups"],
-            ["Accounts not claimed yet", c.unclaimed_accounts, "accounts"],
+            ["Ko'rib chiqiladigan talabalar", c.needs_review_students, "students"],
+            ["Mosi topilmagan talabalar", c.unmatched_students, "students"],
+            ["Bog'lanadigan o'qituvchilar", c.needs_review_teachers, "teachers"],
+            ["Bog'lanadigan guruhlar", c.groups_pending, "groups"],
+            ["Hali egallanmagan akkauntlar", c.unclaimed_accounts, "accounts"],
           ] as const
         ).map(([label, n, tab], i) => (
           <StatTile
@@ -245,56 +250,56 @@ export function StatusPanel() {
             label={label}
             value={n}
             tone={n > 0 ? "attention" : "positive"}
-            sub={n > 0 ? "open the list" : "nothing waiting"}
+            sub={n > 0 ? "ro'yxatni ochish" : "kutayotgan narsa yo'q"}
             href={`/ops/lcup?tab=${tab}`}
             delay={i * 30}
           />
         ))}
       </div>
 
-      <section aria-label="Status" className={cn(BOX, "text-[14px]")}>
+      <section aria-label="Holat" className={cn(BOX, "text-[14px]")}>
         <div className="flex flex-wrap items-center gap-2 border-b border-ms-line px-5 py-3">
-          <h2 className={CAPTION_TEXT}>Status</h2>
+          <h2 className={CAPTION_TEXT}>Holat</h2>
           {status.enabled ? (
             <Badge tone="positive" dot>
-              Sync on
+              Sinxronlash yoqilgan
             </Badge>
           ) : (
-            <Badge tone="neutral">Sync off</Badge>
+            <Badge tone="neutral">{"Sinxronlash o'chirilgan"}</Badge>
           )}
           <div className="ml-auto flex gap-2">
             <Btn disabled={sync.isPending} onClick={() => sync.mutate(true)}>
-              Dry run
+              Sinov
             </Btn>
             <Btn primary disabled={!status.enabled || sync.isPending} onClick={() => sync.mutate(false)}>
-              Sync now
+              Hozir sinxronlash
             </Btn>
           </div>
         </div>
         <dl>
-          <Field label="Sync">{status.enabled ? "On" : "Off"}</Field>
-          <Field label="Initial review">
-            {status.initial_review_done_at ? `Done ${when(status.initial_review_done_at)}` : "Not done yet"}
+          <Field label="Sinxronlash">{status.enabled ? "Yoqilgan" : "O'chirilgan"}</Field>
+          <Field label="Dastlabki ko'rib chiqish">
+            {status.initial_review_done_at ? `Tugallangan: ${when(status.initial_review_done_at)}` : "Hali tugallanmagan"}
           </Field>
         </dl>
         <PhoneConflicts conflicts={status.phone_conflicts ?? []} />
         {sync.isSuccess || sync.error ? (
           <div className="border-t border-ms-border px-3 py-2">
             {sync.isSuccess ? (
-              <p className="text-ms-fg-3">Queued — the run appears below when the worker finishes it.</p>
+              <p className="text-ms-fg-3">{"Navbatga qo'yildi — ishlov tugagach, natija quyida chiqadi."}</p>
             ) : null}
             <ActionError error={sync.error} />
           </div>
         ) : null}
       </section>
 
-      <section aria-label="Initial review" className={cn(BOX, "text-[13px]")}>
-        <h2 className={CAPTION}>Initial review</h2>
+      <section aria-label="Dastlabki ko'rib chiqish" className={cn(BOX, "text-[13px]")}>
+        <h2 className={CAPTION}>{"Dastlabki ko'rib chiqish"}</h2>
         <div className="space-y-2 px-3 py-2">
           <p className="text-ms-fg-3">
-            Until this is marked done, the sync only links and suggests. Once every student who already has an account
-            is linked, mark it done: from the next sync, accounts are created for the rest, and classes for groups that
-            match none of ours.
+            {
+              "Bu tugallangan deb belgilanmaguncha, sinxronlash faqat bog'laydi va taklif qiladi. Akkaunti bor har bir talaba bog'langach, uni tugallangan deb belgilang: keyingi sinxronlashdan boshlab qolganlar uchun akkauntlar, guruhlarimizdan hech biriga mos kelmaydigan lc-up guruhlari uchun esa guruhlar yaratiladi."
+            }
           </p>
           <div className="flex flex-wrap gap-2">
             {confirming ? (
@@ -304,16 +309,16 @@ export function StatusPanel() {
                   disabled={done.isPending}
                   onClick={() => done.mutate(undefined, { onSuccess: () => setConfirming(false) })}
                 >
-                  Yes, mark it done
+                  Ha, tugallangan deb belgilash
                 </Btn>
-                <Btn onClick={() => setConfirming(false)}>Cancel</Btn>
+                <Btn onClick={() => setConfirming(false)}>Bekor qilish</Btn>
               </>
             ) : (
               <Btn
                 disabled={Boolean(status.initial_review_done_at) || c.needs_review_students > 0}
                 onClick={() => setConfirming(true)}
               >
-                Mark initial review done
+                {"Dastlabki ko'rib chiqishni tugallash"}
               </Btn>
             )}
           </div>
@@ -321,18 +326,18 @@ export function StatusPanel() {
         </div>
       </section>
 
-      <section aria-label="Recent runs" className="space-y-2">
-        <h2 className={CAPTION_TEXT}>Recent runs</h2>
+      <section aria-label="So'nggi sinxronlashlar" className="space-y-2">
+        <h2 className={CAPTION_TEXT}>{"So'nggi sinxronlashlar"}</h2>
         {status.recent_runs.length ? (
           <DenseTable
-            caption="Recent sync runs"
+            caption="So'nggi sinxronlashlar"
             head={
               <>
-                <th scope="col" className={TH}>Started</th>
-                <th scope="col" className={TH}>Kind</th>
-                <th scope="col" className={TH}>Result</th>
-                <th scope="col" className={TH}>Changes</th>
-                <th scope="col" className={TH}>Alerts and errors</th>
+                <th scope="col" className={TH}>Boshlangan</th>
+                <th scope="col" className={TH}>Turi</th>
+                <th scope="col" className={TH}>Natija</th>
+                <th scope="col" className={TH}>{"O'zgarishlar"}</th>
+                <th scope="col" className={TH}>Ogohlantirish va xatolar</th>
               </>
             }
           >
@@ -341,7 +346,7 @@ export function StatusPanel() {
             ))}
           </DenseTable>
         ) : (
-          <p className="text-[13px] text-ms-fg-3">No sync has run yet. A dry run shows what the first one would do.</p>
+          <p className="text-[13px] text-ms-fg-3">{"Hali sinxronlash bo'lmagan. Sinov birinchi sinxronlash nima qilishini ko'rsatadi."}</p>
         )}
       </section>
     </div>
@@ -351,10 +356,10 @@ export function StatusPanel() {
 // ── groups ───────────────────────────────────────────────────────────────
 
 const GROUP_STATUS: Record<GroupLinkStatus, string> = {
-  suggested: "To pair",
-  needs_teacher: "Link its teacher first",
-  confirmed: "Paired",
-  ignored: "Ignored",
+  suggested: "Bog'lash kerak",
+  needs_teacher: "Avval o'qituvchisini bog'lang",
+  confirmed: "Bog'langan",
+  ignored: "E'tiborsiz",
 };
 
 const GROUP_ORDER: Record<GroupLinkStatus, number> = { suggested: 0, needs_teacher: 1, confirmed: 2, ignored: 3 };
@@ -383,7 +388,7 @@ function GroupRow({ group, freeRooms }: { group: LcupGroup; freeRooms: { id: num
     <tr className={TR}>
       <td className={TD}>
         <span className="font-medium">{group.name}</span>
-        {group.deleted ? <span className="ml-2 text-[12px] text-ms-critical-fg">Deleted in lc-up</span> : null}
+        {group.deleted ? <span className="ml-2 text-[12px] text-ms-critical-fg">{"lc-up'da o'chirilgan"}</span> : null}
       </td>
       <td className={cn(TD, "text-ms-fg-3")}>{group.course || "—"}</td>
       <td className={cn(TD, "text-ms-fg-3")}>{schedule || "—"}</td>
@@ -399,7 +404,7 @@ function GroupRow({ group, freeRooms }: { group: LcupGroup; freeRooms: { id: num
           group.classroom.name
         ) : group.suggestion ? (
           <>
-            Suggested: <span className="font-medium">{group.suggestion.name}</span> ({group.suggestion.score}/14)
+            Taklif: <span className="font-medium">{group.suggestion.name}</span> ({group.suggestion.score}/14)
             {group.suggestion.reasons.length ? (
               <span className="block text-[12px] text-ms-fg-3">{group.suggestion.reasons.join(", ")}</span>
             ) : null}
@@ -417,12 +422,12 @@ function GroupRow({ group, freeRooms }: { group: LcupGroup; freeRooms: { id: num
         {open ? (
           <div className="flex items-center gap-1.5">
             <select
-              aria-label={`Class for ${group.name}`}
+              aria-label={`${group.name} uchun guruh`}
               value={choice}
               onChange={(e) => setChoice(e.target.value)}
               className={cn(CONTROL, "w-48")}
             >
-              <option value="">Choose a class…</option>
+              <option value="">Guruhni tanlang…</option>
               {group.suggestion && !freeRooms.some((r) => r.id === group.suggestion!.id) ? (
                 <option value={group.suggestion.id}>{group.suggestion.name}</option>
               ) : null}
@@ -433,13 +438,13 @@ function GroupRow({ group, freeRooms }: { group: LcupGroup; freeRooms: { id: num
               ))}
             </select>
             <Btn primary disabled={busy || !choice} onClick={() => confirm.mutate(Number(choice))}>
-              Pair
+              {"Bog'lash"}
             </Btn>
             <Btn disabled={busy} onClick={() => create.mutate(undefined)}>
-              Create a new class
+              Yangi guruh yaratish
             </Btn>
             <button type="button" className={cn(TEXT_BUTTON, "px-1")} disabled={busy} onClick={() => ignore.mutate(undefined)}>
-              Ignore
+              {"E'tiborsiz qoldirish"}
             </button>
           </div>
         ) : null}
@@ -462,29 +467,29 @@ export function GroupsPanel() {
   );
 
   if (!groups.length) {
-    return <p className="text-[13px] text-ms-fg-3">No lc-up groups yet. They appear after the first sync.</p>;
+    return <p className="text-[13px] text-ms-fg-3">{"Hali lc-up guruhlari yo'q. Ular birinchi sinxronlashdan keyin paydo bo'ladi."}</p>;
   }
   return (
     <div className="space-y-2">
       {rooms.error ? (
         <p role="alert" className="text-[12px] text-ms-critical-fg">
-          Our class list did not load, so only suggested classes can be chosen.
+          {"Guruhlarimiz ro'yxati yuklanmadi, shuning uchun faqat taklif qilingan guruhni tanlash mumkin."}
         </p>
       ) : null}
       <p className="text-[13px] tabular-nums text-ms-fg-3">
-        {groups.length} {groups.length === 1 ? "group" : "groups"}
+        {uzCount(groups.length, "guruh")}
       </p>
       <DenseTable
-        caption="lc-up groups and the classes they are paired with"
+        caption="lc-up guruhlari va ular bog'langan guruhlarimiz"
         head={
           <>
-            <th scope="col" className={TH}>Group</th>
-            <th scope="col" className={TH}>Course</th>
-            <th scope="col" className={TH}>Schedule</th>
-            <th scope="col" className={TH}>Teachers</th>
-            <th scope="col" className={TH_R}>In lc-up</th>
-            <th scope="col" className={TH}>Status</th>
-            <th scope="col" className={TH}>Class</th>
+            <th scope="col" className={TH}>Guruh</th>
+            <th scope="col" className={TH}>Kurs</th>
+            <th scope="col" className={TH}>Jadval</th>
+            <th scope="col" className={TH}>{"O'qituvchilar"}</th>
+            <th scope="col" className={TH_R}>{"lc-up'da"}</th>
+            <th scope="col" className={TH}>Holat</th>
+            <th scope="col" className={TH}>Bizdagi guruh</th>
             <th scope="col" className={TH}>
               <span className="sr-only">Actions</span>
             </th>
@@ -502,12 +507,12 @@ export function GroupsPanel() {
 // ── students and teachers ────────────────────────────────────────────────
 
 const LINK_STATUS: Record<LinkStatus, string> = {
-  auto: "Auto-linked",
-  confirmed: "Linked",
-  created: "Account created",
-  needs_review: "Needs review",
-  unmatched: "No match",
-  ignored: "Ignored",
+  auto: "Avtomatik bog'langan",
+  confirmed: "Bog'langan",
+  created: "Akkaunt yaratilgan",
+  needs_review: "Ko'rib chiqish kerak",
+  unmatched: "Mosi yo'q",
+  ignored: "E'tiborsiz",
 };
 
 function PersonRow({ person, kind }: { person: LcupPerson; kind: "students" | "teachers" }) {
@@ -523,7 +528,7 @@ function PersonRow({ person, kind }: { person: LcupPerson; kind: "students" | "t
   return (
     <tr className={TR}>
       <td className={cn(TD, "font-medium")}>{person.name}</td>
-      <td className={cn(TD, !person.phone && "text-ms-fg-3")}>{person.phone || "no phone in lc-up"}</td>
+      <td className={cn(TD, !person.phone && "text-ms-fg-3")}>{person.phone || "lc-up'da telefon yo'q"}</td>
       <td className={cn(TD, "text-ms-fg-3")}>
         <Clipped text={person.groups.join(", ")} />
       </td>
@@ -545,10 +550,10 @@ function PersonRow({ person, kind }: { person: LcupPerson; kind: "students" | "t
                   type="button"
                   className={TEXT_BUTTON}
                   disabled={busy}
-                  aria-label={`Link to ${candidate.name}`}
+                  aria-label={`${candidate.name} bilan bog'lash`}
                   onClick={() => link.mutate(candidate.user_id)}
                 >
-                  Link
+                  {"Bog'lash"}
                 </button>
               </li>
             ))}
@@ -560,32 +565,32 @@ function PersonRow({ person, kind }: { person: LcupPerson; kind: "students" | "t
       <td className={TD}>
         <div className="flex items-center gap-1.5">
           <input
-            aria-label="Account ID"
-            placeholder="Account ID"
+            aria-label="Akkaunt ID"
+            placeholder="Akkaunt ID"
             inputMode="numeric"
             value={accountId}
             onChange={(e) => setAccountId(e.target.value.replace(/\D/g, ""))}
             className={cn(CONTROL, "w-24")}
           />
           <Btn disabled={busy || !accountId} onClick={() => link.mutate(Number(accountId))}>
-            Link to this account
+            {"Shu akkauntga bog'lash"}
           </Btn>
           {kind === "students" && !person.user ? (
             <>
               <input
-                aria-label="Another phone"
-                placeholder="Another phone (siblings)"
+                aria-label="Boshqa telefon"
+                placeholder="Boshqa telefon (aka-uka)"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className={cn(CONTROL, "ml-2 w-44")}
               />
               <Btn primary disabled={busy} onClick={() => create.mutate(phone)}>
-                Create account
+                Akkaunt yaratish
               </Btn>
             </>
           ) : null}
           <button type="button" className={cn(TEXT_BUTTON, "ml-1 px-1")} disabled={busy} onClick={() => ignore.mutate(undefined)}>
-            Ignore
+            {"E'tiborsiz qoldirish"}
           </button>
         </div>
         <ActionError error={link.error || ignore.error || create.error} />
@@ -597,16 +602,16 @@ function PersonRow({ person, kind }: { person: LcupPerson; kind: "students" | "t
 function PeopleTable({ people, kind }: { people: LcupPerson[]; kind: "students" | "teachers" }) {
   return (
     <DenseTable
-      caption={kind === "students" ? "lc-up students" : "lc-up teachers"}
+      caption={kind === "students" ? "lc-up talabalari" : "lc-up o'qituvchilari"}
       head={
         <>
-          <th scope="col" className={TH}>Name</th>
-          <th scope="col" className={TH}>Phone</th>
-          <th scope="col" className={TH}>Groups</th>
-          <th scope="col" className={TH}>Status</th>
-          <th scope="col" className={TH}>Note</th>
-          <th scope="col" className={TH}>Linked to</th>
-          <th scope="col" className={TH}>Possible matches</th>
+          <th scope="col" className={TH}>Ism</th>
+          <th scope="col" className={TH}>Telefon</th>
+          <th scope="col" className={TH}>Guruhlar</th>
+          <th scope="col" className={TH}>Holat</th>
+          <th scope="col" className={TH}>Izoh</th>
+          <th scope="col" className={TH}>{"Bog'langan akkaunt"}</th>
+          <th scope="col" className={TH}>{"Mos kelishi mumkin"}</th>
           <th scope="col" className={TH}>
             <span className="sr-only">Actions</span>
           </th>
@@ -625,16 +630,16 @@ function UnlinkedMembers() {
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <LoadError error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data.length) {
-    return <p className="text-[13px] text-ms-fg-3">Every student of a paired class is linked to lc-up.</p>;
+    return <p className="text-[13px] text-ms-fg-3">{"Bog'langan guruhlarning har bir talabasi lc-up'ga bog'langan."}</p>;
   }
   return (
     <DenseTable
-      caption="Students in paired classes who are not linked to lc-up"
+      caption="Bog'langan guruhlardagi, lc-up'ga bog'lanmagan talabalar"
       head={
         <>
-          <th scope="col" className={TH}>Student</th>
-          <th scope="col" className={TH}>Class</th>
-          <th scope="col" className={TH_R}>Account ID</th>
+          <th scope="col" className={TH}>Talaba</th>
+          <th scope="col" className={TH}>Guruh</th>
+          <th scope="col" className={TH_R}>Akkaunt ID</th>
         </>
       }
     >
@@ -658,21 +663,21 @@ export function StudentsPanel() {
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <label className="flex items-center gap-2 text-ms-fg-3">
-            Show
+            {"Ko'rsatish"}
             <select
-              aria-label="Which students"
+              aria-label="Qaysi talabalar"
               value={filter}
               onChange={(e) => setFilter(e.target.value as StudentFilter)}
               className={CONTROL}
             >
-              <option value="needs_review">Needs review</option>
-              <option value="unmatched">No match yet</option>
-              <option value="all">Everyone in a live group</option>
+              <option value="needs_review">{"Ko'rib chiqish kerak"}</option>
+              <option value="unmatched">{"Hali mosi yo'q"}</option>
+              <option value="all">Faol guruhdagi hamma</option>
             </select>
           </label>
           {q.data ? (
             <span className="tabular-nums text-ms-fg-3">
-              {q.data.length} {q.data.length === 1 ? "student" : "students"}
+              {uzCount(q.data.length, "talaba")}
             </span>
           ) : null}
         </div>
@@ -683,15 +688,14 @@ export function StudentsPanel() {
         ) : q.data.length ? (
           <PeopleTable people={q.data} kind="students" />
         ) : (
-          <p className="text-[13px] text-ms-fg-3">Nobody here.</p>
+          <p className="text-[13px] text-ms-fg-3">{"Bu yerda hech kim yo'q."}</p>
         )}
       </div>
 
-      <section aria-label="In our paired classes, but not linked to lc-up" className="space-y-2">
-        <h2 className={CAPTION_TEXT}>In our paired classes, but not linked to lc-up</h2>
+      <section aria-label="Bog'langan guruhlarimizda, lekin lc-up'ga bog'lanmagan" className="space-y-2">
+        <h2 className={CAPTION_TEXT}>{"Bog'langan guruhlarimizda, lekin lc-up'ga bog'lanmagan"}</h2>
         <p className="text-[12px] text-ms-fg-3">
-          The sync never removes these students. Link each one to their lc-up record above, or leave them if they are
-          not lc-up students.
+          {"Sinxronlash bu talabalarni hech qachon olib tashlamaydi. Har birini yuqoridagi lc-up yozuviga bog'lang yoki ular lc-up talabasi bo'lmasa, qoldiring."}
         </p>
         <UnlinkedMembers />
       </section>
@@ -703,18 +707,18 @@ export function TeachersPanel() {
   const q = useLcupTeachers();
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <LoadError error={q.error} onRetry={() => void q.refetch()} />;
-  if (!q.data.length) return <p className="text-[13px] text-ms-fg-3">Every lc-up teacher is linked.</p>;
+  if (!q.data.length) return <p className="text-[13px] text-ms-fg-3">{"lc-up'ning barcha o'qituvchilari bog'langan."}</p>;
   return <PeopleTable people={q.data} kind="teachers" />;
 }
 
 // ── accounts ─────────────────────────────────────────────────────────────
 
 const CLAIM_STATE: Record<ClaimState, string> = {
-  pending: "Not signed in yet",
-  signed_in: "Signed in, choosing a password",
-  done: "Claimed",
-  expired: "Code expired",
-  locked: "Locked after 5 tries",
+  pending: "Hali kirmagan",
+  signed_in: "Kirdi, parol tanlamoqda",
+  done: "Egallangan",
+  expired: "Kod muddati o'tgan",
+  locked: "5 urinishdan so'ng bloklangan",
 };
 
 export function AccountsPanel() {
@@ -723,24 +727,24 @@ export function AccountsPanel() {
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <LoadError error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data.length) {
-    return <p className="text-[13px] text-ms-fg-3">No accounts created yet — they come after the initial review.</p>;
+    return <p className="text-[13px] text-ms-fg-3">{"Hali akkaunt yaratilmagan — ular dastlabki ko'rib chiqishdan keyin yaratiladi."}</p>;
   }
   return (
     <div className="space-y-2">
       <p className="text-[13px] text-ms-fg-3">
-        A student signs in with their phone number; the first password is its last 4 digits, for 14 days.
+        Talaba telefon raqami bilan kiradi; birinchi parol — raqamning oxirgi 4 ta raqami, 14 kun amal qiladi.
       </p>
       <ActionError error={reissue.error} />
       <DenseTable
-        caption="Accounts created from lc-up"
+        caption="lc-up'dan yaratilgan akkauntlar"
         head={
           <>
-            <th scope="col" className={TH}>Student</th>
-            <th scope="col" className={TH}>Phone</th>
-            <th scope="col" className={TH}>State</th>
-            <th scope="col" className={TH}>Valid until</th>
+            <th scope="col" className={TH}>Talaba</th>
+            <th scope="col" className={TH}>Telefon</th>
+            <th scope="col" className={TH}>Holat</th>
+            <th scope="col" className={TH}>Amal qilish muddati</th>
             <th scope="col" className={TH_R}>
-              <span className="sr-only">Action</span>
+              <span className="sr-only">Amal</span>
             </th>
           </>
         }
@@ -758,7 +762,7 @@ export function AccountsPanel() {
               <td className={cn(TD, "text-right")}>
                 {stuck ? (
                   <Btn disabled={reissue.isPending} onClick={() => reissue.mutate(account.user.id)}>
-                    Reissue the code
+                    Kodni qayta berish
                   </Btn>
                 ) : null}
               </td>
@@ -773,9 +777,9 @@ export function AccountsPanel() {
 // ── attendance ───────────────────────────────────────────────────────────
 
 const PUSH_STATE: Record<AttendancePushState, string> = {
-  sent: "Sent",
-  failed: "Will retry",
-  refused: "Refused by lc-up",
+  sent: "Yuborildi",
+  failed: "Qayta uriniladi",
+  refused: "lc-up rad etdi",
 };
 
 /** What was sent to lc-up — once per register, when it closes — and what lc-up did not take. */
@@ -786,21 +790,20 @@ export function AttendancePushesPanel() {
   if (!q.data.length) {
     return (
       <p className="text-[13px] text-ms-fg-3">
-        Nothing sent to lc-up yet. A register is sent once it closes — two hours after its lesson — and only the marks
-        lc-up does not already have.
+        {"lc-up'ga hali hech narsa yuborilmagan. Jurnal yopilgach — darsdan ikki soat o'tib — yuboriladi, faqat lc-up'da hali yo'q belgilar bilan."}
       </p>
     );
   }
   return (
     <DenseTable
-      caption="Registers sent to lc-up"
+      caption="lc-up'ga yuborilgan jurnallar"
       head={
         <>
-          <th scope="col" className={TH}>Group</th>
-          <th scope="col" className={TH}>Lesson</th>
-          <th scope="col" className={TH}>State</th>
-          <th scope="col" className={TH}>Marks</th>
-          <th scope="col" className={TH}>Not taken by lc-up, or not sent</th>
+          <th scope="col" className={TH}>Guruh</th>
+          <th scope="col" className={TH}>Dars</th>
+          <th scope="col" className={TH}>Holat</th>
+          <th scope="col" className={TH}>Belgilar</th>
+          <th scope="col" className={TH}>lc-up qabul qilmagan yoki yuborilmagan</th>
         </>
       }
     >
@@ -814,8 +817,8 @@ export function AttendancePushesPanel() {
               <Pill tone={PUSH_TONE[push.state]}>{PUSH_STATE[push.state]}</Pill>
             </td>
             <td className={cn(TD, "tabular-nums")}>
-              {push.marks} mark{push.marks === 1 ? "" : "s"}
-              {push.summary.saved != null ? ` · ${push.summary.saved} saved` : ""}
+              {push.marks} ta belgi
+              {push.summary.saved != null ? ` · ${push.summary.saved} tasi saqlandi` : ""}
             </td>
             <td className={cn(TD_WRAP, quiet && "text-ms-fg-3")}>
               {quiet ? "—" : null}
@@ -823,11 +826,11 @@ export function AttendancePushesPanel() {
               {push.failures.map((failure, index) =>
                 failure.code === "no_account" ? (
                   <p key={`${push.id}-${index}`} className="text-ms-critical-fg">
-                    {failure.name || "A student"} — no account here, so not sent: mark them in lc-up by hand
+                    {failure.name || "Talaba"} {"— bu yerda akkaunti yo'q, shuning uchun yuborilmadi: uni lc-up'da qo'lda belgilang"}
                   </p>
                 ) : (
                   <p key={`${push.id}-${index}`}>
-                    {failure.student?.name ?? "A student"} — lc-up did not take this mark ({failure.code || "unknown"})
+                    {failure.student?.name ?? "Talaba"} — lc-up bu belgini qabul qilmadi ({failure.code || "noma'lum"})
                   </p>
                 ),
               )}
@@ -845,7 +848,7 @@ export function AttendancePushesPanel() {
 function archiveRunNote(run: { counts: Record<string, Record<string, number>>; errors: string[]; alerts: string[] }) {
   if (run.errors.length) return run.errors.join(" · ");
   const sum = (key: string) => Object.values(run.counts).reduce((n, c) => n + (c[key] ?? 0), 0);
-  const note = `${sum("new")} new · ${sum("changed")} changed · ${sum("gone")} gone`;
+  const note = `${sum("new")} ta yangi · ${sum("changed")} ta o'zgargan · ${sum("gone")} ta yo'qolgan`;
   return run.alerts.length ? `${note} · ${run.alerts.join(" · ")}` : note;
 }
 
@@ -862,25 +865,25 @@ export function ArchivePanel() {
   return (
     <div className="space-y-3">
       <p className="text-[13px] text-ms-fg-3">
-        {enabled ? "Copied every night at 03:05" : "The nightly copy is off (LCUP_ARCHIVE_ENABLED)"} — attendance and
-        payments from {since}.{" "}
+        {enabled ? "Har kecha 03:05 da nusxa olinadi" : "Tungi nusxa o'chirilgan (LCUP_ARCHIVE_ENABLED)"} — davomat va
+        to&apos;lovlar {since} dan boshlab.{" "}
         {Object.entries(backfill)
-          .map(([entity, b]) => `${entity}: ${b.done} of ${b.total} older windows done`)
+          .map(([entity, b]) => `${entity}: ${b.total} ta eski oraliqdan ${b.done} tasi tayyor`)
           .join(" · ")}
       </p>
       {held === 0 ? (
-        <p className="text-[13px] text-ms-fg-3">Nothing copied from lc-up yet.</p>
+        <p className="text-[13px] text-ms-fg-3">{"lc-up'dan hali hech narsa nusxalanmagan."}</p>
       ) : (
         <DenseTable
-          caption="lc-up records held"
+          caption="Saqlangan lc-up yozuvlari"
           head={
             <>
-              <th scope="col" className={TH}>Record</th>
-              <th scope="col" className={TH_R}>Held</th>
-              <th scope="col" className={TH_R}>No longer in lc-up</th>
-              <th scope="col" className={TH_R}>Versions</th>
-              <th scope="col" className={TH}>Dates</th>
-              <th scope="col" className={TH}>Last seen</th>
+              <th scope="col" className={TH}>Yozuv</th>
+              <th scope="col" className={TH_R}>Saqlangan</th>
+              <th scope="col" className={TH_R}>{"lc-up'da endi yo'q"}</th>
+              <th scope="col" className={TH_R}>Versiyalar</th>
+              <th scope="col" className={TH}>Sanalar</th>
+              <th scope="col" className={TH}>{"Oxirgi ko'rilgan"}</th>
             </>
           }
         >
@@ -900,12 +903,12 @@ export function ArchivePanel() {
       )}
       {runs.length ? (
         <DenseTable
-          caption="Archive runs"
+          caption="Arxiv nusxalari"
           head={
             <>
-              <th scope="col" className={TH}>Started</th>
-              <th scope="col" className={TH}>Result</th>
-              <th scope="col" className={TH}>What it took in</th>
+              <th scope="col" className={TH}>Boshlangan</th>
+              <th scope="col" className={TH}>Natija</th>
+              <th scope="col" className={TH}>Nima olindi</th>
             </>
           }
         >
@@ -913,8 +916,8 @@ export function ArchivePanel() {
             <tr key={run.id} className={TR}>
               <td className={TD}>{when(run.started_at)}</td>
               <td className={TD}>
-                <Pill tone={run.ok ? "positive" : "critical"}>{run.ok ? "OK" : "Failed"}</Pill>
-                {run.dry_run ? <span className="text-ms-fg-3"> (dry run)</span> : ""}
+                <Pill tone={run.ok ? "positive" : "critical"}>{run.ok ? "Muvaffaqiyatli" : "Xato"}</Pill>
+                {run.dry_run ? <span className="text-ms-fg-3"> (sinov)</span> : ""}
               </td>
               <td className={cn(TD_WRAP, run.ok && "text-ms-fg-3")}>{archiveRunNote(run)}</td>
             </tr>
@@ -928,9 +931,9 @@ export function ArchivePanel() {
 // ── demo (trial seats) ───────────────────────────────────────────────────────────────
 
 const TRIAL_STATE: Record<TrialState, { label: string; tone: string }> = {
-  used: { label: "Free lesson used", tone: "font-semibold text-amber-700 dark:text-amber-300" },
-  came: { label: "Came to demo", tone: "font-semibold text-sky-700 dark:text-sky-300" },
-  not_yet: { label: "Not come yet", tone: "text-ms-fg-3" },
+  used: { label: "Bepul dars ishlatilgan", tone: "font-semibold text-amber-700 dark:text-amber-300" },
+  came: { label: "Demo darsga keldi", tone: "font-semibold text-sky-700 dark:text-sky-300" },
+  not_yet: { label: "Hali kelmagan", tone: "text-ms-fg-3" },
 };
 
 const PERSON_LINK = "text-ms-primary-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ms-ring";
@@ -949,23 +952,23 @@ export function TrialStudentsPanel() {
   if (!q.data.trials.length) {
     return (
       <p className="text-[13px] text-ms-fg-3">
-        {open ? "No one is on a demo right now." : "No one is on a demo in lc-up right now."}
+        {open ? "Hozir demo darsda hech kim yo'q." : "Hozir lc-up'da demo darsda hech kim yo'q."}
       </p>
     );
   }
   return (
     <>
       <DenseTable
-        caption="Demo students"
+        caption="Demo talabalar"
         head={
           <>
-            <th scope="col" className={TH}>Student</th>
-            <th scope="col" className={TH}>Class</th>
-            <th scope="col" className={TH}>Teacher</th>
-            <th scope="col" className={TH}>Demo since</th>
-            <th scope="col" className={TH_R}>Lessons came</th>
-            <th scope="col" className={TH}>Status</th>
-            {open ? <th scope="col" className={TH} aria-label="Actions" /> : null}
+            <th scope="col" className={TH}>Talaba</th>
+            <th scope="col" className={TH}>Guruh</th>
+            <th scope="col" className={TH}>{"O'qituvchi"}</th>
+            <th scope="col" className={TH}>Demo boshlangan</th>
+            <th scope="col" className={TH_R}>Kelgan darslar</th>
+            <th scope="col" className={TH}>Holat</th>
+            {open ? <th scope="col" className={TH} aria-label="Amallar" /> : null}
           </>
         }
       >
@@ -987,10 +990,10 @@ export function TrialStudentsPanel() {
                 {row.student ? (
                   <span className="flex justify-end gap-1.5">
                     <Btn primary onClick={() => setAsking({ action: "activate", room: row.classroom, student: row.student!, name: row.name })}>
-                      Activate
+                      Faollashtirish
                     </Btn>
                     <Btn onClick={() => setAsking({ action: "leave", room: row.classroom, student: row.student!, name: row.name })}>
-                      Remove
+                      Olib tashlash
                     </Btn>
                   </span>
                 ) : null}
@@ -1005,7 +1008,7 @@ export function TrialStudentsPanel() {
           student={{ id: asking.student.id, name: asking.name }}
           action={asking.action}
           trial
-          words={asking.action === "leave" ? { title: `Remove ${asking.name} from ${asking.room.name}?`, confirm: "Remove" } : undefined}
+          words={asking.action === "leave" ? { title: `${asking.name} ${asking.room.name} guruhidan olib tashlansinmi?`, confirm: "Olib tashlash" } : undefined}
           onClose={() => setAsking(null)}
           onDone={() => {
             setAsking(null);
@@ -1024,18 +1027,18 @@ export function NotOnListPanel() {
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <LoadError error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data.not_on_list.length) {
-    return <p className="text-[13px] text-ms-fg-3">Every lc-up member of a paired group is on their class list.</p>;
+    return <p className="text-[13px] text-ms-fg-3">{"Bog'langan guruhning har bir lc-up a'zosi o'z guruhi ro'yxatida bor."}</p>;
   }
   return (
     <DenseTable
-      caption="lc-up members not on their class list"
+      caption="Guruh ro'yxatida yo'q lc-up a'zolari"
       head={
         <>
-          <th scope="col" className={TH}>Student</th>
-          <th scope="col" className={TH}>Class</th>
-          <th scope="col" className={TH}>lc-up status</th>
-          <th scope="col" className={TH}>Member since</th>
-          <th scope="col" className={TH}>Why</th>
+          <th scope="col" className={TH}>Talaba</th>
+          <th scope="col" className={TH}>Guruh</th>
+          <th scope="col" className={TH}>lc-up holati</th>
+          <th scope="col" className={TH}>{"A'zo bo'lgan sana"}</th>
+          <th scope="col" className={TH}>Sabab</th>
         </>
       }
     >
@@ -1053,7 +1056,7 @@ export function NotOnListPanel() {
             {row.reason === "needs_review" || row.reason === "ignored" ? (
               <>
                 {" "}
-                <Link href="/ops/lcup" className={PERSON_LINK}>Open lc-up</Link>
+                <Link href="/ops/lcup" className={PERSON_LINK}>{"lc-up'ni ochish"}</Link>
               </>
             ) : null}
           </td>

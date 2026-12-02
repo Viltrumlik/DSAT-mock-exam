@@ -106,23 +106,23 @@ describe("lc-up status", () => {
   it("lists the state as fields, what waits as tiles that open their tab, each run as a row; Sync now waits for the sync to be on", async () => {
     await mount(<StatusPanel />, { "/lcup/status/": STATUS });
     const fields = [...host.querySelectorAll("dl > div")].map((row) => row.textContent);
-    expect(fields).toContain("SyncOff");
-    expect(fields).toContain("Initial reviewNot done yet");
+    expect(fields).toContain("SinxronlashO'chirilgan");
+    expect(fields).toContain("Dastlabki ko'rib chiqishHali tugallanmagan");
     const tile = (label: string) => [...host.querySelectorAll("a")].find((a) => a.textContent?.startsWith(label));
-    expect(tile("Accounts not claimed yet")?.textContent).toContain("7");
-    expect(tile("Accounts not claimed yet")?.getAttribute("href")).toBe("/ops/lcup?tab=accounts");
-    expect(tile("Groups to pair")?.getAttribute("href")).toBe("/ops/lcup?tab=groups");
+    expect(tile("Hali egallanmagan akkauntlar")?.textContent).toContain("7");
+    expect(tile("Hali egallanmagan akkauntlar")?.getAttribute("href")).toBe("/ops/lcup?tab=accounts");
+    expect(tile("Bog'lanadigan guruhlar")?.getAttribute("href")).toBe("/ops/lcup?tab=groups");
 
     const run = host.querySelector("tbody tr")?.textContent ?? "";
-    expect(run).toContain("Dry run");
-    expect(run).toContain("Errors");
+    expect(run).toContain("Sinov");
+    expect(run).toContain("Xatolar");
     expect(run).toContain("groups seen: 24");
     expect(run).not.toContain("students linked");
     expect(run).toContain("3 groups have no teacher");
     expect(run).toContain("students: timeout");
 
-    expect(button("Sync now").disabled).toBe(true);
-    await click(button("Dry run"));
+    expect(button("Hozir sinxronlash").disabled).toBe(true);
+    await click(button("Sinov"));
     expect(post).toHaveBeenCalledWith("/lcup/sync/?dry_run=1");
   });
 
@@ -135,16 +135,16 @@ describe("lc-up status", () => {
         ],
       },
     });
-    expect(host.textContent).toContain("lc-up phone already on another account (1)");
+    expect(host.textContent).toContain("lc-up telefoni boshqa akkauntda band (1)");
     expect(host.querySelector('a[href="/ops/students/5"]')?.textContent).toBe("Aziz Tursunov");
     expect(host.querySelector('a[href="/ops/public/9"]')?.textContent).toBe("Malika Tursunova");
   });
 
   it("asks before marking the initial review done", async () => {
     await mount(<StatusPanel />, { "/lcup/status/": STATUS });
-    await click(button("Mark initial review done"));
+    await click(button("Dastlabki ko'rib chiqishni tugallash"));
     expect(post).not.toHaveBeenCalled();
-    await click(button("Yes, mark it done"));
+    await click(button("Ha, tugallangan deb belgilash"));
     expect(post).toHaveBeenCalledWith("/lcup/review-done/");
   });
 });
@@ -173,22 +173,22 @@ describe("lc-up groups", () => {
     const open = rows.find((tr) => tr.textContent?.includes("Junior G21 | Math"))!;
     const paired = rows.find((tr) => tr.textContent?.includes("Senior G5 | English"))!;
 
-    expect(open.textContent).toContain("Mon/Wed/Fri 14:00–15:30");
-    expect(open.textContent).toContain("To pair");
-    expect(open.textContent).toContain("Suggested: Math Junior G21 (12/14)");
+    expect(open.textContent).toContain("Du/Ch/Ju 14:00–15:30");
+    expect(open.textContent).toContain("Bog'lash kerak");
+    expect(open.textContent).toContain("Taklif: Math Junior G21 (12/14)");
     expect(open.textContent).toContain("same teacher, same days");
-    expect(paired.textContent).toContain("Paired");
+    expect(paired.textContent).toContain("Bog'langan");
     expect(paired.textContent).toContain("English Senior G5");
     expect(paired.querySelector("button")).toBeNull();
 
     // The paired class is taken; the suggestion is chosen to start with.
     const select = open.querySelector("select")!;
-    expect([...select.options].map((o) => o.textContent)).toEqual(["Choose a class…", "Math Junior G21", "Spare class"]);
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Guruhni tanlang…", "Math Junior G21", "Spare class"]);
     expect(select.value).toBe("30");
 
-    await click(button("Pair", open));
+    await click(button("Bog'lash", open));
     expect(post).toHaveBeenCalledWith("/lcup/groups/1/confirm/", { classroom_id: 30 });
-    await click(button("Ignore", open));
+    await click(button("E'tiborsiz qoldirish", open));
     expect(post).toHaveBeenCalledWith("/lcup/groups/1/ignore/");
   });
 });
@@ -207,21 +207,21 @@ describe("lc-up students", () => {
     });
     expect(get).toHaveBeenCalledWith("/lcup/students/", { params: { status: "needs_review" } });
     const row = host.querySelector("tbody tr")!;
-    expect(row.textContent).toContain("no phone in lc-up");
-    expect(row.textContent).toContain("Needs review");
+    expect(row.textContent).toContain("lc-up'da telefon yo'q");
+    expect(row.textContent).toContain("Ko'rib chiqish kerak");
     expect(row.textContent).toContain("two accounts share the name");
-    expect(host.textContent).toContain("Every student of a paired class is linked to lc-up.");
+    expect(host.textContent).toContain("Bog'langan guruhlarning har bir talabasi lc-up'ga bog'langan.");
 
-    await click(button("Link", row));
+    await click(button("Bog'lash", row));
     expect(post).toHaveBeenCalledWith("/lcup/students/7/link/", { user_id: 9 });
 
-    const phone = row.querySelector<HTMLInputElement>('input[aria-label="Another phone"]')!;
+    const phone = row.querySelector<HTMLInputElement>('input[aria-label="Boshqa telefon"]')!;
     await act(async () => {
       const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
       setValue.call(phone, "+998901234567");
       phone.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await click(button("Create account", row));
+    await click(button("Akkaunt yaratish", row));
     expect(post).toHaveBeenCalledWith("/lcup/students/7/create-account/", { phone: "+998901234567" });
   });
 });
