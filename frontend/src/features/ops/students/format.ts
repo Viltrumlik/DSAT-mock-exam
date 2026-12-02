@@ -1,4 +1,4 @@
-import { courseLevelOf, courseName, type CourseLevel } from "@/features/console/ui";
+import { courseLevelOf, courseName, uzDate, uzMoney, type CourseLevel } from "@/features/console/ui";
 
 /**
  * Words the Students and Groups lists share (canvas boards, 22 Nov 2026): a group named the way lc-up names it,
@@ -36,10 +36,10 @@ export function courseOf(level: string | null | undefined, name: string, subject
   return l ? courseName(l, subject) : "";
 }
 
-/** lc-up's days: ODD = Monday, Wednesday, Friday; EVEN = Tuesday, Thursday, Saturday. */
+/** lc-up's days: ODD = Monday, Wednesday, Friday ("Du Ch Ju"); EVEN = Tuesday, Thursday, Saturday ("Se Pa Sh"). */
 export const LESSON_DAYS: Record<string, readonly string[]> = {
-  ODD: ["Mon", "Wed", "Fri"],
-  EVEN: ["Tue", "Thu", "Sat"],
+  ODD: ["Du", "Ch", "Ju"],
+  EVEN: ["Se", "Pa", "Sh"],
 };
 
 export function daysText(lessonDays: string): string {
@@ -56,32 +56,29 @@ export function timeRange(start: string | null | undefined, hours: number | null
   return `${from}–${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "6 Nov 2026" from "YYYY-MM-DD" (the day as written, no time zone in between); "" for none. */
+/** "6-noyabr, 2026" from "YYYY-MM-DD" (the day as written, no time zone in between); "" for none. */
 export function shortDay(day: string | null | undefined): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(day ?? ""));
-  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
-  return m && month ? `${Number(m[3])} ${month} ${m[1]}` : "";
+  return m ? uzDate(`${m[1]}-${m[2]}-${m[3]}`) : "";
 }
 
-/** "500 000 so'm a month". */
+/** "oyiga 500 000 so'm". */
 export function priceText(price: number | null | undefined): string {
   if (price === null || price === undefined) return "";
-  return `${Math.round(price).toLocaleString("en-US").replace(/,/g, " ")} so’m a month`;
+  return `oyiga ${uzMoney(price)}`;
 }
 
 export type LessonsTone = "early" | "half" | "late" | "past";
 
 /**
  * How far a course has come, in lc-up's colours: under half blue, from half amber, from three quarters red, past
- * the plan near-black. `flag` is "Past plan by N", "Last lesson" or "Ends in N" (two left or fewer).
+ * the plan near-black. `flag` is "Rejadan N ta ortiq", "Oxirgi dars" or "N ta dars qoldi" (two left or fewer).
  */
 export function lessonsProgress(done: number, total: number): { percent: number; tone: LessonsTone; flag: string } {
   const percent = total > 0 ? (done / total) * 100 : 0;
   const tone: LessonsTone = percent > 100 ? "past" : percent >= 75 ? "late" : percent >= 50 ? "half" : "early";
   const left = total - done;
-  const flag = done > total ? `Past plan by ${done - total}` : left === 0 ? "Last lesson" : left <= 2 ? `Ends in ${left}` : "";
+  const flag = done > total ? `Rejadan ${done - total} ta ortiq` : left === 0 ? "Oxirgi dars" : left <= 2 ? `${left} ta dars qoldi` : "";
   return { percent, tone, flag };
 }
 
