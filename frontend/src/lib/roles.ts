@@ -46,30 +46,33 @@ export function canEnterTeacherPortal(role: string | null | undefined): boolean 
   return TEACHER_PORTAL_ROLES.includes(String(role ?? ""));
 }
 
-/** What the admin console calls each role. */
+/**
+ * What the admin console calls each role, in Uzbek (console-uz, owner 2026-12-02). Only the admin console reads these
+ * (the student app and the builder do not), so they are written in the console's language.
+ */
 export const ROLE_LABELS: Record<CanonicalRole, string> = {
-  student: "Student",
-  public_student: "Public student",
-  teacher: "Teacher",
-  support_teacher: "Support teacher",
+  student: "Talaba",
+  public_student: "Ommaviy foydalanuvchi",
+  teacher: "O'qituvchi",
+  support_teacher: "Yordamchi o'qituvchi",
   test_admin: "Test admin",
   test_auditor: "Test auditor",
-  accountant: "Accountant",
+  accountant: "Buxgalter",
   admin: "Administrator",
-  super_admin: "Owner",
+  super_admin: "Ega",
 };
 
-/** One line on what each role does here: the role picker shows it under the choice. */
+/** One line on what each role does here: the console's role picker shows it under the choice. */
 export const ROLE_DESCRIPTIONS: Record<CanonicalRole, string> = {
-  student: "A learning-center student: classes, homework, mocks.",
-  public_student: "Signed up on the site: mock exams and events only.",
-  teacher: "Teaches classes in the teacher portal and writes tests in the Builder.",
-  support_teacher: "Helps students in booked support sessions.",
-  test_admin: "Writes and edits tests in the Builder.",
-  test_auditor: "Reviews tests in the Builder.",
-  accountant: "Money only: payments, voids, prices, the debt freeze, totals and debt SMS.",
-  admin: "Runs the desk: students, groups, seats, money, SMS, events and lc-up. Not staff.",
-  super_admin: "The owner: everything, and the only one who manages staff.",
+  student: "O'quv markazi talabasi: guruhlar, uy vazifalari, Mock imtihonlar.",
+  public_student: "Saytda ro'yxatdan o'tgan: faqat Mock imtihonlar va tadbirlar.",
+  teacher: "O'qituvchi portalida guruhlarga dars beradi va Builder'da test yozadi.",
+  support_teacher: "Yozilgan support mashg'ulotlarida talabalarga yordam beradi.",
+  test_admin: "Builder'da test yozadi va tahrirlaydi.",
+  test_auditor: "Builder'da testlarni tekshiradi.",
+  accountant: "Faqat moliya: to'lovlar, bekor qilish, narxlar, qarz uchun muzlatish, jamlar va qarz SMS.",
+  admin: "Markaz ishini yuritadi: talabalar, guruhlar, o'rinlar, moliya, SMS, tadbirlar va lc-up. Xodimlarni emas.",
+  super_admin: "Ega: hamma narsa; xodimlarni faqat u boshqaradi.",
 };
 
 const norm = (r: unknown) => String(r ?? "").trim().toLowerCase();
