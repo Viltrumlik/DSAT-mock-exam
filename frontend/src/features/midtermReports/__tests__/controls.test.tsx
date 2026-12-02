@@ -120,7 +120,7 @@ async function click(el: Element | null | undefined) {
 }
 const text = () => host.textContent ?? "";
 const button = (words: string) => [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === words) ?? null;
-const listButton = (name: string) => [...host.querySelectorAll('nav[aria-label="Classrooms"] button')].find((b) => b.textContent?.includes(name)) ?? null;
+const listButton = (name: string) => [...host.querySelectorAll('nav[aria-label="Guruhlar"] button')].find((b) => b.textContent?.includes(name)) ?? null;
 const card = () => host.querySelector("button[aria-expanded]") as HTMLElement | null;
 
 beforeEach(() => {
@@ -145,9 +145,9 @@ describe("Class records — the list", () => {
     await render();
     expect(classroom).toHaveBeenLastCalledWith(11);
     expect(listButton("Chilonzor 9-B")?.getAttribute("aria-current")).toBe("true");
-    expect(text()).toContain("Nodira Yusupova · 18 students · 2 midterms");
+    expect(text()).toContain("Nodira Yusupova · 18 ta talaba · 2 ta midterm");
     expect(text()).toContain("Yunusobod 10-A");
-    expect(text()).toContain("Nodira Yusupova · 1 student · 1 midterm");
+    expect(text()).toContain("Nodira Yusupova · 1 ta talaba · 1 ta midterm");
 
     await click(listButton("Yunusobod 10-A"));
     expect(classroom).toHaveBeenLastCalledWith(12);
@@ -158,8 +158,8 @@ describe("Class records — the list", () => {
 
   it("filters the list as the search is typed", async () => {
     await render();
-    const search = host.querySelector('input[aria-label="Search classrooms"]') as HTMLInputElement;
-    expect(search.placeholder).toBe("Search classrooms");
+    const search = host.querySelector('input[aria-label="Guruhlarni qidirish"]') as HTMLInputElement;
+    expect(search.placeholder).toBe("Guruhlarni qidirish");
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "yunus");
       search.dispatchEvent(new Event("input", { bubbles: true }));
@@ -171,7 +171,7 @@ describe("Class records — the list", () => {
   it("Refresh asks again for the list and the open classroom", async () => {
     await render();
     const [lists, details] = [classrooms.mock.calls.length, classroom.mock.calls.length];
-    await click(button("Refresh"));
+    await click(button("Yangilash"));
     expect(classrooms.mock.calls.length).toBe(lists + 1);
     expect(classroom.mock.calls.length).toBe(details + 1);
     expect(classroom).toHaveBeenLastCalledWith(11);
@@ -180,23 +180,23 @@ describe("Class records — the list", () => {
   it("a failed list says so, never 'no midterm activity', and Try again recovers", async () => {
     classrooms.mockRejectedValueOnce(new Error("boom"));
     await render();
-    expect(text()).toContain("Could not load classrooms (administrators only).");
-    expect(text()).toContain("Nothing below is empty — it is unknown.");
-    expect(text()).toContain("Classroom list unavailable");
-    expect(text()).toContain("Nothing could be listed");
-    expect(text()).not.toContain("No midterm activity");
-    expect(text()).not.toContain("Pick a classroom");
+    expect(text()).toContain("Xatolik yuz berdi: guruhlar yuklanmadi (faqat administratorlar uchun).");
+    expect(text()).toContain("Quyida hech narsa bo'sh emas — noma'lum.");
+    expect(text()).toContain("Guruhlar ro'yxati mavjud emas");
+    expect(text()).toContain("Hech narsa ro'yxatga olinmadi");
+    expect(text()).not.toContain("Midterm faoliyati yo'q");
+    expect(text()).not.toContain("Guruhni tanlang");
 
-    await click(button("Try again"));
-    expect(text()).not.toContain("Classroom list unavailable");
+    await click(button("Qayta urinish"));
+    expect(text()).not.toContain("Guruhlar ro'yxati mavjud emas");
     expect(listButton("Chilonzor 9-B")).not.toBeNull();
   });
 
   it("says a classroom has no midterms when that is so", async () => {
     classroom.mockResolvedValue(detail(11, "Chilonzor 9-B", []));
     await render();
-    expect(text()).toContain("No midterms in this classroom");
-    expect(text()).toContain("Nothing has been scheduled or assigned to Chilonzor 9-B yet.");
+    expect(text()).toContain("Bu guruhda midterm yo'q");
+    expect(text()).toContain("Chilonzor 9-B guruhiga hali hech narsa rejalashtirilmagan yoki berilmagan.");
   });
 });
 
@@ -205,17 +205,17 @@ describe("Class records — a midterm", () => {
     await render();
     expect(text()).toContain("Midterm 12");
     expect(text()).toContain("Math · ");
-    for (const chip of ["12passed", "4failed", "2absent"]) expect(text()).toContain(chip);
-    expect(text()).not.toContain("awaiting a result");
+    for (const chip of ["12ta o'tdi", "4ta yiqildi", "2ta kelmadi"]) expect(text()).toContain(chip);
+    expect(text()).not.toContain("natija kutilmoqda");
     expect(midterm).not.toHaveBeenCalled();
 
     await click(card());
     expect(card()?.getAttribute("aria-expanded")).toBe("true");
     expect(midterm).toHaveBeenCalledWith(11, 7);
-    expect(text()).toContain("Every student on the roster, as the record stood when they were scored.");
+    expect(text()).toContain("Ro'yxatdagi har bir talaba, baholangan paytdagi yozuv bo'yicha.");
     expect(text()).toContain("Aziz X");
     expect(text()).toContain("Dilnoza X");
-    expect(text()).toContain("2 students on the roster");
+    expect(text()).toContain("Ro'yxatda 2 ta talaba");
 
     await click(card());
     expect(card()?.getAttribute("aria-expanded")).toBe("false");
@@ -229,11 +229,11 @@ describe("Class records — a midterm", () => {
     );
     await render();
     expect(text()).toContain("Pre-midterm");
-    expect(text()).toContain("Not graded");
+    expect(text()).toContain("Baholanmaydi");
     // 18 on the roster − 3 absent − 1 waiting.
-    expect(text()).toContain("14scored");
-    expect(text()).toContain("1awaiting a result");
-    expect(text()).not.toContain("0passed");
+    expect(text()).toContain("14ta baholandi");
+    expect(text()).toContain("1ta natija kutilmoqda");
+    expect(text()).not.toContain("0ta o'tdi");
   });
 
   it("exports the paper as a PDF, says Preparing… meanwhile, and names a failure", async () => {
@@ -242,16 +242,16 @@ describe("Class records — a midterm", () => {
     await render();
     await click(card());
 
-    await click(button("Export PDF"));
+    await click(button("PDF yuklab olish"));
     expect(downloadPdf).toHaveBeenCalledWith(11, 7);
-    expect([...host.querySelectorAll("button")].some((b) => b.textContent?.includes("Preparing…"))).toBe(true);
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent?.includes("Tayyorlanmoqda…"))).toBe(true);
     await act(async () => finish());
     await settle();
-    expect(button("Export PDF")).not.toBeNull();
+    expect(button("PDF yuklab olish")).not.toBeNull();
 
     downloadPdf.mockRejectedValueOnce(new Error("boom"));
-    await click(button("Export PDF"));
-    const alert = [...host.querySelectorAll('[role="alert"]')].find((a) => a.textContent?.includes("Could not generate the PDF."));
+    await click(button("PDF yuklab olish"));
+    const alert = [...host.querySelectorAll('[role="alert"]')].find((a) => a.textContent?.includes("Xatolik yuz berdi: PDF yaratilmadi."));
     expect(alert).toBeTruthy();
   });
 
@@ -259,28 +259,28 @@ describe("Class records — a midterm", () => {
     midterm.mockRejectedValueOnce(new Error("boom"));
     await render();
     await click(card());
-    expect(text()).toContain("Could not load the per-student results for this paper.");
-    expect(text()).not.toContain("No students on this roster");
+    expect(text()).toContain("Xatolik yuz berdi: bu imtihonning talabalar bo'yicha natijalari yuklanmadi.");
+    expect(text()).not.toContain("Bu ro'yxatda talaba yo'q");
 
-    await click(button("Try again"));
+    await click(button("Qayta urinish"));
     expect(text()).toContain("Aziz X");
   });
 
   it("filters to the students who failed and back", async () => {
     await render();
     await click(card());
-    const toggle = [...host.querySelectorAll("button[aria-pressed]")].find((b) => b.textContent?.includes("Only students who failed")) as HTMLElement;
-    expect(toggle.textContent).toContain("Only students who failed (1)");
+    const toggle = [...host.querySelectorAll("button[aria-pressed]")].find((b) => b.textContent?.includes("Faqat yiqilgan talabalar")) as HTMLElement;
+    expect(toggle.textContent).toContain("Faqat yiqilgan talabalar (1)");
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
 
     await click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
-    expect(text()).toContain("Showing 1 of 2 students in this table.");
+    expect(text()).toContain("Jadvalda 2 tadan 1 ta talaba ko'rsatilmoqda.");
     expect(text()).not.toContain("Aziz X");
 
     await click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(text()).toContain("Aziz X");
-    expect(text()).not.toContain("Showing 1 of 2");
+    expect(text()).not.toContain("Jadvalda 2 tadan 1");
   });
 });

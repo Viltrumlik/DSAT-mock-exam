@@ -12,6 +12,32 @@ function humanSize(bytes: number): string {
   return `${Math.round(bytes / 1024 / 1024)} MB`;
 }
 
+/** Every word the field shows, so the admin console can pass its own (it is Uzbek only). */
+export interface LessonVideoFieldWords {
+  tooBig: (size: string, limit: string) => string;
+  uploadFailed: string;
+  uploading: string;
+  uploadFromComputer: string;
+  upTo: (limit: string) => string;
+  uploaded: (percent: number) => string;
+  linkPlaceholder: string;
+  currentVideo: string;
+  removeVideo: string;
+}
+
+/** The words it has always had — what the teacher portal reads. */
+export const LESSON_VIDEO_FIELD_EN: LessonVideoFieldWords = {
+  tooBig: (size, limit) => `That video is ${size}. The limit is ${limit}.`,
+  uploadFailed: "Upload failed.",
+  uploading: "Uploading…",
+  uploadFromComputer: "Upload from computer",
+  upTo: (limit) => `up to ${limit}`,
+  uploaded: (percent) => `${percent}% uploaded`,
+  linkPlaceholder: "…or paste a YouTube, Vimeo, Loom, or Google Drive link",
+  currentVideo: "Current video",
+  removeVideo: "Remove video",
+};
+
 export interface LessonVideoFieldProps {
   /** Link value (empty when the video is an uploaded file). */
   url: string;
@@ -29,6 +55,8 @@ export interface LessonVideoFieldProps {
   inputClassName?: string;
   idPrefix?: string;
   maxBytes?: number;
+  /** The field's words; English unless the caller passes its own. */
+  words?: LessonVideoFieldWords;
 }
 
 /**
@@ -48,6 +76,7 @@ export default function LessonVideoField({
   inputClassName = "",
   idPrefix = "video",
   maxBytes = DEFAULT_MAX_BYTES,
+  words = LESSON_VIDEO_FIELD_EN,
 }: LessonVideoFieldProps) {
   const [file, setFile] = useState<File | null>(null);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -70,7 +99,7 @@ export default function LessonVideoField({
   async function pickFile(f: File) {
     setError(null);
     if (f.size > maxBytes) {
-      setError(`That video is ${humanSize(f.size)}. The limit is ${humanSize(maxBytes)}.`);
+      setError(words.tooBig(humanSize(f.size), humanSize(maxBytes)));
       return;
     }
     setFile(f);
@@ -87,7 +116,7 @@ export default function LessonVideoField({
     } catch (e) {
       const msg =
         (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
-        (e instanceof Error ? e.message : "Upload failed.");
+        (e instanceof Error ? e.message : words.uploadFailed);
       setError(msg);
       onVideoKeyChange(null);
       setFile(null);
@@ -142,9 +171,9 @@ export default function LessonVideoField({
           className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-2 disabled:opacity-60"
         >
           {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-          {uploading ? "Uploading…" : "Upload from computer"}
+          {uploading ? words.uploading : words.uploadFromComputer}
         </button>
-        <span className="text-xs text-muted-foreground">up to {humanSize(maxBytes)}</span>
+        <span className="text-xs text-muted-foreground">{words.upTo(humanSize(maxBytes))}</span>
       </div>
 
       {/* Upload progress */}
@@ -156,7 +185,7 @@ export default function LessonVideoField({
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </div>
-          <p className="text-xs text-muted-foreground">{Math.round(progress * 100)}% uploaded</p>
+          <p className="text-xs text-muted-foreground">{words.uploaded(Math.round(progress * 100))}</p>
         </div>
       )}
 
@@ -168,7 +197,7 @@ export default function LessonVideoField({
           type="url"
           value={url}
           onChange={(e) => onUrl(e.target.value)}
-          placeholder="…or paste a YouTube, Vimeo, Loom, or Google Drive link"
+          placeholder={words.linkPlaceholder}
           className={`${inputClassName} pl-10`}
           disabled={uploading}
         />
@@ -190,7 +219,7 @@ export default function LessonVideoField({
       ) : existingUrl && !removed && !videoKey ? (
         <div className="max-w-md space-y-2">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-            <Video className="h-3.5 w-3.5" /> Current video
+            <Video className="h-3.5 w-3.5" /> {words.currentVideo}
           </p>
           <VideoPlayer url={existingUrl} />
         </div>
@@ -202,7 +231,7 @@ export default function LessonVideoField({
           onClick={removeVideo}
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-error"
         >
-          <X className="h-3.5 w-3.5" /> Remove video
+          <X className="h-3.5 w-3.5" /> {words.removeVideo}
         </button>
       )}
     </div>

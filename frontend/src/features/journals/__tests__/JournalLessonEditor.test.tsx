@@ -150,6 +150,13 @@ describe("loading", () => {
     expect(card("Inference drill").textContent).toContain("Reading");
     expect(card("Inference drill").textContent).toContain("12 ta savol");
     expect(panel().textContent).toContain("Faqat Middle english to'plamlari ko'rsatilgan — materiallar shu jurnal darajasiga moslangan.");
+    // The sources in the console's Uzbek; publishers' names stay names.
+    expect(Array.from(panel().querySelectorAll('select[aria-label="Manba"] option')).map((o) => o.textContent)).toEqual([
+      "Barcha manbalar",
+      "SQB",
+      "SAToplam",
+      "Tashqi manba",
+    ]);
   });
 
   it("says when the lesson could not load, with the way back", async () => {
@@ -197,6 +204,19 @@ describe("picking content", () => {
     expect(panel().querySelector('[role="radiogroup"][aria-label="Mintaqa"]')).not.toBeNull();
   });
 
+  it("dates a pastpaper card in the console's Uzbek", async () => {
+    api.contentOptions.mockResolvedValue({
+      ...OPTIONS,
+      practice_tests: [
+        { id: 51, title: "March 2024 US", subject: "READING_WRITING", form_type: "US", label: "A", practice_date: "2024-03-09", collection_name: "" },
+      ],
+    });
+    await render();
+    await click(tab("Past paperlar"));
+    expect(card("March 2024 US").textContent).toContain("9-mart, 2024");
+    expect(card("March 2024 US").textContent).not.toContain("March 9, 2024");
+  });
+
   it("picks vocabulary sets section by section", async () => {
     await render();
     await click(tab("Lug'at"));
@@ -222,6 +242,10 @@ describe("saving", () => {
     await click(panel().querySelector('button[data-vocab-section="1"]')!);
     await click(panel().querySelector('button[data-vocab-set="102"]')!);
     await click(tab("Topshirish"));
+    // The shared link list and video field, in the words the console passes them.
+    expect(panel().textContent).toContain("Yana havola qo'shish");
+    expect(panel().textContent).toContain("Kompyuterdan yuklash");
+    expect(panel().textContent).not.toContain("Add another link");
     const toggle = panel().querySelector<HTMLButtonElement>('[role="switch"]')!;
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     await click(toggle);

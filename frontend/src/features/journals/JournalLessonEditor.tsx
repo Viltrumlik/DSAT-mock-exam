@@ -13,14 +13,13 @@ import { useRouter } from "next/navigation";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { LibraryError } from "@/features/builderLibrary/sectionParts";
-import { Button, EmptyState, Segmented, Switch, Tabs } from "@/features/console/ui";
+import { Button, EmptyState, Segmented, Switch, Tabs, uzDate } from "@/features/console/ui";
 import { journalsApi } from "@/features/journals/api";
 import type { ContentOptions, JournalDetail, LessonDetail } from "@/features/journals/types";
 import { CONTROL, SERIF_AREA } from "@/features/questionsAdmin/questionLook";
 import {
   buildHomeworkPastpaperCards,
   filterPastpaperCards,
-  formatLineDate,
   pastpaperCardYears,
   sharedPastpaperPackTitle,
   singleDisplayTitle,
@@ -38,16 +37,39 @@ import {
   CHIP,
   FileDrop,
   JField,
+  LINK_INPUT_UZ,
   LoadingLine,
   Medallion,
   PANEL,
   PendingFile,
   PickTick,
   StoredFile,
+  VIDEO_FIELD_UZ,
 } from "@/features/journals/journalParts";
 
 type PracticeScope = "BOTH" | "ENGLISH" | "MATH";
 type TabKey = "pastpapers" | "assessments" | "vocabulary" | "submission";
+
+/**
+ * A pastpaper card's date in the console's Uzbek ("9-mart, 2024"). The shared `formatLineDate` stays English for
+ * the student and teacher pages that use it.
+ */
+function lineDateUz(iso?: string | null): string {
+  return uzDate(iso) || "—";
+}
+
+/**
+ * An assessment source in the console's Uzbek. The shared `sourceLabel` stays English for the builder and the
+ * teacher portal; the publishers' names (SQB, SAToplam, Mathbook, Prep Pros) and the Foundation book's section
+ * titles are names, and come through as they are.
+ */
+const SOURCE_UZ: Record<string, string> = {
+  HARD_QUESTIONS: "Qiyin savollar",
+  EXTERNAL: "Tashqi manba",
+};
+function sourceLabelUz(source: string | null | undefined): string {
+  return (source && SOURCE_UZ[source]) || sourceLabel(source);
+}
 
 /** A lesson's state as the desk reads it; an unknown code is shown as it came. */
 const LESSON_STATUS: Record<string, string> = {
@@ -483,7 +505,7 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
                       return (
                         <PickCard key={cardReactKey(c)} selected={cardSelected(c)} onClick={() => handleCardSelect(c)}>
                           <span className="text-[12px] font-semibold uppercase tracking-[0.04em] text-ms-primary-text">{c.kind === "pastpaper_pack" ? "To'liq imtihon" : "Past paper"}</span>
-                          <span className="text-[13px] text-ms-fg-2">{formatLineDate(lineDate)}</span>
+                          <span className="text-[13px] text-ms-fg-2">{lineDateUz(lineDate)}</span>
                           <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-ms-fg">{cardHeading(c)}</span>
                           <span className="mt-0.5 flex flex-wrap gap-1.5">
                             {rows.map((t) => <span key={t.id} className="inline-flex h-6 items-center rounded-full bg-ms-primary-soft px-[9px] text-[12px] font-semibold leading-none text-ms-primary-text">{subjectLabel(t.subject)}</span>)}
@@ -507,7 +529,7 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
                   <div className="sm:w-[180px] sm:shrink-0">
                     <select aria-label="Manba" value={assessmentSource} onChange={(e) => setAssessmentSource(e.target.value)} className={CONTROL}>
                       <option value="ALL">Barcha manbalar</option>
-                      {allowedSources.map((s) => <option key={s} value={s}>{sourceLabel(s)}</option>)}
+                      {allowedSources.map((s) => <option key={s} value={s}>{sourceLabelUz(s)}</option>)}
                     </select>
                   </div>
                 )}
@@ -522,7 +544,7 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
                       <PickCard key={a.id} selected={selectedAssessmentIds.has(a.id)} onClick={() => handleAssessmentSelect(a)}>
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[12px] font-semibold capitalize leading-none", a.subject === "math" ? "bg-ms-math-soft text-ms-math-fg" : "bg-ms-rw-soft text-ms-rw-fg")}>{a.subject}</span>
-                          {a.source && <span className="inline-flex h-[22px] items-center rounded-full bg-ms-positive-soft px-2 text-[12px] font-medium leading-none text-ms-positive-fg">{sourceLabel(a.source)}</span>}
+                          {a.source && <span className="inline-flex h-[22px] items-center rounded-full bg-ms-positive-soft px-2 text-[12px] font-medium leading-none text-ms-positive-fg">{sourceLabelUz(a.source)}</span>}
                           {a.category && <span className="inline-flex h-[22px] items-center rounded-full bg-ms-surface-2 px-2 text-[12px] font-medium leading-none text-ms-fg-2">{a.category}</span>}
                         </span>
                         <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-ms-fg">{a.title}</span>
@@ -567,7 +589,7 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
               />
 
               <JField label="Tashqi havolalar" hint="Video yoki maqola kabi tashqi materiallarga bir yoki bir nechta havola qo'shing. Havolaga nom bersangiz, talabalar manzil o'rniga nomni ko'radi.">
-                <MultiLinkInput value={links} onChange={setLinks} inputClassName={CONTROL} idPrefix="jl-url" />
+                <MultiLinkInput value={links} onChange={setLinks} inputClassName={CONTROL} idPrefix="jl-url" words={LINK_INPUT_UZ} />
               </JField>
 
               <JField label="Dars videosi" hint="Darsni o'tkazib yuborgan talaba uni ko'ra oladi. Yozuvni kompyuteringizdan yuklang yoki YouTube/Vimeo/Loom/Drive havolasini qo'ying.">
@@ -582,6 +604,7 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
                   requestUpload={(filename) => journalsApi.videoUploadUrl(filename)}
                   inputClassName={CONTROL}
                   idPrefix="jl-video"
+                  words={VIDEO_FIELD_UZ}
                 />
               </JField>
 
