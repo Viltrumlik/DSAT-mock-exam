@@ -27,9 +27,9 @@ import type { Roadmap, RoadmapSection, RoadmapSectionKind } from "./types";
  */
 
 const KINDS: (SegmentOption<RoadmapSectionKind> & { hint: string })[] = [
-  { value: "TEXT", label: "Text", icon: "type", hint: "A passage. Leave a blank line between paragraphs." },
-  { value: "IMAGE", label: "Picture", icon: "image", hint: "A diagram or a photo, with a caption under it." },
-  { value: "VIDEO", label: "Video", icon: "monitor", hint: "A YouTube link, or upload the file." },
+  { value: "TEXT", label: "Matn", icon: "type", hint: "Matn. Xatboshilar orasida bo'sh qator qoldiring." },
+  { value: "IMAGE", label: "Rasm", icon: "image", hint: "Diagramma yoki surat, ostida izohi bilan." },
+  { value: "VIDEO", label: "Video", icon: "monitor", hint: "YouTube havolasi yoki faylni yuklang." },
 ];
 
 const BLANK: RoadmapSection = {
@@ -68,7 +68,7 @@ export default function JournalRoadmapEditor({
       setRoadmap(data);
       setSections(data.sections);
     } catch {
-      setError("Could not load the roadmap for this session.");
+      setError("Xatolik yuz berdi: yo'l xaritasi yuklanmadi.");
     } finally {
       setLoading(false);
     }
@@ -113,11 +113,11 @@ export default function JournalRoadmapEditor({
       // The response carries the ids of sections that were just created — without taking
       // them the upload buttons on those rows would stay disabled until a reload.
       setSections(saved.sections);
-      setNotice("Saved.");
+      setNotice("Saqlandi.");
       onSaved?.();
     } catch (e) {
       const data = (e as { response?: { data?: { detail?: string } } })?.response?.data;
-      setError(data?.detail || "Could not save the roadmap.");
+      setError(data?.detail || "Xatolik yuz berdi: yo'l xaritasi saqlanmadi.");
     } finally {
       setSaving(false);
     }
@@ -132,7 +132,7 @@ export default function JournalRoadmapEditor({
       const updated = await journalsApi.uploadRoadmapMedia(journalId, lessonId, section.id, file);
       patchSection(index, updated);
     } catch {
-      setError("That file could not be uploaded.");
+      setError("Xatolik yuz berdi: fayl yuklanmadi.");
     } finally {
       setUploading(null);
     }
@@ -146,25 +146,25 @@ export default function JournalRoadmapEditor({
       const updated = await journalsApi.clearRoadmapMedia(journalId, lessonId, section.id);
       patchSection(index, updated);
     } catch {
-      setError("That file could not be removed.");
+      setError("Xatolik yuz berdi: fayl olib tashlanmadi.");
     } finally {
       setUploading(null);
     }
   }
 
   if (loading) {
-    return <LoadingLine>Loading roadmap…</LoadingLine>;
+    return <LoadingLine>Yo&apos;l xaritasi yuklanmoqda…</LoadingLine>;
   }
   if (!roadmap) {
     return (
       <LibraryError>
-        {error ?? "Roadmap not found."}
+        {error ?? "Yo'l xaritasi topilmadi."}
         <button
           type="button"
           onClick={() => void load()}
           className="ml-3 font-semibold underline underline-offset-2"
         >
-          Try again
+          Qayta urinish
         </button>
       </LibraryError>
     );
@@ -173,27 +173,27 @@ export default function JournalRoadmapEditor({
   return (
     <div className="flex flex-col gap-5">
       <div className={cn(PANEL, "animate-ms-card-in p-5")}>
-        <h2 className="text-[18px] font-bold leading-6 text-ms-fg">Roadmap</h2>
+        <h2 className="text-[18px] font-bold leading-6 text-ms-fg">Yo&apos;l xaritasi</h2>
         <p className="mt-1 text-[14px] leading-[21px] text-ms-fg-2">
-          What a student reads before opening this session’s homework — the explanation of
-          the topic, in text, pictures and video. It is optional: a session with nothing
-          here simply has no reading, and still publishes.
+          Talaba bu darsning uy vazifasini ochishdan oldin o&apos;qiydigan qism — mavzu
+          tushuntirishi matn, rasm va video ko&apos;rinishida. U ixtiyoriy: bu yer bo&apos;sh
+          bo&apos;lsa, darsda o&apos;qish bo&apos;lmaydi, dars baribir nashr qilinadi.
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className={FIELD_LABEL}>Title</span>
+            <span className={FIELD_LABEL}>Sarlavha</span>
             <input
               value={roadmap.title}
               maxLength={200}
               onChange={(e) => patchRoadmap({ title: e.target.value })}
-              placeholder="Falls back to the session's own title"
+              placeholder="Bo'sh qolsa, darsning o'z sarlavhasi olinadi"
               className={CONTROL}
             />
           </label>
           <label className="block">
             <span className={FIELD_LABEL}>
-              Reading time (minutes)
+              O&apos;qish vaqti (daqiqa)
             </span>
             <input
               type="number"
@@ -206,12 +206,12 @@ export default function JournalRoadmapEditor({
           </label>
         </div>
         <label className="mt-3 block">
-          <span className={FIELD_LABEL}>One-line summary</span>
+          <span className={FIELD_LABEL}>Qisqa tavsif</span>
           <input
             value={roadmap.summary}
             maxLength={300}
             onChange={(e) => patchRoadmap({ summary: e.target.value })}
-            placeholder="Read this before you start the homework."
+            placeholder="Uy vazifasini boshlashdan oldin buni o'qing."
             className={CONTROL}
           />
         </label>
@@ -220,16 +220,16 @@ export default function JournalRoadmapEditor({
             <Checkbox
               checked={roadmap.require_read_confirmation}
               onChange={() => patchRoadmap({ require_read_confirmation: !roadmap.require_read_confirmation })}
-              label="Hold the homework until they confirm they’ve read it"
+              label="O'qiganini tasdiqlamaguncha uy vazifasini yopiq tutish"
             />
           </span>
           <span>
             <span className="block text-[15px] font-medium leading-5 text-ms-fg">
-              Hold the homework until they confirm they’ve read it
+              O&apos;qiganini tasdiqlamaguncha uy vazifasini yopiq tutish
             </span>
             <span className="mt-0.5 block text-[13px] leading-[18px] text-ms-fg-3">
-              The homework button appears at the bottom of the reading once they press
-              “I’ve finished reading”. Turn this off and the button is always there.
+              Talaba “I’ve finished reading” tugmasini bosgach, uy vazifasi tugmasi o&apos;qish
+              matnining oxirida paydo bo&apos;ladi. Buni o&apos;chirsangiz, tugma doim ko&apos;rinadi.
             </span>
           </span>
         </label>
@@ -246,19 +246,19 @@ export default function JournalRoadmapEditor({
           <div key={section.id ?? `new-${index}`} data-roadmap-section={index} className={cn(PANEL, "animate-ms-card-in p-5")}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <Segmented<RoadmapSectionKind>
-                label="Section kind"
+                label="Bo'lim turi"
                 size="sm"
                 value={section.kind}
                 onChange={(v) => patchSection(index, { kind: v })}
                 options={KINDS.map(({ value, label, icon }) => ({ value, label, icon }))}
               />
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" icon="up" aria-label="Move up" onClick={() => move(index, -1)} disabled={index === 0} />
+                <Button variant="ghost" size="sm" icon="up" aria-label="Yuqoriga" onClick={() => move(index, -1)} disabled={index === 0} />
                 <Button
                   variant="ghost"
                   size="sm"
                   icon="down"
-                  aria-label="Move down"
+                  aria-label="Pastga"
                   onClick={() => move(index, 1)}
                   disabled={index === sections.length - 1}
                 />
@@ -266,7 +266,7 @@ export default function JournalRoadmapEditor({
                   variant="ghost"
                   size="sm"
                   icon="trash"
-                  aria-label="Remove section"
+                  aria-label="Bo'limni olib tashlash"
                   onClick={() => setSections((prev) => prev.filter((_, i) => i !== index))}
                 />
               </div>
@@ -279,8 +279,8 @@ export default function JournalRoadmapEditor({
                 value={section.heading}
                 maxLength={200}
                 onChange={(e) => patchSection(index, { heading: e.target.value })}
-                placeholder="Heading (optional)"
-                aria-label="Heading (optional)"
+                placeholder="Sarlavha (ixtiyoriy)"
+                aria-label="Sarlavha (ixtiyoriy)"
                 className={cn(CONTROL, "font-semibold")}
               />
             </div>
@@ -290,7 +290,7 @@ export default function JournalRoadmapEditor({
                 value={section.body}
                 rows={8}
                 onChange={(e) => patchSection(index, { body: e.target.value })}
-                placeholder={"Write the explanation here.\n\nLeave a blank line between paragraphs."}
+                placeholder={"Tushuntirishni shu yerga yozing.\n\nXatboshilar orasida bo'sh qator qoldiring."}
                 className={AREA}
               />
             )}
@@ -300,7 +300,7 @@ export default function JournalRoadmapEditor({
                 <input
                   value={section.video_url}
                   onChange={(e) => patchSection(index, { video_url: e.target.value })}
-                  placeholder="https://youtu.be/… — or upload a file below"
+                  placeholder="https://youtu.be/… — yoki quyida fayl yuklang"
                   className={CONTROL}
                 />
               </div>
@@ -312,7 +312,7 @@ export default function JournalRoadmapEditor({
                   value={section.caption}
                   maxLength={300}
                   onChange={(e) => patchSection(index, { caption: e.target.value })}
-                  placeholder="Caption under the picture (optional)"
+                  placeholder="Rasm ostidagi izoh (ixtiyoriy)"
                   className={CONTROL}
                 />
               </div>
@@ -337,7 +337,7 @@ export default function JournalRoadmapEditor({
                 {section.kind === "VIDEO" && section.video_file_url && (
                   <p className="flex items-center gap-1.5 text-[13px] font-medium text-ms-positive-fg">
                     <Icon name="ok" size="sm" className="size-3.5" />
-                    A video file is attached.
+                    Video fayl biriktirilgan.
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
@@ -352,7 +352,7 @@ export default function JournalRoadmapEditor({
                     ) : (
                       <Icon name="plus" size="sm" />
                     )}
-                    {media ? "Replace file" : "Upload a file"}
+                    {media ? "Faylni almashtirish" : "Fayl yuklash"}
                     <input
                       type="file"
                       accept={section.kind === "IMAGE" ? "image/*" : "video/*"}
@@ -366,14 +366,14 @@ export default function JournalRoadmapEditor({
                   </label>
                   {media && (
                     <Button variant="ghost" size="sm" icon="x" onClick={() => void clearMedia(index)}>
-                      Remove file
+                      Faylni olib tashlash
                     </Button>
                   )}
                   {!section.id && (
                     // Said plainly rather than left as a mysteriously dead button: a file
                     // has to attach to a row, and this row does not exist yet.
                     <span className="text-[13px] text-ms-fg-3">
-                      Save first — a file attaches to a section that exists.
+                      Avval saqlang — fayl faqat mavjud bo&apos;limga biriktiriladi.
                     </span>
                   )}
                 </div>
@@ -385,10 +385,10 @@ export default function JournalRoadmapEditor({
 
       <div className="flex flex-wrap gap-2">
         <Button icon="plus" onClick={() => setSections((prev) => [...prev, { ...BLANK }])}>
-          Add a section
+          Bo&apos;lim qo&apos;shish
         </Button>
         <Button variant="primary" icon="check" state={saving ? "busy" : "idle"} onClick={() => void save()}>
-          Save roadmap
+          Yo&apos;l xaritasini saqlash
         </Button>
       </div>
     </div>

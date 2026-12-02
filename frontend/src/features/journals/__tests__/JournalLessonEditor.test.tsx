@@ -128,35 +128,35 @@ describe("loading", () => {
   it("shows the brief, the empty cart and the scoped assessments", async () => {
     await render();
     expect(api.contentOptions).toHaveBeenCalledWith("ENGLISH", "middle", 12);
-    expect(host.querySelector("h1")!.textContent).toBe("Lesson 2 homework");
+    expect(host.querySelector("h1")!.textContent).toBe("2-dars uy vazifasi");
     expect(host.textContent).toContain("English Middle");
-    expect(host.textContent).toContain("DRAFT");
-    expect(host.querySelector('label[for="jl-title"]')!.textContent).toBe("Title");
-    expect(host.querySelector('label[for="jl-inst"]')!.textContent).toBe("Instructions *");
-    expect(host.textContent).toContain("Tell students exactly what to do — this is the main brief.");
-    expect(host.textContent).toContain("Due at the next lesson");
-    expect(host.textContent).toContain("Nothing selected yet. Add an assessment or past paper from the library.");
-    expect(host.textContent).toContain("0 selected");
-    expect(host.textContent).toContain("Add instructions for students.");
+    expect(host.textContent).toContain("Qoralama");
+    expect(host.querySelector('label[for="jl-title"]')!.textContent).toBe("Sarlavha");
+    expect(host.querySelector('label[for="jl-inst"]')!.textContent).toBe("Ko'rsatmalar *");
+    expect(host.textContent).toContain("Talabalarga nima qilish kerakligini aniq yozing — bu asosiy topshiriq matni.");
+    expect(host.textContent).toContain("Muddati — keyingi dars");
+    expect(host.textContent).toContain("Hali hech narsa tanlanmagan. Kutubxonadan test yoki past paper qo'shing.");
+    expect(host.textContent).toContain("0 ta tanlandi");
+    expect(host.textContent).toContain("Talabalar uchun ko'rsatma yozing.");
 
     expect(Array.from(host.querySelectorAll('[role="tab"]')).map((t) => t.textContent?.trim())).toEqual([
-      "Pastpapers",
-      "Assessments",
-      "Vocabulary",
-      "Submission",
+      "Past paperlar",
+      "Testlar",
+      "Lug'at",
+      "Topshirish",
     ]);
-    expect(tab("Assessments").getAttribute("aria-selected")).toBe("true");
+    expect(tab("Testlar").getAttribute("aria-selected")).toBe("true");
     expect(card("Inference drill").textContent).toContain("SQB");
     expect(card("Inference drill").textContent).toContain("Reading");
-    expect(card("Inference drill").textContent).toContain("12 questions");
-    expect(panel().textContent).toContain("Only Middle english sets are shown — content is scoped to this journal's level.");
+    expect(card("Inference drill").textContent).toContain("12 ta savol");
+    expect(panel().textContent).toContain("Faqat Middle english to'plamlari ko'rsatilgan — materiallar shu jurnal darajasiga moslangan.");
   });
 
   it("says when the lesson could not load, with the way back", async () => {
     api.lesson.mockRejectedValue(new Error("down"));
     await render();
-    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Could not load this lesson.");
-    await click(buttonIn(host, "Back to journal"));
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Xatolik yuz berdi: dars yuklanmadi.");
+    await click(buttonIn(host, "Jurnalga qaytish"));
     expect(routerPush).toHaveBeenCalledWith("/ops/journals/3");
   });
 });
@@ -166,48 +166,48 @@ describe("picking content", () => {
     await render();
     await click(card("Inference drill"));
     expect(card("Inference drill").getAttribute("aria-pressed")).toBe("true");
-    expect(cart()).toEqual(["Inference drillReading · 12 questions"]);
+    expect(cart()).toEqual(["Inference drillReading · 12 ta savol"]);
     expect(title().value).toBe("Inference drill");
-    expect(host.textContent).toContain("1 selected");
+    expect(host.textContent).toContain("1 ta tanlandi");
 
-    await click(host.querySelector('[aria-label="Remove Inference drill"]')!);
+    await click(host.querySelector('[aria-label="Olib tashlash: Inference drill"]')!);
     expect(cart()).toEqual([]);
     expect(card("Inference drill").getAttribute("aria-pressed")).toBe("false");
   });
 
   it("searches and filters the assessments, and says when none match", async () => {
     await render();
-    await type(panel().querySelector<HTMLInputElement>('input[placeholder="Search assessments…"]')!, "grammar");
+    await type(panel().querySelector<HTMLInputElement>('input[placeholder="Qidirish…"]')!, "grammar");
     expect(card("Grammar set")).toBeDefined();
     expect(card("Inference drill")).toBeUndefined();
-    await type(panel().querySelector<HTMLInputElement>('input[placeholder="Search assessments…"]')!, "");
-    await choose(panel().querySelector<HTMLSelectElement>('select[aria-label="Source"]')!, "SQB");
+    await type(panel().querySelector<HTMLInputElement>('input[placeholder="Qidirish…"]')!, "");
+    await choose(panel().querySelector<HTMLSelectElement>('select[aria-label="Manba"]')!, "SQB");
     expect(card("Inference drill")).toBeDefined();
     expect(card("Grammar set")).toBeUndefined();
-    await type(panel().querySelector<HTMLInputElement>('input[placeholder="Search assessments…"]')!, "zzz");
-    expect(panel().textContent).toContain("No assessment sets found");
-    expect(panel().textContent).toContain("Create middle english sets in the Builder console.");
+    await type(panel().querySelector<HTMLInputElement>('input[placeholder="Qidirish…"]')!, "zzz");
+    expect(panel().textContent).toContain("Test to'plamlari topilmadi");
+    expect(panel().textContent).toContain("middle english to'plamlarini Builder'da yarating.");
   });
 
   it("shows the pastpapers' empty state", async () => {
     await render();
-    await click(tab("Pastpapers"));
-    expect(panel().textContent).toContain("No pastpapers match");
-    expect(panel().textContent).toContain("Try clearing the search or filters.");
-    expect(panel().querySelector('[role="radiogroup"][aria-label="Region"]')).not.toBeNull();
+    await click(tab("Past paperlar"));
+    expect(panel().textContent).toContain("Ma'lumot topilmadi");
+    expect(panel().textContent).toContain("Qidiruv yoki filtrlarni tozalab ko'ring.");
+    expect(panel().querySelector('[role="radiogroup"][aria-label="Mintaqa"]')).not.toBeNull();
   });
 
   it("picks vocabulary sets section by section", async () => {
     await render();
-    await click(tab("Vocabulary"));
+    await click(tab("Lug'at"));
     const section = panel().querySelector<HTMLButtonElement>('button[data-vocab-section="1"]')!;
-    expect(section.textContent).toContain("2 sets · 45 words");
+    expect(section.textContent).toContain("2 ta to'plam · 45 ta so'z");
     await click(section);
     await click(panel().querySelector('button[data-vocab-set="101"]')!);
-    expect(panel().textContent).toContain("1 of 2 selected");
-    await click(buttonIn(panel(), "All sections"));
-    expect(panel().querySelector('button[data-vocab-section="1"]')!.textContent).toContain("1 selected");
-    expect(host.textContent).toContain("Add instructions for students.");
+    expect(panel().textContent).toContain("2 tadan 1 tasi tanlandi");
+    await click(buttonIn(panel(), "Barcha bo'limlar"));
+    expect(panel().querySelector('button[data-vocab-section="1"]')!.textContent).toContain("1 ta tanlandi");
+    expect(host.textContent).toContain("Talabalar uchun ko'rsatma yozing.");
   });
 });
 
@@ -217,17 +217,17 @@ describe("saving", () => {
     await render();
     await click(card("Inference drill"));
     await type(host.querySelector<HTMLTextAreaElement>("#jl-inst")!, "Do the drill.");
-    expect(host.textContent).toContain("Ready to save.");
-    await click(tab("Vocabulary"));
+    expect(host.textContent).toContain("Saqlashga tayyor.");
+    await click(tab("Lug'at"));
     await click(panel().querySelector('button[data-vocab-section="1"]')!);
     await click(panel().querySelector('button[data-vocab-set="102"]')!);
-    await click(tab("Submission"));
+    await click(tab("Topshirish"));
     const toggle = panel().querySelector<HTMLButtonElement>('[role="switch"]')!;
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     await click(toggle);
     expect(toggle.getAttribute("aria-checked")).toBe("true");
 
-    await click(buttonIn(host, "Save lesson"));
+    await click(buttonIn(host, "Darsni saqlash"));
     expect(api.saveLesson).toHaveBeenCalledTimes(1);
     expect(api.saveLesson).toHaveBeenCalledWith(3, 12, {
       title: "Inference drill",
@@ -248,26 +248,26 @@ describe("saving", () => {
   it("says what the file switch alone needs", async () => {
     await render();
     await type(host.querySelector<HTMLTextAreaElement>("#jl-inst")!, "Do it.");
-    expect(host.textContent).toContain("Add content, a file, or enable file upload.");
-    await click(tab("Submission"));
+    expect(host.textContent).toContain("Material yoki fayl qo'shing yoki fayl topshirishni yoqing.");
+    await click(tab("Topshirish"));
     await click(panel().querySelector('[role="switch"]')!);
-    expect(host.textContent).toContain("Ready to save.");
+    expect(host.textContent).toContain("Saqlashga tayyor.");
   });
 
   it("shows a refusal in the server's words, or its own", async () => {
     api.saveLesson.mockRejectedValueOnce({ response: { status: 400, data: { detail: "Instructions are required." } } });
     await render();
-    await click(buttonIn(host, "Save lesson"));
+    await click(buttonIn(host, "Darsni saqlash"));
     expect(host.querySelector('[role="alert"]')!.textContent).toContain("Instructions are required.");
     api.saveLesson.mockRejectedValueOnce(new Error("down"));
-    await click(buttonIn(host, "Save lesson"));
-    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Could not save the lesson.");
+    await click(buttonIn(host, "Darsni saqlash"));
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Xatolik yuz berdi: dars saqlanmadi.");
     expect(routerPush).not.toHaveBeenCalled();
   });
 
   it("cancels back to the journal", async () => {
     await render();
-    await click(buttonIn(host, "Cancel"));
+    await click(buttonIn(host, "Bekor qilish"));
     expect(routerPush).toHaveBeenCalledWith("/ops/journals/3");
     expect(api.saveLesson).not.toHaveBeenCalled();
   });

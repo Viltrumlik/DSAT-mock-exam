@@ -76,7 +76,7 @@ async function pickFile(input: HTMLInputElement, file: File) {
 const buttonIn = (el: ParentNode, words: string) =>
   Array.from(el.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim().startsWith(words))!;
 const sections = () => Array.from(host.querySelectorAll<HTMLElement>("[data-roadmap-section]"));
-const headingOf = (el: HTMLElement) => el.querySelector<HTMLInputElement>('input[placeholder="Heading (optional)"]')!.value;
+const headingOf = (el: HTMLElement) => el.querySelector<HTMLInputElement>('input[placeholder="Sarlavha (ixtiyoriy)"]')!.value;
 const kindOf = (el: HTMLElement) => el.querySelector('[role="radio"][aria-checked="true"]')!.textContent;
 const byLabelIn = (el: ParentNode, label: string) => el.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!;
 const field = (placeholder: string) => host.querySelector<HTMLInputElement>(`input[placeholder="${placeholder}"]`)!;
@@ -99,21 +99,21 @@ describe("the roadmap", () => {
   it("shows its settings and sections as saved", async () => {
     await render();
     expect(api.roadmap).toHaveBeenCalledWith(3, 12);
-    expect(host.querySelector("h2")!.textContent).toBe("Roadmap");
-    expect(field("Falls back to the session's own title").value).toBe("Slopes");
+    expect(host.querySelector("h2")!.textContent).toBe("Yo'l xaritasi");
+    expect(field("Bo'sh qolsa, darsning o'z sarlavhasi olinadi").value).toBe("Slopes");
     expect(host.querySelector<HTMLInputElement>('input[type="number"]')!.value).toBe("10");
     expect(host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
-    expect(host.textContent).toContain("Hold the homework until they confirm they’ve read it");
+    expect(host.textContent).toContain("O'qiganini tasdiqlamaguncha uy vazifasini yopiq tutish");
 
     const [text, picture] = sections();
-    expect(kindOf(text)).toBe("Text");
+    expect(kindOf(text)).toBe("Matn");
     expect(headingOf(text)).toBe("Intro");
     expect(text.querySelector("textarea")!.value).toBe("Slope is rise over run.");
-    expect(text.textContent).toContain("A passage. Leave a blank line between paragraphs.");
-    expect(kindOf(picture)).toBe("Picture");
+    expect(text.textContent).toContain("Matn. Xatboshilar orasida bo'sh qator qoldiring.");
+    expect(kindOf(picture)).toBe("Rasm");
     expect(picture.querySelector("img")!.getAttribute("src")).toBe("https://img.test/line.png");
-    expect(picture.textContent).toContain("Replace file");
-    expect(buttonIn(picture, "Remove file")).toBeDefined();
+    expect(picture.textContent).toContain("Faylni almashtirish");
+    expect(buttonIn(picture, "Faylni olib tashlash")).toBeDefined();
   });
 
   it("shows the first validation reason as a standing note", async () => {
@@ -125,8 +125,8 @@ describe("the roadmap", () => {
   it("says when it could not load, and tries again", async () => {
     api.roadmap.mockRejectedValueOnce(new Error("down"));
     await render();
-    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Could not load the roadmap for this session.");
-    await click(buttonIn(host, "Try again"));
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Xatolik yuz berdi: yo'l xaritasi yuklanmadi.");
+    await click(buttonIn(host, "Qayta urinish"));
     expect(api.roadmap).toHaveBeenCalledTimes(2);
     expect(sections()).toHaveLength(2);
   });
@@ -135,22 +135,22 @@ describe("the roadmap", () => {
 describe("sections", () => {
   it("adds, reorders, changes the kind of, and removes sections", async () => {
     await render();
-    await click(buttonIn(host, "Add a section"));
+    await click(buttonIn(host, "Bo'lim qo'shish"));
     expect(sections()).toHaveLength(3);
     const added = sections()[2];
-    expect(kindOf(added)).toBe("Text");
+    expect(kindOf(added)).toBe("Matn");
     await click(buttonIn(added, "Video"));
     expect(kindOf(sections()[2])).toBe("Video");
-    expect(sections()[2].textContent).toContain("Save first — a file attaches to a section that exists.");
+    expect(sections()[2].textContent).toContain("Avval saqlang — fayl faqat mavjud bo'limga biriktiriladi.");
     expect(sections()[2].querySelector<HTMLInputElement>('input[type="file"]')!.disabled).toBe(true);
 
-    expect(byLabelIn(sections()[0], "Move up").disabled).toBe(true);
-    await click(byLabelIn(sections()[0], "Move down"));
-    expect(sections().map(kindOf)).toEqual(["Picture", "Text", "Video"]);
-    expect(byLabelIn(sections()[2], "Move down").disabled).toBe(true);
+    expect(byLabelIn(sections()[0], "Yuqoriga").disabled).toBe(true);
+    await click(byLabelIn(sections()[0], "Pastga"));
+    expect(sections().map(kindOf)).toEqual(["Rasm", "Matn", "Video"]);
+    expect(byLabelIn(sections()[2], "Pastga").disabled).toBe(true);
 
-    await click(byLabelIn(sections()[0], "Remove section"));
-    expect(sections().map(kindOf)).toEqual(["Text", "Video"]);
+    await click(byLabelIn(sections()[0], "Bo'limni olib tashlash"));
+    expect(sections().map(kindOf)).toEqual(["Matn", "Video"]);
   });
 
   it("uploads a section's file and removes it, with the editor's words when that fails", async () => {
@@ -162,14 +162,14 @@ describe("sections", () => {
     expect(api.uploadRoadmapMedia).toHaveBeenCalledWith(3, 12, 2, file);
     expect(sections()[1].querySelector("img")!.getAttribute("src")).toBe("https://img.test/new.png");
 
-    await click(buttonIn(sections()[1], "Remove file"));
+    await click(buttonIn(sections()[1], "Faylni olib tashlash"));
     expect(api.clearRoadmapMedia).toHaveBeenCalledWith(3, 12, 2);
     expect(sections()[1].querySelector("img")).toBeNull();
-    expect(sections()[1].textContent).toContain("Upload a file");
+    expect(sections()[1].textContent).toContain("Fayl yuklash");
 
     api.uploadRoadmapMedia.mockRejectedValue(new Error("too big"));
     await pickFile(sections()[1].querySelector<HTMLInputElement>('input[type="file"]')!, file);
-    expect(host.querySelector('[role="alert"]')!.textContent).toContain("That file could not be uploaded.");
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Xatolik yuz berdi: fayl yuklanmadi.");
   });
 });
 
@@ -178,13 +178,13 @@ describe("saving", () => {
     const saved = roadmap({ title: "Slopes 101" });
     api.saveRoadmap.mockResolvedValue(saved);
     await render();
-    await type(field("Falls back to the session's own title"), "Slopes 101");
-    await type(field("Read this before you start the homework."), "Read first.");
+    await type(field("Bo'sh qolsa, darsning o'z sarlavhasi olinadi"), "Slopes 101");
+    await type(field("Uy vazifasini boshlashdan oldin buni o'qing."), "Read first.");
     await type(host.querySelector<HTMLInputElement>('input[type="number"]')!, "15");
     await click(host.querySelector('input[type="checkbox"]')!);
-    await type(sections()[0].querySelector<HTMLInputElement>('input[placeholder="Heading (optional)"]')!, "What a slope is");
+    await type(sections()[0].querySelector<HTMLInputElement>('input[placeholder="Sarlavha (ixtiyoriy)"]')!, "What a slope is");
 
-    await click(buttonIn(host, "Save roadmap"));
+    await click(buttonIn(host, "Yo'l xaritasini saqlash"));
     expect(api.saveRoadmap).toHaveBeenCalledWith(3, 12, {
       title: "Slopes 101",
       summary: "Read first.",
@@ -192,18 +192,18 @@ describe("saving", () => {
       require_read_confirmation: false,
       sections: [{ ...TEXT, heading: "What a slope is" }, PICTURE],
     });
-    expect(host.querySelector('[role="status"]')!.textContent).toBe("Saved.");
+    expect(host.querySelector('[role="status"]')!.textContent).toBe("Saqlandi.");
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
   it("shows a refusal in the server's words, or its own", async () => {
     api.saveRoadmap.mockRejectedValueOnce({ response: { status: 400, data: { detail: "A picture needs a file." } } });
     await render();
-    await click(buttonIn(host, "Save roadmap"));
+    await click(buttonIn(host, "Yo'l xaritasini saqlash"));
     expect(host.querySelector('[role="alert"]')!.textContent).toContain("A picture needs a file.");
     api.saveRoadmap.mockRejectedValueOnce(new Error("down"));
-    await click(buttonIn(host, "Save roadmap"));
-    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Could not save the roadmap.");
+    await click(buttonIn(host, "Yo'l xaritasini saqlash"));
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Xatolik yuz berdi: yo'l xaritasi saqlanmadi.");
     expect(onSaved).not.toHaveBeenCalled();
   });
 });

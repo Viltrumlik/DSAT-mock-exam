@@ -113,7 +113,7 @@ export function FileDrop({ htmlFor, roomy = false }: { htmlFor: string; roomy?: 
     >
       <Icon name="upload" size="lg" className="text-ms-primary-text" />
       <p className="text-[14px] text-ms-fg-2">
-        <strong className="font-semibold text-ms-fg">Click to browse</strong> or drop files
+        <strong className="font-semibold text-ms-fg">Faylni tanlang</strong> yoki shu yerga tashlang
       </p>
     </label>
   );
@@ -143,7 +143,7 @@ export function PendingFile({ name, onRemove }: { name: string; onRemove: () => 
       <button
         type="button"
         onClick={onRemove}
-        aria-label={`Remove ${name}`}
+        aria-label={`Olib tashlash: ${name}`}
         className="ms-transition grid size-7 place-items-center rounded-[8px] text-ms-fg-3 hover:bg-ms-critical-soft hover:text-ms-critical-fg"
       >
         <Icon name="x" size="sm" />

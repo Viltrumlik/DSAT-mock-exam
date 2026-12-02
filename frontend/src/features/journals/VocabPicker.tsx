@@ -51,7 +51,7 @@ export default function VocabPicker({
   const pickedIn = (sec: VocabSectionOpt) => sec.sets.filter((v) => selectedIds.has(v.id)).length;
 
   if (sections.length === 0) {
-    return <p className="text-[14px] text-ms-fg-2">No published vocabulary sets yet.</p>;
+    return <p className="text-[14px] text-ms-fg-2">Hali nashr qilingan lug&apos;at to&apos;plami yo&apos;q.</p>;
   }
 
   return (
@@ -62,7 +62,7 @@ export default function VocabPicker({
           id={`${idPrefix}-search`}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={openSection ? `Search in ${openSection.title}…` : "Search vocabulary…"}
+          placeholder={openSection ? `${openSection.title} ichidan qidirish…` : "Lug'atdan qidirish…"}
           className={`${inputClassName} pl-9`}
         />
       </div>
@@ -89,12 +89,12 @@ export default function VocabPicker({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-semibold text-ms-fg">{sec.title}</p>
                   <p className="text-[13px] text-ms-fg-2">
-                    {sec.sets.length} sets · {words} words
+                    {sec.sets.length} ta to&apos;plam · {words} ta so&apos;z
                   </p>
                 </div>
                 {picked > 0 && (
                   <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-ms-primary-soft px-[9px] text-[13px] font-semibold leading-none text-ms-primary-text">
-                    {picked} selected
+                    {picked} ta tanlandi
                   </span>
                 )}
                 <Icon name="right" size="sm" className="text-ms-fg-3" />
@@ -102,7 +102,7 @@ export default function VocabPicker({
             );
           })}
           {filteredSections.length === 0 && (
-            <p className="text-[14px] text-ms-fg-2">No sections match “{search}”.</p>
+            <p className="text-[14px] text-ms-fg-2">“{search}” bo&apos;yicha bo&apos;lim topilmadi.</p>
           )}
         </div>
       ) : (
@@ -116,10 +116,10 @@ export default function VocabPicker({
               }}
               className="ms-transition inline-flex items-center gap-1.5 rounded-[6px] text-[14px] font-semibold text-ms-primary-text hover:underline"
             >
-              <Icon name="left" size="sm" /> All sections
+              <Icon name="left" size="sm" /> Barcha bo&apos;limlar
             </button>
             <span className="text-[13px] font-medium tabular-nums text-ms-fg-2">
-              {pickedIn(openSection)} of {openSection.sets.length} selected
+              {openSection.sets.length} tadan {pickedIn(openSection)} tasi tanlandi
             </span>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -147,13 +147,13 @@ export default function VocabPicker({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] font-semibold text-ms-fg">{v.title}</p>
-                    <p className="text-[13px] text-ms-fg-2">{v.word_count} words</p>
+                    <p className="text-[13px] text-ms-fg-2">{v.word_count} ta so&apos;z</p>
                   </div>
                 </button>
               );
             })}
             {filteredSets.length === 0 && (
-              <p className="text-[14px] text-ms-fg-2">No sets match “{search}”.</p>
+              <p className="text-[14px] text-ms-fg-2">“{search}” bo&apos;yicha to&apos;plam topilmadi.</p>
             )}
           </div>
         </div>
