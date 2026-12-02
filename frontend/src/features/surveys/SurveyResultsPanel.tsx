@@ -9,6 +9,7 @@ import { surveysApi, isChoiceType, isNumericType, type SurveySummary } from "./s
 import { errorText, useSurveyParticipation, useSurveyResults } from "./surveysHooks";
 import { levelLabel } from "@/lib/levels";
 import { INSET, Notice, Shimmer } from "./surveyLook";
+import { uzDate } from "@/features/console/ui";
 
 /** A labelled proportion bar. One row of a choice question's distribution. */
 function ShareRow({ text, count, percent }: { text: string; count: number; percent: number | null }) {
@@ -52,7 +53,7 @@ function ScoreDistribution({ summary }: { summary: SurveySummary }) {
                   b.count === 0 ? "bg-ms-border" : below ? "bg-ms-attention" : "bg-ms-primary",
                 )}
                 style={{ height: `${Math.max(2, (b.count / peak) * 72)}px` }}
-                title={`${b.count} at ${b.score}`}
+                title={`${b.score}: ${b.count} ta`}
               />
               <span className="text-[11px] font-medium tabular-nums text-ms-fg-3">
                 {b.score}
@@ -88,24 +89,24 @@ function SummaryCard({ summary, index }: { summary: SurveySummary; index: number
           {summary.prompt}
           {summary.is_conditional && (
             <Badge tone="info" icon="filter" className="ml-2 align-middle">
-              shown to some
+              ba&apos;zilarga ko&apos;rsatilgan
             </Badge>
           )}
         </p>
         <span className="text-[13px] tabular-nums text-ms-fg-3">
-          {summary.answered} answered
-          {summary.skipped > 0 && ` · ${summary.skipped} skipped`}
+          {summary.answered} ta javob berdi
+          {summary.skipped > 0 && ` · ${summary.skipped} ta o'tkazib yubordi`}
           {/* Kept apart from "skipped", which it would otherwise swamp: a question only 12
               of 200 students were ever SHOWN is not one 188 people declined to answer. */}
-          {summary.not_asked > 0 && ` · ${summary.not_asked} not shown`}
+          {summary.not_asked > 0 && ` · ${summary.not_asked} tasiga ko'rsatilmagan`}
         </span>
       </div>
 
       {summary.answered === 0 ? (
         <p className="text-[14px] text-ms-fg-3">
           {summary.is_conditional && summary.not_asked > 0
-            ? "Nobody who reached this question has answered it yet."
-            : "Nobody has answered this one yet."}
+            ? "Bu savolga yetib kelganlarning hech biri hali javob bermagan."
+            : "Bu savolga hali hech kim javob bermagan."}
         </p>
       ) : isChoiceType(summary.question_type) ? (
         <div className="flex flex-col gap-2.5">
@@ -120,11 +121,11 @@ function SummaryCard({ summary, index }: { summary: SurveySummary; index: number
               {summary.average ?? "—"}
             </span>
             <span className="text-[13px] text-ms-fg-2">
-              average out of {summary.scale_max}
+              o&apos;rtacha, {summary.scale_max} dan
             </span>
             {summary.threshold != null && summary.below_threshold != null && (
               <Badge tone={summary.below_threshold > 0 ? "attention" : "positive"} dot>
-                {summary.below_threshold} below {summary.threshold}
+                {summary.below_threshold} tasi {summary.threshold} dan past
               </Badge>
             )}
           </div>
@@ -143,7 +144,7 @@ function SummaryCard({ summary, index }: { summary: SurveySummary; index: number
           {texts.length > 5 && (
             <div>
               <Button size="sm" variant="ghost" onClick={() => setShowAllText((v) => !v)}>
-                {showAllText ? "Show fewer" : `Show all ${texts.length}`}
+                {showAllText ? "Kamroq ko'rsatish" : `Hammasini ko'rsatish (${texts.length})`}
               </Button>
             </div>
           )}
@@ -156,7 +157,7 @@ function SummaryCard({ summary, index }: { summary: SurveySummary; index: number
         <div className="flex flex-col gap-1.5 rounded-ms-ctl border border-ms-attention-line bg-ms-attention-soft p-3">
           <p className="text-ms-over flex items-center gap-1.5 uppercase text-ms-attention-fg">
             <Icon name="msg" size="sm" className="size-3.5" />
-            {summary.comments.length} wrote more
+            {summary.comments.length} kishi batafsil yozdi
           </p>
           {summary.comments.map((c, i) => (
             <p key={i} className="text-[14px] leading-5 text-ms-fg">
@@ -204,7 +205,7 @@ export function SurveyResultsPanel({
     try {
       await surveysApi.downloadResults(surveyId, `${title || "survey"}-replies.csv`);
     } catch (e) {
-      setDownloadError(errorText(e) ?? "The spreadsheet couldn't be downloaded.");
+      setDownloadError(errorText(e) ?? "Xatolik yuz berdi: jadval yuklab olinmadi.");
     } finally {
       setDownloading(false);
     }
@@ -213,7 +214,7 @@ export function SurveyResultsPanel({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="min-w-0 flex-1 basis-[14rem] truncate text-[18px] font-bold leading-7 text-ms-fg">Replies — {title}</h2>
+        <h2 className="min-w-0 flex-1 basis-[14rem] truncate text-[18px] font-bold leading-7 text-ms-fg">Javoblar — {title}</h2>
         <div className="flex items-center gap-1.5">
           <Button
             size="sm"
@@ -225,7 +226,7 @@ export function SurveyResultsPanel({
           >
             CSV
           </Button>
-          <Button size="sm" variant="ghost" icon="x" onClick={onClose} aria-label="Close replies" />
+          <Button size="sm" variant="ghost" icon="x" onClick={onClose} aria-label="Javoblarni yopish" />
         </div>
       </div>
 
@@ -240,14 +241,14 @@ export function SurveyResultsPanel({
             <Icon name="users" size="sm" className="self-center text-ms-fg-3" />
             {participation.data.expected == null ? (
               <>
-                {participation.data.replied} replies
+                {participation.data.replied} ta javob
                 <span className="ml-1.5 text-[13px] font-normal text-ms-fg-3">
-                  (sent to everyone — no fixed roster to count against)
+                  (hammaga yuborilgan — solishtiradigan aniq ro&apos;yxat yo&apos;q)
                 </span>
               </>
             ) : (
               <>
-                {participation.data.replied} of {participation.data.expected} replied
+                {participation.data.expected} tadan {participation.data.replied} tasi javob berdi
                 <span className="ml-1.5 text-ms-primary-text">{participation.data.rate}%</span>
               </>
             )}
@@ -255,7 +256,7 @@ export function SurveyResultsPanel({
           {(participation.data.outstanding_total ?? 0) > 0 && (
             <details className="min-w-0">
               <summary className="cursor-pointer rounded-[6px] text-[14px] font-medium text-ms-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ms-ring">
-                {participation.data.outstanding_total} still to answer
+                {participation.data.outstanding_total} kishi hali javob bermagan
               </summary>
               <div className="mt-2 max-h-40 overflow-y-auto text-[14px] text-ms-fg">
                 {participation.data.outstanding.map((o) => (
@@ -264,7 +265,7 @@ export function SurveyResultsPanel({
                 {(participation.data.outstanding_total ?? 0) >
                   participation.data.outstanding.length && (
                   <p className="mt-1 text-ms-fg-3">
-                    …and {(participation.data.outstanding_total ?? 0) - participation.data.outstanding.length} more
+                    …va yana {(participation.data.outstanding_total ?? 0) - participation.data.outstanding.length} kishi
                   </p>
                 )}
               </div>
@@ -278,26 +279,26 @@ export function SurveyResultsPanel({
         <Shimmer rows={2} className="h-28 rounded-ms-card" />
       ) : results.isError ? (
         <div className="flex flex-col items-start gap-3">
-          <Notice tone="danger" title="Couldn’t load the replies">
-            {errorText(results.error) ?? "The answers didn’t come back this time."}
+          <Notice tone="danger" title="Xatolik yuz berdi: javoblar yuklanmadi">
+            {errorText(results.error) ?? "Javoblar bu safar kelmadi."}
           </Notice>
           <Button variant="secondary" icon="refresh" onClick={() => void results.refetch()}>
-            Retry
+            Qayta urinish
           </Button>
         </div>
       ) : responses.length === 0 ? (
         <EmptyState
           icon="users"
-          title={level ? `No replies from ${levelLabel(level)}` : "No replies yet"}
+          title={level ? `${levelLabel(level)} darajasidan javob yo'q` : "Hali javob yo'q"}
           detail={
             level
-              ? "Other levels may still have answered — clear the filter to see everything."
-              : "Answers will appear here as students finish the survey."
+              ? "Boshqa darajalar javob bergan bo'lishi mumkin — hammasini ko'rish uchun filtrni tozalang."
+              : "Talabalar so'rovnomani yakunlagan sari javoblar shu yerda paydo bo'ladi."
           }
           action={
             level ? (
               <Button size="sm" variant="secondary" onClick={() => setLevel("")}>
-                Clear filter
+                Filtrni tozalash
               </Button>
             ) : undefined
           }
@@ -307,12 +308,12 @@ export function SurveyResultsPanel({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <Segmented
-                label="Replies view"
+                label="Javoblar ko'rinishi"
                 value={view}
                 onChange={(v) => setView(v)}
                 options={[
-                  { value: "summary", label: "Overview" },
-                  { value: "replies", label: `Each reply (${responses.length})` },
+                  { value: "summary", label: "Umumiy" },
+                  { value: "replies", label: `Har bir javob (${responses.length})` },
                 ]}
               />
               {/* Narrowed on the cohort SNAPSHOT taken when they answered — which is what
@@ -320,12 +321,12 @@ export function SurveyResultsPanel({
                   never be followed. */}
               <div className="w-44">
                 <select
-                  aria-label="Filter by level"
+                  aria-label="Daraja bo'yicha filtr"
                   value={level}
                   onChange={(e) => setLevel(e.target.value)}
                   className={CONTROL}
                 >
-                  <option value="">All levels</option>
+                  <option value="">Barcha darajalar</option>
                   {["foundation", "junior", "middle", "senior"].map((l) => (
                     <option key={l} value={l}>{levelLabel(l)}</option>
                   ))}
@@ -340,8 +341,8 @@ export function SurveyResultsPanel({
                   icon="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Find a student"
-                  aria-label="Find a student"
+                  placeholder="Talabani qidirish"
+                  aria-label="Talabani qidirish"
                 />
               </div>
             )}
@@ -359,8 +360,8 @@ export function SurveyResultsPanel({
             // search matched nothing that the survey has no answers.
             <EmptyState
               icon="search"
-              title={`Nobody matching “${search.trim()}”`}
-              detail="Every reply is still there — only this search came up empty."
+              title={`“${search.trim()}” bo'yicha hech kim topilmadi`}
+              detail="Barcha javoblar joyida — faqat bu qidiruv bo'sh chiqdi."
             />
           ) : (
             <div className="flex flex-col gap-3">
@@ -370,10 +371,10 @@ export function SurveyResultsPanel({
                     <p className="min-w-0 truncate text-[15px] font-semibold text-ms-fg">
                       {r.student_name}
                     </p>
-                    {r.is_anonymous && <Badge tone="neutral" icon="shield">Anonymous</Badge>}
+                    {r.is_anonymous && <Badge tone="neutral" icon="shield">Anonim</Badge>}
                     {r.submitted_at && (
                       <span className="text-[13px] tabular-nums text-ms-fg-3">
-                        {new Date(r.submitted_at).toLocaleDateString()}
+                        {uzDate(r.submitted_at)}
                       </span>
                     )}
                   </div>
@@ -383,7 +384,7 @@ export function SurveyResultsPanel({
                         <dt className="text-[13px] text-ms-fg-3">{a.prompt}</dt>
                         <dd className="text-[14px] leading-5 text-ms-fg">
                           {a.value == null ? (
-                            <span className="text-ms-fg-3">Skipped</span>
+                            <span className="text-ms-fg-3">O&apos;tkazib yuborilgan</span>
                           ) : Array.isArray(a.value) ? (
                             a.value.join(", ")
                           ) : (
