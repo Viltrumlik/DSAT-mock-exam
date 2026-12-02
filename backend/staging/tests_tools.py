@@ -110,7 +110,7 @@ class TestStudentTests(TestCase):
     def test_a_seat_refused_is_a_refusal_in_words_and_nothing_is_kept(self):
         self.room.monthly_price = None
         self.room.save()
-        with self.assertRaisesMessage(ToolboxRefused, "has no monthly price"):
+        with self.assertRaisesMessage(ToolboxRefused, "oylik narxi yo'q"):
             self.make(status=M.SEAT_ACTIVE)
         self.assertFalse(User.objects.filter(first_name__startswith="TEST").exists())
 
