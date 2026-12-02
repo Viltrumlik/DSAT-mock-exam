@@ -394,7 +394,7 @@ class AttendanceSummaryView(_ClassroomScopedView):
     def get(self, request, classroom_pk):
         classroom = self.get_classroom()
         if not classroom_capabilities(request.user, classroom).can_take_attendance:
-            return Response({"detail": "Staff only."}, status=status.HTTP_403_FORBIDDEN)
+            return Response({"detail": STAFF_ONLY}, status=status.HTTP_403_FORBIDDEN)
         return Response(attendance_service.class_summary(classroom))
 
 
