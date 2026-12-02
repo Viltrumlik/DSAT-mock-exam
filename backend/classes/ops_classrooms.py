@@ -37,7 +37,8 @@ PAIRED = Q(lcup_group_link__status="confirmed", lcup_group_link__deleted_in_lcup
 
 _SUBJECTS = dict(Classroom.SUBJECT_CHOICES)
 _LEVELS = dict(Classroom.LEVEL_CHOICES)
-_DAYS = dict(Classroom.DAYS_CHOICES)
+#: The Days filter's words, the console's own (the model's choices stay as they are; a new choice shows its own label).
+_DAYS = {**dict(Classroom.DAYS_CHOICES), Classroom.DAYS_ODD: "Toq kunlar", Classroom.DAYS_EVEN: "Juft kunlar"}
 
 
 def _present(qs, field, labels=None, blank=None):
