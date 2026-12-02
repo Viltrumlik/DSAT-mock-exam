@@ -99,7 +99,7 @@ class NotificationReadView(APIView):
         ids = request.data.get("ids") or None
         category = (request.data.get("category") or "").upper() or None
         if category and category not in constants.ALL_CATEGORIES:
-            return Response({"detail": "Unknown category."}, status=400)
+            return Response({"detail": "Noma'lum kategoriya."}, status=400)
         moved = services.mark_read(request.user, ids=ids, category=category)
         return Response({"marked": moved, **services.unread_summary(request.user)})
 
@@ -314,7 +314,7 @@ class PushSubscribeView(APIView):
         p256dh = (keys.get("p256dh") or "").strip()
         auth = (keys.get("auth") or "").strip()
         if not (endpoint and p256dh and auth):
-            return Response({"detail": "endpoint and keys are required."}, status=400)
+            return Response({"detail": "endpoint va keys majburiy."}, status=400)
 
         # Upsert on endpoint, which is what identifies the installation. Keyed any other way,
         # a student who re-subscribes accumulates dead rows and gets duplicate buzzes.
@@ -329,7 +329,7 @@ class PushSubscribeView(APIView):
             },
         )
         return Response(
-            {"detail": "Subscribed.", "id": subscription.pk},
+            {"detail": "Obuna bo'lindi.", "id": subscription.pk},
             status=http.HTTP_201_CREATED if created else http.HTTP_200_OK,
         )
 
@@ -340,7 +340,7 @@ class PushUnsubscribeView(APIView):
     def post(self, request):
         endpoint = (request.data.get("endpoint") or "").strip()
         if not endpoint:
-            return Response({"detail": "endpoint is required."}, status=400)
+            return Response({"detail": "endpoint majburiy."}, status=400)
         # Scoped to the caller so one student cannot unsubscribe another's device.
         deleted, _ = PushSubscription.objects.filter(
             user=request.user, endpoint=endpoint

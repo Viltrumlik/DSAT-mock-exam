@@ -54,7 +54,7 @@ class SurveyQuestionSerializer(serializers.ModelSerializer):
             return
         if source is None or not operator:
             raise serializers.ValidationError({
-                "condition_question": "Pick both a question and a rule, or neither."
+                "condition_question": "Savol va shartni birga tanlang yoki ikkalasini ham bo'sh qoldiring."
             })
 
         # 1. Same survey. A condition across surveys could never be evaluated — the other
@@ -62,13 +62,13 @@ class SurveyQuestionSerializer(serializers.ModelSerializer):
         survey = self.instance.survey if self.instance is not None else self.context.get("survey")
         if survey is not None and source.survey_id != survey.id:
             raise serializers.ValidationError({
-                "condition_question": "That question belongs to a different survey."
+                "condition_question": "Bu savol boshqa so'rovnomaga tegishli."
             })
 
         # 2. Not itself. Trivial, and a cycle of one.
         if self.instance is not None and source.pk == self.instance.pk:
             raise serializers.ValidationError({
-                "condition_question": "A question cannot depend on itself."
+                "condition_question": "Savol o'ziga bog'liq bo'lolmaydi."
             })
 
         # 3. EARLIER. This is the load-bearing rule: it makes cycles impossible without a
@@ -80,7 +80,7 @@ class SurveyQuestionSerializer(serializers.ModelSerializer):
             own_order = self.instance.order
         if own_order is not None and source.order >= int(own_order):
             raise serializers.ValidationError({
-                "condition_question": "The question it depends on has to come before it."
+                "condition_question": "Bog'liq bo'lgan savol undan oldin turishi kerak."
             })
 
         # 4. The operator has to suit the source's type, or it can never be true.
@@ -88,35 +88,35 @@ class SurveyQuestionSerializer(serializers.ModelSerializer):
         if operator in SurveyQuestion.NUMERIC_CONDITIONS:
             if source.question_type not in SurveyQuestion.NUMERIC_TYPES:
                 raise serializers.ValidationError({
-                    "condition_operator": "A score rule only works on a scale or slider question."
+                    "condition_operator": "Ball sharti faqat shkala yoki slayder savolida ishlaydi."
                 })
             try:
                 bar = int(value)
             except (TypeError, ValueError):
                 raise serializers.ValidationError({
-                    "condition_value": "Give the score to compare against."
+                    "condition_value": "Taqqoslanadigan ballni yozing."
                 })
             if not (source.scale_min <= bar <= source.scale_max):
                 raise serializers.ValidationError({
                     "condition_value": (
-                        f"That score is outside the question's scale "
+                        f"Bu ball savol shkalasidan tashqarida "
                         f"({source.scale_min}–{source.scale_max})."
                     )
                 })
         elif operator in SurveyQuestion.CHOICE_CONDITIONS:
             if source.question_type not in SurveyQuestion.CHOICE_TYPES:
                 raise serializers.ValidationError({
-                    "condition_operator": "An option rule only works on a choice question."
+                    "condition_operator": "Variant sharti faqat tanlov savolida ishlaydi."
                 })
             wanted = [str(v).strip() for v in (value or []) if str(v).strip()]
             if not wanted:
                 raise serializers.ValidationError({
-                    "condition_value": "Pick at least one option."
+                    "condition_value": "Kamida bitta variantni tanlang."
                 })
             unknown = [w for w in wanted if w not in list(source.options or [])]
             if unknown:
                 raise serializers.ValidationError({
-                    "condition_value": f"“{unknown[0]}” is not one of that question's options."
+                    "condition_value": f"“{unknown[0]}” u savolning variantlari orasida yo'q."
                 })
             attrs["condition_value"] = wanted
 
@@ -131,32 +131,32 @@ class SurveyQuestionSerializer(serializers.ModelSerializer):
 
         if qtype in SurveyQuestion.CHOICE_TYPES and len(options) < 1:
             raise serializers.ValidationError(
-                {"options": "A choice question needs at least one option."}
+                {"options": "Tanlov savolida kamida bitta variant bo'lsin."}
             )
         if len(options) != len(set(options)):
             # The stored answer IS the option text, so two identical options would be two
             # rows of results nobody could tell apart.
             raise serializers.ValidationError(
-                {"options": "Two options cannot have the same text."}
+                {"options": "Ikki variantning matni bir xil bo'lolmaydi."}
             )
 
         cap = int(field("max_selections", 0) or 0)
         if cap:
             if qtype != SurveyQuestion.TYPE_MULTI_CHOICE:
                 raise serializers.ValidationError({
-                    "max_selections": "Only a checkbox question can cap how many are picked."
+                    "max_selections": "Tanlovlar sonini faqat belgilash (checkbox) savolida cheklash mumkin."
                 })
             if cap > len(options):
                 # A cap above the number of options is not a cap; a required question with a
                 # cap of 0 would be unanswerable. Both are author mistakes worth naming.
                 raise serializers.ValidationError({
-                    "max_selections": f"There are only {len(options)} options to pick from."
+                    "max_selections": f"Tanlash uchun faqat {len(options)} ta variant bor."
                 })
 
         lo, hi = int(field("scale_min", 1) or 0), int(field("scale_max", 5) or 0)
         if qtype in SurveyQuestion.NUMERIC_TYPES and hi <= lo:
             raise serializers.ValidationError(
-                {"scale_max": "The top of the scale must be above the bottom."}
+                {"scale_max": "Shkalaning yuqori qiymati quyi qiymatidan katta bo'lsin."}
             )
 
         threshold = field("follow_up_threshold")
@@ -167,8 +167,8 @@ class SurveyQuestionSerializer(serializers.ModelSerializer):
                 # required paragraph wearing a scale's clothes.
                 raise serializers.ValidationError({
                     "follow_up_threshold": (
-                        f"The satisfactory score has to sit inside the scale — more than "
-                        f"{lo} and at most {hi}."
+                        f"Qoniqarli ball shkala ichida bo'lsin: {lo} dan katta "
+                        f"va ko'pi bilan {hi}."
                     )
                 })
 
@@ -178,7 +178,7 @@ class SurveyQuestionSerializer(serializers.ModelSerializer):
         unknown = [t for t in triggers if t not in options]
         if unknown:
             raise serializers.ValidationError({
-                "follow_up_options": f"“{unknown[0]}” is not one of this question's options."
+                "follow_up_options": f"“{unknown[0]}” bu savolning variantlari orasida yo'q."
             })
 
         # STORE what was validated, not what was posted. Everything above checked the
@@ -291,7 +291,7 @@ class SurveyResponseSerializer(serializers.ModelSerializer):
 
     def get_student_name(self, obj) -> str:
         if obj.is_anonymous:
-            return "Anonymous"
+            return "Anonim"
         user = obj.student
         return (
             f"{user.first_name} {user.last_name}".strip()

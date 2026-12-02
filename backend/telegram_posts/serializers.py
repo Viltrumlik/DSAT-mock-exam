@@ -128,7 +128,7 @@ class PostWriteSerializer(serializers.ModelSerializer):
     when = serializers.ChoiceField(
         choices=[GroupPost.WHEN_NOW, GroupPost.WHEN_ONCE, GroupPost.WHEN_WEEKLY],
         required=True,
-        error_messages={"required": "Choose when it goes out."},
+        error_messages={"required": "Qachon yuborilishini tanlang."},
     )
 
     class Meta:
@@ -143,10 +143,10 @@ class PostWriteSerializer(serializers.ModelSerializer):
             return value
         max_b = int(getattr(settings, "TELEGRAM_POST_MAX_IMAGE_BYTES", 5 * 1024 * 1024))
         if int(getattr(value, "size", 0) or 0) > max_b:
-            raise serializers.ValidationError(f"That picture is too large. Maximum is {max_b} bytes.")
+            raise serializers.ValidationError(f"Rasm juda katta. Eng ko'pi {max_b} bayt.")
         content_type = str(getattr(value, "content_type", "") or "").lower()
         if content_type and not content_type.startswith("image/"):
-            raise serializers.ValidationError("That file isn't an image.")
+            raise serializers.ValidationError("Bu fayl rasm emas.")
         return value
 
     def validate(self, attrs):
@@ -164,7 +164,7 @@ class PostWriteSerializer(serializers.ModelSerializer):
 
         text = (current("text") or "").strip()
         if not text:
-            raise serializers.ValidationError({"text": "Write the message — it is all the groups will see."})
+            raise serializers.ValidationError({"text": "Xabar matnini yozing: guruhlar faqat shuni ko'radi."})
         if "text" in attrs:
             attrs["text"] = text
         has_image = bool(attrs["image"]) if "image" in attrs else bool(inst is not None and inst.image)
@@ -173,36 +173,36 @@ class PostWriteSerializer(serializers.ModelSerializer):
         # an emoji is 2, though Python's len() says 1.
         length = render.tg_len(text)
         if length > limit:
-            where = " under a picture" if has_image else ""
+            where = " rasm ostida" if has_image else ""
             raise serializers.ValidationError(
-                {"text": f"Telegram takes {limit} characters{where}; this is {length}."}
+                {"text": f"Telegram{where} {limit} ta belgigacha qabul qiladi; bu matn {length} ta belgi."}
             )
 
         label = (current("button_text") or "").strip()
         link = (current("button_url") or "").strip()
         if bool(label) != bool(link):
-            raise serializers.ValidationError({"button_url": "A button needs both a label and a link."})
+            raise serializers.ValidationError({"button_url": "Tugmaga ham nom, ham havola kerak."})
         if link and not link.startswith("https://"):
-            raise serializers.ValidationError({"button_url": "The link must start with https://."})
+            raise serializers.ValidationError({"button_url": "Havola https:// bilan boshlansin."})
 
         ids = current("classroom_ids") or []
         if ids:
             known = {row["id"] for row in audience.picker_rows()}
             if set(ids) - known:
                 raise serializers.ValidationError(
-                    {"classroom_ids": "Some of those classes are not connected to Telegram any more."}
+                    {"classroom_ids": "Bu guruhlarning ba'zilari endi Telegramga ulanmagan."}
                 )
 
         when = current("when", GroupPost.WHEN_NOW)
         if when == GroupPost.WHEN_ONCE:
             send_at = current("send_at")
             if not send_at or send_at <= timezone.now():
-                raise serializers.ValidationError({"send_at": "Pick a time in the future."})
+                raise serializers.ValidationError({"send_at": "Kelajakdagi vaqtni tanlang."})
         if when == GroupPost.WHEN_WEEKLY:
             if not (current("weekdays") or []):
-                raise serializers.ValidationError({"weekdays": "Pick at least one day."})
+                raise serializers.ValidationError({"weekdays": "Kamida bitta kunni tanlang."})
             if current("time_of_day") is None:
-                raise serializers.ValidationError({"time_of_day": "Pick the time it goes out."})
+                raise serializers.ValidationError({"time_of_day": "Yuboriladigan vaqtni tanlang."})
             if "weekdays" in attrs:
                 attrs["weekdays"] = sorted(set(attrs["weekdays"]))
         return attrs

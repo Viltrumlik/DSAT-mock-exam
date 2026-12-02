@@ -52,7 +52,7 @@ class ShopItemWriteSerializer(serializers.ModelSerializer):
         # A free item is not a shop item — it is a giveaway, and a price of 0 would let a
         # student "buy" unlimited stock without any balance at all.
         if int(value) <= 0:
-            raise serializers.ValidationError("Give it a price above zero.")
+            raise serializers.ValidationError("Narx noldan katta bo'lsin.")
         return value
 
 

@@ -386,7 +386,7 @@ def duplicate_survey(survey: Survey, actor) -> Survey:
     arrived already published would send a half-checked form to the school.
     """
     copy = Survey.objects.create(
-        title=f"{survey.title} (copy)",
+        title=f"{survey.title} (nusxa)",
         description=survey.description,
         image=survey.image,
         allow_anonymous=survey.allow_anonymous,

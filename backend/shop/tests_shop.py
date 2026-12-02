@@ -209,7 +209,7 @@ class SettlementTests(ShopFixture):
         self.assertEqual(strikes_service.state(self.student)["strikes"], 0)
         self.strike_item.refresh_from_db()
         self.assertEqual(self.strike_item.stock, 1)         # stock always comes back
-        self.assertIn("could not be refunded", settled.note)
+        self.assertIn("qaytarilmadi", settled.note)
 
 
 class AffordabilityTests(ShopFixture):

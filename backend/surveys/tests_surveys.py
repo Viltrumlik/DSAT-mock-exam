@@ -316,7 +316,7 @@ class AnonymityTests(SurveyFixture):
         self._submit(anonymous=True)
         self.client.force_authenticate(self.super_admin)
         row = self.client.get(f"/api/surveys/admin/{self.survey.id}/responses/").json()["responses"][0]
-        self.assertEqual(row["student_name"], "Anonymous")
+        self.assertEqual(row["student_name"], "Anonim")
         self.assertIsNone(row["student"])
 
     def test_the_row_still_knows_who_wrote_it(self):
@@ -715,7 +715,7 @@ class ResultsTests(SurveyFixture):
         r = self.client.get(f"/api/surveys/admin/{self.survey.id}/responses.csv")
         self.assertEqual(r.status_code, 200)
         text = r.content.decode("utf-8-sig")
-        self.assertIn("Would you recommend us?,Would you recommend us? — comment", text)
+        self.assertIn("Would you recommend us?,Would you recommend us? — izoh", text)
         self.assertIn("Too fast", text)
 
     def test_the_csv_is_super_admin_only(self):
@@ -1002,7 +1002,7 @@ class ConditionAuthoringTests(SurveyFixture):
             {"order": order}, format="json",
         )
         self.assertEqual(r.status_code, 400, r.content)
-        self.assertIn("has to stay below it", r.json()["detail"])
+        self.assertIn("undan pastda turishi kerak", r.json()["detail"])
         # ...and nothing moved.
         dependent.refresh_from_db()
         self.assertEqual(dependent.order, 4)
@@ -1248,7 +1248,7 @@ class DuplicateTests(SurveyFixture):
         r = self.client.post(f"/api/surveys/admin/{self.survey.id}/duplicate/")
         self.assertEqual(r.status_code, 201, r.content)
         copy = Survey.objects.get(pk=r.json()["id"])
-        self.assertEqual(copy.title, "How is the term going? (copy)")
+        self.assertEqual(copy.title, "How is the term going? (nusxa)")
         self.assertEqual(copy.status, Survey.STATUS_DRAFT)
         self.assertEqual(copy.questions.count(), self.survey.questions.count())
 

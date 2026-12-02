@@ -69,7 +69,7 @@ class NotificationBroadcastSerializer(serializers.Serializer):
     def validate_title(self, value: str) -> str:
         value = (value or "").strip()
         if not value:
-            raise serializers.ValidationError("A broadcast needs something to say.")
+            raise serializers.ValidationError("E'lon sarlavhasini yozing.")
         return value
 
     def validate_link_url(self, value: str) -> str:
@@ -78,11 +78,11 @@ class NotificationBroadcastSerializer(serializers.Serializer):
             return ""
         if not value.startswith("/"):
             raise serializers.ValidationError(
-                "Use a relative path such as /classes — an absolute URL would send teachers "
-                "to the student site and students to the teacher portal."
+                "Nisbiy yo'l yozing, masalan /classes: to'liq manzil o'qituvchilarni talabalar "
+                "saytiga, talabalarni esa o'qituvchilar portaliga olib boradi."
             )
         # `//host/path` is a protocol-relative URL, which is absolute in every browser despite
         # starting with a slash. Rejecting it here keeps the "relative only" promise real.
         if value.startswith("//"):
-            raise serializers.ValidationError("Use a path on this site, not another host.")
+            raise serializers.ValidationError("Boshqa saytni emas, shu saytdagi yo'lni yozing.")
         return value

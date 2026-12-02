@@ -164,16 +164,16 @@ class EventTelegramTests(TestCase):
             posts = self.client.get("/api/telegram-posts/admin/").json()["posts"]
             return {p["id"]: p for p in posts}
 
-        self.assertEqual(rows()[reminder.pk]["audience_label"], "Math · all levels")
+        self.assertEqual(rows()[reminder.pk]["audience_label"], "Math · barcha darajalar")
         Event.objects.filter(pk=event.pk).update(telegram_audience={"subjects": ["ENGLISH"], "levels": []})
         row = rows()[reminder.pk]
-        self.assertEqual((row["audience_label"], row["subjects"], row["levels"]), ("English · all levels", ["ENGLISH"], []))
+        self.assertEqual((row["audience_label"], row["subjects"], row["levels"]), ("English · barcha darajalar", ["ENGLISH"], []))
         self.assertEqual(row["classroom_ids"], [])
         detail = self.client.get(f"/api/telegram-posts/admin/{reminder.pk}/").json()
-        self.assertEqual((detail["audience_label"], detail["subjects"]), ("English · all levels", ["ENGLISH"]))
+        self.assertEqual((detail["audience_label"], detail["subjects"]), ("English · barcha darajalar", ["ENGLISH"]))
         # The announcement was sent to Math and says so.
         sent = rows()[announce.pk]
-        self.assertEqual((sent["audience_label"], sent["subjects"]), ("Math · all levels", ["MATH"]))
+        self.assertEqual((sent["audience_label"], sent["subjects"]), ("Math · barcha darajalar", ["MATH"]))
 
     def test_unticking_the_box_after_publishing_cancels_the_reminder(self):
         event = self.draft()

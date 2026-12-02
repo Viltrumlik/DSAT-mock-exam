@@ -106,7 +106,7 @@ class ServiceTests(TestCase):
     def test_the_already_sent_refusal_points_to_what_can_be_done(self):
         with self.assertRaises(services.PostRefused) as caught:
             services.update_post(self.sent_post(), {"text": "x"})
-        self.assertEqual(caught.exception.message, "This post's time has passed. Write a new post, or use Send missed now.")
+        self.assertEqual(caught.exception.message, "Bu postning vaqti o'tib ketgan. Yangi post yozing yoki o'tkazib yuborilganini hozir yuboring.")
 
     def test_a_post_that_has_gone_out_is_not_edited(self):
         with self.assertRaises(services.PostRefused) as caught:
@@ -169,7 +169,7 @@ class ServiceTests(TestCase):
             with self.assertRaises(services.PostRefused) as caught:
                 services.update_post(post, {"when": GroupPost.WHEN_NOW, "text": "changed"})
         self.assertEqual(caught.exception.code, "paused")
-        self.assertEqual(caught.exception.message, "Resume the post first, then send it now.")
+        self.assertEqual(caught.exception.message, "Avval postni davom ettiring, keyin hozir yuboring.")
         self.assertEqual(tg.messages, [])
         self.assertEqual((post.when, post.text), (GroupPost.WHEN_WEEKLY, "a"))  # not even in memory
         post.refresh_from_db()
@@ -218,7 +218,7 @@ class ServiceTests(TestCase):
         self.assertEqual(caught.exception.code, "off")
         self.assertEqual(
             caught.exception.message,
-            "Posting to Telegram groups is switched off on this server — a Now post can't go out.",
+            "Bu serverda Telegram guruhlarga yozish o'chirilgan: hozirgi post yuborilmaydi.",
         )
         self.assertEqual(GroupPost.objects.count(), 0)
 
@@ -638,7 +638,7 @@ class DeleteDuringSendTests(TestCase):
             sender.send_pending(self.post, self.run_on)
         row.refresh_from_db()
         self.assertEqual(row.status, D.STATUS_SENT)
-        self.assertIn("Delete failed", row.error)
+        self.assertIn("O'chirilmadi", row.error)
         self.assertIn("kicked", row.error)
 
     def test_a_take_down_that_raises_does_not_break_the_send(self):

@@ -80,11 +80,11 @@ def label(*, subjects=(), levels=(), classroom_ids=()) -> str:
     """The audience in a few words, for the console's list."""
     if classroom_ids:
         n = len(classroom_ids)
-        return f"{n} chosen group{'' if n == 1 else 's'}"
+        return f"{n} ta tanlangan guruh"
     if not subjects and not levels:
-        return "All groups"
-    who = " + ".join(s.title() for s in subjects) if subjects else "All subjects"
-    tier = ", ".join(levels) if levels else "all levels"
+        return "Barcha guruhlar"
+    who = " + ".join(s.title() for s in subjects) if subjects else "Barcha fanlar"
+    tier = ", ".join(levels) if levels else "barcha darajalar"
     return f"{who} · {tier}"
 
 
@@ -114,12 +114,12 @@ def normalize(value) -> dict:
     if isinstance(value, str):
         value = json.loads(value)
     if not isinstance(value, dict):
-        raise ValueError('Expected {"subjects": [...], "levels": [...]}.')
+        raise ValueError('Kutilgan shakl: {"subjects": [...], "levels": [...]}.')
     subjects = [str(s) for s in value.get("subjects") or []]
     levels = [str(level) for level in value.get("levels") or []]
     bad = [s for s in subjects if s not in SUBJECTS] + [lv for lv in levels if lv not in LEVELS]
     if bad:
-        raise ValueError(f"Unknown subject or level: {', '.join(bad)}.")
+        raise ValueError(f"Noma'lum fan yoki daraja: {', '.join(bad)}.")
     return {
         "subjects": sorted(set(subjects), key=SUBJECTS.index),
         "levels": sorted(set(levels), key=LEVELS.index),
