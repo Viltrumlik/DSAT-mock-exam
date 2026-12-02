@@ -404,7 +404,7 @@ class CampaignApiTests(ApiFixture):
         self.assertEqual(set(campaign), CAMPAIGN_KEYS)
         self.assertEqual(set(campaign["result"]), RESULT_KEYS)
         self.assertEqual((campaign["status"], campaign["audience_label"], campaign["created_by_name"]), (
-            "SCHEDULED", "Student: Malika Karimova", "Bo Ss",
+            "SCHEDULED", "Talaba: Malika Karimova", "Bo Ss",
         ))
         self.queued["send_due_campaigns"].assert_called_once_with()
 
@@ -429,7 +429,7 @@ class CampaignApiTests(ApiFixture):
         first = self.post("campaigns/", self.draft(scheduled_at=later)).json()["campaign"]
         second = self.post("campaigns/", self.draft(audience="group", audience_ids=[self.room.pk], scheduled_at=later)).json()["campaign"]
         self.assertEqual([c["id"] for c in self.get("campaigns/").json()["campaigns"]], [second["id"], first["id"]])
-        self.assertEqual(second["audience_label"], "Group: Junior G21 | Math")
+        self.assertEqual(second["audience_label"], "Guruh: Junior G21 | Math")
         detail = self.get(f"campaigns/{first['id']}/").json()
         self.assertEqual((set(detail), detail["messages"]), ({"campaign", "messages"}, []))
         cancelled = self.post(f"campaigns/{first['id']}/cancel/").json()["campaign"]
@@ -760,7 +760,7 @@ class BalanceApiTests(ApiFixture):
             }],
         )
         self.assertEqual((data["frozen"], data["skipped"], data["count"], data["cost"]), ([], {"no_phone": 1}, 1, 170))
-        self.assertEqual(data["blocked"], "the balance SMS is switched off in /ops/sms")
+        self.assertEqual(data["blocked"], "balans SMS /ops/sms da o'chirilgan")
         self.assertEqual((self.fake.sent, SmsMessage.objects.count()), ([], 0))
         from sms.models import BalanceNotice
 
@@ -771,7 +771,7 @@ class BalanceApiTests(ApiFixture):
         with override_settings(**BALANCE_ON), mock.patch("sms.views._today", return_value=date(2026, 11, 25)):
             self.patch("settings/", {"balance_enabled": True})
             data = self.get("balance/preview/").json()
-        self.assertEqual(data["blocked"], "both balance templates must be picked in /ops/sms first")
+        self.assertEqual(data["blocked"], "avval /ops/sms da ikkala balans shablonini tanlang")
         self.assertEqual((len(data["low"]), data["low"][0]["text"], data["cost"]), (1, "", 0))
 
     def test_an_accountant_reads_the_preview_but_cannot_send_now(self):

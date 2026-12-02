@@ -66,11 +66,11 @@ def parse_range(raw_from, raw_to, *, today: date) -> tuple[date, date]:
         end = date.fromisoformat(raw_to) if raw_to else today
         start = date.fromisoformat(raw_from) if raw_from else end - timedelta(days=DEFAULT_DAYS - 1)
     except (TypeError, ValueError):
-        raise ValueError("Dates are YYYY-MM-DD.") from None
+        raise ValueError("Sanalar YYYY-MM-DD ko'rinishida bo'lsin.") from None
     if end < start:
-        raise ValueError("The range ends before it starts.")
+        raise ValueError("Davr boshlanishidan oldin tugaydi.")
     if (end - start).days + 1 > MAX_DAYS:
-        raise ValueError(f"At most {MAX_DAYS} days at a time.")
+        raise ValueError(f"Bir martada ko'pi bilan {MAX_DAYS} kun.")
     return start, end
 
 

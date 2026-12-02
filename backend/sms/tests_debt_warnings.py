@@ -65,7 +65,7 @@ class DebtWarningTests(TestCase):
         self.learner(101, "aziz", balance=-150000)
         fake = FakeEskiz()
         for day in (6, 7, 28):
-            self.assertEqual(debt_warnings.send(fake, at(day))["blocked"], "not a warning day")
+            self.assertEqual(debt_warnings.send(fake, at(day))["blocked"], "bugun eslatma kuni emas")
         self.assertEqual(fake.sent, [])
 
     def test_once_a_day(self):
@@ -94,21 +94,21 @@ class DebtWarningTests(TestCase):
     def test_nothing_while_the_freeze_is_off(self):
         self.learner(101, "aziz", balance=-150000)
         fake = FakeEskiz()
-        self.assertEqual(debt_warnings.send(fake, at(1))["blocked"], "the debt freeze is switched off")
+        self.assertEqual(debt_warnings.send(fake, at(1))["blocked"], "qarz uchun muzlatish o'chirilgan")
         self.assertEqual(fake.sent, [])
 
     def test_nothing_without_an_approved_template(self):
         self.learner(101, "aziz", balance=-150000)
         fake = FakeEskiz()
         configure(warning_pattern="", warning_slots=[])
-        self.assertEqual(debt_warnings.send(fake, at(1))["blocked"], "no approved template yet")
+        self.assertEqual(debt_warnings.send(fake, at(1))["blocked"], "hali tasdiqlangan shablon yo'q")
         self.assertEqual(fake.sent, [])
 
     def test_nothing_while_the_panel_switch_is_off_but_the_list_still_shows(self):
         self.learner(101, "aziz", balance=-150000)
         configure(debt_enabled=False)
         fake = FakeEskiz()
-        self.assertEqual(debt_warnings.send(fake, at(1))["blocked"], "the debt warning is switched off")
+        self.assertEqual(debt_warnings.send(fake, at(1))["blocked"], "qarz eslatmasi o'chirilgan")
         self.assertEqual(fake.sent, [])
         self.assertEqual(len(debt_warnings.plan(at(1)).warnings), 1)
 
@@ -116,14 +116,14 @@ class DebtWarningTests(TestCase):
     def test_nothing_while_the_env_master_switch_is_off(self):
         self.learner(101, "aziz", balance=-150000)
         fake = FakeEskiz()
-        self.assertEqual(debt_warnings.send(fake, at(1))["blocked"], "the debt warning is switched off")
+        self.assertEqual(debt_warnings.send(fake, at(1))["blocked"], "qarz eslatmasi o'chirilgan")
         self.assertEqual(fake.sent, [])
 
     def test_a_template_with_a_typed_text_slot_is_refused(self):
         self.learner(101, "aziz", balance=-150000)
         use(SmsTemplate("debt_warning", "Salom %w{1,4} %w", ("student", "text")))
         fake = FakeEskiz()
-        self.assertIn("only the student's name and debt", debt_warnings.send(fake, at(1))["blocked"])
+        self.assertIn("faqat talaba ismi va qarzni", debt_warnings.send(fake, at(1))["blocked"])
         self.assertEqual(fake.sent, [])
 
     def test_slots_that_do_not_fit_the_pattern_are_refused(self):

@@ -53,7 +53,7 @@ MAX_PER_RUN = 300
 RUNS_DAYS = 60
 #: eskiz bills what it took (or may have): not what never left (FAILED) or what it refused (REJECTED).
 UNBILLED = frozenset({SmsMessage.STATUS_FAILED, SmsMessage.STATUS_REJECTED})
-SWITCHED_OFF = "the debt warning is switched off"
+SWITCHED_OFF = "qarz eslatmasi o'chirilgan"
 
 
 @dataclass
@@ -132,15 +132,15 @@ def plan(now, *, today=None) -> Plan:
     try:
         template, template_id = _template_for(today, row)
     except T.TemplateError:
-        return Plan(blocked="the debt templates do not fit their slots: pick them again in /ops/sms")
+        return Plan(blocked="qarz shablonlari o'z joylariga mos emas: /ops/sms da ularni qayta tanlang")
     if not template.text.strip():
-        return Plan(blocked="no approved template yet")
+        return Plan(blocked="hali tasdiqlangan shablon yo'q")
     if not set(template.slots) <= switchboard.DEBT_ROLES:
-        return Plan(blocked="a debt warning may fill only the student's name and debt: pick the template again")
+        return Plan(blocked="qarz eslatmasi faqat talaba ismi va qarzni to'ldiradi: shablonni qayta tanlang")
     if not debt_freeze_enabled():
-        return Plan(blocked="the debt freeze is switched off")
+        return Plan(blocked="qarz uchun muzlatish o'chirilgan")
     if not is_warning_day(today):
-        return Plan(blocked="not a warning day")
+        return Plan(blocked="bugun eslatma kuni emas")
     links = (
         LcupStudentLink.objects.filter(user__isnull=False, user__role__in=C.LEARNER_ROLES, balance__lt=0)
         .select_related("user")
@@ -178,7 +178,7 @@ def plan(now, *, today=None) -> Plan:
     if not switchboard.debt_enabled(row):
         result.blocked = SWITCHED_OFF
     elif len(warnings) > MAX_PER_RUN:
-        result.blocked = f"{len(warnings)} warnings is more than {MAX_PER_RUN}: a person checks lc-up's balances first"
+        result.blocked = f"{len(warnings)} ta eslatma {MAX_PER_RUN} tadan ko'p: avval lc-up balanslarini odam tekshiradi"
     return result
 
 

@@ -73,11 +73,11 @@ def sync(client, now=None) -> dict:
 def clean_text(text) -> str:
     text = str(text or "").strip()
     if not text:
-        raise TemplateRefused("text", "Write the text first.")
+        raise TemplateRefused("text", "Avval matnni yozing.")
     if len(text) > MAX_TEMPLATE_LENGTH:
-        raise TemplateRefused("text", f"The text is longer than {MAX_TEMPLATE_LENGTH} characters.")
+        raise TemplateRefused("text", f"Matn {MAX_TEMPLATE_LENGTH} ta belgidan uzun.")
     if not any(ch.isalpha() for ch in text):
-        raise TemplateRefused("text", "The text has no words.")
+        raise TemplateRefused("text", "Matnda so'z yo'q.")
     return text
 
 
