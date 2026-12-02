@@ -1,3 +1,4 @@
+import { useState } from "react";
 /**
  * lc-up's list parts in the admin console (console-uz/PLAN.md, owner 2026-12-02): "Jami: 0 so'm" in teal, one row of
  * filters with "Tozalash" at its end, a tab bar with an icon before each tab — and the builder's few shared words,
@@ -129,6 +130,61 @@ describe("Tabs", () => {
     expect(tabs[0].className).toContain("[[data-ms-temp=admin]_&]:text-ms-primary");
     expect(tabs[0].querySelector("span[aria-hidden]")?.className).toContain("h-[3px]");
     expect(host.querySelector('[role="tablist"]')?.className).toContain("[[data-ms-temp=admin]_&]:bg-ms-card");
+  });
+});
+
+describe("Tabs with `more`", () => {
+  // jsdom lays nothing out: each tab is 100 px and the row 360 px, so three fit beside "Yana" and the rest go under it.
+  const ids = ["a", "b", "c", "d", "e", "f"] as const;
+  const draw = (value: (typeof ids)[number], onChange = vi.fn()) =>
+    render(<Tabs label="Bo'limlar" value={value} onChange={onChange} more="Yana" tabs={ids.map((id) => ({ id, label: id.toUpperCase() }))} />);
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute("role") === "tab" ? 100 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute("role") === "tablist" ? 360 : 0;
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("keeps one line: what does not fit goes under 'Yana', never onto a second row", () => {
+    draw("a");
+    const shown = [...host.querySelectorAll<HTMLElement>('[role="tab"]')].filter((t) => !t.hidden).map((t) => t.textContent);
+    expect(shown).toEqual(["A", "B"]);
+    expect(host.querySelector('[role="tablist"]')?.className).not.toContain("flex-wrap");
+    expect(host.querySelector('button[aria-label="Yana"], [data-tab-more] button')?.textContent).toBe("Yana");
+  });
+
+  it("always shows the open tab, and opens a hidden one from the menu", () => {
+    const onChange = vi.fn();
+    draw("f", onChange);
+    const shown = [...host.querySelectorAll<HTMLElement>('[role="tab"]')].filter((t) => !t.hidden).map((t) => t.textContent);
+    expect(shown).toEqual(["A", "F"]);
+    act(() => (host.querySelector("[data-tab-more] button") as HTMLButtonElement).click());
+    const items = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    expect(items.map((i) => i.textContent)).toEqual(["B", "C", "D", "E"]);
+    act(() => items[2].click());
+    expect(onChange).toHaveBeenCalledWith("d");
+  });
+
+  it("moves keyboard focus onto a tab the arrow key brings out from under 'Yana'", () => {
+    function Live() {
+      const [value, setValue] = useState<(typeof ids)[number]>("b");
+      return <Tabs label="Bo'limlar" value={value} onChange={setValue} more="Yana" tabs={ids.map((id) => ({ id, label: id.toUpperCase() }))} />;
+    }
+    // A browser ignores focus() on a `hidden` button; jsdom does not, so the test teaches it to.
+    const focus = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (this: HTMLElement) {
+      if (!this.hidden) focus.call(this);
+    });
+    render(<Live />);
+    const tab = (label: string) => [...host.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent === label)!;
+    expect(tab("C").hidden).toBe(true);
+    act(() => tab("B").focus());
+    act(() => tab("B").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    expect(tab("C").hidden).toBe(false);
+    expect(document.activeElement).toBe(tab("C"));
   });
 });
 

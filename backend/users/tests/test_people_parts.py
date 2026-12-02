@@ -103,7 +103,7 @@ class PersonPartsTests(TestCase):
                                    paid_on=timezone.localdate(), month="2026-10", synced_at=timezone.now())
         items = self.part("history").json()["items"]
         (pay,) = [i for i in items if i["kind"] == "payment"]
-        self.assertEqual(pay["title"], "Payment 650,000 UZS for 2026-10")
+        self.assertEqual(pay["title"], "To'lov 650,000 so'm · 2026-yil oktabr uchun")
         self.assertIs(pay["all_day"], True)
         self.assertFalse(any(i.get("all_day") for i in items if i["kind"] != "payment"))
 

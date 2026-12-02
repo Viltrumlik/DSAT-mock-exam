@@ -254,13 +254,20 @@ describe("a class that follows lc-up", () => {
     expect(box("Guruh ma'lumotlari")!.textContent).toContain("lc-up sets room number for this class.");
   });
 
-  it("has no archive or delete — lc-up owns the class", async () => {
+  it("closes archive and delete — lc-up owns the class — and says so in the menu, not in a paragraph", async () => {
     route(core());
     await renderPage();
-    expect(host.textContent).toContain("lc-up'da boshqariladi");
+    const header = host.querySelector("h1")!.closest("section") as HTMLElement;
+    expect(header.querySelector('button[aria-label^="lc-up\'dan sinxronlanadi"]')).not.toBeNull();
+    expect(header.textContent).not.toContain("lc-up'da boshqariladi");
     act(() => (host.querySelector('[aria-label="Boshqa amallar"]') as HTMLButtonElement).click());
-    const items = [...host.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent);
-    expect(items).toEqual(["Guruh ma'lumotlari"]);
+    const items = [...host.querySelectorAll('[role="menuitem"]')];
+    expect(items.map((i) => i.textContent)).toEqual([
+      "Guruh ma'lumotlari",
+      "ArxivlashBu guruhni lc-up boshqaradi: lc-up'da o'zgartiring.",
+      "Guruhni o'chirishBu guruhni lc-up boshqaradi: lc-up'da o'zgartiring.",
+    ]);
+    expect(items.slice(1).map((i) => i.getAttribute("aria-disabled"))).toEqual(["true", "true"]);
   });
 
   it("says in the form why lc-up's fields are locked", async () => {
@@ -359,19 +366,23 @@ describe("the header", () => {
   /** The card holding the h1: the class's header. */
   const header = () => host.querySelector("h1")!.closest("section") as HTMLElement;
 
-  it("titles the group with its teacher's surname and says its facts as badges", async () => {
+  it("titles the group with its teacher's surname and says its facts as lc-up's bold-label rows", async () => {
     route(core());
     await renderPage();
-    const text = header().textContent;
     expect(host.querySelector("h1")?.textContent).toBe("Junior G21 Math | Aliyev");
+    const facts = Object.fromEntries([...header().querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]));
+    expect(facts).toMatchObject({
+      "O'qituvchi:": "Vali Aliyev",
+      "Kurs:": "Junior Math",
+      "Dars kunlari:": "Dushanba, Chorshanba, Juma",
+      "Vaqt:": "14:00",
+      "Xona:": "301-xona",
+      "Narx:": "oyiga 500,000 so'm",
+      "Boshlanish sanasi:": "1-sentabr, 2026",
+      "Filial:": "Chilonzor",
+    });
     expect(header().querySelector('[data-course="junior"]')?.textContent).toBe("Junior Math");
-    expect(text).toContain("Du Ch Ju · 14:00");
-    expect(text).toContain("301-xona");
-    expect(text).toContain("Chilonzor");
-    expect(text).toContain("oyiga 500,000 so'm");
-    expect(text).toContain("Boshlangan: 1-sentabr, 2026");
     expect(header().querySelector('a[href="/ops/staff/3"]')?.textContent).toBe("Vali Aliyev");
-    expect(text).toContain("lc-up'dan sinxronlanadi");
   });
 
   it("keeps the price to view_money", async () => {

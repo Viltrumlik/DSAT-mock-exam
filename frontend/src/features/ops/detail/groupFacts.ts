@@ -12,6 +12,21 @@ export function daysText(days: string | null | undefined): string {
   return days ? (DAYS_TEXT[days] ?? days) : "";
 }
 
+/** The same days in full, as lc-up's group card lists them: "Dushanba, Chorshanba, Juma". */
+export const DAYS_FULL: Record<string, string> = { ODD: "Dushanba, Chorshanba, Juma", EVEN: "Seshanba, Payshanba, Shanba" };
+
+export function daysFull(days: string | null | undefined): string {
+  return days ? (DAYS_FULL[days] ?? days) : "";
+}
+
+/** A lesson's time as lc-up writes it: "16:00 - 18:00" (a start alone stays "16:00"). */
+export function lessonTimeText(time: string | null | undefined): string {
+  return String(time ?? "")
+    .split(/\s*[-–]\s*/)
+    .filter(Boolean)
+    .join(" - ");
+}
+
 /** "Du Ch Ju · 16:00–18:00", whichever half is known; "" when neither is. */
 export function scheduleLine(days: string | null | undefined, time: string | null | undefined): string {
   return [daysText(days), (time ?? "").replace("-", "–")].filter(Boolean).join(" · ");

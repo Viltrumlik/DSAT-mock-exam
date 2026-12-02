@@ -348,3 +348,29 @@ word below is the one kept.
 | Delivered / Not delivered (SMS) | Yetkazildi / Yetkazilmadi |
 | Operator rejected | Operator rad etdi |
 | Chart / Table (toggle) | Grafik / Jadval |
+
+## Student and group pages, made plain (2026-12-02, "chalkash … tushunishga oson qiling")
+
+An explanation is an ⓘ with a tooltip, or the tooltip of a closed action — never a grey sentence in a card.
+
+| English | Admin panel |
+|---|---|
+| Phone number (card row) | Telefon raqam: |
+| Date the student was added | Talaba qo'shilgan sana: |
+| Balance (figure under its pill) | balans (so'm) |
+| Coins (figure under its pill) | ta tanga |
+| Lesson days (full names) | Dars kunlari: Dushanba, Chorshanba, Juma |
+| Time (a lesson's) | Vaqt: 16:00 - 18:00 |
+| Start date (a group's) | Boshlanish sanasi |
+| Status (a seat's) | Holati |
+| Linked to lc-up (ⓘ by the ID) | lc-up bilan bog'langan |
+| Synced from lc-up (⟳ tooltip) | lc-up'dan sinxronlanadi |
+| lc-up runs this seat / group (closed action) | Bu o'rinni / Bu guruhni lc-up boshqaradi: lc-up'da o'zgartiring. |
+| Payments are entered in lc-up for now | Hozircha to'lovlar lc-up'da kiritiladi. (was "O'tishgacha …") |
+| Payment … for 2026-10 (History) | To'lov 650,000 so'm · 2026-yil oktabr uchun |
+| Refund / Extra payment (History) | Qaytarilgan to'lov / Qo'shimcha to'lov |
+| History filter: seats | Guruhlar (was "O'rin") |
+| No weekday stands out (attendance) | Qoldirilgan darslar biror kunga to'planib qolmagan. |
+| Known to us (Telegram) | MasterSAT akkaunti (was "bizda ma'lum") |
+| The bot watches (Telegram) | bot nazorat qiladi (was "kuzatadi") |
+| More (tabs that do not fit) | Yana |

@@ -443,7 +443,10 @@ export function BarChart({
   const slot = bars.length <= 14 ? 44 : 28;
   const W = 36 + bars.length * slot + 4;
   const y = (v: number) => B - (v / top) * (B - 12);
-  const every = bars.length > 20 ? 3 : bars.length > 10 ? 2 : 1;
+  // Every n-th label, so no two touch: by the count of bars, and by the longest label ("28-oktabr" is wider than a
+  // 44-unit slot, so six due dates once ran into each other).
+  const longest = Math.max(0, ...bars.map((b) => b.label.length));
+  const every = Math.max(bars.length > 20 ? 3 : bars.length > 10 ? 2 : 1, Math.ceil((longest * 7 + 8) / slot));
   return (
     <ChartFrame
       title={title}

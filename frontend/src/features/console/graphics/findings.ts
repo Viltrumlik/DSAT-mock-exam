@@ -41,7 +41,7 @@ export function attendanceFinding(rows: readonly WeekdayRow[]): { line: string; 
   const worst = [...stats].filter((s) => s.missed >= 2 && s.rate >= 0.4).sort((a, b) => b.rate - a.rate || b.missed - a.missed)[0];
   if (!worst) {
     const missed = stats.reduce((n, s) => n + s.missed, 0);
-    return { line: missed ? "Hech bir kun ajralib turmaydi." : "Qoldirilgan dars yo'q." };
+    return { line: missed ? "Qoldirilgan darslar biror kunga to'planib qolmagan." : "Qoldirilgan dars yo'q." };
   }
   const fine = stats.filter((s) => s !== worst && s.held > 0 && s.rate < 0.2).map((s) => dayName(s.day));
   return {
