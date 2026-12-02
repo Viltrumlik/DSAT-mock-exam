@@ -89,7 +89,7 @@ class SupportTeacherAssignTests(TestCase):
     def test_a_plain_teacher_cannot_be_assigned_as_support(self):
         response = self._assign(self.teacher)
         self.assertEqual(response.status_code, 400)
-        self.assertIn("not a support teacher", response.json()["detail"])
+        self.assertIn("yordamchi o'qituvchi emas", response.json()["detail"])
 
     def test_a_student_cannot_be_assigned_as_support(self):
         self.assertEqual(self._assign(self.student).status_code, 400)
@@ -99,7 +99,7 @@ class SupportTeacherAssignTests(TestCase):
         they cannot give — and the error surfaces as a wasted appointment, not a 400."""
         response = self._assign(self.english_support)
         self.assertEqual(response.status_code, 400)
-        self.assertIn("Subject mismatch", response.json()["detail"])
+        self.assertIn("Fan mos emas", response.json()["detail"])
 
     # ── authorization ─────────────────────────────────────────────────────────
 

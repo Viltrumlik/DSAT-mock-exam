@@ -877,7 +877,7 @@ class ClassroomViewSet(ModelViewSet):
         """
         user = request.user
         if not (getattr(user, "is_superuser", False) or normalized_role(user) in (acc_const.ROLE_SUPER_ADMIN, acc_const.ROLE_ADMIN)):
-            raise PermissionDenied(detail="You do not have permission to view the classroom directory.")
+            raise PermissionDenied(detail="Guruhlar ro'yxatini ko'rishga ruxsatingiz yo'q.")
         # select_related("teacher"): get_teacher_details dereferences obj.teacher on every
         # row, so without this the directory runs one extra query per classroom — already
         # true for the teacher's name, and adding their photo would make it look like the
@@ -939,7 +939,10 @@ class ClassroomViewSet(ModelViewSet):
         # revoked from the teacher role — only the create endpoint is restricted).
         if not is_global_scope_staff(request.user):
             return Response(
-                {"detail": "Only administrators can create classrooms. Ask an admin to create the classroom and assign you as its teacher."},
+                {
+                    "detail": "Guruhni faqat administratorlar yarata oladi. Administratordan guruh yaratib, sizni unga "
+                    "o'qituvchi qilib tayinlashini so'rang."
+                },
                 status=status.HTTP_403_FORBIDDEN,
             )
         # Permission + subject-domain enforced via authorize(...).
@@ -953,7 +956,7 @@ class ClassroomViewSet(ModelViewSet):
         )
         if not authorize(request.user, acc_const.PERM_CREATE_CLASSROOM, subject=platform_subject):
             return Response(
-                {"detail": "You do not have permission to create groups."},
+                {"detail": "Guruh yaratishga ruxsatingiz yo'q."},
                 status=status.HTTP_403_FORBIDDEN,
             )
         # With the group's price for whoever may set prices; a teacher's class starts without one.
