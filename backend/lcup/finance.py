@@ -393,13 +393,14 @@ def debtors(*, with_parents: bool = False) -> list[dict]:
         .annotate(last=Max("paid_on"))
     )
     from billing.models import Account
-    from billing.moliya import debtor_notes
 
-    # The note (lc-up's "Izoh") is kept on the ledger's account, so it stays when the ledger becomes the master.
-    accounts = dict(
-        Account.objects.filter(lcup_student_id__in=[l.lcup_student_id for l in links]).values_list("lcup_student_id", "pk")
-    )
-    notes = debtor_notes(accounts.values())
+    # The note (lc-up's "Izoh") is kept on the ledger's account, so it stays when the ledger becomes the master. One
+    # query: each student's account and its note.
+    accounts, notes = {}, {}
+    for student_id, account_id, note in Account.objects.filter(
+        lcup_student_id__in=[l.lcup_student_id for l in links]
+    ).values_list("lcup_student_id", "pk", "debtor_note__note"):
+        accounts[student_id], notes[account_id] = account_id, note or ""
     rows = []
     for link in links:
         mine = groups.get(link.pk, [])
