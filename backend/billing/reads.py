@@ -163,10 +163,15 @@ def debtors(*, with_parents: bool = False) -> list[dict]:
     last_paid.update(
         _live().filter(kind=EntryKind.PAYMENT, account__in=owing).values_list("account_id").annotate(last=Max("day"))
     )
+    from .moliya import debtor_notes
+
+    notes = debtor_notes(account.pk for account in owing)
     rows = []
     for account in owing:
         user, link, mine = account.user, links.get(account.user_id), seats[account.pk]
         rows.append({
+            "account_id": account.pk,
+            "note": notes.get(account.pk, ""),
             "link_id": link.pk if link else None,
             "lcup_student_id": account.lcup_student_id,
             "name": account.name,

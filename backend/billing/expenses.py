@@ -22,7 +22,7 @@ from django.utils import timezone
 from access import constants as C
 
 from .ledger import MAX_AMOUNT, som
-from .models import Expense, ExpenseCategory, PaymentMethod
+from .models import Expense, ExpenseCategory, MoneySource, PaymentMethod
 
 User = get_user_model()
 #: Rows one answer lists; the totals always cover everything the filter matches.
@@ -48,8 +48,11 @@ def staff_choices() -> list[dict]:
     return [{"id": user.pk, "name": _name(user)} for user in staff()]
 
 
-def add_expense(*, day, amount, category_id, method, spent_by_id, reason, request_id, by, today) -> tuple[Expense, bool]:
-    """One expense; ``(row, created)``. The same form sent twice is the same row."""
+def add_expense(
+    *, day, amount, category_id, method, spent_by_id, reason, request_id, by, today, source=MoneySource.KASSA
+) -> tuple[Expense, bool]:
+    """One expense; ``(row, created)``. The same form sent twice is the same row. ``source``: taken from the kassa
+    (the default, as every lc-up row says) or from the account."""
     try:
         request_id = uuid.UUID(str(request_id))
     except ValueError:
@@ -72,6 +75,9 @@ def add_expense(*, day, amount, category_id, method, spent_by_id, reason, reques
         raise ExpenseRefused(f'"{category.name}" turi endi ishlatilmaydi. Boshqa turni tanlang.')
     if method not in PaymentMethod.values:
         raise ExpenseRefused("To'lov usulini tanlang.")
+    source = source or MoneySource.KASSA
+    if source not in MoneySource.values:
+        raise ExpenseRefused("Pul qayerdan olinganini tanlang: kassa yoki hisob.")
     spender = staff().filter(pk=spent_by_id).first() if str(spent_by_id or "").isdigit() else None
     if spender is None:
         raise ExpenseRefused("Kim sarflaganini tanlang.")
@@ -83,6 +89,7 @@ def add_expense(*, day, amount, category_id, method, spent_by_id, reason, reques
             row = Expense.objects.create(
                 day=day, amount=amount, category=category, method=method, spent_by=spender,
                 spent_by_name=_name(spender)[:200], reason=reason, request_id=request_id, created_by=by,
+                source=source,
             )
     except IntegrityError:  # the same form, a moment earlier, from another tab
         return Expense.objects.get(request_id=request_id), False
@@ -102,13 +109,15 @@ def void_expense(expense: Expense, reason: str, *, by) -> Expense:
     return row
 
 
-def matching(*, start: date, end: date, category_id=None, spent_by_id=None, archived: bool = False):
+def matching(*, start: date, end: date, category_id=None, spent_by_id=None, archived: bool = False, source=""):
     """The rows a filter picks: live ones, or the voided ones of the archive, by the day they were spent."""
     rows = Expense.objects.filter(day__range=(start, end), voided_at__isnull=not archived)
     if category_id:
         rows = rows.filter(category_id=category_id)
     if spent_by_id:
         rows = rows.filter(spent_by_id=spent_by_id)
+    if source:
+        rows = rows.filter(source=source)
     return rows
 
 
@@ -119,6 +128,8 @@ def row(expense: Expense) -> dict:
         "amount": expense.amount,
         "category": {"id": expense.category_id, "name": expense.category.name},
         "method": expense.method,
+        "source": expense.source,
+        "fixed_id": expense.fixed_id,
         "spent_by": {"id": expense.spent_by_id, "name": expense.spent_by_name or _name(expense.spent_by)},
         "reason": expense.reason,
         "created_by": _name(expense.created_by),

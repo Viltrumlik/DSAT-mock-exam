@@ -66,6 +66,7 @@ class ExpenseListView(APIView):
         rows = X.matching(
             start=start, end=end, category_id=_id(request.query_params.get("category")),
             spent_by_id=_id(request.query_params.get("spent_by")), archived=archived,
+            source=str(request.query_params.get("source") or "").strip(),
         )
         return Response({"from": start.isoformat(), "to": end.isoformat(), "archived": archived, **X.listing(rows)})
 
@@ -78,7 +79,7 @@ class ExpenseListView(APIView):
             expense, created = X.add_expense(
                 day=_day(data.get("day"), today), amount=data.get("amount"), category_id=data.get("category"),
                 method=str(data.get("method") or ""), spent_by_id=data.get("spent_by"), reason=data.get("reason"),
-                request_id=data.get("request_id"), by=request.user, today=today,
+                request_id=data.get("request_id"), by=request.user, today=today, source=str(data.get("source") or ""),
             )
         except X.ExpenseRefused as refused:
             return _bad(str(refused))
