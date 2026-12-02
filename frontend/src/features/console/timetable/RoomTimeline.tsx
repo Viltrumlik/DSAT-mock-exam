@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react
 import Link from "next/link";
 
 import { hhmm, type LessonRow } from "../lessonsToday";
-import { Badge, courseColor } from "../ui";
+import { Badge, courseColor, uzCount } from "../ui";
 import { axisOf, clock, lessonHref, lessonState, minutesOfDay, roomRows, type Axis, type PlacedLesson } from "./timetable";
 
 /** The Room column, and how wide an hour is before the grid scrolls sideways instead of squeezing. */
@@ -22,7 +22,7 @@ function LessonCard({ p, delay }: { p: PlacedLesson; delay: number }) {
   const st = lessonState(l);
   const c = courseColor(p.level);
   const time = `${hhmm(l.starts_at)}–${hhmm(l.ends_at)}`;
-  const students = `${l.register.roster} st.`;
+  const students = `${l.register.roster} talaba`;
   const teacher = l.teacher?.name ?? "";
   const style: CSSProperties = {
     left: `calc(${p.left}% + 3px)`,
@@ -39,8 +39,8 @@ function LessonCard({ p, delay }: { p: PlacedLesson; delay: number }) {
         href={lessonHref(l)}
         data-lesson={l.classroom.id}
         data-state={st.key}
-        title={[l.classroom.name, teacher || "No teacher", time, students, st.label].join(" · ")}
-        aria-label={[l.classroom.name, teacher || "No teacher", time, `${l.register.roster} students`, st.label].join(", ")}
+        title={[l.classroom.name, teacher || "O'qituvchi yo'q", time, students, st.label].join(" · ")}
+        aria-label={[l.classroom.name, teacher || "O'qituvchi yo'q", time, uzCount(l.register.roster, "talaba"), st.label].join(", ")}
         style={style}
         className="animate-ms-fade-in absolute flex min-w-0 flex-col gap-[3px] overflow-hidden rounded-[8px] py-2 pl-3 pr-2.5 text-ms-fg hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ms-ring"
       >
@@ -48,7 +48,7 @@ function LessonCard({ p, delay }: { p: PlacedLesson; delay: number }) {
         {teacher ? (
           <span className="truncate text-[12.5px] leading-[17px] text-ms-fg-2">{teacher}</span>
         ) : (
-          <span className="truncate text-[12.5px] font-semibold leading-[17px] text-ms-attention-fg">No teacher</span>
+          <span className="truncate text-[12.5px] font-semibold leading-[17px] text-ms-attention-fg">{"O'qituvchi yo'q"}</span>
         )}
         <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-medium leading-4 text-ms-fg-2 tabular-nums">
           <span>{time}</span>
@@ -68,7 +68,7 @@ function pct(minutes: number, axis: Axis): number {
 }
 
 /**
- * A day's lessons as lc-up's "Dars jadvali" draws them (LessonsTimeline board): rooms are rows ("No room" last),
+ * A day's lessons as lc-up's "Dars jadvali" draws them (LessonsTimeline board): rooms are rows ("Xonasiz" last),
  * time runs across 13:00–20:00 (wider when a real lesson falls outside), with a line per hour. Each lesson is a
  * card across its own hours, tinted by its course (11 % and a 3 px edge), saying its group, teacher, time,
  * students and register state; it opens its group. On today a red line marks the minute, labelled in the header.
@@ -107,7 +107,7 @@ export function RoomTimeline({ lessons, isToday }: { lessons: readonly LessonRow
     <div ref={scroller} className="overflow-x-auto rounded-[10px] border border-ms-grid">
       <div className="grid" style={{ gridTemplateColumns: `${ROOM_COL}px minmax(0, 1fr)`, minWidth: ROOM_COL + hours * hourPx(hours) }}>
         <div className="sticky left-0 z-[3] flex items-center border-b-2 border-r border-b-ms-border-strong border-r-ms-grid bg-ms-head px-3.5 text-[13px] font-bold text-ms-fg">
-          Room
+          Xona
         </div>
         <div aria-hidden="true" className="relative h-10 border-b-2 border-ms-border-strong bg-ms-head">
           {ticks.map((t, i) => (
@@ -158,7 +158,7 @@ export function RoomTimeline({ lessons, isToday }: { lessons: readonly LessonRow
           );
         })}
       </div>
-      {showNow ? <span className="sr-only">{`Now, ${clock(now)}`}</span> : null}
+      {showNow ? <span className="sr-only">{`Hozir, ${clock(now)}`}</span> : null}
     </div>
   );
 }

@@ -152,19 +152,19 @@ const MALIKA = row({
 describe("students who left", () => {
   it("lists them with the group as a course tag, the day and who, and the tab counts", async () => {
     await mount({ [STUDENTS]: page([row({}), MALIKA]) });
-    expect(host.querySelector("h1")?.textContent).toBe("Archive");
+    expect(host.querySelector("h1")?.textContent).toBe("Arxiv");
     const tabs = [...host.querySelectorAll('[role="tab"]')].map((t) => t.textContent);
-    expect(tabs).toEqual(["Students2", "Groups1"]);
+    expect(tabs).toEqual(["Talabalar2", "Guruhlar1"]);
 
     const [aziz, malika] = rows();
     expect(aziz).toContain("Aziz Tursunov");
     expect(aziz).toContain("+998 90 111 22 33");
-    expect(aziz).toContain("13 Nov 2026");
-    expect(aziz).toContain("by Sevara Hamidova");
+    expect(aziz).toContain("13-noyabr, 2026");
+    expect(aziz).toContain("Sevara Hamidova tomonidan");
     expect(aziz).toContain(dayText("2026-09-01"));
     // No day kept, nobody named: nothing made up.
     expect(malika).toContain("—");
-    expect(malika).not.toContain("by ");
+    expect(malika).not.toContain("tomonidan");
 
     const tag = host.querySelector<HTMLElement>('table [data-course="junior"]');
     expect(tag?.closest("a")?.getAttribute("href")).toBe("/ops/classrooms/21");
@@ -174,27 +174,27 @@ describe("students who left", () => {
   it("says the balance is today's, signed and tinted, for the money's holders", async () => {
     await mount({ [STUDENTS]: page([row({}), MALIKA]) });
     const head = [...host.querySelectorAll("th")].map((th) => th.textContent);
-    expect(head).toContain("Balance now, so’m");
+    expect(head).toContain("Hozirgi balans, so'm");
     const cells = [...host.querySelectorAll<HTMLElement>("td[data-verdict]")];
     expect(cells.map((td) => [td.textContent, td.getAttribute("data-verdict")])).toEqual([
       [`${MINUS}375 000`, "critical"],
       ["146 429", "positive"],
     ]);
-    expect(rows().join(" ")).not.toMatch(/Owes|Paid|In debt|Ahead/);
+    expect(rows().join(" ")).not.toMatch(/Qarzi bor|To'langan|Qarzdor|Ortiqcha/);
   });
 
   it("has no balance column and no balance filter without the money", async () => {
     const { balance: _b, ...noMoney } = row({});
     void _b;
     await mount({ [STUDENTS]: page([noMoney], { money: false, filters: [] }) });
-    expect([...host.querySelectorAll("th")].map((th) => th.textContent)).not.toContain("Balance now, so’m");
-    expect(host.textContent).not.toContain("Owes money now");
+    expect([...host.querySelectorAll("th")].map((th) => th.textContent)).not.toContain("Hozirgi balans, so'm");
+    expect(host.textContent).not.toContain("Hozir qarzi bor");
   });
 
   it("sends the filters to the server and starts again on page 1", async () => {
     await mount({ [STUDENTS]: page([row({})]) });
-    const select = host.querySelector<HTMLSelectElement>('select[aria-label="Group"]')!;
-    expect([...select.options].map((o) => o.textContent)).toEqual(["All groups", "Junior G21 · Math (2)"]);
+    const select = host.querySelector<HTMLSelectElement>('select[aria-label="Guruh"]')!;
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Barcha guruhlar", "Junior G21 · Math (2)"]);
     await act(async () => {
       select.value = "21";
       select.dispatchEvent(new Event("change", { bubbles: true }));
@@ -203,7 +203,7 @@ describe("students who left", () => {
     expect(get).toHaveBeenLastCalledWith(STUDENTS, { params: { page: 1, page_size: 50, classroom: "21" } });
 
     await act(async () => {
-      host.querySelector<HTMLInputElement>('input[aria-label="Owes money now"]')!.click();
+      host.querySelector<HTMLInputElement>('input[aria-label="Hozir qarzi bor"]')!.click();
     });
     await flush();
     expect(get).toHaveBeenLastCalledWith(STUDENTS, { params: { page: 1, page_size: 50, classroom: "21", owing: "1" } });
@@ -211,37 +211,37 @@ describe("students who left", () => {
 
   it("offers no Return while lc-up runs the seats", async () => {
     await mount({ [STUDENTS]: page([row({}), MALIKA], { seats_open: false }) });
-    expect(host.textContent).not.toContain("Return");
+    expect(host.textContent).not.toContain("Qaytarish");
   });
 
   it("offers Return to who may enrol, into a group still running, through the group's own Add", async () => {
     await mount({ [STUDENTS]: page([row({}), MALIKA], { seats_open: true }) });
-    const buttons = [...host.querySelectorAll<HTMLButtonElement>("table button")].filter((b) => b.textContent?.includes("Return"));
+    const buttons = [...host.querySelectorAll<HTMLButtonElement>("table button")].filter((b) => b.textContent?.includes("Qaytarish"));
     // Malika's group is archived: there is nothing to return her to.
-    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Return Aziz Tursunov to Junior G21 · Math"]);
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Aziz Tursunov — Junior G21 · Math guruhiga qaytarish"]);
 
     // The group's own Add does the work.
     await act(async () => buttons[0].click());
     await flush();
-    expect(document.body.textContent).toContain("Add Aziz Tursunov to this group?");
+    expect(document.body.textContent).toContain("Aziz Tursunov bu guruhga qo'shilsinmi?");
   });
 
   it("shows no Return to someone who may not enrol", async () => {
     state.me = { ...ADMIN_ME, permissions: ADMIN_ME.permissions.filter((p) => p !== "enroll") };
     await mount({ [STUDENTS]: page([row({})], { seats_open: true }) });
-    expect(host.textContent).not.toContain("Return");
+    expect(host.textContent).not.toContain("Qaytarish");
   });
 
   it("is calm when nobody left", async () => {
     await mount({ [STUDENTS]: page([]) });
-    expect(host.textContent).toContain("Nobody has left a group");
+    expect(host.textContent).toContain("Hali hech kim guruhdan chiqmagan");
   });
 
   it("shows an error with Retry, not the empty state, when the archive does not load", async () => {
     await mount({ [STUDENTS]: new Error("boom") });
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Could not load the archive.");
-    expect(host.textContent).toContain("Retry");
-    expect(host.textContent).not.toContain("Nobody has left a group");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Arxiv yuklanmadi.");
+    expect(host.textContent).toContain("Qayta urinish");
+    expect(host.textContent).not.toContain("Hali hech kim guruhdan chiqmagan");
   });
 });
 
@@ -263,7 +263,7 @@ describe("archived groups", () => {
     await mount({ [GROUPS]: GROUP_PAGE });
     const [old, byHand] = rows();
     expect(old).toContain("Foundation G2 · Math");
-    expect(old).toContain("20 Oct 2026");
+    expect(old).toContain("20-oktabr, 2026");
     expect(old).toContain("7");
     expect(byHand).toContain("—");
     expect(host.querySelector('table [data-course="middle"]')?.closest("a")?.getAttribute("href")).toBe("/ops/classrooms/41");
@@ -272,13 +272,13 @@ describe("archived groups", () => {
   it("is calm when no group is archived", async () => {
     state.search = "tab=groups";
     await mount({ [GROUPS]: { ...GROUP_PAGE, count: 0, results: [] } });
-    expect(host.textContent).toContain("No archived groups");
+    expect(host.textContent).toContain("Arxivlangan guruh yo'q");
   });
 
   it("switches tabs through the address", async () => {
     await mount({ [STUDENTS]: page([row({})]), [GROUPS]: GROUP_PAGE });
     await act(async () => {
-      [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((t) => t.textContent?.startsWith("Groups"))!.click();
+      [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((t) => t.textContent?.startsWith("Guruhlar"))!.click();
     });
     expect(replace).toHaveBeenCalledWith("/ops/archive?tab=groups", { scroll: false });
     await rerender();
@@ -288,7 +288,7 @@ describe("archived groups", () => {
 
 describe("dates", () => {
   it("reads a day without a time zone shift", () => {
-    expect(dayText("2026-11-13")).toBe("13 Nov 2026");
+    expect(dayText("2026-11-13")).toBe("13-noyabr, 2026");
     expect(dayText(null)).toBe("—");
   });
 });

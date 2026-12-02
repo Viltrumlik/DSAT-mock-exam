@@ -8,12 +8,10 @@ import api, { classesApi } from "@/lib/api";
 // The row menu stays the portalled DropdownMenu: the roster table scrolls sideways, and the console Menu
 // (absolute, not portalled yet) would be cut off inside it.
 import { DropdownMenu, DropdownMenuItem } from "@/components/ui";
-import { Avatar, DemoBadge, TextInput, buttonClass } from "@/features/console/ui";
+import { Avatar, DemoBadge, TextInput, buttonClass, uzDate, uzMoney } from "@/features/console/ui";
 import { useToast } from "@/components/ToastProvider";
 import { cn } from "@/lib/cn";
-import { formatUzs } from "@/features/finance/financeApi";
 import type { PeoplePage, PublicRow, StudentRow } from "@/features/ops/changelist/peopleApi";
-import { formatDate } from "@/features/ops/users/peopleColumns";
 import {
   Fieldset,
   LINK_CLASS,
@@ -25,7 +23,6 @@ import {
   WIDE_ONLY,
   type Column,
 } from "@/features/ops/people/Fieldset";
-import { formatDay } from "@/features/ops/people/format";
 import { rateTone } from "@/features/ops/people/PersonHeader";
 import { serverReason, useClassroomPart, type ClassroomCore, type ClassroomRoster } from "../classroomsApi";
 import type { SeatAction, SeatStatus } from "../seatsApi";
@@ -47,26 +44,26 @@ const pct = (n: number | null) => (n == null ? "—" : `${Math.round(n)}%`);
 /** What fits each seat, in the order they read; the server refuses anything else anyway. */
 export const SEAT_ACTIONS: Record<SeatStatus, { action: SeatAction; label: string }[]> = {
   trial: [
-    { action: "activate", label: "Activate" },
-    { action: "leave", label: "Remove" },
-    { action: "move", label: "Move" },
-    { action: "fix-date", label: "Fix date" },
+    { action: "activate", label: "Faollashtirish" },
+    { action: "leave", label: "Olib tashlash" },
+    { action: "move", label: "Ko'chirish" },
+    { action: "fix-date", label: "Sanani tuzatish" },
   ],
   active: [
-    { action: "freeze", label: "Freeze" },
-    { action: "move", label: "Move" },
-    { action: "leave", label: "Leave" },
-    { action: "fix-date", label: "Fix date" },
+    { action: "freeze", label: "Muzlatish" },
+    { action: "move", label: "Ko'chirish" },
+    { action: "leave", label: "Guruhdan chiqarish" },
+    { action: "fix-date", label: "Sanani tuzatish" },
   ],
   frozen: [
-    { action: "return", label: "Return" },
-    { action: "leave", label: "Leave" },
-    { action: "fix-date", label: "Fix date" },
+    { action: "return", label: "Muzdan chiqarish" },
+    { action: "leave", label: "Guruhdan chiqarish" },
+    { action: "fix-date", label: "Sanani tuzatish" },
   ],
 };
 
 /** Which date Fix date is about: the one the seat is standing on. */
-export const FIXED_DATE: Record<SeatStatus, string> = { trial: "Start date", active: "Start date", frozen: "Frozen from" };
+export const FIXED_DATE: Record<SeatStatus, string> = { trial: "Boshlanish sanasi", active: "Boshlanish sanasi", frozen: "Muzlatilgan sana" };
 
 type Found = (StudentRow | PublicRow) & { groups?: StudentRow["groups"] };
 type Row = ClassroomRoster["students"][number];
@@ -105,11 +102,11 @@ export function AddStudent({
     setBusy(true);
     try {
       await classesApi.addMember(room.id, row.id);
-      push({ tone: "success", message: `Added ${row.name || row.username} to ${room.name}.` });
+      push({ tone: "success", message: `${row.name || row.username} ${room.name} guruhiga qo'shildi.` });
       setQ("");
       onAdded();
     } catch (e: unknown) {
-      push({ tone: "error", message: serverReason(e, "Could not add the student.") });
+      push({ tone: "error", message: serverReason(e, "Talaba qo'shilmadi.") });
     } finally {
       setBusy(false);
     }
@@ -119,7 +116,7 @@ export function AddStudent({
     <div className="mb-5 rounded-[16px] border border-dashed border-ms-border-strong p-4">
       <label htmlFor={`add-student-${room.id}`} className="flex items-center gap-2 text-[14px] font-medium text-ms-fg">
         <UserPlus aria-hidden className="h-4 w-4 text-ms-primary-text" />
-        Add student
+        {"Talaba qo'shish"}
       </label>
       <div className="mt-2 max-w-md">
         <TextInput
@@ -127,21 +124,21 @@ export function AddStudent({
           icon="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search name, username or phone"
+          placeholder="Ism, login yoki telefon bo'yicha qidirish"
           autoComplete="off"
         />
       </div>
       {term.length < 2 ? null : search.isError ? (
         <p role="alert" className="mt-2 text-sm text-ms-fg-3">
-          Could not search.{" "}
+          Qidiruv bajarilmadi.{" "}
           <button type="button" className="font-semibold text-ms-primary-text hover:underline" onClick={() => void search.refetch()}>
-            Retry
+            Qayta urinish
           </button>
         </p>
       ) : search.isPending ? (
-        <p className="mt-2 text-sm text-ms-fg-3">Searching…</p>
+        <p className="mt-2 text-sm text-ms-fg-3">Qidirilmoqda…</p>
       ) : rows.length === 0 ? (
-        <p className="mt-2 text-sm text-ms-fg-3">No student matches “{term}”.</p>
+        <p className="mt-2 text-sm text-ms-fg-3">“{term}” bo&apos;yicha talaba topilmadi.</p>
       ) : (
         <ul className="mt-2 max-w-md divide-y divide-ms-line overflow-hidden rounded-ms-ctl border border-ms-border bg-ms-card">
           {rows.map((r) => (
@@ -151,12 +148,12 @@ export function AddStudent({
                 <span className="min-w-0 leading-tight">
                   <span className="block truncate text-sm font-medium text-ms-fg">{r.name || r.username}</span>
                   <span className="block truncate text-xs text-ms-fg-3">
-                    {r.groups ? r.groups.map((g) => g.name).join(", ") || "no class" : "public account"}
+                    {r.groups ? r.groups.map((g) => g.name).join(", ") || "guruhsiz" : "ommaviy akkaunt"}
                   </span>
                 </span>
               </span>
               <button type="button" disabled={busy} onClick={() => void add(r)} className={SMALL_BUTTON}>
-                Add
+                {"Qo'shish"}
               </button>
             </li>
           ))}
@@ -188,7 +185,7 @@ function SeatRowActions({
       <DropdownMenu
         portal
         trigger={
-          <button type="button" aria-label={`More actions for ${name}`} className={buttonClass({ size: "sm", square: true })}>
+          <button type="button" aria-label={`${name}: boshqa amallar`} className={buttonClass({ size: "sm", square: true })}>
             <MoreHorizontal aria-hidden className="h-4 w-4" />
           </button>
         }
@@ -224,10 +221,10 @@ export function StudentsSection({ room, onChanged }: { room: ClassroomCore; onCh
     setBusy(true);
     try {
       await classesApi.removeMember(room.id, id);
-      push({ tone: "success", message: `Removed ${name} from ${room.name}.` });
+      push({ tone: "success", message: `${name} ${room.name} guruhidan olib tashlandi.` });
       onChanged();
     } catch (e: unknown) {
-      push({ tone: "error", message: serverReason(e, "Could not remove the student.") });
+      push({ tone: "error", message: serverReason(e, "Talaba olib tashlanmadi.") });
     } finally {
       setBusy(false);
     }
@@ -237,24 +234,24 @@ export function StudentsSection({ room, onChanged }: { room: ClassroomCore; onCh
   // Beside the seat actions a narrow screen also gives up what the person's page shows too, or the actions scroll off.
   const spare = seatsOpen ? "hidden xl:table-cell" : WIDE_ONLY;
   const head: Column[] = [
-    "Name",
-    { label: "Joined", className: spare },
-    { label: "Owes", className: WIDE_ONLY },
-    "Attendance",
-    { label: "Homework", className: spare },
+    "Ism",
+    { label: "Qo'shilgan", className: spare },
+    { label: "Qarzi", className: WIDE_ONLY },
+    "Davomat",
+    { label: "Uy vazifasi", className: spare },
     ...(managed ? [] : [""]),
   ];
 
   return (
     <Fieldset
-      title="Students"
+      title="Talabalar"
       icon={Users}
-      description="Who sits in this class, what they owe and how they are doing"
+      description="Guruhda kimlar o'qiydi, qancha qarzi bor va qanday o'qiyapti"
       right={
         seatsOpen ? (
           <button type="button" className={buttonClass({ size: "sm", variant: "primary" })} onClick={() => setDialog({ kind: "new" })}>
             <UserPlus aria-hidden className="h-4 w-4" />
-            New student
+            Yangi talaba
           </button>
         ) : null
       }
@@ -262,7 +259,7 @@ export function StudentsSection({ room, onChanged }: { room: ClassroomCore; onCh
       {managed ? (
         <p className="mb-5 flex items-start gap-2.5 rounded-ms-ctl border border-ms-info-line bg-ms-info-soft px-3.5 py-3 text-[14px] text-ms-info-fg">
           <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-          Students come from lc-up. Add or remove them there.
+          {"Talabalar lc-up'dan keladi. Ularni o'sha yerda qo'shing yoki olib tashlang."}
         </p>
       ) : (
         <AddStudent
@@ -294,10 +291,10 @@ export function StudentsSection({ room, onChanged }: { room: ClassroomCore; onCh
                       {s.name || s.username}
                     </Link>
                     {s.seat_status === "trial" ? <span className="shrink-0"><DemoBadge /></span> : null}
-                    {s.seat_status === "frozen" ? <span className="shrink-0"><Pill tone="frozen">Frozen</Pill></span> : null}
+                    {s.seat_status === "frozen" ? <span className="shrink-0"><Pill tone="frozen">Muzlatilgan</Pill></span> : null}
                   </span>
                   {s.owes ? (
-                    <span className="block text-xs font-semibold text-ms-critical-fg sm:hidden">owes {formatUzs(s.owes)}</span>
+                    <span className="block text-xs font-semibold text-ms-critical-fg sm:hidden">qarz {uzMoney(s.owes)}</span>
                   ) : null}
                 </span>
               </span>
@@ -325,7 +322,7 @@ export function StudentsSection({ room, onChanged }: { room: ClassroomCore; onCh
             ) : (
               <Td className="text-right">
                 <button type="button" disabled={busy} onClick={() => void remove(s.id, s.name || s.username)} className={SMALL_BUTTON}>
-                  Remove
+                  Olib tashlash
                 </button>
               </Td>
             );
@@ -337,11 +334,11 @@ export function StudentsSection({ room, onChanged }: { room: ClassroomCore; onCh
                     <tr key={s.id}>
                       {nameCell(s)}
                       <Td className={`${spare} tabular-nums text-ms-fg-3`}>
-                        {s.seat_start_date ? formatDay(s.seat_start_date) : formatDate(s.joined_at)}
+                        {uzDate(s.seat_start_date || s.joined_at) || "—"}
                       </Td>
                       <Td className={`${WIDE_ONLY} tabular-nums`}>
                         {s.owes ? (
-                          <span className="font-semibold text-ms-critical-fg">{formatUzs(s.owes)}</span>
+                          <span className="font-semibold text-ms-critical-fg">{uzMoney(s.owes)}</span>
                         ) : (
                           <span className="text-ms-fg-3">—</span>
                         )}
@@ -360,12 +357,12 @@ export function StudentsSection({ room, onChanged }: { room: ClassroomCore; onCh
               {demo.length > 0 ? (
                 <div className="mt-5">
                   <h3 className="text-ms-over mb-2 text-ms-fg-3">Demo ({demo.length})</h3>
-                  <Table head={["Name", "Added on", "Lessons attended", ...(managed ? [] : [""])]}>
+                  <Table head={["Ism", "Qo'shilgan sana", "Kelgan darslar", ...(managed ? [] : [""])]}>
                     {demo.map((s) => (
                       <tr key={s.id}>
                         {nameCell(s)}
                         <Td className="tabular-nums text-ms-fg-3">
-                          {s.seat_start_date ? formatDay(s.seat_start_date) : formatDate(s.joined_at)}
+                          {uzDate(s.seat_start_date || s.joined_at) || "—"}
                         </Td>
                         <Td className="font-semibold tabular-nums">{s.demo_lessons ?? 0}</Td>
                         {actionCell(s)}
@@ -376,8 +373,8 @@ export function StudentsSection({ room, onChanged }: { room: ClassroomCore; onCh
               ) : null}
               {seatsOpen && (d.left ?? []).length > 0 ? (
                 <div className="mt-5">
-                  <h3 className="text-ms-over mb-2 text-ms-fg-3">Left this group</h3>
-                  <Table head={["Name", "Last day", ""]}>
+                  <h3 className="text-ms-over mb-2 text-ms-fg-3">Guruhdan chiqqanlar</h3>
+                  <Table head={["Ism", "Oxirgi kun", ""]}>
                     {d.left.map((s) => (
                       <tr key={s.id}>
                         <Td wrap>
@@ -385,7 +382,7 @@ export function StudentsSection({ room, onChanged }: { room: ClassroomCore; onCh
                             {s.name}
                           </Link>
                         </Td>
-                        <Td className="tabular-nums text-ms-fg-3">{formatDay(s.seat_left_on)}</Td>
+                        <Td className="tabular-nums text-ms-fg-3">{uzDate(s.seat_left_on) || "—"}</Td>
                         <Td className="text-right">
                           <button
                             type="button"
@@ -396,11 +393,11 @@ export function StudentsSection({ room, onChanged }: { room: ClassroomCore; onCh
                                 action: "fix-date",
                                 student: { id: s.id, name: s.name },
                                 day: s.seat_left_on,
-                                dateLabel: "Last day",
+                                dateLabel: "Oxirgi kun",
                               })
                             }
                           >
-                            Fix date
+                            Sanani tuzatish
                           </button>
                         </Td>
                       </tr>

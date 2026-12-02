@@ -24,22 +24,23 @@ function TrialsPage() {
   return (
     <div className="flex flex-col gap-4">
       <header className="animate-ms-fade-in flex flex-col gap-1">
-        <h1 className="text-ms-title text-ms-fg">Demo</h1>
+        <h1 className="text-ms-title text-ms-fg">Demo darslar</h1>
         <p className="max-w-3xl text-[14px] text-ms-fg-2">
           {q.data?.seats_open ? (
             <>
-              Students on a demo lesson. The free demo is {free} lesson{free === 1 ? "" : "s"}. Activate or remove them here.
+              Demo darsdagi talabalar. Bepul demo — {free} ta dars. Ularni shu yerda faollashtiring yoki olib tashlang.
             </>
           ) : (
             <>
-              Students on a demo in lc-up, and lc-up members their class list does not show. The free demo is {free} lesson
-              {free === 1 ? "" : "s"}. Activate or link a student in lc-up — they leave this page within 15 minutes.
+              {"lc-up'dagi demo talabalar va guruh ro'yxatida ko'rinmaydigan lc-up a'zolari. Bepul demo — "}
+              {free} ta dars.{" "}
+              {"Talabani lc-up'da faollashtiring yoki bog'lang — u 15 daqiqa ichida bu sahifadan chiqadi."}
             </>
           )}
         </p>
       </header>
       <Tabs<TrialsTab>
-        label="Demo sections"
+        label="Demo bo'limlari"
         idPrefix="trials"
         value={tab}
         onChange={setTab}

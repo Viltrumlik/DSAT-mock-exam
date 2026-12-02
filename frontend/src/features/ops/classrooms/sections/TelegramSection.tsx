@@ -17,10 +17,10 @@ import {
 } from "../classroomsApi";
 
 const STATUS: Record<ClassroomTelegramMember["status"], { label: string; tone: BadgeTone }> = {
-  JOINED: { label: "In the group", tone: "positive" },
-  PENDING: { label: "Invite sent", tone: "info" },
-  LEFT: { label: "Left", tone: "neutral" },
-  REMOVED: { label: "Removed", tone: "neutral" },
+  JOINED: { label: "Guruhda", tone: "positive" },
+  PENDING: { label: "Taklif yuborilgan", tone: "info" },
+  LEFT: { label: "Chiqib ketgan", tone: "neutral" },
+  REMOVED: { label: "Chiqarilgan", tone: "neutral" },
 };
 
 /**
@@ -39,9 +39,9 @@ export function TelegramSection({ id }: { id: number }) {
     setBusy(m.id);
     try {
       await removeTelegramMember(id, m.id);
-      push({ tone: "success", message: `Removed ${m.name || m.telegram_display_name || "them"} from the Telegram group.` });
+      push({ tone: "success", message: `${m.name || m.telegram_display_name || "Foydalanuvchi"} Telegram guruhidan chiqarildi.` });
     } catch (e: unknown) {
-      push({ tone: "error", message: serverReason(e, "Telegram did not remove them.") });
+      push({ tone: "error", message: serverReason(e, "Telegram uni guruhdan chiqarmadi.") });
     } finally {
       // Reload on a refusal too: a 409 can follow a changed row (someone already out is now marked REMOVED).
       await qc.invalidateQueries({ queryKey: classroomKeys.part(id, "telegram") });
@@ -50,15 +50,14 @@ export function TelegramSection({ id }: { id: number }) {
   };
 
   return (
-    <Fieldset title="Telegram" icon={Send} description="The class group: who is in it and who the bot looks after">
+    <Fieldset title="Telegram" icon={Send} description="Guruhning Telegram guruhi: unda kimlar bor va bot kimni kuzatadi">
       <PartBody
         query={query}
         isEmpty={() => false}
         render={(d) =>
           !d.configured ? (
             <p className="text-sm text-ms-fg-3">
-              No Telegram group is set for this class. Add the bot to the group as an admin (Invite users + Ban
-              users), send /chatid there, and paste the id into the class form.
+              {"Bu guruh uchun Telegram guruhi belgilanmagan. Botni guruhga admin qilib qo'shing (taklif qilish + bloklash huquqlari), u yerda /chatid yuboring va ID'ni guruh formasiga qo'ying."}
             </p>
           ) : (
             <>
@@ -66,17 +65,17 @@ export function TelegramSection({ id }: { id: number }) {
                 <p className={cn("mb-4 text-sm font-medium", TONE_TEXT.danger)}>{d.health.problem}</p>
               ) : null}
               <p className="mb-4 text-sm text-ms-fg-3">
-                {d.counts.in_group ?? "?"} in the group (bot and admins included) · {d.counts.known} known here ·{" "}
-                {d.counts.managed} looked after by the bot · {d.counts.frozen_in_group} frozen
+                {d.counts.in_group ?? "?"} kishi guruhda (bot va adminlar bilan) · {d.counts.known} tasi bizda ma&apos;lum ·{" "}
+                {d.counts.managed} tasini bot kuzatadi · {d.counts.frozen_in_group} tasi muzlatilgan
               </p>
-              <Table head={["Person", { label: "Telegram", className: WIDE_ONLY }, "Status", ""]}>
+              <Table head={["Shaxs", { label: "Telegram", className: WIDE_ONLY }, "Holat", ""]}>
                 {d.members.map((m) => (
                   <tr key={m.id}>
                     <Td wrap className="font-medium">
-                      {m.name || <span className="text-ms-fg-3">Not a MasterSAT account</span>}
+                      {m.name || <span className="text-ms-fg-3">MasterSAT akkaunti emas</span>}
                       {m.frozen ? (
                         <span className="ml-2 inline-block">
-                          <Pill tone={m.frozen_for_debt ? "critical" : "frozen"}>{m.frozen_for_debt ? "Frozen — unpaid" : "Frozen"}</Pill>
+                          <Pill tone={m.frozen_for_debt ? "critical" : "frozen"}>{m.frozen_for_debt ? "Muzlatilgan — qarz" : "Muzlatilgan"}</Pill>
                         </span>
                       ) : null}
                     </Td>
@@ -86,7 +85,7 @@ export function TelegramSection({ id }: { id: number }) {
                     <Td>
                       <Pill tone={STATUS[m.status].tone}>{STATUS[m.status].label}</Pill>
                       {m.status === "JOINED" && !m.managed ? (
-                        <span className="ml-2 text-xs text-ms-fg-3">bot will not remove</span>
+                        <span className="ml-2 text-xs text-ms-fg-3">bot chiqarmaydi</span>
                       ) : null}
                     </Td>
                     <Td>
@@ -97,7 +96,7 @@ export function TelegramSection({ id }: { id: number }) {
                           onClick={() => remove(m)}
                           className={cn("text-sm font-medium hover:underline disabled:opacity-50", TONE_TEXT.danger)}
                         >
-                          Remove
+                          Olib tashlash
                         </button>
                       ) : null}
                     </Td>

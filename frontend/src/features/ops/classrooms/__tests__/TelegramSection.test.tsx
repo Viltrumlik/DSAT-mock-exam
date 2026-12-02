@@ -55,14 +55,14 @@ describe("TelegramSection", () => {
   it("shows the counts and marks the unpaid member the bot will not remove", async () => {
     await render();
     expect(get).toHaveBeenCalledWith("/classes/admin/classrooms/45/telegram/");
-    expect(host.textContent).toContain("23 in the group");
-    expect(host.textContent).toContain("Frozen — unpaid");
-    expect(host.textContent).toContain("bot will not remove");
+    expect(host.textContent).toContain("23 kishi guruhda");
+    expect(host.textContent).toContain("Muzlatilgan — qarz");
+    expect(host.textContent).toContain("bot chiqarmaydi");
   });
 
   it("removes a member by hand and reloads the part", async () => {
     await render();
-    const removeButtons = [...host.querySelectorAll("button")].filter((b) => b.textContent === "Remove");
+    const removeButtons = [...host.querySelectorAll("button")].filter((b) => b.textContent === "Olib tashlash");
     await act(async () => removeButtons[1].click());
     await settle();
     expect(post).toHaveBeenCalledWith("/classes/admin/classrooms/45/telegram/remove/", { member_id: 2 });
@@ -73,13 +73,13 @@ describe("TelegramSection", () => {
   it("explains a class with no group", async () => {
     get.mockResolvedValue({ data: { ...PART, configured: false, health: null, members: [] } });
     await render();
-    expect(host.textContent).toContain("No Telegram group is set for this class");
+    expect(host.textContent).toContain("Bu guruh uchun Telegram guruhi belgilanmagan");
   });
 
   it("reloads the part when Telegram refuses, since the row may have changed", async () => {
     post.mockRejectedValue({ response: { status: 409, data: { detail: "Telegram did not remove them: they may have left already." } } });
     await render();
-    const removeButtons = [...host.querySelectorAll("button")].filter((b) => b.textContent === "Remove");
+    const removeButtons = [...host.querySelectorAll("button")].filter((b) => b.textContent === "Olib tashlash");
     await act(async () => removeButtons[0].click());
     await settle();
     expect(toast).toHaveBeenCalledWith({ tone: "error", message: "Telegram did not remove them: they may have left already." });

@@ -98,7 +98,7 @@ async function click(el: Element | null | undefined) {
 const byText = (scope: ParentNode, label: string) =>
   [...scope.querySelectorAll("button")].find((b) => b.textContent?.trim() === label);
 const dialog = () => document.body.querySelector('[role="dialog"]') as HTMLElement | null;
-const list = () => host.querySelector('section[aria-label="Lesson changes"]') as HTMLElement;
+const list = () => host.querySelector(`section[aria-label="Dars o'zgarishlari"]`) as HTMLElement;
 const rows = () =>
   [...list().querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent?.trim()));
 
@@ -107,17 +107,17 @@ describe("Timetable — lesson changes", () => {
     await mount();
     expect(get).toHaveBeenCalledWith("/classes/admin/lesson-changes/");
     expect(rows()).toEqual([
-      ["18 Nov", "Centre holiday", "Cancelled", "Independence Day", "Undo"],
-      ["17 Nov", "Junior G1", "Moved to 19 Nov", "Room taken", "Undo"],
-      ["4 Dec", "Middle G2", "Cancelled", "Teacher ill", "Undo"],
+      ["18-noyabr", "Markaz dam olish kuni", "Bekor qilindi", "Independence Day", "Ortga qaytarish"],
+      ["17-noyabr", "Junior G1", "19-noyabrga ko'chirildi", "Room taken", "Ortga qaytarish"],
+      ["4-dekabr", "Middle G2", "Bekor qilindi", "Teacher ill", "Ortga qaytarish"],
     ]);
   });
 
   it("offers neither Holiday nor Undo without manage_lessons", async () => {
     me = { permissions: ["view_people"] };
     await mount();
-    expect(byText(host, "Holiday…")).toBeUndefined();
-    expect(rows()[0]).toEqual(["18 Nov", "Centre holiday", "Cancelled", "Independence Day"]);
+    expect(byText(host, "Dam olish kuni…")).toBeUndefined();
+    expect(rows()[0]).toEqual(["18-noyabr", "Markaz dam olish kuni", "Bekor qilindi", "Independence Day"]);
   });
 
   it("says so when no lesson is changed", async () => {
@@ -125,24 +125,24 @@ describe("Timetable — lesson changes", () => {
       Promise.resolve({ data: url === "/classes/admin/lesson-changes/" ? { ...LIST, changes: [] } : DAY }),
     );
     await mount();
-    expect(list().textContent).toContain("No lesson is cancelled or moved from 18 Oct to 17 Jan.");
+    expect(list().textContent).toContain("18-oktabrdan 17-yanvargacha bekor qilingan yoki ko'chirilgan dars yo'q.");
   });
 
   it("sets a centre holiday on the shown day with a reason, then says what came back", async () => {
     post.mockResolvedValue({ data: { change: { id: 9 }, money: { ...NONE, voided: 1, students: 1, amount: 38_500, unfrozen: 1 } } });
     await mount();
-    await click(byText(host, "Holiday…"));
+    await click(byText(host, "Dam olish kuni…"));
     expect((dialog()!.querySelector('input[type="date"]') as HTMLInputElement).value).toBe("2026-11-18");
     const reason = dialog()!.querySelector("textarea")!;
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(reason, "Teachers' day");
       reason.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await click(byText(dialog()!, "Set holiday"));
+    await click(byText(dialog()!, "Dam olish kunini belgilash"));
     expect(post).toHaveBeenCalledWith("/classes/admin/lessons/holiday/", { day: "2026-11-18", reason: "Teachers' day" });
-    expect(dialog()?.textContent).toContain("Given back to 1 student: 38 500 so'm");
+    expect(dialog()?.textContent).toContain("1 ta talabaga qaytarildi: 38 500 so'm");
     get.mockClear();
-    await click(byText(dialog()!, "Done"));
+    await click(byText(dialog()!, "Tayyor"));
     expect(dialog()).toBeNull();
     expect(get).toHaveBeenCalledWith("/classes/admin/lesson-changes/");
   });
@@ -150,12 +150,12 @@ describe("Timetable — lesson changes", () => {
   it("undoes a centre holiday from the list, for every group", async () => {
     post.mockResolvedValue({ data: { change: { id: 7 }, money: { ...NONE, charged: 2, charged_amount: 77_000 } } });
     await mount();
-    await click(byText(list().querySelector("tbody tr")!, "Undo"));
-    expect(dialog()?.textContent).toContain("Every group's lesson on 18 Nov is held and charged again.");
-    await click(byText(dialog()!, "Undo"));
+    await click(byText(list().querySelector("tbody tr")!, "Ortga qaytarish"));
+    expect(dialog()?.textContent).toContain("18-noyabr kuni barcha guruhlarning darsi qayta o'tadi va hisoblanadi.");
+    await click(byText(dialog()!, "Ortga qaytarish"));
     expect(post).toHaveBeenCalledWith("/classes/admin/lesson-changes/7/undo/", {});
-    expect(dialog()?.textContent).toContain("Charged in all: 77 000 so'm.");
-    await click(byText(dialog()!, "Done"));
+    expect(dialog()?.textContent).toContain("Jami hisoblandi: 77 000 so'm.");
+    await click(byText(dialog()!, "Tayyor"));
     expect(dialog()).toBeNull();
   });
 });

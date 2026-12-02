@@ -67,9 +67,9 @@ describe("lc-up attendance pushes panel", () => {
       },
     ]);
     expect(host.textContent).toContain("Junior G21 | Math | Vali");
-    expect(host.textContent).toContain("Sent");
-    expect(host.textContent).toContain("3 marks · 2 saved");
-    expect(host.textContent).toContain("Aziz Tursunov — lc-up did not take this mark (blocked_debt)");
+    expect(host.textContent).toContain("Yuborildi");
+    expect(host.textContent).toContain("3 ta belgi · 2 tasi saqlandi");
+    expect(host.textContent).toContain("Aziz Tursunov — lc-up bu belgini qabul qilmadi (blocked_debt)");
   });
 
   it("names, in red, a member who went unsent because they have no account here", async () => {
@@ -83,12 +83,12 @@ describe("lc-up attendance pushes panel", () => {
       },
     ]);
     const line = [...host.querySelectorAll("p")].find((p) => p.textContent?.includes("Doston Karimov"));
-    expect(line?.textContent).toBe("Doston Karimov — no account here, so not sent: mark them in lc-up by hand");
+    expect(line?.textContent).toBe("Doston Karimov — bu yerda akkaunti yo'q, shuning uchun yuborilmadi: uni lc-up'da qo'lda belgilang");
     expect(line?.className).toContain("text-ms-critical-fg");
   });
 
   it("says when nothing has been sent yet", async () => {
     await mount([]);
-    expect(host.textContent).toContain("Nothing sent to lc-up yet");
+    expect(host.textContent).toContain("lc-up'ga hali hech narsa yuborilmagan");
   });
 });
