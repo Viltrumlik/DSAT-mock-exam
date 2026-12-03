@@ -19,6 +19,8 @@ ADMIN_HOST = "admin.mastersat.uz"
 
 class CourseFixture(TestCase):
     def setUp(self):
+        # catalog.0002 seeds lc-up's courses wherever migrations run (CI's full suite); these tests start empty.
+        Course.objects.all().delete()
         self.owner = User.objects.create_user(None, password=None, username="owner", role="super_admin", first_name="Owner")
         self.desk = User.objects.create_user(None, password=None, username="desk", role="admin")
         self.accountant = User.objects.create_user(None, password=None, username="acc", role="accountant")
@@ -168,3 +170,36 @@ class ListTests(CourseFixture):
         with self.assertNumQueries(4):
             got = api.get(URL)
         self.assertEqual(len(got.json()["courses"]), 4)
+
+
+class SeedTests(TestCase):
+    """catalog.0002: lc-up's eight courses, added once, never over a course already there, and only its own taken back."""
+
+    def setUp(self):
+        import importlib
+
+        from django.apps import apps
+
+        self.migration = importlib.import_module("catalog.migrations.0002_seed_lcup_courses")
+        self.apps = apps
+        Course.objects.all().delete()
+
+    def test_adds_lcup_courses_once(self):
+        self.migration.seed(self.apps, None)
+        self.migration.seed(self.apps, None)
+        self.assertEqual(Course.objects.count(), 8)
+        junior = Course.objects.get(level="junior", subject="MATH")
+        self.assertEqual((junior.name, junior.monthly_price, junior.lessons_per_month), ("Junior Math", 500_000, 13))
+        self.assertEqual(Course.objects.get(name="Individualniy Math").monthly_price, 3_000_000)
+
+    def test_leaves_a_course_already_there(self):
+        Course.objects.create(name="Kichik matematika", level="junior", subject="MATH", monthly_price=450_000)
+        self.migration.seed(self.apps, None)
+        self.assertEqual(Course.objects.filter(level="junior", subject="MATH").count(), 1)
+        self.assertEqual(Course.objects.get(level="junior", subject="MATH").monthly_price, 450_000)
+
+    def test_going_back_keeps_courses_changed_since(self):
+        self.migration.seed(self.apps, None)
+        Course.objects.filter(name="Senior Math").update(monthly_price=550_000)
+        self.migration.unseed(self.apps, None)
+        self.assertEqual(list(Course.objects.values_list("name", flat=True)), ["Senior Math"])
