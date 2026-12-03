@@ -271,11 +271,22 @@ def support_session_key(session_id: int) -> str:
 # the same number (``classes.support.MAX_STUDENTS_PER_SESSION``, pinned equal by a test).
 # The cap here is still load-bearing on its own: hours booked before the seat limit existed
 # can hold three, and they must not pay a rung the school no longer has.
+#
+# The step is the DEFAULT now (part 5 of leaving lc-up, 2026-12-03): the owner sets it on Sozlamalar › Ball va
+# tangalar, which keeps it in ``catalog.CoinSetting``; with no row this constant is what is paid, as before.
 SUPPORT_GROUP_STEP = 5
 SUPPORT_GROUP_MAX = 2
 
 
-def support_session_points(base: int, attendees: int) -> int:
+def support_group_step() -> int:
+    """The live step: the owner's setting (``catalog.coins``), else ``SUPPORT_GROUP_STEP``. One query."""
+    # Inside the function, like ``_rule_grants_xp``: this module stays importable before the app registry is ready.
+    from catalog.coins import support_group_step as live_step
+
+    return live_step()
+
+
+def support_session_points(base: int, attendees: int, *, step: int | None = None) -> int:
     """What ONE student earns from a support hour that ``attendees`` students turned up to.
 
     ``attendees`` counts the bookings settled as attended in that slot — HELD or LATE — so
@@ -283,21 +294,29 @@ def support_session_points(base: int, attendees: int) -> int:
     counts as present (they earn nothing themselves; the caller revokes their row). Zero
     attendees earns nothing — nobody was helped — and the caller revokes rather than
     awarding it.
+
+    ``step`` is what each extra head adds; left out, the live setting is read (``support_group_step``).
     """
     if attendees <= 0:
         return 0
     extra_heads = min(int(attendees), SUPPORT_GROUP_MAX) - 1
-    return max(0, int(base) + SUPPORT_GROUP_STEP * extra_heads)
+    if extra_heads <= 0:
+        return max(0, int(base))
+    if step is None:
+        step = support_group_step()
+    return max(0, int(base) + int(step) * extra_heads)
 
 
-def support_session_ladder(base: int) -> list[int]:
+def support_session_ladder(base: int, *, step: int | None = None) -> list[int]:
     """The whole ladder, ``[alone, two]`` — what the rewards page shows a student.
 
     Served from here rather than written into React so the numbers cannot drift from what
     the hook actually pays when the school retunes the rule. Its length is the group size the
     school allows, so a client must read it as a list, never as a fixed number of rungs.
     """
-    return [support_session_points(base, n) for n in range(1, SUPPORT_GROUP_MAX + 1)]
+    if step is None:
+        step = support_group_step()
+    return [support_session_points(base, n, step=step) for n in range(1, SUPPORT_GROUP_MAX + 1)]
 
 
 def event_attendance_key(registration_id: int) -> str:
