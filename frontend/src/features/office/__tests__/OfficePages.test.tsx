@@ -51,7 +51,7 @@ const { PaymentTypesPage } = await import("../PaymentTypesPage");
 const { HolidaysPage } = await import("../HolidaysPage");
 const { ReasonsPage } = await import("../ReasonsPage");
 const { TagsPage } = await import("../TagsPage");
-const { DiscountTypesPage } = await import("../DiscountTypesPage");
+const { DiscountTypesPage, typePercent } = await import("../DiscountTypesPage");
 
 const heads = () => [...document.querySelectorAll("thead th")].map((th) => th.textContent?.trim());
 const rows = () => [...document.querySelectorAll("tbody tr")];
@@ -287,6 +287,15 @@ describe("Teglar", () => {
 });
 
 describe("Chegirma turlari", () => {
+  it("takes a percent with at most two decimals, as the API keeps it", () => {
+    expect(typePercent("12,5")).toBe(12.5);
+    expect(typePercent("12.34")).toBe(12.34);
+    expect(typePercent("12,340")).toBe(12.34);
+    expect(typePercent("12,345")).toBeNull();
+    expect(typePercent("0")).toBeNull();
+    expect(typePercent("101")).toBeNull();
+  });
+
   const TYPES = {
     rows: [
       { id: 1, name: "Aka-uka", amount: null, percent: "12.5", teacher_share: false, archived: false, created_at: "2026-12-01T10:00:00+05:00" },

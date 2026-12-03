@@ -18,6 +18,17 @@ import { officeApi, useDiscountTypes, useOfficeWrite, type DiscountTypeBody, typ
 
 type Kind = "amount" | "percent";
 
+/**
+ * A percent the API keeps: 0 < p ≤ 100 with at most two decimals ("12,5" and "12,340" yes, "12,345" no). Anything else
+ * would be refused on save, so Save stays off for it.
+ */
+export function typePercent(raw: string): number | null {
+  const n = parsePercent(raw);
+  if (n === null) return null;
+  const decimals = (raw.trim().replace(",", ".").split(".")[1] ?? "").replace(/0+$/, "");
+  return decimals.length <= 2 ? n : null;
+}
+
 /** A discount type's value as the Chegirma tab says it: "100,000 so'm" or "12,5 %". */
 export function typeValue(row: Pick<DiscountTypeRow, "amount" | "percent">): string {
   return discountValue({ amount: row.amount, percent: row.percent === null ? null : Number(row.percent) });
@@ -37,7 +48,7 @@ export function DiscountTypesPage() {
   const change = useOfficeWrite(({ id, ...body }: { id: number } & DiscountTypeBody) => officeApi.changeDiscountType(id, body));
   const archive = useOfficeWrite(({ id, archived }: { id: number; archived: boolean }) => officeApi.changeDiscountType(id, { archived }));
   const write = editing === "new" ? add : change;
-  const percent = parsePercent(percentRaw);
+  const percent = typePercent(percentRaw);
   const valueOk = kind === "amount" ? Boolean(amount && amount > 0) : percent !== null;
 
   const start = (row: DiscountTypeRow | "new") => {

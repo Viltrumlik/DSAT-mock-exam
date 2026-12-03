@@ -42,6 +42,8 @@ export type CreateForm = {
   lesson_time: string;
   room_number: string;
   monthlyPrice: string;
+  /** The price was typed by hand: the course no longer sets it (emptying the field hands it back to the course). */
+  priceTyped: boolean;
   teacherId: string; // "" = assign a teacher later
   supportIds: number[];
   telegramChatId: string;
@@ -51,19 +53,18 @@ export type CreateForm = {
 };
 /**
  * The group's price follows its course (Sozlamalar › Kurslar): picking a level and subject puts the matching course's
- * monthly price in, unless a price was typed by hand — a typed price is never overwritten.
+ * monthly price in, unless a price was typed by hand — a typed price is never overwritten, even one that happens to
+ * equal a course's price.
  */
-export function withCoursePrice(prev: CreateForm, next: CreateForm, courses: readonly Course[] | undefined): CreateForm {
-  const before = courseFor(courses, prev.level, prev.subject);
-  const after = courseFor(courses, next.level, next.subject);
-  const untouched = next.monthlyPrice === "" || (before !== null && next.monthlyPrice === String(before.monthly_price));
-  if (!untouched) return next;
-  return { ...next, monthlyPrice: after ? String(after.monthly_price) : "" };
+export function withCoursePrice(next: CreateForm, courses: readonly Course[] | undefined): CreateForm {
+  if (next.priceTyped || courses === undefined) return next;
+  const course = courseFor(courses, next.level, next.subject);
+  return { ...next, monthlyPrice: course ? String(course.monthly_price) : "" };
 }
 
 export const BLANK: CreateForm = {
   name: "", subject: "ENGLISH", level: "", lesson_days: "ODD", lesson_time: "", room_number: "", monthlyPrice: "",
-  teacherId: "", supportIds: [], telegramChatId: "", regionId: "", branchId: "",
+  priceTyped: false, teacherId: "", supportIds: [], telegramChatId: "", regionId: "", branchId: "",
 };
 
 export function CreateClassroomModal({
@@ -204,7 +205,7 @@ export function CreateClassroomModal({
                 const subject = e.target.value as CreateForm["subject"];
                 // Reset the level if the new subject has no such level (English has no Foundation).
                 const levelOk = levelsForSubject(subject).includes(form.level as never);
-                setForm(withCoursePrice(form, { ...form, subject, level: levelOk ? form.level : "" }, courses));
+                setForm(withCoursePrice({ ...form, subject, level: levelOk ? form.level : "" }, courses));
               }}
             >
               <option value="ENGLISH">English</option>
@@ -216,7 +217,7 @@ export function CreateClassroomModal({
               id="create-level"
               required
               value={form.level}
-              onChange={(e) => setForm(withCoursePrice(form, { ...form, level: e.target.value }, courses))}
+              onChange={(e) => setForm(withCoursePrice({ ...form, level: e.target.value }, courses))}
             >
               <option value="">— Darajani tanlang —</option>
               {levelsForSubject(form.subject).map((l) => (
@@ -266,7 +267,7 @@ export function CreateClassroomModal({
               type="number"
               min={1}
               value={form.monthlyPrice}
-              onChange={(e) => setForm({ ...form, monthlyPrice: e.target.value })}
+              onChange={(e) => setForm({ ...form, monthlyPrice: e.target.value, priceTyped: e.target.value !== "" })}
               placeholder="Ixtiyoriy"
             />
           </Field>

@@ -214,14 +214,19 @@ describe("The group form's price", () => {
   });
 
   it("follows the course until a price is typed by hand", () => {
-    const picked = withCoursePrice(BLANK, { ...BLANK, subject: "MATH", level: "junior" }, courses);
+    const picked = withCoursePrice({ ...BLANK, subject: "MATH", level: "junior" }, courses);
     expect(picked.monthlyPrice).toBe("500000");
     // Another level with no course clears the prefilled price.
-    expect(withCoursePrice(picked, { ...picked, level: "middle" }, courses).monthlyPrice).toBe("");
+    expect(withCoursePrice({ ...picked, level: "middle" }, courses).monthlyPrice).toBe("");
     // A typed price stays.
-    const typed = { ...picked, monthlyPrice: "420000" };
-    expect(withCoursePrice(typed, { ...typed, level: "middle" }, courses).monthlyPrice).toBe("420000");
+    const typed = { ...picked, monthlyPrice: "420000", priceTyped: true };
+    expect(withCoursePrice({ ...typed, level: "middle" }, courses).monthlyPrice).toBe("420000");
+    // Even one typed equal to the course's price: it is the operator's, not the course's.
+    const same = { ...picked, monthlyPrice: "500000", priceTyped: true };
+    expect(withCoursePrice({ ...same, level: "middle" }, courses).monthlyPrice).toBe("500000");
+    // Emptied by hand, the field follows the course again.
+    expect(withCoursePrice({ ...BLANK, subject: "MATH", level: "junior", priceTyped: false }, courses).monthlyPrice).toBe("500000");
     // No courses loaded: nothing changes.
-    expect(withCoursePrice(BLANK, { ...BLANK, level: "junior" }, undefined).monthlyPrice).toBe("");
+    expect(withCoursePrice({ ...BLANK, level: "junior" }, undefined).monthlyPrice).toBe("");
   });
 });
