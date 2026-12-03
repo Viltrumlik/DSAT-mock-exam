@@ -251,9 +251,9 @@ function TransfersTable({
               <td className={cn(TD, "tabular-nums")}>{day(row.day)}</td>
               <td className={cn(TD, "font-semibold tabular-nums")}>{uzMoney(row.amount)}</td>
               <td className={TD}>{row.staff?.name || row.created_by || "—"}</td>
-              <td className={TD}>
+              <td className={cn(TD, "min-w-[9rem] whitespace-normal")}>
                 {row.kind_label}
-                <span className="text-ms-fg-3"> · {methodLabel(row.method)}</span>
+                <span className="block text-[13px] text-ms-fg-3">{methodLabel(row.method)}</span>
               </td>
               <td className={cn(TD, "max-w-[18rem] truncate")} title={row.reason}>
                 {row.reason || "—"}

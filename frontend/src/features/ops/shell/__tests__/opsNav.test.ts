@@ -421,6 +421,9 @@ describe("crumbsFor", () => {
   it("names the first tab when none is chosen, and prefers the page's own published tabs", () => {
     expect(words(crumbsFor("/ops/sms", opts))).toEqual(["SMS", "Umumiy"]);
     expect(words(crumbsFor("/ops/finance/kassa", { ...opts, tabs: [{ id: "x", label: "Published" }], tab: "x" }))).toEqual(["Kassa", "Published"]);
+    // A first tab named like its page is not said twice: "Kassa", never "Kassa › Kassa".
+    expect(words(crumbsFor("/ops/finance/kassa", { ...opts, tabs: [{ id: "kassa", label: "Kassa" }, { id: "u", label: "Umumiy" }], tab: "kassa" }))).toEqual(["Kassa"]);
+    expect(words(crumbsFor("/ops/finance/kassa", { ...opts, tabs: [{ id: "kassa", label: "Kassa" }, { id: "u", label: "Umumiy" }], tab: "u" }))).toEqual(["Kassa", "Umumiy"]);
   });
 
   it("is just the page for a page without tabs", () => {

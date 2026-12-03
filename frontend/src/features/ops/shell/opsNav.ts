@@ -546,6 +546,8 @@ export function crumbsFor(
     const list = tabs ?? item.tabs ?? null;
     if (list && list.length > 0) third = (list.find((t) => t.id === tab) ?? list[0]).label;
   }
+  // A page whose first tab carries its own name (Kassa › Kassa, Ish haqi › Ish haqi) says it once.
+  if (third === item.label) third = null;
   crumbs.push(third ? { label: item.label, href: item.href } : { label: item.label });
   if (third) crumbs.push({ label: third });
   return crumbs;
