@@ -120,6 +120,20 @@ const TODAY: readonly Rules[] = [
   { href: "/ops/reports/telegram", requires: ["view_people"] },
   { href: "/ops/reports/student-app", requires: ["view_people"] },
   { href: "/ops/reports/xodimlar-faolligi", superAdminOnly: true },
+  // Sozlamalar in lc-up's shape (part 5, owner 2026-12-03): Umumiy sozlamalar and Lavozimlar are the owner's
+  // (manage_staff); Ofis' and O'quv bo'limi's lists are view_people's; the SMS templates and the auto SMS whoever sends.
+  { href: "/ops/settings/umumiy", requires: ["manage_staff"], tabs: [{ id: "tizim" }, { id: "malumotlar" }] },
+  { href: "/ops/settings/lavozimlar", requires: ["manage_staff"] },
+  { href: "/ops/settings/xonalar", requires: ["view_people"] },
+  { href: "/ops/settings/bayram-kunlari", requires: ["view_people"] },
+  { href: "/ops/settings/tolov-turlari", requires: ["view_people"] },
+  { href: "/ops/settings/sabablar", requires: ["view_people"] },
+  { href: "/ops/settings/teglar", requires: ["view_people"] },
+  { href: "/ops/settings/chegirma-turlari", requires: ["view_people"] },
+  { href: "/ops/settings/kurslar", requires: ["view_people"] },
+  { href: "/ops/settings/ball-tangalar", requires: ["view_people"] },
+  { href: "/ops/settings/sms-shablonlar", requires: SENDS },
+  { href: "/ops/settings/avto-sms", requires: SENDS },
 ];
 const TOOLBOX: Rules = { href: "/ops/toolbox", roles: ["admin"] };
 
@@ -166,6 +180,19 @@ const SHARED_REPORTS = [
   "telegram",
   "student-app",
 ].map((slug) => `/ops/reports/${slug}`);
+/** Sozlamalar's lists anyone holding view_people opens, and the SMS pages anyone who sends opens. */
+const SETTINGS_LISTS = [
+  "xonalar",
+  "bayram-kunlari",
+  "tolov-turlari",
+  "sabablar",
+  "teglar",
+  "chegirma-turlari",
+  "kurslar",
+  "ball-tangalar",
+  "sms-shablonlar",
+  "avto-sms",
+].map((slug) => `/ops/settings/${slug}`);
 const tabsFor = (me: Record<string, unknown>, href: string) =>
   visibleNav(OPS_NAV_GROUPS, me)
     .flatMap((g) => g.items)
@@ -209,12 +236,16 @@ describe("OPS_CATEGORIES", () => {
     expect(groups.groups[0].items.filter((i) => i.hidden).map((i) => i.href)).toEqual(["/ops/timetable"]);
     // lc-up's Moliya pages, in lc-up's order: the rail opens them as a flyout.
     expect(map(finance)).toEqual([[null, ["Kassa", "To'lovlar", "Qo'shimcha daromadlar", "Xarajatlar", "Ish haqi", "Qarzdorlar", "Bonus va jarima"]]]);
-    // lc-up's nested headings: Sozlamalar › Ofis › Xodimlar.
+    // lc-up's Sozlamalar in lc-up's order: Umumiy sozlamalar on its own, then its nested headings (Sozlamalar › Ofis ›
+    // Xodimlar); our Ruxsatlar and Filiallar close Ofis, our system pages keep Tizim.
     expect(map(settings)).toEqual([
-      ["Ofis", ["Xodimlar", "Ruxsatlar", "Filiallar"]],
-      ["SMS", ["SMS"]],
+      [null, ["Umumiy sozlamalar"]],
+      ["Ofis", ["Lavozimlar", "Xodimlar", "Xonalar", "Bayram kunlari", "To'lov turlari", "Sabablar", "Teglar", "Chegirma turlari", "Ruxsatlar", "Filiallar"]],
+      ["O'quv bo'limi", ["Kurslar", "Ball va tangalar"]],
+      ["SMS", ["SMS", "SMS shablonlar", "Avto SMS"]],
       ["Tizim", ["Support soatlari", "lc-up bog'lanishi", "Mobil ilova", "E'lon yuborish"]],
     ]);
+    expect(settings.groups[0].items[0].tabs?.map((t) => t.label)).toEqual(["Tizim sozlamalari", "Ma'lumotlar"]);
     // lc-up's Hisobotlar, after Sozlamalar: the 21 reports under lc-up's group headings, in lc-up's order.
     expect(map(reports)).toEqual([
       ["Moliyaviy", ["Pul oqimi", "Xarajatlar tahlili", "Qo'shimcha daromadlar tahlili", "Chegirmalar hisoboti", "Kurs bo'yicha daromad"]],
@@ -332,16 +363,18 @@ describe("visibleNav / visibleCategories", () => {
         "/ops/public",
         "/ops/staff",
         "/ops/access",
+        ...SETTINGS_LISTS,
         ...SHARED_REPORTS,
       ].sort(),
     );
     // Ta'lim keeps only what the desk runs (Jurnallar, Midterm natijalari, Mock imtihonlar, Imtihon sanalari and
     // Storilar are not the desk's; So'rovnomalar is the owner's).
     expect(labels(categories.find((c) => c.id === "learning")!.groups)).toEqual(["Tadbirlar", "Telegram postlar"]);
-    // Mobil ilova and E'lon yuborish stay the owner's.
+    // Mobil ilova and E'lon yuborish stay the owner's, and so do Umumiy sozlamalar and Lavozimlar (manage_staff).
     expect(map(categories.find((c) => c.id === "settings")!)).toEqual([
-      ["Ofis", ["Xodimlar", "Ruxsatlar", "Filiallar"]],
-      ["SMS", ["SMS"]],
+      ["Ofis", ["Xodimlar", "Xonalar", "Bayram kunlari", "To'lov turlari", "Sabablar", "Teglar", "Chegirma turlari", "Ruxsatlar", "Filiallar"]],
+      ["O'quv bo'limi", ["Kurslar", "Ball va tangalar"]],
+      ["SMS", ["SMS", "SMS shablonlar", "Avto SMS"]],
       ["Tizim", ["Support soatlari", "lc-up bog'lanishi"]],
     ]);
   });
@@ -362,12 +395,23 @@ describe("visibleNav / visibleCategories", () => {
       "/ops/finance/ish-haqi",
       "/ops/finance/qarzdorlar",
       "/ops/finance/bonus-jarima",
+      // Sozlamalar: Ofis' and O'quv bo'limi's lists are view_people's, the SMS pages whoever sends; never the owner's two.
+      "/ops/settings/xonalar",
+      "/ops/settings/bayram-kunlari",
+      "/ops/settings/tolov-turlari",
+      "/ops/settings/sabablar",
+      "/ops/settings/teglar",
+      "/ops/settings/chegirma-turlari",
+      "/ops/settings/kurslar",
+      "/ops/settings/ball-tangalar",
       "/ops/sms",
+      "/ops/settings/sms-shablonlar",
+      "/ops/settings/avto-sms",
       // Hisobotlar: the money ones are view_reports', the rest view_people's; staff activity stays the owner's.
       ...SHARED_REPORTS,
       "/ops/archive",
     ]);
-    for (const href of ["/ops/branches", "/ops/support", "/ops/staff", "/ops/trials", "/ops/lcup", "/ops/shop", "/ops/events", "/ops/journals", "/ops/stories"]) {
+    for (const href of ["/ops/branches", "/ops/support", "/ops/staff", "/ops/trials", "/ops/lcup", "/ops/shop", "/ops/events", "/ops/journals", "/ops/stories", "/ops/settings/umumiy", "/ops/settings/lavozimlar"]) {
       expect(seen).not.toContain(href);
     }
     expect(ids(visibleCategories(OPS_CATEGORIES, ACCOUNTANT))).toEqual(["dashboard", "students", "groups", "finance", "settings", "reports", "archive"]);
@@ -415,6 +459,34 @@ describe("visibleNav / visibleCategories", () => {
     expect(reportsOf(TEACHER)).toBeUndefined();
   });
 
+  it("keeps Umumiy sozlamalar and Lavozimlar the owner's: manage_staff, which one tick gives", () => {
+    const owners = ["/ops/settings/umumiy", "/ops/settings/lavozimlar"];
+    for (const me of [ADMIN, ACCOUNTANT, TEACHER]) {
+      for (const href of owners) {
+        expect(hrefs(visibleNav(OPS_NAV_GROUPS, me))).not.toContain(href);
+        expect(opsPathAllowed(href, me)).toBe(false);
+      }
+    }
+    for (const href of owners) expect(opsPathAllowed(href, SUPER_ADMIN)).toBe(true);
+    const ticked = { ...ADMIN, permissions: [...ADMIN.permissions, "manage_staff"] };
+    expect(map(visibleCategories(OPS_CATEGORIES, ticked).find((c) => c.id === "settings")!).slice(0, 2)).toEqual([
+      [null, ["Umumiy sozlamalar"]],
+      ["Ofis", ["Lavozimlar", "Xodimlar", "Xonalar", "Bayram kunlari", "To'lov turlari", "Sabablar", "Teglar", "Chegirma turlari", "Ruxsatlar", "Filiallar"]],
+    ]);
+    // A desk admin opens the lists A and B build; a teacher none of them.
+    expect(opsPathAllowed("/ops/settings/xonalar", ADMIN)).toBe(true);
+    expect(opsPathAllowed("/ops/settings/sms-shablonlar", ACCOUNTANT)).toBe(true);
+    expect(opsPathAllowed("/ops/settings/kurslar", TEACHER)).toBe(false);
+  });
+
+  it("names Sozlamalar's pages in the crumb, Umumiy sozlamalar with its open tab", () => {
+    const opts = { categories: OPS_CATEGORIES, root: "/ops", rootLabel: "Admin" };
+    expect(crumbsFor("/ops/settings/umumiy", opts).map((c) => c.label)).toEqual(["Umumiy sozlamalar", "Tizim sozlamalari"]);
+    expect(crumbsFor("/ops/settings/umumiy", { ...opts, tab: "malumotlar" }).map((c) => c.label)).toEqual(["Umumiy sozlamalar", "Ma'lumotlar"]);
+    expect(crumbsFor("/ops/settings/lavozimlar", opts).map((c) => c.label)).toEqual(["Lavozimlar"]);
+    expect(categoryOf("/ops/settings/teglar", OPS_CATEGORIES)?.category.id).toBe("settings");
+  });
+
   it("shows nothing super-admin-only before `me` has loaded", () => {
     const seen = hrefs(visibleNav(OPS_NAV_GROUPS, undefined));
     expect(seen).not.toContain("/ops/broadcast");
@@ -422,10 +494,12 @@ describe("visibleNav / visibleCategories", () => {
   });
 
   it("goes to a place's first page the person may open", () => {
-    // An accountant's Sozlamalar starts at SMS: Ofis is not theirs.
+    // An accountant's Sozlamalar starts at Xonalar: Umumiy sozlamalar, Lavozimlar and Xodimlar are not theirs.
     const settings = visibleCategories(OPS_CATEGORIES, ACCOUNTANT).find((c) => c.id === "settings")!;
-    expect(firstHref(settings)).toBe("/ops/sms");
-    expect(firstHref(OPS_CATEGORIES[4])).toBe("/ops/staff");
+    expect(firstHref(settings)).toBe("/ops/settings/xonalar");
+    expect(firstHref(OPS_CATEGORIES[4])).toBe("/ops/settings/umumiy");
+    // A teacher's starts at Ruxsatlar, the one page of it they may open.
+    expect(firstHref(visibleCategories(OPS_CATEGORIES, TEACHER).find((c) => c.id === "settings")!)).toBe("/ops/access");
     expect(firstHref(OPS_CATEGORIES[1])).toBe("/ops/students");
   });
 });

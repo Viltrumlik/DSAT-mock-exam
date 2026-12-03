@@ -7,6 +7,7 @@ import { LCUP_TAB_IDS, LCUP_TAB_LABEL, TRIALS_TAB_IDS, TRIALS_TAB_LABEL } from "
 import { P, holds, isDeskViewer, type MeLike } from "@/features/ops/permissions";
 import { REPORTS, REPORT_GROUP_LABEL, reportHref, type ReportGroup } from "@/features/reports/registry";
 import { SMS_TAB_IDS, SMS_TAB_LABEL, SMS_TAB_NEEDS } from "@/features/ops/sms/smsTabs";
+import { UMUMIY_TAB_IDS, UMUMIY_TAB_LABEL } from "@/features/ops/settings/umumiy/umumiyTabs";
 
 export type { MeLike };
 
@@ -209,16 +210,51 @@ export const OPS_CATEGORIES: readonly ConsoleCategory[] = [
     icon: "sliders",
     railIcon: Settings,
     letter: "S",
+    // lc-up's Sozlamalar flyout in lc-up's order (part 5, owner 2026-12-03): Umumiy sozlamalar on its own, then Ofis,
+    // O'quv bo'limi and SMS under lc-up's headings; our Ruxsatlar and Filiallar close Ofis, and our system pages keep
+    // their own heading, Tizim. lc-up's places we keep no data for (Chek sozlama, Daraja testi, Imtihon shablonlar,
+    // Chat sozlamalari, Formalar, Hisob-kitoblar, AI integratsiyasi) are not listed.
     groups: [
+      {
+        id: "general",
+        caption: null,
+        items: [
+          // What the centre has set, read only (the server's switches, the branches, the cutover): the owner's.
+          {
+            href: "/ops/settings/umumiy",
+            label: "Umumiy sozlamalar",
+            icon: "sliders",
+            tone: HUE.slate,
+            requires: [P.manageStaff],
+            tabs: tabsOf(UMUMIY_TAB_IDS, UMUMIY_TAB_LABEL),
+          },
+        ],
+      },
       {
         id: "office",
         caption: "Ofis",
         items: [
-          { href: "/ops/staff", label: "Xodimlar", icon: "shield", tone: HUE.slate, requires: [P.manageUsers] },
+          // The roles, how many hold each and what each gives: the owner's, like the staff writes.
+          { href: "/ops/settings/lavozimlar", label: "Lavozimlar", icon: "shield", tone: HUE.slate, requires: [P.manageStaff] },
+          { href: "/ops/staff", label: "Xodimlar", icon: "users", tone: HUE.slate, requires: [P.manageUsers] },
+          { href: "/ops/settings/xonalar", label: "Xonalar", icon: "ms-room", tone: HUE.slate, requires: [P.viewPeople] },
+          { href: "/ops/settings/bayram-kunlari", label: "Bayram kunlari", icon: "cal", tone: HUE.slate, requires: [P.viewPeople] },
+          { href: "/ops/settings/tolov-turlari", label: "To'lov turlari", icon: "wallet", tone: HUE.slate, requires: [P.viewPeople] },
+          { href: "/ops/settings/sabablar", label: "Sabablar", icon: "clipboard", tone: HUE.slate, requires: [P.viewPeople] },
+          { href: "/ops/settings/teglar", label: "Teglar", icon: "tag", tone: HUE.slate, requires: [P.viewPeople] },
+          { href: "/ops/settings/chegirma-turlari", label: "Chegirma turlari", icon: "gift", tone: HUE.slate, requires: [P.viewPeople] },
           { href: "/ops/access", label: "Ruxsatlar", icon: "key", tone: HUE.slate, requires: [P.manageUsers, P.assignAccess] },
           // Regions, branches, and which branch each group meets at. Without it the branch leaderboard has nothing
           // to group by.
           { href: "/ops/branches", label: "Filiallar", icon: "ms-branch", tone: HUE.slate, requires: [P.manageGroups] },
+        ],
+      },
+      {
+        id: "study",
+        caption: "O'quv bo'limi",
+        items: [
+          { href: "/ops/settings/kurslar", label: "Kurslar", icon: "book", tone: HUE.slate, requires: [P.viewPeople] },
+          { href: "/ops/settings/ball-tangalar", label: "Ball va tangalar", icon: "ms-coins", tone: HUE.slate, requires: [P.viewPeople] },
         ],
       },
       {
@@ -234,6 +270,8 @@ export const OPS_CATEGORIES: readonly ConsoleCategory[] = [
             requires: [P.sendSms, P.sendDebtSms],
             tabs: tabsOf(SMS_TAB_IDS, SMS_TAB_LABEL, SMS_TAB_NEEDS),
           },
+          { href: "/ops/settings/sms-shablonlar", label: "SMS shablonlar", icon: "file", tone: HUE.purple, requires: [P.sendSms, P.sendDebtSms] },
+          { href: "/ops/settings/avto-sms", label: "Avto SMS", icon: "send", tone: HUE.purple, requires: [P.sendSms, P.sendDebtSms] },
         ],
       },
       {
