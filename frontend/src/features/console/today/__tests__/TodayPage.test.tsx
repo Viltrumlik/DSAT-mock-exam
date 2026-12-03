@@ -126,7 +126,7 @@ describe("TodayPage", () => {
     expect(list("Talabalar")?.textContent).toContain("47");
     expect(list("Guruhlar")?.textContent).toContain("14");
     expect(list("Guruhlar")?.textContent).toContain("hozir darsda: 0 ta");
-    expect(list("Qarzdorlar")?.getAttribute("href")).toBe("/ops/finance?tab=debtors");
+    expect(list("Qarzdorlar")?.getAttribute("href")).toBe("/ops/finance/qarzdorlar");
     expect(list("Qarzdorlar")?.textContent).toContain("1 ta muzlatilgan · 1 tasi guruhda emas");
     expect(list("Arxiv")?.getAttribute("href")).toBe("/ops/archive");
 

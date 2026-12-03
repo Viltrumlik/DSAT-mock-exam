@@ -392,11 +392,23 @@ def debtors(*, with_parents: bool = False) -> list[dict]:
         .values_list("lcup_student_id")
         .annotate(last=Max("paid_on"))
     )
+    from billing.models import Account
+
+    # The note (lc-up's "Izoh") is kept on the ledger's account, so it stays when the ledger becomes the master. One
+    # query: each student's account and its note.
+    accounts, notes = {}, {}
+    for student_id, account_id, note in Account.objects.filter(
+        lcup_student_id__in=[l.lcup_student_id for l in links]
+    ).values_list("lcup_student_id", "pk", "debtor_note__note"):
+        accounts[student_id], notes[account_id] = account_id, note or ""
     rows = []
     for link in links:
         mine = groups.get(link.pk, [])
         user = link.user
+        account_id = accounts.get(link.lcup_student_id)
         rows.append({
+            "account_id": account_id,
+            "note": notes.get(account_id, ""),
             "link_id": link.pk,
             "lcup_student_id": link.lcup_student_id,
             "name": link.name,
@@ -428,6 +440,11 @@ def payments_in(month: str) -> list[dict]:
         row = _payment_row(p)
         row["student"] = p.student.name if p.student_id else ""
         row["user_id"] = p.student.user_id if p.student_id else None
+        # lc-up's To'lovlar shows the group's teachers and the payment's note (Moliya page, part 3); lc-up's API
+        # does not say who entered a payment.
+        row["teachers"] = _teacher_names(p.group) if p.group_id else []
+        row["note"] = p.note
+        row["created_by"] = ""
         rows.append(row)
     return rows
 

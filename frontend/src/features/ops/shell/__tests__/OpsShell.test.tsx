@@ -140,14 +140,13 @@ describe("lc-up's rail", () => {
     for (const [id, href] of [
       ["dashboard", "/ops"],
       ["groups", "/ops/classrooms"],
-      ["finance", "/ops/finance"],
       ["market", "/ops/shop"],
     ]) {
       expect(place(id)!.tagName).toBe("A");
       expect(place(id)!.getAttribute("href")).toBe(href);
     }
-    // Arxiv opens a flyout of its kinds, as lc-up's does.
-    for (const id of ["students", "settings", "archive", "learning"]) {
+    // Arxiv opens a flyout of its kinds, as lc-up's does; Moliya of its seven pages (part 3).
+    for (const id of ["students", "finance", "settings", "archive", "learning"]) {
       expect(place(id)!.tagName).toBe("BUTTON");
       expect(place(id)!.getAttribute("aria-haspopup")).toBe("menu");
       expect(place(id)!.getAttribute("aria-expanded")).toBe("false");
@@ -155,6 +154,23 @@ describe("lc-up's rail", () => {
     }
     // Each place draws its lucide icon over its label.
     expect(place("finance")!.querySelector("svg.lucide-wallet")?.getAttribute("stroke-width")).toBe("1.7");
+  });
+
+  it("opens Moliya's flyout of lc-up's seven pages, in lc-up's order, and marks the open one", () => {
+    render("/ops/finance/ish-haqi", ADMIN);
+    expect(place("finance")!.getAttribute("aria-current")).toBe("true");
+    click(place("finance"));
+    expect(flyout()!.getAttribute("aria-label")).toBe("Moliya");
+    expect(flyoutLinks()).toEqual([
+      ["Kassa", "/ops/finance/kassa"],
+      ["To'lovlar", "/ops/finance/tolovlar"],
+      ["Qo'shimcha daromadlar", "/ops/finance/daromadlar"],
+      ["Xarajatlar", "/ops/finance/xarajatlar"],
+      ["Ish haqi", "/ops/finance/ish-haqi"],
+      ["Qarzdorlar", "/ops/finance/qarzdorlar"],
+      ["Bonus va jarima", "/ops/finance/bonus-jarima"],
+    ]);
+    expect(flyout()!.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/finance/ish-haqi");
   });
 
   it("opens Arxiv's flyout of its kinds — the archive's tabs — and marks the open one", () => {
@@ -401,14 +417,14 @@ describe("lc-up's top bar", () => {
 });
 
 describe("the breadcrumb under the bar", () => {
-  it("shows the way back only when there is one: Guruhlar › Dars jadvali, Moliya › Qarzdorlar", () => {
+  it("shows the way back only when there is one: Guruhlar › Dars jadvali, SMS › Umumiy", () => {
     render("/ops/students", SUPER_ADMIN);
     expect(pageCrumbs()).toBeNull();
     go("/ops/timetable", SUPER_ADMIN);
     expect(pageCrumbs()).toBe("GuruhlarDars jadvali");
     expect(container.querySelector('nav[aria-label="Joylashuv"] a')?.getAttribute("href")).toBe("/ops/classrooms");
-    go("/ops/finance", SUPER_ADMIN);
-    expect(pageCrumbs()).toBe("MoliyaQarzdorlar");
+    go("/ops/sms", SUPER_ADMIN);
+    expect(pageCrumbs()).toBe("SMSUmumiy");
   });
 
   it("keeps Admin › <page> for a page the map does not list, in Uzbek", () => {
@@ -428,7 +444,7 @@ describe("keys", () => {
     expect(push).toHaveBeenLastCalledWith("/ops/classrooms");
     key("g");
     key("m");
-    expect(push).toHaveBeenLastCalledWith("/ops/finance");
+    expect(push).toHaveBeenLastCalledWith("/ops/finance/kassa");
   });
 
   it("never jumps to a place the person cannot open", () => {
@@ -453,7 +469,7 @@ describe("the phone", () => {
     render("/ops/students", SUPER_ADMIN);
     expect([...tabbar().querySelectorAll("a, button")].map((t) => t.textContent)).toEqual(["Dashboard", "Talabalar", "Guruhlar", "Moliya", "Yana"]);
     expect(tabbar().querySelector('[aria-current="page"]')?.textContent).toBe("Talabalar");
-    expect(tabbar().querySelector('a[href="/ops/finance"] svg.lucide-wallet')).not.toBeNull();
+    expect(tabbar().querySelector('a[href="/ops/finance/kassa"] svg.lucide-wallet')).not.toBeNull();
     expect(tabbar().getAttribute("aria-label")).toBe("Admin bo'limlari");
   });
 
@@ -462,7 +478,9 @@ describe("the phone", () => {
     expect(button("Yana", tabbar())!.getAttribute("aria-current")).toBe("true");
     click(button("Yana", tabbar()));
     const more = container.querySelector('[role="dialog"][aria-label="Boshqa bo\'limlar"]') as HTMLElement;
-    expect([...more.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Talabalar", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
+    // Moliya's tab opens Kassa; its other six pages wait here.
+    expect([...more.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Talabalar", "Moliya", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
+    expect(more.querySelector('a[href="/ops/finance/qarzdorlar"]')).not.toBeNull();
     expect([...more.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Ofis", "SMS", "Tizim"]);
     expect(more.querySelector('a[href="/ops/archive"]')).not.toBeNull();
     expect(more.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/sms");

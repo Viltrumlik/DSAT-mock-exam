@@ -157,6 +157,7 @@ function route(person: PersonCore, overrides: Record<string, () => Promise<unkno
     if (overrides[url]) return overrides[url]();
     if (url === CORE_URL) return Promise.resolve({ data: person });
     if (url === "/billing/accounts/5/") return Promise.resolve({ data: ACCOUNT });
+    if (url === "/billing/discounts/") return Promise.resolve({ data: { rows: [] } });
     const part = /^\/users\/admin\/people\/7\/(\w+)\/$/.exec(url)?.[1];
     if (part && part in PARTS) return Promise.resolve({ data: PARTS[part] });
     return Promise.reject(new Error(`unexpected GET ${url}`));
@@ -809,7 +810,8 @@ describe("Discounts", () => {
   it("shows the ledger's personal prices and who set them", async () => {
     route(core({ ledger: { account_id: 5, payments_open: false } }));
     await renderPage("tab=discounts");
-    const discounts = box("Chegirma", host)!;
+    // Under the dated discounts (moliya part 3), the personal prices the tab showed before.
+    const discounts = box("Shaxsiy narx", box("Chegirma", host)!)!;
     const rows = [...discounts.querySelectorAll("tbody tr")].map((tr) => tr.textContent);
     expect(rows[0]).toContain("Guruh narxi");
     expect(rows[1]).toContain("300,000 so'm");

@@ -52,19 +52,16 @@ const TODAY: readonly Rules[] = [
   { href: "/ops/students", requires: ["view_people"] },
   { href: "/ops/classrooms", requires: ["view_people"] },
   { href: "/ops/timetable", requires: ["view_people"], hidden: true },
-  {
-    href: "/ops/finance",
-    requires: ["view_money", "view_reports"],
-    countKey: "debtors",
-    tabs: [
-      { id: "debtors", requires: MONEY },
-      { id: "payments", requires: MONEY },
-      { id: "expenses", requires: MONEY },
-      { id: "reports", requires: ["view_reports"] },
-      { id: "ledger", requires: MONEY },
-      { id: "overview", requires: ["view_reports"] },
-    ],
-  },
+  // Moliya as lc-up's seven pages (part 3, moliya/PLAN.md, 2026-12-02) in place of the one tabbed `/ops/finance`: each
+  // keeps what the old tab it replaces needed (Kassa the ledger's; Ish haqi, Bonus va jarima and the extra income the
+  // expenses'), and the debtors' count moves to Qarzdorlar.
+  { href: "/ops/finance/kassa", requires: ["view_money", "view_reports"] },
+  { href: "/ops/finance/tolovlar", requires: MONEY },
+  { href: "/ops/finance/daromadlar", requires: MONEY },
+  { href: "/ops/finance/xarajatlar", requires: MONEY },
+  { href: "/ops/finance/ish-haqi", requires: MONEY },
+  { href: "/ops/finance/qarzdorlar", requires: MONEY, countKey: "debtors" },
+  { href: "/ops/finance/bonus-jarima", requires: MONEY },
   // Its tabs (lc-up's Arxiv kinds) are the one addition since 9f490cc9: the rail's Arxiv flyout lists them (2026-12-02).
   { href: "/ops/archive", requires: ["view_people"], tabs: [{ id: "students" }, { id: "groups" }] },
   { href: "/ops/journals", notForDesk: true },
@@ -165,7 +162,8 @@ describe("OPS_CATEGORIES", () => {
     // Dars jadvali is routed under Guruhlar but not listed: reached from Guruhlar and the top bar.
     expect(map(groups)).toEqual([[null, ["Guruhlar", "Dars jadvali"]]]);
     expect(groups.groups[0].items.filter((i) => i.hidden).map((i) => i.href)).toEqual(["/ops/timetable"]);
-    expect(map(finance)).toEqual([[null, ["Moliya"]]]);
+    // lc-up's Moliya pages, in lc-up's order: the rail opens them as a flyout.
+    expect(map(finance)).toEqual([[null, ["Kassa", "To'lovlar", "Qo'shimcha daromadlar", "Xarajatlar", "Ish haqi", "Qarzdorlar", "Bonus va jarima"]]]);
     // lc-up's nested headings: Sozlamalar › Ofis › Xodimlar.
     expect(map(settings)).toEqual([
       ["Ofis", ["Xodimlar", "Ruxsatlar", "Filiallar"]],
@@ -199,7 +197,7 @@ describe("OPS_CATEGORIES", () => {
   });
 
   it("marks the four daily places and Arxiv as main (the phone's tabs), and Dashboard as the one home", () => {
-    expect(listed(OPS_NAV_GROUPS).filter((p) => p.main).map((p) => p.href)).toEqual(["/ops", "/ops/students", "/ops/classrooms", "/ops/finance", "/ops/archive"]);
+    expect(listed(OPS_NAV_GROUPS).filter((p) => p.main).map((p) => p.href)).toEqual(["/ops", "/ops/students", "/ops/classrooms", "/ops/finance/kassa", "/ops/archive"]);
     expect(OPS_CATEGORIES.filter((c) => c.home).map((c) => c.id)).toEqual(["dashboard"]);
   });
 
@@ -211,8 +209,6 @@ describe("OPS_CATEGORIES", () => {
   });
 
   it("carries the tab pages' own tabs, in Uzbek", () => {
-    // lc-up's Moliya opens on Qarzdorlar.
-    expect(tabsFor(SUPER_ADMIN, "/ops/finance")).toEqual(["Qarzdorlar", "To'lovlar", "Xarajatlar", "Hisobotlar", "Kassa", "Umumiy"]);
     expect(tabsFor(SUPER_ADMIN, "/ops/sms")).toEqual(["Umumiy", "Jurnal", "Kampaniyalar", "Qarz eslatmalari", "Balans", "Shablonlar"]);
     expect(tabsFor(SUPER_ADMIN, "/ops/lcup")).toEqual(["Holat", "Guruhlar", "Talabalar", "O'qituvchilar", "Akkauntlar", "Davomat", "Arxiv"]);
     expect(tabsFor(SUPER_ADMIN, "/ops/trials")).toEqual(["Demo talabalar", "Ro'yxatda yo'q"]);
@@ -240,7 +236,7 @@ describe("visibleNav / visibleCategories", () => {
 
   it("shows a page only to someone holding a permission its API checks", () => {
     const seen = hrefs(visibleNav(OPS_NAV_GROUPS, TEACHER));
-    for (const href of ["/ops/classrooms", "/ops/timetable", "/ops/archive", "/ops/trials", "/ops/finance", "/ops/sms", "/ops/lcup", "/ops/shop", "/ops/events", "/ops/telegram-posts", "/ops/stories"]) {
+    for (const href of ["/ops/classrooms", "/ops/timetable", "/ops/archive", "/ops/trials", "/ops/finance/kassa", "/ops/finance/qarzdorlar", "/ops/sms", "/ops/lcup", "/ops/shop", "/ops/events", "/ops/telegram-posts", "/ops/stories"]) {
       expect(seen).not.toContain(href);
     }
   });
@@ -252,7 +248,7 @@ describe("visibleNav / visibleCategories", () => {
     expect(map(categories.find((c) => c.id === "learning")!)).toEqual([[null, ["Jurnallar", "Midterm natijalari", "Mock imtihonlar", "Imtihon sanalari"]]]);
   });
 
-  it("shows an administrator the desk's pages, the same 17 as before", () => {
+  it("shows an administrator the desk's pages: the 17 of before, Moliya as its seven pages", () => {
     const categories = visibleCategories(OPS_CATEGORIES, ADMIN);
     expect(ids(categories)).toEqual(["dashboard", "students", "groups", "finance", "settings", "archive", "market", "learning"]);
     expect(categories.flatMap((c) => hrefs(c.groups)).sort()).toEqual(
@@ -261,7 +257,13 @@ describe("visibleNav / visibleCategories", () => {
         "/ops/students",
         "/ops/classrooms",
         "/ops/timetable",
-        "/ops/finance",
+        "/ops/finance/kassa",
+        "/ops/finance/tolovlar",
+        "/ops/finance/daromadlar",
+        "/ops/finance/xarajatlar",
+        "/ops/finance/ish-haqi",
+        "/ops/finance/qarzdorlar",
+        "/ops/finance/bonus-jarima",
         "/ops/archive",
         "/ops/branches",
         "/ops/trials",
@@ -290,7 +292,22 @@ describe("visibleNav / visibleCategories", () => {
   it("shows an accountant the money, and none of the desk's other places", () => {
     const seen = hrefs(visibleNav(OPS_NAV_GROUPS, ACCOUNTANT));
     // The people pages are view_people's (PR 5): the accountant reads students to take their money.
-    expect(seen).toEqual(["/ops", "/ops/students", "/ops/public", "/ops/classrooms", "/ops/timetable", "/ops/finance", "/ops/sms", "/ops/archive"]);
+    expect(seen).toEqual([
+      "/ops",
+      "/ops/students",
+      "/ops/public",
+      "/ops/classrooms",
+      "/ops/timetable",
+      "/ops/finance/kassa",
+      "/ops/finance/tolovlar",
+      "/ops/finance/daromadlar",
+      "/ops/finance/xarajatlar",
+      "/ops/finance/ish-haqi",
+      "/ops/finance/qarzdorlar",
+      "/ops/finance/bonus-jarima",
+      "/ops/sms",
+      "/ops/archive",
+    ]);
     for (const href of ["/ops/branches", "/ops/support", "/ops/staff", "/ops/trials", "/ops/lcup", "/ops/shop", "/ops/events", "/ops/journals", "/ops/stories"]) {
       expect(seen).not.toContain(href);
     }
@@ -301,7 +318,7 @@ describe("visibleNav / visibleCategories", () => {
     const noShop = { ...ADMIN, permissions: ADMIN.permissions.filter((p) => p !== "events_shop") };
     const seen = hrefs(visibleNav(OPS_NAV_GROUPS, noShop));
     for (const href of ["/ops/shop", "/ops/events", "/ops/telegram-posts"]) expect(seen).not.toContain(href);
-    expect(seen).toContain("/ops/finance");
+    expect(seen).toContain("/ops/finance/kassa");
     // …and with them, the whole of Market and Ta'lim.
     expect(ids(visibleCategories(OPS_CATEGORIES, noShop))).not.toContain("market");
     expect(ids(visibleCategories(OPS_CATEGORIES, noShop))).not.toContain("learning");
@@ -310,10 +327,16 @@ describe("visibleNav / visibleCategories", () => {
   it("cuts a page's tab tree to the tabs its own bar shows the person", () => {
     // Debt SMS only: the journal and the debt warnings, not campaigns or templates.
     expect(tabsFor(ACCOUNTANT, "/ops/sms")).toEqual(["Umumiy", "Jurnal", "Qarz eslatmalari"]);
-    // The month's totals only: Moliya keeps just its reports.
+  });
+
+  it("keeps the totals-only viewer on Kassa (its Umumiy and Hisobotlar tabs); the money pages stay view_money's", () => {
     const reportsOnly = { role: "admin", permissions: ["view_reports"] };
-    expect(tabsFor(reportsOnly, "/ops/finance")).toEqual(["Hisobotlar", "Umumiy"]);
-    expect(tabsFor(ADMIN, "/ops/finance")).toEqual(["Qarzdorlar", "To'lovlar", "Xarajatlar", "Hisobotlar", "Kassa", "Umumiy"]);
+    const finance = visibleCategories(OPS_CATEGORIES, reportsOnly).find((c) => c.id === "finance")!;
+    expect(finance.groups.flatMap((g) => g.items).map((i) => i.href)).toEqual(["/ops/finance/kassa"]);
+    expect(opsPathAllowed("/ops/finance", reportsOnly)).toBe(true);
+    expect(opsPathAllowed("/ops/finance/kassa", reportsOnly)).toBe(true);
+    expect(opsPathAllowed("/ops/finance/tolovlar", reportsOnly)).toBe(false);
+    expect(firstHref(visibleCategories(OPS_CATEGORIES, ACCOUNTANT).find((c) => c.id === "finance")!)).toBe("/ops/finance/kassa");
   });
 
   it("shows nothing super-admin-only before `me` has loaded", () => {
@@ -333,7 +356,7 @@ describe("visibleNav / visibleCategories", () => {
 
 describe("opsPathAllowed", () => {
   it("opens to an administrator the school's pages, nested pages included", () => {
-    for (const path of ["/ops", "/ops/classrooms/12", "/ops/students/42", "/ops/users", "/ops/users/5/edit", "/ops/sms/campaigns/7", "/ops/finance", "/ops/trials", "/ops/telegram-posts", "/ops/archive", "/ops/timetable"]) {
+    for (const path of ["/ops", "/ops/classrooms/12", "/ops/students/42", "/ops/users", "/ops/users/5/edit", "/ops/sms/campaigns/7", "/ops/finance", "/ops/finance/ish-haqi", "/ops/finance/qarzdorlar", "/ops/trials", "/ops/telegram-posts", "/ops/archive", "/ops/timetable"]) {
       expect(opsPathAllowed(path, ADMIN)).toBe(true);
     }
   });
@@ -357,7 +380,7 @@ describe("opsPathAllowed", () => {
   });
 
   it("closes to a teacher the pages the server refuses them, and leaves theirs open", () => {
-    for (const path of ["/ops/finance", "/ops/sms", "/ops/lcup", "/ops/classrooms/3", "/ops/events", "/ops/students", "/ops/users", "/ops/archive", "/ops/timetable"]) {
+    for (const path of ["/ops/finance", "/ops/finance/kassa", "/ops/finance/bonus-jarima", "/ops/sms", "/ops/lcup", "/ops/classrooms/3", "/ops/events", "/ops/students", "/ops/users", "/ops/archive", "/ops/timetable"]) {
       expect(opsPathAllowed(path, TEACHER)).toBe(false);
     }
     for (const path of ["/ops", "/ops/access", "/ops/journals", "/ops/assignments"]) {
@@ -368,7 +391,8 @@ describe("opsPathAllowed", () => {
 
 describe("categoryOf", () => {
   it("finds a page's place, a record inside it, and a link with a query", () => {
-    expect(categoryOf("/ops/finance", OPS_CATEGORIES)?.category.id).toBe("finance");
+    expect(categoryOf("/ops/finance/ish-haqi", OPS_CATEGORIES)?.category.id).toBe("finance");
+    expect(categoryOf("/ops/finance/qarzdorlar?page=2", OPS_CATEGORIES)?.item.label).toBe("Qarzdorlar");
     expect(categoryOf("/ops/classrooms/12", OPS_CATEGORIES)?.item.label).toBe("Guruhlar");
     expect(categoryOf("/ops/classrooms?status=active", OPS_CATEGORIES)?.category.id).toBe("groups");
     expect(categoryOf("/ops/timetable", OPS_CATEGORIES)?.item.label).toBe("Dars jadvali");
@@ -378,6 +402,8 @@ describe("categoryOf", () => {
 
   it("has nothing for a page the map does not list", () => {
     expect(categoryOf("/ops/users", OPS_CATEGORIES)).toBeNull();
+    // The old one-page Moliya only redirects now.
+    expect(categoryOf("/ops/finance", OPS_CATEGORIES)).toBeNull();
     expect(categoryOf("/ops/shopping", OPS_CATEGORIES)).toBeNull();
   });
 });
@@ -387,14 +413,17 @@ describe("crumbsFor", () => {
   const words = (c: { label: string }[]) => c.map((x) => x.label);
 
   it("is page › the open tab", () => {
-    const crumbs = crumbsFor("/ops/finance", { ...opts, tab: "debtors" });
-    expect(words(crumbs)).toEqual(["Moliya", "Qarzdorlar"]);
-    expect(crumbs.map((c) => c.href)).toEqual(["/ops/finance", undefined]);
+    const crumbs = crumbsFor("/ops/sms", { ...opts, tab: "journal" });
+    expect(words(crumbs)).toEqual(["SMS", "Jurnal"]);
+    expect(crumbs.map((c) => c.href)).toEqual(["/ops/sms", undefined]);
   });
 
   it("names the first tab when none is chosen, and prefers the page's own published tabs", () => {
     expect(words(crumbsFor("/ops/sms", opts))).toEqual(["SMS", "Umumiy"]);
-    expect(words(crumbsFor("/ops/finance", { ...opts, tabs: [{ id: "x", label: "Published" }], tab: "x" }))).toEqual(["Moliya", "Published"]);
+    expect(words(crumbsFor("/ops/finance/kassa", { ...opts, tabs: [{ id: "x", label: "Published" }], tab: "x" }))).toEqual(["Kassa", "Published"]);
+    // A first tab named like its page is not said twice: "Kassa", never "Kassa › Kassa".
+    expect(words(crumbsFor("/ops/finance/kassa", { ...opts, tabs: [{ id: "kassa", label: "Kassa" }, { id: "u", label: "Umumiy" }], tab: "kassa" }))).toEqual(["Kassa"]);
+    expect(words(crumbsFor("/ops/finance/kassa", { ...opts, tabs: [{ id: "kassa", label: "Kassa" }, { id: "u", label: "Umumiy" }], tab: "u" }))).toEqual(["Kassa", "Umumiy"]);
   });
 
   it("is just the page for a page without tabs", () => {
@@ -430,6 +459,9 @@ describe("sectionLabel", () => {
     expect(sectionLabel("/ops")).toBe("Bugun");
     expect(sectionLabel("/ops/students")).toBe("Talabalar");
     expect(sectionLabel("/ops/public")).toBe("Ommaviy foydalanuvchilar");
+    expect(sectionLabel("/ops/finance/ish-haqi")).toBe("Ish haqi");
+    expect(sectionLabel("/ops/finance/bonus-jarima")).toBe("Bonus va jarima");
+    // The old address, which only redirects.
     expect(sectionLabel("/ops/finance")).toBe("Moliya");
     expect(sectionLabel("/ops/sms")).toBe("SMS");
     expect(sectionLabel("/ops/sms/campaigns/7")).toBe("SMS");

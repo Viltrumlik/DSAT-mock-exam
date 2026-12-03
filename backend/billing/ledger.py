@@ -21,7 +21,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import F as models_F, Q, Sum
 from django.utils import timezone
 
-from . import conf
+from . import conf, discounts
 from .lessons import add_one_month, lesson_days, month_amount, seat_lesson_price
 from .models import (
     Account,
@@ -232,12 +232,17 @@ def void_entered(entry, reason: str, *, by) -> None:
     void(row, reason, by=by)
 
 
-def _give_back(span, month: str, charged: int, whole: int) -> None:
+def _give_back(span, month: str, charged: int, whole: int, *, ours: bool = True) -> None:
     """The lessons of the span's last month after its end. A whole-month charge is its own price, so a
-    price changed since does not move what comes back."""
+    price changed since does not move what comes back; a discount on it is given back in proportion. A month that
+    began part-way keeps its lessons less the month's discounts (``ours``: the ledger wrote the month's charge)."""
     seat = span.seat
-    price = charged if whole == seat.charge_price else seat.charge_price
-    kept = month_amount(price, seat.days, month, start=span.start, end=span.end)
+    if whole == seat.charge_price:
+        kept = month_amount(charged, seat.days, month, start=span.start, end=span.end)
+    else:
+        kept = month_amount(seat.charge_price, seat.days, month, start=span.start, end=span.end)
+        if ours:
+            kept = discounts.month_due(seat, month, kept)
     if charged > kept:
         post(seat.account, EntryKind.CREDIT, charged - kept, span.end, f"end:{span.pk}:{month}", span=span, month=month)
 
@@ -256,17 +261,19 @@ def bill_span(span, today: date, *, prices: dict[str, int] | None = None) -> Non
     last = min(end_month, month_of(today)) if end_month else month_of(today)
     for month in _months(first, last):
         whole = month_amount(seat.charge_price, seat.days, month, start=span.start)
-        if span.opening_month and month <= span.opening_month:
+        ours = not (span.opening_month and month <= span.opening_month)
+        if not ours:
             charged = whole  # lc-up charged it; the opening balance carries it
         else:
             key = f"charge:{span.pk}:{month}"
-            if whole:
+            due = discounts.month_due(seat, month, whole)
+            if due:
                 day = max(span.start, _first_day(month))
-                post(seat.account, EntryKind.CHARGE, -whole, day, key, span=span, month=month)
+                post(seat.account, EntryKind.CHARGE, -due, day, key, span=span, month=month)
             row = Entry.objects.filter(key=key, voided_at__isnull=True).first()
             charged = -row.amount if row else 0
         if month == end_month:
-            _give_back(span, month, charged, whole)
+            _give_back(span, month, charged, whole, ours=ours)
 
 
 def _first_paid_span(account):

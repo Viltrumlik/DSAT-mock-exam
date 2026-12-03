@@ -11,6 +11,8 @@ import {
   ConfirmDialog,
   EmptyRow,
   EmptyState,
+  Field,
+  TextArea,
   Menu,
   Pagination,
   StatTile,
@@ -25,7 +27,8 @@ import { NEW_CAMPAIGN_PATH } from "@/features/ops/sms/smsTabs";
 import { P } from "@/features/ops/permissions";
 import { useCan } from "@/features/ops/useCan";
 import type { Debtor, DebtorGroup } from "./financeApi";
-import { useDebtors, useSetExempt } from "./financeHooks";
+import { useDebtors, useSetDebtorNote, useSetExempt } from "./financeHooks";
+import { FormDialog } from "./salaries/moliyaKit";
 import { BOX, CONTROL, GroupTag, LIST_TABLE, LoadError, Loading, SOM, TD, TD_R, TH, TH_R, TR, day, som } from "./FinancePanels";
 
 /**
@@ -33,8 +36,8 @@ import { BOX, CONTROL, GroupTag, LIST_TABLE, LoadError, Loading, SOM, TD, TD_R, 
  * student who owes, one row per STUDENT (never per family), the biggest debt first — students in no group too.
  *
  * What the board draws and we keep: who, their phone and a parent's (the parent's only for `view_people`), the
- * group as a course tag, the balance as a signed number, the last payment, the freeze. What the board draws and we
- * do not keep — a call's outcome, a promised date, a note, tags, a lesson day, a payment day, a room, the day a debt
+ * group as a course tag, the balance as a signed number, lc-up's IZOH (a note on the ledger account, part 3), the last
+ * payment, the freeze. What the board draws and we do not keep — a call's outcome, a promised date, tags, a lesson day, a payment day, a room, the day a debt
  * began — is left out rather than made up. The list arrives whole, so it is filtered and paged in the browser.
  */
 
@@ -187,6 +190,61 @@ function rowMenu(d: Debtor, can: (...codes: string[]) => boolean, onExempt: () =
   return items;
 }
 
+const NOTE_MAX = 500;
+
+/**
+ * lc-up's IZOH: the note as written; a click opens it to edit (`manage_expenses`, and only for a student with a ledger
+ * account — the note lives there). Without either, the note is just shown.
+ */
+function NoteCell({ d, canEdit, onEdit }: { d: Debtor; canEdit: boolean; onEdit: () => void }) {
+  const note = (d.note ?? "").trim();
+  if (!canEdit || d.account_id == null) {
+    return note ? (
+      <span title={note} className="line-clamp-2 min-w-[8rem] max-w-[16rem] whitespace-normal">
+        {note}
+      </span>
+    ) : (
+      <span className="text-ms-fg-3">—</span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-label={note ? `Izohni tahrirlash: ${d.name}` : `Izoh yozish: ${d.name}`}
+      title={note || undefined}
+      className="line-clamp-2 min-w-[8rem] max-w-[16rem] whitespace-normal rounded-[4px] text-left hover:text-ms-primary-text focus-visible:outline-2 focus-visible:outline-ms-ring"
+    >
+      {note || <span className="text-ms-fg-3">Izoh yozish…</span>}
+    </button>
+  );
+}
+
+function NoteDialog({ d, onClose }: { d: Debtor; onClose: () => void }) {
+  const save = useSetDebtorNote();
+  const [note, setNote] = useState(d.note ?? "");
+  const changed = note.trim() !== (d.note ?? "").trim();
+  return (
+    <FormDialog
+      open
+      title={`Izoh: ${d.name}`}
+      onClose={onClose}
+      width={460}
+      canSubmit={changed}
+      busy={save.isPending}
+      error={save.error}
+      submitLabel="Saqlash"
+      onSubmit={() => {
+        if (d.account_id != null) save.mutate({ accountId: d.account_id, note: note.trim() }, { onSuccess: onClose });
+      }}
+    >
+      <Field label="Izoh" help="Bo'sh qoldirilsa izoh o'chadi." counter={`${note.length} / ${NOTE_MAX}`}>
+        <TextArea data-autofocus rows={3} maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+    </FormDialog>
+  );
+}
+
 /** The call button; `compact` (the table's row) is the phone icon alone, its words on hover and for a screen reader. */
 function CallLink({ d, wide = false, compact = false }: { d: Debtor; wide?: boolean; compact?: boolean }) {
   const number = callNumber(d);
@@ -212,6 +270,8 @@ export function DebtorsPanel() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(150);
   const [exempting, setExempting] = useState<Debtor | null>(null);
+  const [noting, setNoting] = useState<Debtor | null>(null);
+  const canNote = can(P.manageExpenses);
 
   const all = useMemo(() => [...(q.data ?? [])].sort((a, b) => b.debt - a.debt), [q.data]);
   const groups = useMemo(() => uniqueSorted(all.flatMap((d) => d.groups)), [all]);
@@ -370,7 +430,7 @@ export function DebtorsPanel() {
           <div className={cn(BOX, "hidden md:block")}>
             <div className="overflow-x-auto">
               {/* lc-up's strips; fits 1440 px (owner 2026-12-02): the teachers and the status wrap, the call is an icon. */}
-              <table className={cn(LIST_TABLE, "min-w-[900px]")}>
+              <table className={cn(LIST_TABLE, "min-w-[1000px]")}>
                 <caption className="sr-only">Qarzdor talabalar, eng katta qarz birinchi</caption>
                 <thead>
                   <tr>
@@ -380,6 +440,7 @@ export function DebtorsPanel() {
                     <th scope="col" className={TH}>Guruh</th>
                     <th scope="col" className={TH}>O&apos;qituvchi</th>
                     <th scope="col" className={TH_R}>Balans</th>
+                    <th scope="col" className={TH}>Izoh</th>
                     <th scope="col" className={TH}>Oxirgi to&apos;lov</th>
                     <th scope="col" className={TH}>Holat</th>
                     <th scope="col" className={cn(TH, "w-0")}>
@@ -390,7 +451,7 @@ export function DebtorsPanel() {
                 <tbody>
                   {rows.length === 0 ? (
                     <EmptyRow
-                      colSpan={9}
+                      colSpan={10}
                       detail="Ko'proq talabani ko'rish uchun filtrni tozalang."
                       action={
                         <button type="button" onClick={() => set(NO_FILTERS)} className={buttonClass({ variant: "secondary", size: "sm" })}>
@@ -431,6 +492,9 @@ export function DebtorsPanel() {
                         <td className={cn(TD_R, "font-semibold text-ms-critical-fg")} data-verdict="critical">
                           {som(-d.debt)}
                         </td>
+                        <td className={cn(TD, "text-ms-fg-2")}>
+                          <NoteCell d={d} canEdit={canNote} onEdit={() => setNoting(d)} />
+                        </td>
                         <td className={cn(TD, "tabular-nums")}>{day(d.last_payment_on)}</td>
                         <td className={cn(TD, "whitespace-normal")}>
                           <StatusBadges d={d} />
@@ -454,7 +518,7 @@ export function DebtorsPanel() {
               pageSize={pageSize}
               pageSizes={PAGE_SIZES}
               noun={{ singular: "talaba · eng katta qarz birinchi", plural: "talabalar · eng katta qarz birinchi" }}
-              hrefFor={(p) => `?tab=debtors&page=${p}`}
+              hrefFor={(p) => `?page=${p}`}
               onPage={setPage}
               onPageSize={(size) => {
                 setPageSize(size);
@@ -491,6 +555,8 @@ export function DebtorsPanel() {
           </button>
         </div>
       ) : null}
+
+      {noting ? <NoteDialog d={noting} onClose={() => setNoting(null)} /> : null}
 
       <ConfirmDialog
         open={exempting !== null}
@@ -539,6 +605,7 @@ function DebtorCard({ d, menu, busy }: { d: Debtor; menu: MenuItem[]; busy: bool
           <span className="block truncate text-[13px] text-ms-fg-3">
             {group.length ? group.map((g) => g.name).join(", ") : "Guruhsiz"}
           </span>
+          {d.note ? <span className="mt-0.5 block line-clamp-2 text-[13px] text-ms-fg-2">{d.note}</span> : null}
         </div>
         <div className="shrink-0 text-right">
           <span className="block text-[16px] font-bold tabular-nums text-ms-critical-fg">{signedAmount(-d.debt)}</span>

@@ -52,7 +52,7 @@ class Fixture(TestCase):
             lcup_payment_id=1, lcup_student_id=1, name="Old", kind=EntryKind.PAYMENT, amount=400_000, day=date(2026, 11, 2),
             method="Naqd pul",
         )
-        rent = ExpenseCategory.objects.create(name="Rent")
+        rent = ExpenseCategory.objects.get_or_create(name="Rent")[0]  # migration 0007 seeds it when migrations run
         for amount, voided_at in ((4_000_000, None), (1_000, timezone.now())):
             Expense.objects.create(
                 day=date(2026, 12, 5), amount=amount, category=rent, method="Bank hisobi", reason="rent", request_id=uuid.uuid4(),

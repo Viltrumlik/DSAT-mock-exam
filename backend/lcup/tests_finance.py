@@ -537,7 +537,7 @@ class AdminFinanceViewTests(FinanceFixture):
             self.learner(200 + n, f"owes{n}", balance=-1000 * (n + 1))
         api = self.api()
         api.get("/api/lcup/finance/debtors/", HTTP_HOST="admin.mastersat.uz")  # warm the permission caches
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):  # the sixth: every row's ledger account and note (Moliya, part 3), in one
             rows = api.get("/api/lcup/finance/debtors/", HTTP_HOST="admin.mastersat.uz").json()
         self.assertEqual(len(rows), 6)
         self.assertEqual(rows[0]["debt"], 150000)  # the biggest debt first

@@ -89,6 +89,16 @@ export interface Debtor {
   last_payment_on: string | null;
   frozen: boolean;
   exempt: boolean;
+  /** The ledger account the note belongs to (`accounts/<id>/note/`); null for an lc-up student with no ledger account. */
+  account_id?: number | null;
+  /** lc-up's IZOH beside a debtor: who promised what. "" when none. */
+  note?: string;
+}
+
+export interface DebtorNote {
+  account_id: number;
+  note: string;
+  updated_at: string;
 }
 
 export interface MonthPayment extends FinancePayment {
@@ -103,8 +113,13 @@ export const financeApi = {
   async summary(month?: string): Promise<FinanceSummary> {
     return (await api.get<FinanceSummary>("/lcup/finance/summary/", { params: month ? { month } : {} })).data;
   },
+  /** Passed through as the server sends it — no field whitelist, so `account_id` and `note` (part 3) arrive too. */
   async debtors(): Promise<Debtor[]> {
     return (await api.get<Debtor[]>("/lcup/finance/debtors/")).data;
+  },
+  /** A debtor's IZOH: up to 500 characters, "" clears it. `manage_expenses`; open before the cutover too. */
+  async setNote(accountId: number, note: string): Promise<DebtorNote> {
+    return (await api.post<DebtorNote>(`/billing/accounts/${accountId}/note/`, { note })).data;
   },
   async payments(month?: string): Promise<MonthPayment[]> {
     return (await api.get<MonthPayment[]>("/lcup/finance/payments/", { params: month ? { month } : {} })).data;

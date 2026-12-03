@@ -58,6 +58,9 @@ class LedgerIsTheMasterTests(TestCase):
 
     def test_the_months_payments_and_summary(self):
         self.assertEqual([r["amount"] for r in finance.payments_in("2026-12")], [300_000])
+        # The Moliya To'lovlar page's extra columns (part 3): teachers, note and who entered it.
+        row = finance.payments_in("2026-12")[0]
+        self.assertEqual((row["teachers"], row["note"], row["created_by"]), ([], "", ""))
         s = finance.summary("2026-12")
         self.assertEqual((s["paid"], s["total_debt"], s["debtors"], s["by_method"]), (300_000, 200_000, 1, {"Naqd pul": 300_000}))
         self.assertEqual(s["freeze"]["rule"], "lesson")
@@ -81,7 +84,7 @@ class LedgerIsTheMasterTests(TestCase):
 
     def test_the_history_lists_ledger_payments(self):
         titles = [item["title"] for item in history_part(self.user)["items"] if item["kind"] == "payment"]
-        self.assertEqual(titles, ["Payment 300,000 UZS (Naqd pul)"])
+        self.assertEqual(titles, ["To'lov 300,000 so'm (Naqd pul)"])  # Uzbek since #434 (console-uz)
 
     def test_balances_by_user_gives_zero_for_an_account_with_no_rows(self):
         other = User.objects.create_user(None, password=None, username="new", role="student")

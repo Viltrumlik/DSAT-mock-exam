@@ -3,9 +3,12 @@
 import { useState, type FormEvent } from "react";
 import { formatApiErrorForToast } from "@/lib/apiError";
 import { cn } from "@/lib/cn";
-import { EmptyRow, Segmented, signedAmount, uzCount, uzNumber } from "@/features/console/ui";
+import { EmptyRow, Menu, Segmented, TotalLine, buttonClass, signedAmount, uzCount, uzNumber, type MenuItem } from "@/features/console/ui";
+import { sourceLabel, SOURCES } from "./api/fixedExpenses";
+import { downloadCsv } from "./csv";
 import { parseAmount } from "./LedgerEntryForm";
-import { BOX, Btn, CONTROL, LIST_TABLE, LoadError, Loading, SOM, TD, TD_R, TEXT_BUTTON, TH, TH_R, TR, day, methodLabel, som } from "./FinancePanels";
+import { BOX, Btn, CONTROL, LIST_TABLE, LoadError, Loading, TD, TD_R, TEXT_BUTTON, TH, TH_R, TR, day, methodLabel, som, SOM } from "./FinancePanels";
+import { AddButton, CLOSED_BEFORE_CUTOVER, ExportButton, FormSheet, ListHead, VoidDialog } from "./income/listParts";
 import {
   useAddCategory,
   useAddExpense,
@@ -20,12 +23,15 @@ import {
 } from "./expensesApi";
 
 /**
- * The centre's expenses, lc-up's "Xarajatlar" (owner 22 Nov 2026: expenses leave lc-up too; design approved the same
- * day). Filters from–to, category and who spent it, with the total over the table ("Jami"); a voided expense leaves
- * the total and waits in the Archive with who voided it and why — nothing is ever deleted.
+ * The centre's expenses, lc-up's "O'zgaruvchi xarajatlar" (owner 22 Nov 2026: expenses leave lc-up too; part 3,
+ * 2 Dec 2026: lc-up's anatomy). The title with its count and "Yangi xarajat qo'shish"; filters who spent it, the
+ * category, where the money came from (kassa or hisob), from–to; the total ("Jami"); the strip table in lc-up's column
+ * order; "Excelga eksport qilish". A voided expense leaves the total and waits in the Archive with who voided it and
+ * why — nothing is ever deleted.
  *
  * Entering, voiding and the category list are the owner's and the accountant's (`manage_expenses`); anyone who sees the
  * money reads them. Until the cutover lc-up keeps the expenses, so the form waits; the category list may be prepared.
+ * On /ops/finance/xarajatlar the categories are their own tab, so `showCategories` is off there.
  */
 
 type View = "current" | "archive";
@@ -50,117 +56,108 @@ function Refusal({ error }: { error: unknown }) {
   );
 }
 
-function ExpenseForm({ meta, onClose }: { meta: ExpenseMeta; onClose: () => void }) {
+function ExpenseForm({ meta, open, onClose }: { meta: ExpenseMeta; open: boolean; onClose: () => void }) {
   const add = useAddExpense();
-  const [requestId] = useState(() => crypto.randomUUID());
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [today] = useState(() => iso(new Date()));
   const active = meta.categories.filter((c) => !c.retired);
+  const me = meta.staff.some((s) => s.id === meta.me) ? String(meta.me) : "";
   const [raw, setRaw] = useState("");
   const [category, setCategory] = useState("");
   const [method, setMethod] = useState(meta.methods[0]?.value ?? "");
-  const [spentBy, setSpentBy] = useState(meta.staff.some((s) => s.id === meta.me) ? String(meta.me) : "");
+  const [source, setSource] = useState<string>("kassa");
+  const [spentBy, setSpentBy] = useState(me);
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState("");
+  const [openedFor, setOpenedFor] = useState(open);
+  if (open !== openedFor) {
+    setOpenedFor(open);
+    if (open) {
+      // A fresh form is a fresh request: a second expense is never taken for the first one sent again.
+      setRequestId(crypto.randomUUID());
+      setRaw("");
+      setCategory("");
+      setMethod(meta.methods[0]?.value ?? "");
+      setSource("kassa");
+      setSpentBy(me);
+      setDate(today);
+      setReason("");
+      add.reset();
+    }
+  }
   const amount = parseAmount(raw);
-  const canSave = amount !== null && Boolean(category && method && spentBy && date && reason.trim()) && !add.isPending;
-
-  function save(event: FormEvent) {
-    event.preventDefault();
-    if (!canSave || amount === null) return;
-    add.mutate(
-      { day: date, amount, category: Number(category), method, spent_by: Number(spentBy), reason: reason.trim(), request_id: requestId },
-      { onSuccess: onClose },
-    );
-  }
+  const canSave = amount !== null && Boolean(category && method && source && spentBy && date && reason.trim());
 
   return (
-    <form onSubmit={save} aria-label="Xarajat qo'shish" className={cn(BOX, "space-y-2 px-3 py-3")}>
-      <div className="flex flex-wrap items-end gap-3">
-        <label className={LABEL}>
-          Summa, {SOM}
-          <input
-            aria-label="Summa"
-            inputMode="numeric"
-            autoComplete="off"
-            className={cn(CONTROL, "w-40 tabular-nums")}
-            value={raw}
-            onChange={(event) => setRaw(event.target.value)}
-          />
-        </label>
-        <label className={LABEL}>
-          Xarajat turi
-          <select aria-label="Xarajat turi" className={CONTROL} value={category} onChange={(event) => setCategory(event.target.value)}>
-            <option value="">Turni tanlang</option>
-            {active.map((c) => (
-              <option key={c.id} value={String(c.id)}>{c.name}</option>
-            ))}
-          </select>
-        </label>
-        <label className={LABEL}>
-          To&apos;lov usuli
-          <select aria-label="To'lov usuli" className={CONTROL} value={method} onChange={(event) => setMethod(event.target.value)}>
-            {meta.methods.map((m) => (
-              <option key={m.value} value={m.value}>{m.label}</option>
-            ))}
-          </select>
-        </label>
-        <label className={LABEL}>
-          Sarflagan xodim
-          <select aria-label="Sarflagan xodim" className={CONTROL} value={spentBy} onChange={(event) => setSpentBy(event.target.value)}>
-            <option value="">Xodimni tanlang</option>
-            {meta.staff.map((s) => (
-              <option key={s.id} value={String(s.id)}>{s.name}</option>
-            ))}
-          </select>
-        </label>
-        <label className={LABEL}>
-          Sana
-          <input aria-label="Sana" type="date" max={today} className={CONTROL} value={date} onChange={(event) => setDate(event.target.value)} />
-        </label>
-        <label className={cn(LABEL, "min-w-[14rem] flex-1")}>
-          Nima uchun
-          <input aria-label="Nima uchun" maxLength={300} className={CONTROL} value={reason} onChange={(event) => setReason(event.target.value)} />
-        </label>
-      </div>
-      <Refusal error={add.error} />
-      <div className="flex flex-wrap gap-1">
-        <Btn primary type="submit" disabled={!canSave}>
-          {add.isPending ? "Saqlanmoqda…" : "Xarajatni saqlash"}
-        </Btn>
-        <Btn onClick={onClose} disabled={add.isPending}>Bekor qilish</Btn>
-      </div>
-    </form>
-  );
-}
-
-function VoidExpense({ row, onClose }: { row: ExpenseRow; onClose: () => void }) {
-  const voidIt = useVoidExpense();
-  const [reason, setReason] = useState("");
-  const canSave = Boolean(reason.trim()) && !voidIt.isPending;
-
-  function save(event: FormEvent) {
-    event.preventDefault();
-    if (canSave) voidIt.mutate({ id: row.id, reason: reason.trim() }, { onSuccess: onClose });
-  }
-
-  return (
-    <form onSubmit={save} className="space-y-2 whitespace-normal py-1">
-      <input
-        aria-label="Xarajat nega bekor qilinmoqda?"
-        placeholder="Xarajat nega bekor qilinmoqda?"
-        maxLength={300}
-        className={cn(CONTROL, "w-full max-w-md")}
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-      />
-      <Refusal error={voidIt.error} />
-      <div className="flex flex-wrap gap-1">
-        <Btn primary type="submit" disabled={!canSave}>
-          {voidIt.isPending ? "Bekor qilinmoqda…" : "Xarajatni bekor qilish"}
-        </Btn>
-        <Btn onClick={onClose} disabled={voidIt.isPending}>Qoldirish</Btn>
-      </div>
-    </form>
+    <FormSheet
+      open={open}
+      onClose={onClose}
+      title="Yangi xarajat qo'shish"
+      canSave={canSave}
+      busy={add.isPending}
+      error={add.error}
+      onSubmit={() => {
+        if (amount === null) return;
+        add.mutate(
+          { day: date, amount, category: Number(category), method, source, spent_by: Number(spentBy), reason: reason.trim(), request_id: requestId },
+          { onSuccess: onClose },
+        );
+      }}
+    >
+      <label className={LABEL}>
+        Sabab
+        <input aria-label="Sabab" maxLength={300} className={CONTROL} value={reason} onChange={(event) => setReason(event.target.value)} />
+      </label>
+      <label className={LABEL}>
+        Xarajat turi
+        <select aria-label="Xarajat turi" className={CONTROL} value={category} onChange={(event) => setCategory(event.target.value)}>
+          <option value="">Turni tanlang</option>
+          {active.map((c) => (
+            <option key={c.id} value={String(c.id)}>{c.name}</option>
+          ))}
+        </select>
+      </label>
+      <label className={LABEL}>
+        Sana
+        <input aria-label="Sana" type="date" max={today} className={CONTROL} value={date} onChange={(event) => setDate(event.target.value)} />
+      </label>
+      <label className={LABEL}>
+        Narx, {SOM}
+        <input
+          aria-label="Narx"
+          inputMode="numeric"
+          autoComplete="off"
+          className={cn(CONTROL, "tabular-nums")}
+          value={raw}
+          onChange={(event) => setRaw(event.target.value)}
+        />
+      </label>
+      <label className={LABEL}>
+        Xodim
+        <select aria-label="Xodim" className={CONTROL} value={spentBy} onChange={(event) => setSpentBy(event.target.value)}>
+          <option value="">Xodimni tanlang</option>
+          {meta.staff.map((s) => (
+            <option key={s.id} value={String(s.id)}>{s.name}</option>
+          ))}
+        </select>
+      </label>
+      <label className={LABEL}>
+        To&apos;lov usuli
+        <select aria-label="To'lov usuli" className={CONTROL} value={method} onChange={(event) => setMethod(event.target.value)}>
+          {meta.methods.map((m) => (
+            <option key={m.value} value={m.value}>{m.label}</option>
+          ))}
+        </select>
+      </label>
+      <label className={LABEL}>
+        Qayerdan olinganligi
+        <select aria-label="Qayerdan olinganligi" className={CONTROL} value={source} onChange={(event) => setSource(event.target.value)}>
+          {SOURCES.map((s) => (
+            <option key={s.value} value={s.value}>{s.label}</option>
+          ))}
+        </select>
+      </label>
+    </FormSheet>
   );
 }
 
@@ -233,14 +230,16 @@ function CategoriesEditor({ meta, onClose }: { meta: ExpenseMeta; onClose: () =>
   );
 }
 
-export function ExpensesPanel() {
+export function ExpensesPanel({ showCategories = true }: { showCategories?: boolean } = {}) {
   const meta = useExpenseMeta();
   const [bounds] = useState(() => monthBounds());
-  const [filter, setFilter] = useState<ExpenseFilter>({ ...bounds, category: "", spentBy: "", archived: false });
+  const fresh: ExpenseFilter = { ...bounds, category: "", spentBy: "", source: "", archived: false };
+  const [filter, setFilter] = useState<ExpenseFilter>(fresh);
   const list = useExpenses(filter);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [voiding, setVoiding] = useState<number | null>(null);
+  const [voiding, setVoiding] = useState<ExpenseRow | null>(null);
+  const voidIt = useVoidExpense();
   const set = (part: Partial<ExpenseFilter>) => setFilter((f) => ({ ...f, ...part }));
   const view: View = filter.archived ? "archive" : "current";
 
@@ -248,17 +247,39 @@ export function ExpensesPanel() {
   if (meta.error || !meta.data) return <LoadError error={meta.error} onRetry={() => void meta.refetch()} />;
   const m = meta.data;
   const manage = m.can_manage;
+  const canClear = filter.from !== fresh.from || filter.to !== fresh.to || Boolean(filter.category || filter.spentBy || filter.source);
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
+      <ListHead title="O'zgaruvchi xarajatlar" count={list.data?.count ?? null}>
+        <Segmented<View>
+          label="Xarajatlar yoki arxiv"
+          size="sm"
+          value={view}
+          onChange={(v) => set({ archived: v === "archive" })}
+          options={[
+            { value: "current", label: "Xarajatlar" },
+            { value: "archive", label: "Arxiv" },
+          ]}
+        />
+        {manage && showCategories ? <Btn onClick={() => setEditing((open) => !open)}>Xarajat turlari</Btn> : null}
+        {manage ? <AddButton label="Yangi xarajat qo'shish" onClick={() => setAdding(true)} closed={m.open ? null : CLOSED_BEFORE_CUTOVER} /> : null}
+      </ListHead>
+      {manage && !m.open ? (
+        <p className="text-[13px] text-ms-fg-3">
+          Xarajatlar lc-up&apos;dan o&apos;tilgandan keyin shu yerda kiritiladi; ungacha lc-up&apos;da yuritiladi. Xarajat
+          turlarini hozir sozlash mumkin.
+        </p>
+      ) : null}
+      <div role="group" aria-label="Xarajatlarni filtrlash" className="flex flex-wrap items-end gap-3">
         <label className={LABEL}>
-          Dan
-          <input aria-label="Dan" type="date" className={CONTROL} value={filter.from} onChange={(e) => e.target.value && set({ from: e.target.value })} />
-        </label>
-        <label className={LABEL}>
-          Gacha
-          <input aria-label="Gacha" type="date" className={CONTROL} value={filter.to} onChange={(e) => e.target.value && set({ to: e.target.value })} />
+          Xodim
+          <select aria-label="Sarflagan xodim bo'yicha filtr" className={CONTROL} value={filter.spentBy} onChange={(e) => set({ spentBy: e.target.value })}>
+            <option value="">Barchasi</option>
+            {m.staff.map((s) => (
+              <option key={s.id} value={String(s.id)}>{s.name}</option>
+            ))}
+          </select>
         </label>
         <label className={LABEL}>
           Xarajat turi
@@ -270,41 +291,36 @@ export function ExpensesPanel() {
           </select>
         </label>
         <label className={LABEL}>
-          Sarflagan xodim
-          <select aria-label="Sarflagan xodim bo'yicha filtr" className={CONTROL} value={filter.spentBy} onChange={(e) => set({ spentBy: e.target.value })}>
+          Qayerdan olinganligi
+          <select aria-label="Qayerdan olinganligi bo'yicha filtr" className={CONTROL} value={filter.source ?? ""} onChange={(e) => set({ source: e.target.value })}>
             <option value="">Barchasi</option>
-            {m.staff.map((s) => (
-              <option key={s.id} value={String(s.id)}>{s.name}</option>
+            {SOURCES.map((s) => (
+              <option key={s.value} value={s.value}>{s.label}</option>
             ))}
           </select>
         </label>
-        <Segmented<View>
-          label="Xarajatlar yoki arxiv"
-          size="sm"
-          value={view}
-          onChange={(v) => set({ archived: v === "archive" })}
-          options={[
-            { value: "current", label: "Xarajatlar" },
-            { value: "archive", label: "Arxiv" },
-          ]}
-        />
-        <span className="flex-1" />
-        {manage ? <Btn onClick={() => setEditing((open) => !open)}>Xarajat turlari</Btn> : null}
-        {manage ? (
-          <Btn primary disabled={!m.open || adding} onClick={() => setAdding(true)}>
-            Xarajat qo&apos;shish
-          </Btn>
-        ) : null}
+        <label className={LABEL}>
+          Dan
+          <input aria-label="Dan" type="date" className={CONTROL} value={filter.from} onChange={(e) => e.target.value && set({ from: e.target.value })} />
+        </label>
+        <label className={LABEL}>
+          Gacha
+          <input aria-label="Gacha" type="date" className={CONTROL} value={filter.to} onChange={(e) => e.target.value && set({ to: e.target.value })} />
+        </label>
+        <button type="button" disabled={!canClear} onClick={() => setFilter({ ...fresh, archived: filter.archived })} className={buttonClass({ variant: "secondary", size: "sm" })}>
+          Tozalash
+        </button>
       </div>
-      {manage && !m.open ? (
-        <p className="text-[13px] text-ms-fg-3">
-          Xarajatlar lc-up&apos;dan o&apos;tilgandan keyin shu yerda kiritiladi; ungacha lc-up&apos;da yuritiladi. Xarajat
-          turlarini hozir sozlash mumkin.
-        </p>
-      ) : null}
-      {editing ? <CategoriesEditor meta={m} onClose={() => setEditing(false)} /> : null}
-      {adding ? <ExpenseForm meta={m} onClose={() => setAdding(false)} /> : null}
-      <ExpenseTable list={list} archive={filter.archived} manage={manage && m.open} voiding={voiding} onVoid={setVoiding} />
+      {editing && showCategories ? <CategoriesEditor meta={m} onClose={() => setEditing(false)} /> : null}
+      {manage ? <ExpenseForm meta={m} open={adding} onClose={() => setAdding(false)} /> : null}
+      <ExpenseTable list={list} archive={filter.archived} manage={manage} open={m.open} onVoid={setVoiding} />
+      <VoidDialog
+        open={voiding !== null}
+        onClose={() => setVoiding(null)}
+        title={voiding ? `${som(voiding.amount)} xarajat bekor qilinsinmi?` : "Xarajat bekor qilinsinmi?"}
+        what="Xarajat"
+        onVoid={(reason) => (voiding ? voidIt.mutateAsync({ id: voiding.id, reason }) : Promise.resolve())}
+      />
     </div>
   );
 }
@@ -313,126 +329,110 @@ function ExpenseTable({
   list,
   archive,
   manage,
-  voiding,
+  open,
   onVoid,
 }: {
   list: ReturnType<typeof useExpenses>;
   archive: boolean;
   manage: boolean;
-  voiding: number | null;
-  onVoid: (id: number | null) => void;
+  open: boolean;
+  onVoid: (row: ExpenseRow) => void;
 }) {
   if (list.isLoading) return <Loading />;
   if (list.error || !list.data) return <LoadError error={list.error} onRetry={() => void list.refetch()} />;
   const data = list.data;
   const range = `${day(data.from)} – ${day(data.to)}`;
-  const columns = archive || manage ? 8 : 7;
+  const columns = archive || manage ? 10 : 9;
+  const menuFor = (row: ExpenseRow): MenuItem[] => [
+    open
+      ? { label: "Bekor qilish", icon: "trash", danger: true, onSelect: () => onVoid(row) }
+      : { label: "Bekor qilish", icon: "trash", disabledReason: CLOSED_BEFORE_CUTOVER },
+  ];
 
   return (
     <>
-      <p className="text-[14px] text-ms-fg-2">
+      <TotalLine label={archive ? "Bekor qilingan" : "Jami"} amount={data.total} />
+      <p className="-mt-2 text-[13px] text-ms-fg-3">
         <span className="tabular-nums">{uzCount(data.count, "xarajat")}</span>
-        {" · "}
-        {archive ? "Bekor qilingan:" : "Jami:"} <span className="font-semibold tabular-nums text-ms-fg">{som(data.total)}</span>
         {data.by_category.length > 1 ? <> · {data.by_category.map((c) => `${c.name} ${signedAmount(c.total)}`).join(" · ")}</> : null}
         {data.truncated ? ` · eng yangi ${uzNumber(1000)} tasi ko'rsatilgan` : null}
       </p>
       <div className={cn(BOX, "overflow-x-auto")}>
-        <table className={LIST_TABLE}>
+        <table className={cn(LIST_TABLE, "min-w-[960px]")}>
           <caption className="sr-only">
             {archive ? "Bekor qilingan xarajatlar" : "Xarajatlar"}, {range}
           </caption>
           <thead>
             <tr>
+              <th scope="col" className={cn(TH_R, "w-0")}>T/R</th>
+              <th scope="col" className={TH}>Sabab</th>
+              <th scope="col" className={TH}>Xarajat turlari</th>
               <th scope="col" className={TH}>Sana</th>
-              <th scope="col" className={TH}>Xarajat turi</th>
-              <th scope="col" className={TH_R}>Summa</th>
+              <th scope="col" className={TH_R}>Narx</th>
+              <th scope="col" className={TH}>Xodim</th>
               <th scope="col" className={TH}>To&apos;lov usuli</th>
-              <th scope="col" className={TH}>Sarflagan xodim</th>
-              <th scope="col" className={TH}>Nima uchun</th>
+              <th scope="col" className={TH}>Qayerdan olinganligi</th>
               <th scope="col" className={TH}>{archive ? "Bekor qilingan" : "Kiritgan"}</th>
-              {archive ? <th scope="col" className={TH}>Sabab</th> : null}
+              {archive ? <th scope="col" className={TH}>Bekor qilish sababi</th> : null}
               {!archive && manage ? (
-                <th scope="col" className={TH}>
+                <th scope="col" className={cn(TH, "w-0")}>
                   <span className="sr-only">Amallar</span>
                 </th>
               ) : null}
             </tr>
           </thead>
           <tbody>
-            {data.rows.length === 0 ? (
-              <EmptyRow colSpan={columns} />
-            ) : null}
-            {data.rows.map((row) => (
-              <ExpenseLine key={row.id} row={row} archive={archive} manage={manage} voiding={voiding === row.id} onVoid={onVoid} columns={columns} />
+            {data.rows.length === 0 ? <EmptyRow colSpan={columns} /> : null}
+            {data.rows.map((row, i) => (
+              <tr key={row.id} className={TR}>
+                <td className={cn(TD_R, "text-ms-fg-3")}>{i + 1}</td>
+                <td className={cn(TD, "max-w-[22rem] truncate font-medium")} title={row.reason}>
+                  {row.reason}
+                </td>
+                <td className={TD}>{row.category.name}</td>
+                <td className={cn(TD, "tabular-nums")}>{day(row.day)}</td>
+                <td className={cn(TD_R, "font-semibold")}>{som(row.amount)}</td>
+                <td className={TD}>{row.spent_by.name || "—"}</td>
+                <td className={TD}>{methodLabel(row.method)}</td>
+                <td className={TD}>{sourceLabel(row.source)}</td>
+                {archive ? (
+                  <td className={TD}>
+                    {day(row.voided_at)}
+                    {row.voided_by ? <span className="text-ms-fg-3"> · {row.voided_by}</span> : null}
+                  </td>
+                ) : (
+                  <td className={cn(TD, "text-ms-fg-3")}>{row.created_by || "—"}</td>
+                )}
+                {archive ? (
+                  <td className={cn(TD, "max-w-[18rem] truncate")} title={row.void_reason}>
+                    {row.void_reason}
+                  </td>
+                ) : manage ? (
+                  <td className={TD}>
+                    <Menu label={`Amallar: ${row.category.name}, ${day(row.day)}`} items={menuFor(row)} />
+                  </td>
+                ) : null}
+              </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </>
-  );
-}
-
-function ExpenseLine({
-  row,
-  archive,
-  manage,
-  voiding,
-  onVoid,
-  columns,
-}: {
-  row: ExpenseRow;
-  archive: boolean;
-  manage: boolean;
-  voiding: boolean;
-  onVoid: (id: number | null) => void;
-  columns: number;
-}) {
-  return (
-    <>
-      <tr className={TR}>
-        <td className={cn(TD, "tabular-nums")}>{day(row.day)}</td>
-        <td className={cn(TD, "font-medium")}>{row.category.name}</td>
-        <td className={cn(TD_R, "font-semibold")}>{som(row.amount)}</td>
-        <td className={TD}>{methodLabel(row.method)}</td>
-        <td className={TD}>{row.spent_by.name || "—"}</td>
-        <td className={cn(TD, "max-w-[22rem] truncate")} title={row.reason}>
-          {row.reason}
-        </td>
-        {archive ? (
-          <td className={TD}>
-            {day(row.voided_at)}
-            {row.voided_by ? <span className="text-ms-fg-3"> · {row.voided_by}</span> : null}
-          </td>
-        ) : (
-          <td className={cn(TD, "text-ms-fg-3")}>{row.created_by || "—"}</td>
-        )}
-        {archive ? (
-          <td className={cn(TD, "max-w-[18rem] truncate")} title={row.void_reason}>
-            {row.void_reason}
-          </td>
-        ) : manage ? (
-          <td className={TD}>
-            {voiding ? null : (
-              <button
-                type="button"
-                className={TEXT_BUTTON}
-                onClick={() => onVoid(row.id)}
-                aria-label={`Bekor qilish: ${row.category.name}, ${day(row.day)}`}
-              >
-                Bekor qilish
-              </button>
-            )}
-          </td>
-        ) : null}
-      </tr>
-      {voiding ? (
-        <tr>
-          <td colSpan={columns} className={TD}>
-            <VoidExpense row={row} onClose={() => onVoid(null)} />
-          </td>
-        </tr>
-      ) : null}
+      <ExportButton
+        disabled={data.rows.length === 0}
+        onClick={() =>
+          downloadCsv(`xarajatlar-${data.from}-${data.to}`, data.rows, [
+            { head: "T/R", value: (r) => data.rows.indexOf(r) + 1 },
+            { head: "Sabab", value: (r) => r.reason },
+            { head: "Xarajat turlari", value: (r) => r.category.name },
+            { head: "Sana", value: (r) => r.day },
+            { head: "Narx", value: (r) => r.amount },
+            { head: "Xodim", value: (r) => r.spent_by.name },
+            { head: "To'lov usuli", value: (r) => r.method },
+            { head: "Qayerdan olinganligi", value: (r) => sourceLabel(r.source) },
+            { head: "Kiritgan", value: (r) => r.created_by },
+          ])
+        }
+      />
     </>
   );
 }

@@ -37,6 +37,9 @@ def payload(**extra):
 
 class ImportTests(TestCase):
     def setUp(self):
+        # Migration 0007 seeds six categories ("Rent" among them); CI (merge full) builds the test database with
+        # migrations, a local run without. Start from none either way.
+        ExpenseCategory.objects.all().delete()
         self.rent = ExpenseCategory.objects.create(name="Rent")
         self.marketing = ExpenseCategory.objects.create(name="Marketing")
 

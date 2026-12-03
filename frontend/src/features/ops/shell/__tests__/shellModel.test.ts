@@ -24,8 +24,8 @@ describe("attentionItems", () => {
 describe("phoneTabs", () => {
   it("makes the four daily places tabs, everything else More's", () => {
     const { shown, more } = phoneTabs(visibleCategories(OPS_CATEGORIES, { role: "super_admin", permissions: ["*"] }));
-    expect(shown.map((i) => i.href)).toEqual(["/ops", "/ops/students", "/ops/classrooms", "/ops/finance"]);
-    expect(more.map((c) => c.label)).toEqual(["Talabalar", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
+    expect(shown.map((i) => i.href)).toEqual(["/ops", "/ops/students", "/ops/classrooms", "/ops/finance/kassa"]);
+    expect(more.map((c) => c.label)).toEqual(["Talabalar", "Moliya", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
     // Arxiv is in More; Dars jadvali is never listed.
     const moreHrefs = more.flatMap((c) => c.groups.flatMap((g) => g.items.map((i) => i.href)));
     expect(moreHrefs).toContain("/ops/archive");
