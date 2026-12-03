@@ -209,19 +209,33 @@ describe("lc-up's rail", () => {
     expect(place("settings")!.getAttribute("aria-expanded")).toBe("true");
     expect(place("settings")!.getAttribute("aria-controls")).toBe(flyout()!.id);
     expect(flyout()!.getAttribute("aria-label")).toBe("Sozlamalar");
-    expect([...flyout()!.querySelectorAll('[role="group"]')].map((g) => g.getAttribute("aria-label"))).toEqual(["Ofis", "SMS", "Tizim"]);
+    // lc-up's order: Umumiy sozlamalar on its own (its group named after the place), then the headings.
+    expect([...flyout()!.querySelectorAll('[role="group"]')].map((g) => g.getAttribute("aria-label"))).toEqual(["Sozlamalar", "Ofis", "O'quv bo'limi", "SMS", "Tizim"]);
+    expect(flyout()!.textContent).toContain("O'quv bo'limi");
     expect(flyoutLinks()).toEqual([
+      ["Umumiy sozlamalar", "/ops/settings/umumiy"],
+      ["Lavozimlar", "/ops/settings/lavozimlar"],
       ["Xodimlar", "/ops/staff"],
+      ["Xonalar", "/ops/settings/xonalar"],
+      ["Bayram kunlari", "/ops/settings/bayram-kunlari"],
+      ["To'lov turlari", "/ops/settings/tolov-turlari"],
+      ["Sabablar", "/ops/settings/sabablar"],
+      ["Teglar", "/ops/settings/teglar"],
+      ["Chegirma turlari", "/ops/settings/chegirma-turlari"],
       ["Ruxsatlar", "/ops/access"],
       ["Filiallar", "/ops/branches"],
+      ["Kurslar", "/ops/settings/kurslar"],
+      ["Ball va tangalar", "/ops/settings/ball-tangalar"],
       ["SMS", "/ops/sms"],
+      ["SMS shablonlar", "/ops/settings/sms-shablonlar"],
+      ["Avto SMS", "/ops/settings/avto-sms"],
       ["Support soatlari", "/ops/support"],
       ["lc-up bog'lanishi", "/ops/lcup"],
       ["Mobil ilova", "/ops/mobile"],
       ["E'lon yuborish", "/ops/broadcast"],
     ]);
     expect(flyout()!.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/sms");
-    expect(document.activeElement?.getAttribute("href")).toBe("/ops/staff");
+    expect(document.activeElement?.getAttribute("href")).toBe("/ops/settings/umumiy");
   });
 
   it("moves with the arrows, closes on Esc and gives focus back to its place", () => {
@@ -308,6 +322,10 @@ describe("lc-up's rail", () => {
     click(place("settings"));
     expect(flyoutLinks().map(([label]) => label)).not.toContain("Mobil ilova");
     expect(flyoutLinks().map(([label]) => label)).not.toContain("E'lon yuborish");
+    // Umumiy sozlamalar and Lavozimlar are the owner's (manage_staff): the flyout opens on Ofis.
+    expect(flyoutLinks().map(([label]) => label)).not.toContain("Umumiy sozlamalar");
+    expect(flyoutLinks().map(([label]) => label)).not.toContain("Lavozimlar");
+    expect(flyoutLinks()[0]).toEqual(["Xodimlar", "/ops/staff"]);
   });
 
   it("keeps a teacher's own pages and drops the desk's", () => {
@@ -458,7 +476,8 @@ describe("keys", () => {
     render("/ops/students", SUPER_ADMIN);
     key("g");
     key("s");
-    expect(push).toHaveBeenCalledWith("/ops/staff");
+    // Sozlamalar opens on its first page, lc-up's Umumiy sozlamalar.
+    expect(push).toHaveBeenCalledWith("/ops/settings/umumiy");
     key("g");
     key("u");
     expect(push).toHaveBeenLastCalledWith("/ops/classrooms");
@@ -501,7 +520,7 @@ describe("the phone", () => {
     // Moliya's tab opens Kassa; its other six pages wait here.
     expect([...more.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Talabalar", "Moliya", "Sozlamalar", "Hisobotlar", "Arxiv", "Market", "Ta'lim"]);
     expect(more.querySelector('a[href="/ops/finance/qarzdorlar"]')).not.toBeNull();
-    expect([...more.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Ofis", "SMS", "Tizim", "Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya", "Tizim"]);
+    expect([...more.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Ofis", "O'quv bo'limi", "SMS", "Tizim", "Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya", "Tizim"]);
     expect(more.querySelector('a[href="/ops/reports/xodimlar-faolligi"]')).not.toBeNull();
     expect(more.querySelector('a[href="/ops/archive"]')).not.toBeNull();
     expect(more.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/sms");

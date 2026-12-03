@@ -72,6 +72,8 @@ urlpatterns = [
     path('api/lcup/', include('lcup.urls')),
     path('api/billing/', include('billing.urls')),
     path('api/reports/', include('reports.urls')),
+    path('api/catalog/', include('catalog.urls')),
+    path('api/office/', include('office.urls')),
     path('api/sms/', include('sms.urls')),
     # The test copy's toolbox: every view answers 404 anywhere else (staging.guard.toolbox_on).
     path('api/staging/', include('staging.urls')),

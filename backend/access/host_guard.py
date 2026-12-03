@@ -290,6 +290,13 @@ class SubdomainAPIGuardMiddleware:
             # Hisobotlar and the Dashboard (/ops/reports, /ops; part 4). Staff-only in the views.
             if path.startswith("/api/reports/"):
                 return self.get_response(request)
+            # Sozlamalar › Kurslar and Ball va tangalar (/ops/settings/…; part 5). Staff-only in the views.
+            if path.startswith("/api/catalog/"):
+                return self.get_response(request)
+            # Sozlamalar's office lists (/ops/settings/…; part 5): rooms, holidays, payment types, reasons, tags,
+            # discount types. Staff-only in the views.
+            if path.startswith("/api/office/"):
+                return self.get_response(request)
             # SMS panel (/ops/sms): the balance, the journal, campaigns, the debt warning's settings and
             # eskiz's templates. Admin-only in the view; there is no student surface.
             if path.startswith("/api/sms/"):

@@ -134,7 +134,7 @@ class SeatNewStudentView(APIView):
 
 
 class SeatActionView(APIView):
-    """``POST …/seats/<user_id>/<action>/`` {date, to_classroom?}: activate, freeze, return, move, leave, fix-date.
+    """``POST …/seats/<user_id>/<action>/`` {date, to_classroom?, reason?}: activate, freeze, return, move, leave, fix-date.
     Activate (trial → paid) is enrolling; the rest need ``manage_seats``."""
 
     permission_classes = [Requires(C.PERM_ENROLL, C.PERM_MANAGE_SEATS)]
@@ -160,4 +160,8 @@ class SeatActionView(APIView):
         act = self.ACTIONS.get(action)
         if act is None:
             return Response({"detail": "Topilmadi."}, status=http.HTTP_404_NOT_FOUND)
+        if action == "leave":
+            # Why they leave (free text, or one of Sozlamalar › Sabablar): the history's note.
+            reason = str(data.get("reason") or "")
+            return _answer(lambda: S.leave(room, user, _day(data, today), today=today, by=request.user, reason=reason))
         return _answer(lambda: act(room, user, _day(data, today), today=today, by=request.user))

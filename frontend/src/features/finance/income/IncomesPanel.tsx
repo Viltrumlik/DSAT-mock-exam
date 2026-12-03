@@ -33,6 +33,7 @@ import {
   type ProductRow,
 } from "../api/income";
 import { AddButton, CARD, CLOSED_BEFORE_CUTOVER, ExportButton, FormSheet, ListHead, VoidDialog } from "./listParts";
+import { pickedMethod, useOfferedMethods } from "@/features/office/methods";
 
 /**
  * Qo'shimcha daromadlar › Daromadlar (lc-up's f04, owner capture 2026-12): "Daromadlar ro'yhati" with its count and
@@ -58,6 +59,9 @@ function IncomeForm({ meta, products, open, onClose }: { meta: MoliyaMeta; produ
   const [buyer, setBuyer] = useState("");
   const [amount, setAmount] = useState<number | null>(null);
   const [method, setMethod] = useState<string>(meta.methods[0]?.value ?? "");
+  // Only the methods Sozlamalar › To'lov turlari leaves on.
+  const methods = useOfferedMethods(meta.methods);
+  const chosen = pickedMethod(method, methods);
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
   const [openedFor, setOpenedFor] = useState(open);
@@ -78,7 +82,7 @@ function IncomeForm({ meta, products, open, onClose }: { meta: MoliyaMeta; produ
   const live = products.filter((p) => !p.retired);
   const picked = live.find((p) => String(p.id) === product);
   const hasWhat = Boolean(picked) || (product === NO_PRODUCT && Boolean(note.trim()));
-  const canSave = hasWhat && amount !== null && amount > 0 && Boolean(method && date);
+  const canSave = hasWhat && amount !== null && amount > 0 && Boolean(chosen && date);
 
   return (
     <FormSheet
@@ -95,7 +99,7 @@ function IncomeForm({ meta, products, open, onClose }: { meta: MoliyaMeta; produ
             buyer_name: buyer.trim(),
             day: date,
             amount: amount ?? 0,
-            method,
+            method: chosen,
             note: note.trim(),
             request_id: requestId,
           },
@@ -126,7 +130,7 @@ function IncomeForm({ meta, products, open, onClose }: { meta: MoliyaMeta; produ
         <MoneyInput aria-label="Narx" value={amount} onChange={setAmount} />
       </Field>
       <Field label="To'lov usuli">
-        <Select value={method || null} onChange={setMethod} options={meta.methods.map((m) => ({ value: m.value, label: m.label }))} />
+        <Select value={chosen || null} onChange={setMethod} options={methods.map((m) => ({ value: m.value, label: m.label }))} />
       </Field>
       <Field label="Sana">
         <DateField value={date} onChange={setDate} max={today} today={today} />

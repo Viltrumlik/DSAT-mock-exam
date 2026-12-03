@@ -92,7 +92,8 @@ export interface PeoplePage<R extends PeopleRowBase = PeopleRow> extends ChangeL
 /** The filter keys each section understands (anything else in the address is not sent). */
 export const PEOPLE_FILTER_KEYS: Record<PeopleSection, readonly string[]> = {
   // `phone` and `parent_phone` are typed (the digits match anywhere); `show` is the chip row, `course` level + subject.
-  students: ["status", "group", "teacher", "course", "show", "phone", "parent_phone", "lcup", "debt", "dupes", "signin"],
+  // `tag`: Sozlamalar › Teglar (office app).
+  students: ["status", "group", "teacher", "course", "show", "phone", "parent_phone", "lcup", "debt", "dupes", "signin", "tag"],
   public: ["status", "joined", "verified", "dupes", "signin"],
   staff: ["role", "subject", "status"],
 };

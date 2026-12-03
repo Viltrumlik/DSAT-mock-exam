@@ -34,7 +34,7 @@ export function slotsSummary(t: Pick<EskizTemplate, "slots" | "guessed_roles">):
 const WIDE = "block max-w-[22rem] whitespace-pre-wrap break-words";
 
 /** The panel's own name for a template, edited in place: Enter saves, Esc cancels. eskiz never sees it. */
-function NameCell({ t }: { t: EskizTemplate }) {
+export function NameCell({ t }: { t: EskizTemplate }) {
   const rename = useRenameTemplate();
   const { push } = useToast();
   const [editing, setEditing] = useState(false);

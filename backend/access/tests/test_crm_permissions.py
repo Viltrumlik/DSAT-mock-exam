@@ -32,7 +32,7 @@ User = get_user_model()
 #: Modules where every view is a CRM endpoint.
 CRM_MODULES = frozenset({
     "billing.views", "lcup.views", "sms.views", "classes.views_seats", "classes.views_ops_classrooms", "classes.views_ops_archive",
-    "classes.views_lesson_changes",
+    "classes.views_lesson_changes", "catalog.views",
 })
 #: In those modules, what a learner uses on their own account.
 LEARNER_ENDPOINTS = frozenset({
@@ -45,6 +45,7 @@ STAFF_BASES = ("shop.views._StaffView", "stories.views._StaffView", "events.view
 CRM_VIEWS = frozenset({
     "rewards.views.WalletAdminView", "users.views_people_detail.PersonParentView",
     "users.views_people_detail.PersonPermissionsView", "users.views_people_detail.PersonAccessView",
+    "access.views_settings.RoleListView", "access.views_settings.CentreSettingsView",
 })
 
 
@@ -206,9 +207,11 @@ class RoleByEndpointTests(TestCase):
                 if all(p.has_permission(SimpleNamespace(user=person), view) for p in gates(cls)) != old(person):
                     differ.add((person.role, _dotted(cls)))
         admin_lost = {name for role, name in differ if role == C.ROLE_ADMIN}
+        # Staff management is the owner's: a person's ticks and access, and Sozlamalar's Lavozimlar and Umumiy pages.
         self.assertEqual(
             admin_lost,
-            {"users.views_people_detail.PersonPermissionsView", "users.views_people_detail.PersonAccessView"},
+            {"users.views_people_detail.PersonPermissionsView", "users.views_people_detail.PersonAccessView",
+             "access.views_settings.RoleListView", "access.views_settings.CentreSettingsView"},
         )
         self.assertFalse({role for role, _ in differ} - {C.ROLE_ADMIN, C.ROLE_ACCOUNTANT})
 

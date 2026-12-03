@@ -5,8 +5,10 @@ import { classesApi } from "@/lib/api";
 import { levelsForSubject, levelLabel } from "@/lib/levels";
 import { useBranches, useRegions } from "@/features/org/orgHooks";
 import { Alert, Button, Checkbox, Field, Input, Modal, Select } from "@/components/ui";
-import { uzCount } from "@/features/console/ui";
+import { uzCount, uzMoney } from "@/features/console/ui";
+import { catalogApi, courseFor, type Course } from "@/features/catalog/catalogApi";
 import { serverReason } from "./classroomsApi";
+import { RoomOptions } from "@/features/office/RoomOptions";
 
 /**
  * "Add classroom" — moved unchanged from the old Classroom governance page when Classrooms became a
@@ -32,7 +34,7 @@ export function classDomainOf(subject: string | null | undefined): string {
   return (subject ?? "").trim().toLowerCase() === "math" ? "math" : "english";
 }
 
-type CreateForm = {
+export type CreateForm = {
   name: string;
   subject: "ENGLISH" | "MATH";
   level: string;
@@ -40,6 +42,8 @@ type CreateForm = {
   lesson_time: string;
   room_number: string;
   monthlyPrice: string;
+  /** The price was typed by hand: the course no longer sets it (emptying the field hands it back to the course). */
+  priceTyped: boolean;
   teacherId: string; // "" = assign a teacher later
   supportIds: number[];
   telegramChatId: string;
@@ -47,9 +51,20 @@ type CreateForm = {
   regionId: string;
   branchId: string;
 };
-const BLANK: CreateForm = {
+/**
+ * The group's price follows its course (Sozlamalar › Kurslar): picking a level and subject puts the matching course's
+ * monthly price in, unless a price was typed by hand — a typed price is never overwritten, even one that happens to
+ * equal a course's price.
+ */
+export function withCoursePrice(next: CreateForm, courses: readonly Course[] | undefined): CreateForm {
+  if (next.priceTyped || courses === undefined) return next;
+  const course = courseFor(courses, next.level, next.subject);
+  return { ...next, monthlyPrice: course ? String(course.monthly_price) : "" };
+}
+
+export const BLANK: CreateForm = {
   name: "", subject: "ENGLISH", level: "", lesson_days: "ODD", lesson_time: "", room_number: "", monthlyPrice: "",
-  teacherId: "", supportIds: [], telegramChatId: "", regionId: "", branchId: "",
+  priceTyped: false, teacherId: "", supportIds: [], telegramChatId: "", regionId: "", branchId: "",
 };
 
 export function CreateClassroomModal({
@@ -68,6 +83,9 @@ export function CreateClassroomModal({
   const [error, setError] = useState<string | null>(null);
   const regions = useRegions();
   const branches = useBranches();
+  // The courses, for the price (Sozlamalar › Kurslar); without them (no view_people, or a failure) nothing is prefilled.
+  const [courses, setCourses] = useState<Course[] | undefined>(undefined);
+  const course = courseFor(courses, form.level, form.subject);
 
   useEffect(() => {
     let alive = true;
@@ -80,6 +98,14 @@ export function CreateClassroomModal({
       } catch {
         // The pickers are optional: a class can be created and staffed later, but say so.
         if (alive) setTeachersFailed(true);
+      }
+    })();
+    (async () => {
+      try {
+        const list = await catalogApi.courses();
+        if (alive) setCourses(list.courses);
+      } catch {
+        // Optional: the price is typed by hand, as before.
       }
     })();
     return () => {
@@ -179,7 +205,7 @@ export function CreateClassroomModal({
                 const subject = e.target.value as CreateForm["subject"];
                 // Reset the level if the new subject has no such level (English has no Foundation).
                 const levelOk = levelsForSubject(subject).includes(form.level as never);
-                setForm({ ...form, subject, level: levelOk ? form.level : "" });
+                setForm(withCoursePrice({ ...form, subject, level: levelOk ? form.level : "" }, courses));
               }}
             >
               <option value="ENGLISH">English</option>
@@ -191,7 +217,7 @@ export function CreateClassroomModal({
               id="create-level"
               required
               value={form.level}
-              onChange={(e) => setForm({ ...form, level: e.target.value })}
+              onChange={(e) => setForm(withCoursePrice({ ...form, level: e.target.value }, courses))}
             >
               <option value="">— Darajani tanlang —</option>
               {levelsForSubject(form.subject).map((l) => (
@@ -224,18 +250,24 @@ export function CreateClassroomModal({
           <Field label="Xona" htmlFor="create-room">
             <Input
               id="create-room"
+              list="create-room-options"
               value={form.room_number}
               onChange={(e) => setForm({ ...form, room_number: e.target.value })}
               placeholder="Ixtiyoriy"
             />
+            <RoomOptions id="create-room-options" />
           </Field>
-          <Field label="Oylik narx (so'm)" htmlFor="create-price">
+          <Field
+            label="Oylik narx (so'm)"
+            htmlFor="create-price"
+            hint={course ? `${course.name} kursi: ${uzMoney(course.monthly_price)}` : undefined}
+          >
             <Input
               id="create-price"
               type="number"
               min={1}
               value={form.monthlyPrice}
-              onChange={(e) => setForm({ ...form, monthlyPrice: e.target.value })}
+              onChange={(e) => setForm({ ...form, monthlyPrice: e.target.value, priceTyped: e.target.value !== "" })}
               placeholder="Ixtiyoriy"
             />
           </Field>

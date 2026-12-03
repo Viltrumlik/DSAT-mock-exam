@@ -221,6 +221,18 @@ class ActionTests(ApiCase):
         self.assertEqual((response.json()["status"], response.json()["seat_left_on"]), ("REMOVED", "2026-10-19"))
         self.assertEqual(self.balance(), -308_000)
 
+    def test_leave_keeps_its_reason_on_the_history(self):
+        self.add("active")
+        self.action("leave", {"date": "2026-10-19", "reason": "  Boshqa   markazga o'tdi "})
+        removed = Event.objects.filter(classroom=self.room, student=self.student, action=Event.ACTION_REMOVED).latest("pk")
+        self.assertEqual(removed.note, "Boshqa markazga o'tdi")
+
+    def test_leave_without_a_reason_leaves_the_note_empty(self):
+        self.add("active")
+        self.action("leave", {"date": "2026-10-19"})
+        removed = Event.objects.filter(classroom=self.room, student=self.student, action=Event.ACTION_REMOVED).latest("pk")
+        self.assertEqual(removed.note, "")
+
     def test_fix_date(self):
         self.add("active", "2026-10-12")
         self.assertEqual(self.action("fix-date", {"date": "2026-10-14"}).json()["seat_start_date"], "2026-10-14")

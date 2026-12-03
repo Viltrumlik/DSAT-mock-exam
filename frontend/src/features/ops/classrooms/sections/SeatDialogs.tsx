@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button, Dialog, inputShell, uzMoney } from "@/features/console/ui";
 import { ConfirmDialog } from "@/features/ops/people/ConfirmDialog";
 import { formatPhone } from "@/features/ops/people/format";
+import { ReasonChoices } from "@/features/office/ReasonChoices";
 import { serverReason, useClassroom } from "../classroomsApi";
 import {
   activeClassrooms,
@@ -147,6 +148,8 @@ export function SeatActionDialog({
   const body = action === "activate" && room.data?.lesson_billing ? perLessonActivate(room.data.monthly_price) : said.body;
   const [date, setDate] = useState(day ?? todayIso());
   const [target, setTarget] = useState("");
+  const [reason, setReason] = useState("");
+  const reasonList = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const rooms = useQuery({
@@ -160,7 +163,16 @@ export function SeatActionDialog({
     setBusy(true);
     setError(null);
     try {
-      await seatAction(roomId, student.id, action, action === "move" ? { date, to_classroom: Number(target) } : { date });
+      await seatAction(
+        roomId,
+        student.id,
+        action,
+        action === "move"
+          ? { date, to_classroom: Number(target) }
+          : action === "leave" && reason.trim()
+            ? { date, reason: reason.trim().slice(0, 240) }
+            : { date },
+      );
       onDone();
     } catch (e: unknown) {
       setError(serverReason(e, "Amalga oshmadi. Qayta urinib ko'ring."));
@@ -183,6 +195,14 @@ export function SeatActionDialog({
           <Labelled label={dateLabel ?? said.date}>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} />
           </Labelled>
+          {action === "leave" ? (
+            <div className="space-y-1.5">
+              <Labelled label="Sabab (ixtiyoriy)">
+                <input value={reason} list={reasonList} maxLength={240} onChange={(e) => setReason(e.target.value)} placeholder="Nega chiqmoqda?" className={INPUT} />
+              </Labelled>
+              <ReasonChoices kind="chiqish" id={reasonList} value={reason} onPick={setReason} />
+            </div>
+          ) : null}
           {action === "move" ? (
             rooms.isError ? (
               <p role="alert" className="rounded-ms-ctl border border-ms-critical-line bg-ms-critical-soft px-3 py-2 text-[14px] text-ms-critical-fg">

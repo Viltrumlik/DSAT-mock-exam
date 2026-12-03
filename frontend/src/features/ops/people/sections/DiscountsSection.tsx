@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { P } from "@/features/ops/permissions";
 import { useCan } from "@/features/ops/useCan";
 import { NotKept } from "@/features/ops/detail/NotKept";
@@ -29,6 +29,8 @@ import { useLedgerAccount } from "@/features/finance/billingHooks";
 import { SeatPriceForm } from "@/features/finance/LedgerEntryForm";
 import { useAddDiscount, useCancelDiscount, useDiscounts, type DiscountRow, type DiscountState } from "@/features/finance/api/discounts";
 import { AddButton, CLOSED_TEXT, FormDialog, ReasonDialog, monthBounds } from "@/features/finance/salaries/moliyaKit";
+import { useOfficeOptions } from "@/features/office/officeApi";
+import { ReasonChoices } from "@/features/office/ReasonChoices";
 import { PartBody } from "../Fieldset";
 
 /**
@@ -201,7 +203,27 @@ function GiveDiscount({ account, onClose }: { account: LedgerAccount; onClose: (
   const [teacherShare, setTeacherShare] = useState(false);
   const [starts, setStarts] = useState(bounds.from);
   const [ends, setEnds] = useState(bounds.to);
+  const [typeId, setTypeId] = useState<string | null>(null);
+  const reasonList = useId();
+  const options = useOfficeOptions();
+  const types = options.data?.discount_types ?? [];
   const percent = parsePercent(percentRaw);
+
+  // Sozlamalar › Chegirma turlari: a type fills in the value, the teacher's share and (when empty) the reason.
+  const pickType = (id: string) => {
+    setTypeId(id);
+    const type = types.find((t) => String(t.id) === id);
+    if (!type) return;
+    if (type.percent !== null) {
+      setKind("percent");
+      setPercentRaw(type.percent.replace(".", ","));
+    } else {
+      setKind("amount");
+      setAmount(type.amount);
+    }
+    setTeacherShare(type.teacher_share);
+    setReason((before) => (before.trim() ? before : type.name));
+  };
   const value = kind === "amount" ? Boolean(amount && amount > 0) : percent !== null;
   const canSubmit = Boolean(seat && value && reason.trim() && starts && ends && ends >= starts);
 
@@ -229,6 +251,16 @@ function GiveDiscount({ account, onClose }: { account: LedgerAccount; onClose: (
         )
       }
     >
+      {types.length ? (
+        <Field label="Chegirma turi" optional help="Tanlangan tur qiymatni to'ldiradi; uni o'zgartirish mumkin.">
+          <Select
+            value={typeId}
+            onChange={pickType}
+            placeholder="Turni tanlang"
+            options={types.map((t) => ({ value: String(t.id), label: t.name, meta: discountValue({ amount: t.amount, percent: t.percent === null ? null : Number(t.percent) }) }))}
+          />
+        </Field>
+      ) : null}
       <Field label="Guruh">
         <Select
           value={seat}
@@ -240,7 +272,7 @@ function GiveDiscount({ account, onClose }: { account: LedgerAccount; onClose: (
       <div className="flex flex-col gap-1.5">
         <span className="text-[14px] font-medium text-ms-fg">Qiymat</span>
         <Segmented<Kind>
-          label="Chegirma turi"
+          label="Chegirma qiymati"
           size="sm"
           value={kind}
           onChange={setKind}
@@ -272,6 +304,7 @@ function GiveDiscount({ account, onClose }: { account: LedgerAccount; onClose: (
       </div>
       <Field label="Sabab">
         <TextArea rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <ReasonChoices kind="chegirma" id={reasonList} value={reason} onPick={setReason} className="mt-2" />
       </Field>
       <Switch
         checked={teacherShare}

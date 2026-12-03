@@ -7,6 +7,7 @@ import { uzMoney } from "@/features/console/ui";
 import { Btn, CONTROL, BOX } from "./FinancePanels";
 import type { EnterableKind, LedgerSeat } from "./billingApi";
 import { useEnterMoney, useSetSeatPrice, useVoidEntry } from "./billingHooks";
+import { pickedMethod, useOfferedMethods } from "@/features/office/methods";
 
 /**
  * Entering money on a person's page in the Ledger tab, and taking it back. Shown only once the server says
@@ -84,6 +85,9 @@ export function EntryForm({
   const [today] = useState(localToday);
   const [raw, setRaw] = useState("");
   const [method, setMethod] = useState(METHODS[0].value);
+  // Only the methods Sozlamalar › To'lov turlari leaves on.
+  const methods = useOfferedMethods(METHODS);
+  const chosen = pickedMethod(method, methods);
   const [direction, setDirection] = useState("1");
   const [day, setDay] = useState(today);
   const [note, setNote] = useState("");
@@ -114,7 +118,7 @@ export function EntryForm({
         kind,
         amount: adjusting ? change : amount,
         day,
-        method: adjusting ? "" : method,
+        method: adjusting ? "" : chosen,
         note: note.trim(),
         request_id: requestId,
         ...(seat ? { seat: seat.id } : {}),
@@ -148,8 +152,8 @@ export function EntryForm({
         ) : (
           <label className={LABEL}>
             To&apos;lov usuli
-            <select aria-label="To'lov usuli" className={CONTROL} value={method} onChange={(event) => setMethod(event.target.value)}>
-              {METHODS.map((item) => (
+            <select aria-label="To'lov usuli" className={CONTROL} value={chosen} onChange={(event) => setMethod(event.target.value)}>
+              {methods.map((item) => (
                 <option key={item.value} value={item.value}>{item.label}</option>
               ))}
             </select>
