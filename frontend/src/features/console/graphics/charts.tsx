@@ -514,3 +514,106 @@ export function BarChart({
     </ChartFrame>
   );
 }
+
+// ─── Grouped bars: a few series side by side, one group per month ───────────
+
+/**
+ * lc-up's "Daromad va chiqimlar oylar kesimida": for each group (a month) one bar per series side by side, on one
+ * axis whose ticks `format` writes ("150 mln"). Each group may open a page; its values are in the tooltip and the
+ * Table view.
+ */
+export function GroupedBarChart({
+  title,
+  sub,
+  series,
+  groups,
+  format = (n: number) => String(Math.round(n)),
+  formatValue = format,
+  insight,
+  link,
+  labelHead = "Oy",
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  series: BarSeries[];
+  /** In order: a label under the group, its values in series order. */
+  groups: { label: string; full?: string; href?: string; values: number[] }[];
+  /** An axis tick. */
+  format?: (n: number) => string;
+  /** A value in the tooltip and the table (defaults to `format`). */
+  formatValue?: (n: number) => string;
+  insight?: ReactNode;
+  link?: { href: string; label: string };
+  labelHead?: string;
+}) {
+  const top = niceMax(Math.max(0, ...groups.flatMap((g) => g.values)));
+  const H = 200;
+  const B = 176; // the baseline
+  const left = 58;
+  const slot = 56;
+  const W = left + groups.length * slot + 4;
+  const y = (v: number) => B - (v / top) * (B - 12);
+  const inner = slot - 14;
+  const bw = Math.max(4, inner / Math.max(1, series.length));
+  const ticks = [0, top / 4, top / 2, (top * 3) / 4, top];
+  return (
+    <ChartFrame
+      title={title}
+      sub={sub}
+      insight={insight}
+      link={link}
+      table={{ head: [labelHead, ...series.map((s) => s.label)], rows: groups.map((g) => [g.full ?? g.label, ...series.map((_, i) => formatValue(g.values[i] ?? 0))]) }}
+    >
+      <div className="mb-2 flex flex-wrap justify-end gap-3 text-[12.5px] text-ms-fg-2">
+        {series.map((s) => (
+          <span key={s.label} className="inline-flex items-center gap-1.5">
+            <span className={cn("size-2.5 rounded-[3px]", SERIES_BG[s.tone])} />
+            {s.label}
+          </span>
+        ))}
+      </div>
+      <div className="overflow-x-auto">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={typeof title === "string" ? title : "Diagramma"} className="h-auto w-full font-ms-sans" style={{ minWidth: Math.min(W, 560) }}>
+          {ticks.map((t) => (
+            <g key={t}>
+              <path d={`M${left - 4} ${y(t)}H${W - 2}`} className={t === 0 ? "stroke-ms-border-strong" : "stroke-ms-line"} strokeWidth={1} />
+              <text x={left - 10} y={y(t) + 4} textAnchor="end" className="fill-ms-fg-3 text-[11px] tabular-nums">
+                {format(t)}
+              </text>
+            </g>
+          ))}
+          {groups.map((g, i) => {
+            const x0 = left + i * slot + 7;
+            const tip = `${g.full ?? g.label}: ${series.map((s, k) => `${s.label} ${formatValue(g.values[k] ?? 0)}`).join(", ")}`;
+            const body = (
+              <g className="animate-ms-fade-in" style={{ animationDelay: `${i * 30}ms` }}>
+                <title>{tip}</title>
+                <rect x={x0 - 4} y={8} width={slot - 6} height={B - 8} className="fill-transparent" />
+                {series.map((s, k) => {
+                  const v = g.values[k] ?? 0;
+                  return v > 0 ? (
+                    <rect key={k} data-bar={`${g.label}:${s.label}`} x={x0 + k * bw} y={y(v)} width={Math.max(2, bw - 2)} height={Math.max(B - y(v), 1)} rx={2} className={SERIES_FILL[s.tone]} />
+                  ) : null;
+                })}
+              </g>
+            );
+            return (
+              <g key={i}>
+                {g.href ? (
+                  <a href={g.href} aria-label={tip}>
+                    {body}
+                  </a>
+                ) : (
+                  body
+                )}
+                <text x={x0 + inner / 2} y={B + 17} textAnchor="middle" className="fill-ms-fg-3 text-[12px]">
+                  {g.label}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </ChartFrame>
+  );
+}

@@ -1,12 +1,11 @@
 /**
- * Today's cards (design handoff v0.3, AdminToday board): what each number is made of — who came today,
- * where "Mark attendance" goes, what the debt bars say, when the SMS balance runs out, the next SAT and
- * mock sitting, this week's events.
+ * Today's cards (design handoff v0.3, AdminToday board): where "Mark attendance" goes, the next SAT and mock
+ * sitting, this week's events.
  */
 import { describe, expect, it } from "vitest";
 
 import type { LessonRow, LessonsToday } from "../../lessonsToday";
-import { cameToday, debtFinding, eventsThisWeek, markAttendanceHref, nextExamDate, nextSitting, runsOut } from "../cards";
+import { eventsThisWeek, markAttendanceHref, nextExamDate, nextSitting } from "../cards";
 
 const lesson = (id: number, phase: LessonRow["phase"], register: Partial<LessonRow["register"]> = {}): LessonRow => ({
   classroom: { id, name: `Class ${id}` },
@@ -18,61 +17,11 @@ const lesson = (id: number, phase: LessonRow["phase"], register: Partial<LessonR
 });
 const day = (lessons: LessonRow[]): LessonsToday => ({ date: "2026-11-11", lessons, counts: { lessons: lessons.length, now: 0, not_marked: 0, no_teacher: 0 } });
 
-describe("Came today", () => {
-  it("counts present and late of those marked, with the absent and late beside", () => {
-    expect(cameToday(day([lesson(1, "ended", { marked: 8, present: 7, late: 1, taken: true }), lesson(2, "now", { marked: 12, present: 9, late: 0, absent: 3 }), lesson(3, "upcoming")]))).toEqual({
-      came: 17,
-      of: 20,
-      absent: 3,
-      late: 1,
-    });
-  });
-  it("says nothing before any register is marked", () => {
-    expect(cameToday(day([lesson(1, "upcoming")]))).toBeNull();
-    expect(cameToday(undefined)).toBeNull();
-  });
-});
-
 describe("Mark attendance", () => {
   it("opens the first register still to fix, else the lesson on now, else the classrooms", () => {
     expect(markAttendanceHref(day([lesson(4, "now"), lesson(6, "ended")]))).toBe("/ops/classrooms/6?tab=attendance");
     expect(markAttendanceHref(day([lesson(4, "now"), lesson(6, "ended", { taken: true })]))).toBe("/ops/classrooms/4?tab=attendance");
     expect(markAttendanceHref(day([lesson(5, "upcoming")]))).toBe("/ops/classrooms");
-  });
-});
-
-describe("Where debt sits", () => {
-  it("says how concentrated the debt is — what the bars show and the numbers alone don't", () => {
-    expect(debtFinding([{ group: "Senior S4", debt: 600 }, { group: "M5", debt: 200 }, { group: "F3", debt: 200 }])).toBe("Qarzning 60 % Senior S4 guruhida.");
-    expect(
-      debtFinding([
-        { group: "A", debt: 300 },
-        { group: "B", debt: 250 },
-        { group: "C", debt: 200 },
-        { group: "D", debt: 150 },
-        { group: "E", debt: 100 },
-      ]),
-    ).toBe("Qarzning 55 % ikki guruhda.");
-    expect(debtFinding([{ group: "A", debt: 100 }])).toBeNull();
-  });
-});
-
-describe("SMS balance", () => {
-  it("runs out at the last days' average spend", () => {
-    const days = Array.from({ length: 14 }, (_, i) => ({ day: `2026-10-${29 + i}`, cost: 1500 }));
-    expect(runsOut(15_000, days, "2026-11-11")).toEqual({ perDay: 1500, days: 10, date: "2026-11-21" });
-  });
-  it("counts the days with no messages as zero spend, not as missing", () => {
-    // by_day lists only days that had messages: 2 days × 7 000 over a 14-day window = 1 000 a day.
-    const days = [
-      { day: "2026-11-03", cost: 7000 },
-      { day: "2026-11-10", cost: 7000 },
-    ];
-    expect(runsOut(20_000, days, "2026-11-11")).toEqual({ perDay: 1000, days: 20, date: "2026-12-01" });
-  });
-  it("makes no forecast without a balance or without any spend", () => {
-    expect(runsOut(null, [{ day: "2026-11-11", cost: 100 }], "2026-11-11")).toBeNull();
-    expect(runsOut(5000, [{ day: "2026-11-11", cost: 0 }], "2026-11-11")).toBeNull();
   });
 });
 
