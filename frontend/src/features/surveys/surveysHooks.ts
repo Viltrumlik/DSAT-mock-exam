@@ -204,6 +204,8 @@ export function useSaveDraft(id: number) {
       follow_ups?: Record<string, string>;
     }) => surveysApi.saveDraft(id, body),
     retry: false,
+    // Fired as the student types: it must not make a console re-read the screen (ops/shell/refreshAfterWrites).
+    meta: { refresh: false },
   });
 }
 

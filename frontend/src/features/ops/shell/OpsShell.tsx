@@ -23,6 +23,7 @@ import { cn } from "@/lib/cn";
 import { LcupRail } from "./LcupRail";
 import { OpsTopBar, PageCrumbs } from "./OpsTopBar";
 import { MoreSheet, PhoneTabBar } from "./PhoneNav";
+import { useRefreshAfterWrites } from "./refreshAfterWrites";
 import { Sidebar } from "./Sidebar";
 import {
   OPS_CONSOLE,
@@ -121,6 +122,8 @@ function Frame({
   const admin = config.temp === "admin";
   const lcup = config.rail === "lcup";
   const uz = config.lang === "uz";
+  // A payment (or any other write) shows at once on every part of the screen that reads it.
+  useRefreshAfterWrites(admin);
 
   // ── The temperature on <html>, so portalled dialogs, menus and toasts wear it too ─────────────────────────────
   useLayoutEffect(() => {

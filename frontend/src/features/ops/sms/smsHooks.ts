@@ -193,17 +193,20 @@ export function useAudienceStudents(q: string) {
 
 // ── writes ───────────────────────────────────────────────────────────────
 
+/** A preview changes nothing, so the console does not read the screen again after one (ops/shell/refreshAfterWrites). */
+const PREVIEW_ONLY = { refresh: false } as const;
+
 /**
  * The one POST that changes nothing: it resolves the audience and prices the send. It invalidates
  * nothing, so a preview does not refetch the whole panel behind the composer.
  */
 export function usePreviewCampaign() {
-  return useMutation({ ...MUTATION_DEFAULTS, mutationFn: (draft: CampaignDraft) => smsApi.previewCampaign(draft) });
+  return useMutation({ ...MUTATION_DEFAULTS, mutationFn: (draft: CampaignDraft) => smsApi.previewCampaign(draft), meta: PREVIEW_ONLY });
 }
 
 /** The same for who an audience is, before any template is chosen. */
 export function usePreviewAudience() {
-  return useMutation({ ...MUTATION_DEFAULTS, mutationFn: (body: AudienceBody) => smsApi.previewAudience(body) });
+  return useMutation({ ...MUTATION_DEFAULTS, mutationFn: (body: AudienceBody) => smsApi.previewAudience(body), meta: PREVIEW_ONLY });
 }
 
 /** For a POST that sends SMS: with no answer it may have gone out, so the panel is asked again. */
