@@ -170,7 +170,7 @@ export function ClassroomPage({ id }: { id: number }) {
 
   if (query.isPending) {
     return (
-      <div className="mx-auto w-full max-w-[1360px] space-y-4 p-4 md:px-7 md:py-6" aria-busy>
+      <div className="w-full space-y-4" aria-busy>
         <span className="sr-only">Yuklanmoqda…</span>
         <div className="h-36 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
         <div className="h-64 animate-ms-shimmer rounded-ms-card bg-ms-surface-2" />
@@ -180,7 +180,7 @@ export function ClassroomPage({ id }: { id: number }) {
   if (query.isError || !room) {
     const missing = isNotFound(query.error);
     return (
-      <div className="mx-auto w-full max-w-[1360px] space-y-2 p-4 text-sm md:px-7 md:py-6">
+      <div className="w-full space-y-2 text-sm">
         <p className="text-ms-fg-3">{missing ? "Bunday guruh yo'q." : "Guruh yuklanmadi."}</p>
         <p className="flex gap-3">
           {missing ? null : (
@@ -256,7 +256,7 @@ export function ClassroomPage({ id }: { id: number }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1360px] space-y-5 p-4 md:px-7 md:py-6">
+    <div className="w-full space-y-5">
       <Link
         href={backHref}
         className="inline-flex items-center gap-1 text-sm font-medium text-ms-fg-3 hover:text-ms-fg"

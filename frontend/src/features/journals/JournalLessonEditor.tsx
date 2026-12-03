@@ -353,7 +353,7 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
   const panelProps = (key: TabKey) => ({ role: "tabpanel", id: `jl-content-${key}-panel`, "aria-labelledby": `jl-content-${key}` });
 
   return (
-    <div className="mx-auto w-full max-w-[1600px]">
+    <div className="w-full">
       <div className="mb-5">
         <BackButton onClick={back} />
         <div className="flex min-w-0 items-center gap-4">

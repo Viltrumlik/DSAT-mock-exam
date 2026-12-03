@@ -358,7 +358,8 @@ function Frame({
           timetableHref={timetableHref}
         />
         <main id="ops-main" className="min-w-0 flex-1 px-4 py-5 md:px-6 md:py-7 xl:px-8">
-          <div className="mx-auto w-full max-w-(--ms-content-max)">
+          {/* The admin console fills the screen as lc-up does (owner, 2026-12-03); the builder keeps its column. */}
+          <div className={lcup ? "w-full" : "mx-auto w-full max-w-(--ms-content-max)"}>
             {lcup ? <PageCrumbs crumbs={crumbs} /> : null}
             {children}
           </div>
