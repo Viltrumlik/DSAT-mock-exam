@@ -378,7 +378,9 @@ def move(room, user, to_room, day, *, today, by) -> M:
 
 
 @transaction.atomic
-def leave(room, user, day, *, today, by) -> M:
+def leave(room, user, day, *, today, by, reason: str = "") -> M:
+    """``reason`` (lc-up asks for one; Sozlamalar › Sabablar offers ready ones) goes on the history's REMOVED row, the
+    note the "Guruhdan chiqish sabablari" report reads (``reports.students.left_report``)."""
     _check_open()
     row = _seated(room, user)
     _check_not_later_than_today(day, today)
@@ -386,6 +388,15 @@ def leave(room, user, day, *, today, by) -> M:
     _end_seat(_find_seat(room, user), day, EndReason.LEAVE, SeatState.LEFT, today=today)
     row.status, row.seat_left_on = _REMOVED, day
     row.save(update_fields=["status", "seat_left_on"])
+    note = " ".join(str(reason or "").split())[:240]
+    if note:
+        from .models_membership_audit import ClassroomMembershipEvent as Event
+
+        removed = (
+            Event.objects.filter(classroom=room, student=user, action=Event.ACTION_REMOVED).order_by("-pk").first()
+        )
+        if removed is not None:
+            Event.objects.filter(pk=removed.pk).update(note=note)
     _after_the_last_group(user, day, today=today)
     return row
 

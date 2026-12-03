@@ -244,6 +244,7 @@ INSTALLED_APPS = [
     'lcup.apps.LcupConfig',
     'billing.apps.BillingConfig',
     'reports.apps.ReportsConfig',
+    'office.apps.OfficeConfig',
     'sms.apps.SmsConfig',
     'daily_questions.apps.DailyQuestionsConfig',
     # Always installed, so its two tables exist (empty) on prod; it acts only on the test copy (STAGING_* above).
