@@ -5,7 +5,8 @@ import { classesApi } from "@/lib/api";
 import { levelsForSubject, levelLabel } from "@/lib/levels";
 import { useBranches, useRegions } from "@/features/org/orgHooks";
 import { Alert, Button, Checkbox, Field, Input, Modal, Select } from "@/components/ui";
-import { uzCount } from "@/features/console/ui";
+import { uzCount, uzMoney } from "@/features/console/ui";
+import { catalogApi, courseFor, type Course } from "@/features/catalog/catalogApi";
 import { serverReason } from "./classroomsApi";
 
 /**
@@ -32,7 +33,7 @@ export function classDomainOf(subject: string | null | undefined): string {
   return (subject ?? "").trim().toLowerCase() === "math" ? "math" : "english";
 }
 
-type CreateForm = {
+export type CreateForm = {
   name: string;
   subject: "ENGLISH" | "MATH";
   level: string;
@@ -47,7 +48,19 @@ type CreateForm = {
   regionId: string;
   branchId: string;
 };
-const BLANK: CreateForm = {
+/**
+ * The group's price follows its course (Sozlamalar › Kurslar): picking a level and subject puts the matching course's
+ * monthly price in, unless a price was typed by hand — a typed price is never overwritten.
+ */
+export function withCoursePrice(prev: CreateForm, next: CreateForm, courses: readonly Course[] | undefined): CreateForm {
+  const before = courseFor(courses, prev.level, prev.subject);
+  const after = courseFor(courses, next.level, next.subject);
+  const untouched = next.monthlyPrice === "" || (before !== null && next.monthlyPrice === String(before.monthly_price));
+  if (!untouched) return next;
+  return { ...next, monthlyPrice: after ? String(after.monthly_price) : "" };
+}
+
+export const BLANK: CreateForm = {
   name: "", subject: "ENGLISH", level: "", lesson_days: "ODD", lesson_time: "", room_number: "", monthlyPrice: "",
   teacherId: "", supportIds: [], telegramChatId: "", regionId: "", branchId: "",
 };
@@ -68,6 +81,9 @@ export function CreateClassroomModal({
   const [error, setError] = useState<string | null>(null);
   const regions = useRegions();
   const branches = useBranches();
+  // The courses, for the price (Sozlamalar › Kurslar); without them (no view_people, or a failure) nothing is prefilled.
+  const [courses, setCourses] = useState<Course[] | undefined>(undefined);
+  const course = courseFor(courses, form.level, form.subject);
 
   useEffect(() => {
     let alive = true;
@@ -80,6 +96,14 @@ export function CreateClassroomModal({
       } catch {
         // The pickers are optional: a class can be created and staffed later, but say so.
         if (alive) setTeachersFailed(true);
+      }
+    })();
+    (async () => {
+      try {
+        const list = await catalogApi.courses();
+        if (alive) setCourses(list.courses);
+      } catch {
+        // Optional: the price is typed by hand, as before.
       }
     })();
     return () => {
@@ -179,7 +203,7 @@ export function CreateClassroomModal({
                 const subject = e.target.value as CreateForm["subject"];
                 // Reset the level if the new subject has no such level (English has no Foundation).
                 const levelOk = levelsForSubject(subject).includes(form.level as never);
-                setForm({ ...form, subject, level: levelOk ? form.level : "" });
+                setForm(withCoursePrice(form, { ...form, subject, level: levelOk ? form.level : "" }, courses));
               }}
             >
               <option value="ENGLISH">English</option>
@@ -191,7 +215,7 @@ export function CreateClassroomModal({
               id="create-level"
               required
               value={form.level}
-              onChange={(e) => setForm({ ...form, level: e.target.value })}
+              onChange={(e) => setForm(withCoursePrice(form, { ...form, level: e.target.value }, courses))}
             >
               <option value="">— Darajani tanlang —</option>
               {levelsForSubject(form.subject).map((l) => (
@@ -229,7 +253,11 @@ export function CreateClassroomModal({
               placeholder="Ixtiyoriy"
             />
           </Field>
-          <Field label="Oylik narx (so'm)" htmlFor="create-price">
+          <Field
+            label="Oylik narx (so'm)"
+            htmlFor="create-price"
+            hint={course ? `${course.name} kursi: ${uzMoney(course.monthly_price)}` : undefined}
+          >
             <Input
               id="create-price"
               type="number"
