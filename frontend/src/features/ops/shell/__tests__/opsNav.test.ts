@@ -98,6 +98,28 @@ const TODAY: readonly Rules[] = [
   { href: "/ops/access", requires: ["manage_users", "assign_access"] },
   { href: "/ops/mobile", superAdminOnly: true },
   { href: "/ops/broadcast", superAdminOnly: true },
+  // Hisobotlar (part 4, user 2026-12-03): lc-up's 21 reports we keep data for, under lc-up's group headings.
+  { href: "/ops/reports/pul-oqimi", requires: ["view_reports"] },
+  { href: "/ops/reports/xarajatlar-tahlili", requires: ["view_reports"] },
+  { href: "/ops/reports/qoshimcha-daromad-tahlili", requires: ["view_reports"] },
+  { href: "/ops/reports/chegirmalar", requires: ["view_reports"] },
+  { href: "/ops/reports/kurs-daromad", requires: ["view_reports"] },
+  { href: "/ops/reports/ballar", requires: ["view_people"] },
+  { href: "/ops/reports/davomat", requires: ["view_people"] },
+  { href: "/ops/reports/xavfli-oquvchilar", requires: ["view_people"] },
+  { href: "/ops/reports/chiqish-sabablari", requires: ["view_people"] },
+  { href: "/ops/reports/retention", requires: ["view_people"] },
+  { href: "/ops/reports/imtihonlar", requires: ["view_people"] },
+  { href: "/ops/reports/tangalar", requires: ["view_people"] },
+  { href: "/ops/reports/oqituvchi-reytingi", requires: ["view_people"] },
+  { href: "/ops/reports/oqituvchi-ushlab-turish", requires: ["view_people"] },
+  { href: "/ops/reports/davomat-sifati", requires: ["view_people"] },
+  { href: "/ops/reports/guruh-dolzarbligi", requires: ["view_people"] },
+  { href: "/ops/reports/baholash-sifati", requires: ["view_people"] },
+  { href: "/ops/reports/sms", requires: ["view_people"] },
+  { href: "/ops/reports/telegram", requires: ["view_people"] },
+  { href: "/ops/reports/student-app", requires: ["view_people"] },
+  { href: "/ops/reports/xodimlar-faolligi", superAdminOnly: true },
 ];
 const TOOLBOX: Rules = { href: "/ops/toolbox", roles: ["admin"] };
 

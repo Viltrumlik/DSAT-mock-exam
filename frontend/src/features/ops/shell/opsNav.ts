@@ -1,10 +1,11 @@
-import { Archive, BookOpen, GraduationCap, Layers, LayoutGrid, Settings, ShoppingBag, Wallet, type LucideIcon } from "lucide-react";
+import { Archive, BarChart3, BookOpen, GraduationCap, Layers, LayoutGrid, Settings, ShoppingBag, Wallet, type LucideIcon } from "lucide-react";
 import type { IconName } from "@/components/ui/Icon";
 import type { ConsoleLang } from "@/features/console/ui/lang";
 import { MOLIYA_PAGE_LABEL, MOLIYA_PAGE_NEEDS, moliyaHref } from "@/features/finance/financeTabs";
 import { ARCHIVE_TAB_IDS, ARCHIVE_TAB_LABEL } from "@/features/ops/archive/archiveTabs";
 import { LCUP_TAB_IDS, LCUP_TAB_LABEL, TRIALS_TAB_IDS, TRIALS_TAB_LABEL } from "@/features/lcup/lcupTabs";
 import { P, holds, isDeskViewer, type MeLike } from "@/features/ops/permissions";
+import { REPORTS, REPORT_GROUP_LABEL, reportHref, type ReportGroup } from "@/features/reports/registry";
 import { SMS_TAB_IDS, SMS_TAB_LABEL, SMS_TAB_NEEDS } from "@/features/ops/sms/smsTabs";
 
 export type { MeLike };
@@ -264,6 +265,24 @@ export const OPS_CATEGORIES: readonly ConsoleCategory[] = [
         ],
       },
     ],
+  },
+  {
+    // lc-up's Hisobotlar, after Sozlamalar (part 4, user 2026-12-03): a flyout of the reports under lc-up's group
+    // headings. Money reports need view_reports, the people ones view_people, staff activity is the owner's.
+    id: "reports",
+    label: "Hisobotlar",
+    icon: "columns",
+    railIcon: BarChart3,
+    letter: "H",
+    groups: (["moliya", "oquvchilar", "oqituvchilar", "kommunikatsiya", "tizim"] as ReportGroup[]).map((group) => ({
+      id: `reports-${group}`,
+      caption: REPORT_GROUP_LABEL[group],
+      items: REPORTS.filter((r) => r.group === group).map((r) =>
+        r.needs
+          ? { href: reportHref(r.slug), label: r.label, icon: "columns" as IconName, tone: HUE.indigo, requires: r.needs }
+          : { href: reportHref(r.slug), label: r.label, icon: "columns" as IconName, tone: HUE.indigo, superAdminOnly: true },
+      ),
+    })),
   },
   {
     id: "archive",
