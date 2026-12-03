@@ -55,7 +55,7 @@ const TODAY: readonly Rules[] = [
   // Moliya as lc-up's seven pages (part 3, moliya/PLAN.md, 2026-12-02) in place of the one tabbed `/ops/finance`: each
   // keeps what the old tab it replaces needed (Kassa the ledger's; Ish haqi, Bonus va jarima and the extra income the
   // expenses'), and the debtors' count moves to Qarzdorlar.
-  { href: "/ops/finance/kassa", requires: MONEY },
+  { href: "/ops/finance/kassa", requires: ["view_money", "view_reports"] },
   { href: "/ops/finance/tolovlar", requires: MONEY },
   { href: "/ops/finance/daromadlar", requires: MONEY },
   { href: "/ops/finance/xarajatlar", requires: MONEY },
@@ -329,11 +329,13 @@ describe("visibleNav / visibleCategories", () => {
     expect(tabsFor(ACCOUNTANT, "/ops/sms")).toEqual(["Umumiy", "Jurnal", "Qarz eslatmalari"]);
   });
 
-  it("lists Moliya's pages only to view_money; the totals alone open no page of it but still follow an old link", () => {
+  it("keeps the totals-only viewer on Kassa (its Umumiy and Hisobotlar tabs); the money pages stay view_money's", () => {
     const reportsOnly = { role: "admin", permissions: ["view_reports"] };
-    expect(ids(visibleCategories(OPS_CATEGORIES, reportsOnly))).not.toContain("finance");
+    const finance = visibleCategories(OPS_CATEGORIES, reportsOnly).find((c) => c.id === "finance")!;
+    expect(finance.groups.flatMap((g) => g.items).map((i) => i.href)).toEqual(["/ops/finance/kassa"]);
     expect(opsPathAllowed("/ops/finance", reportsOnly)).toBe(true);
-    expect(opsPathAllowed("/ops/finance/kassa", reportsOnly)).toBe(false);
+    expect(opsPathAllowed("/ops/finance/kassa", reportsOnly)).toBe(true);
+    expect(opsPathAllowed("/ops/finance/tolovlar", reportsOnly)).toBe(false);
     expect(firstHref(visibleCategories(OPS_CATEGORIES, ACCOUNTANT).find((c) => c.id === "finance")!)).toBe("/ops/finance/kassa");
   });
 

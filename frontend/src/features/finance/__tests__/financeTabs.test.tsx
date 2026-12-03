@@ -34,8 +34,10 @@ describe("Moliya's pages", () => {
     ]);
   });
 
-  it("each needs view_money, as the old ledger, payments, expenses and debtors tabs did", () => {
-    for (const id of MOLIYA_PAGE_IDS) expect(MOLIYA_PAGE_NEEDS[id]).toEqual(["view_money"]);
+  it("each needs view_money, as the old ledger, payments, expenses and debtors tabs did; Kassa also opens to the totals", () => {
+    for (const id of MOLIYA_PAGE_IDS) {
+      expect(MOLIYA_PAGE_NEEDS[id]).toEqual(id === "kassa" ? ["view_money", "view_reports"] : ["view_money"]);
+    }
   });
 });
 
@@ -44,9 +46,9 @@ describe("oldFinanceHref", () => {
     expect(oldFinanceHref("debtors")).toBe("/ops/finance/qarzdorlar");
     expect(oldFinanceHref("payments")).toBe("/ops/finance/tolovlar");
     expect(oldFinanceHref("expenses")).toBe("/ops/finance/xarajatlar");
-    expect(oldFinanceHref("ledger")).toBe("/ops/finance/kassa?tab=ledger");
-    expect(oldFinanceHref("overview")).toBe("/ops/finance/kassa?tab=overview");
-    expect(oldFinanceHref("reports")).toBe("/ops/finance/kassa?tab=reports");
+    expect(oldFinanceHref("ledger")).toBe("/ops/finance/kassa?tab=solishtirish");
+    expect(oldFinanceHref("overview")).toBe("/ops/finance/kassa?tab=umumiy");
+    expect(oldFinanceHref("reports")).toBe("/ops/finance/kassa?tab=hisobotlar");
   });
 
   it("opens Kassa, Moliya's first page, with no tab or an unknown one", () => {

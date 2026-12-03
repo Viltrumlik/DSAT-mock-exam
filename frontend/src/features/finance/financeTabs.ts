@@ -59,7 +59,8 @@ export const MOLIYA_PAGE_LABEL: Record<MoliyaPage, string> = {
  * ledger's; the new extra income, salaries and bonuses are read with `view_money` like the expenses.
  */
 export const MOLIYA_PAGE_NEEDS: Record<MoliyaPage, readonly string[]> = {
-  kassa: FINANCE_TAB_NEEDS.ledger,
+  // Kassa also holds the old Umumiy and Hisobotlar tabs: whoever could open those keeps a way in (any of these).
+  kassa: [...new Set([...FINANCE_TAB_NEEDS.ledger, ...FINANCE_TAB_NEEDS.overview, ...FINANCE_TAB_NEEDS.reports])],
   tolovlar: FINANCE_TAB_NEEDS.payments,
   daromadlar: FINANCE_TAB_NEEDS.expenses,
   xarajatlar: FINANCE_TAB_NEEDS.expenses,
@@ -85,10 +86,13 @@ export function oldFinanceHref(tab: string | null | undefined): string {
       return moliyaHref("tolovlar");
     case "expenses":
       return moliyaHref("xarajatlar");
+    // The Kassa page's own tab ids (features/finance/kassa/KassaPage.tsx).
     case "ledger":
+      return `${moliyaHref("kassa")}?tab=solishtirish`;
     case "overview":
+      return `${moliyaHref("kassa")}?tab=umumiy`;
     case "reports":
-      return `${moliyaHref("kassa")}?tab=${tab}`;
+      return `${moliyaHref("kassa")}?tab=hisobotlar`;
     default:
       return moliyaHref("kassa");
   }
