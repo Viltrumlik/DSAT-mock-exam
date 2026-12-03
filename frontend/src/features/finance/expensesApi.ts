@@ -14,6 +14,10 @@ export interface ExpenseRow {
   amount: number;
   category: { id: number; name: string };
   method: string;
+  /** lc-up's "Qayerdan olinganligi": `kassa` or `hisob` (every imported lc-up expense is `kassa`). */
+  source?: string;
+  /** The fixed expense this row pays ("Shu oy to'landi"), else null. */
+  fixed_id?: number | null;
   spent_by: { id: number | null; name: string };
   reason: string;
   created_by: string;
@@ -57,6 +61,8 @@ export interface ExpenseFilter {
   to: string;
   category: string;
   spentBy: string;
+  /** `kassa`, `hisob`, or "" for both. */
+  source?: string;
   archived: boolean;
 }
 
@@ -67,6 +73,8 @@ export interface NewExpense {
   method: string;
   spent_by: number;
   reason: string;
+  /** Where the money came from; the server takes `kassa` when it is left out. */
+  source?: string;
   request_id: string;
 }
 
@@ -82,6 +90,7 @@ export const expensesApi = {
     const params: Record<string, string> = { from: f.from, to: f.to };
     if (f.category) params.category = f.category;
     if (f.spentBy) params.spent_by = f.spentBy;
+    if (f.source) params.source = f.source;
     if (f.archived) params.archived = "1";
     return (await api.get<ExpenseListing>("/billing/expenses/", { params })).data;
   },

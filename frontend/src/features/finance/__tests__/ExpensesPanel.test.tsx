@@ -1,11 +1,13 @@
 /**
- * /ops/finance › Expenses (owner 22 Nov 2026: expenses leave lc-up too): the month's expenses with their total, the
- * archive, and what only `manage_expenses` may do — add, void, keep the categories — and only after the cutover.
+ * Moliya › Xarajatlar › O'zgaruvchi xarajatlar (owner 22 Nov 2026: expenses leave lc-up too; part 3: lc-up's anatomy):
+ * the month's expenses with their total, lc-up's column order with "Qayerdan olinganligi", the archive, and what only
+ * `manage_expenses` may do — add, void, keep the categories — and only after the cutover.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { apiError, button, click, fill, flush, labelled, maybeButton, menuItem } from "../income/__tests__/dom";
 
 const get = vi.fn();
 const post = vi.fn();
@@ -21,6 +23,8 @@ vi.mock("@/lib/api", () => ({
 }));
 
 const { ExpensesPanel } = await import("../ExpensesPanel");
+
+const CLOSED = "lc-up'dan o'tilgunga qadar moliya lc-up'da yuritiladi: bu yerda hali yozilmaydi.";
 
 const META = {
   categories: [
@@ -47,6 +51,8 @@ const ROW = {
   amount: 4000000,
   category: { id: 1, name: "Rent" },
   method: "Bank hisobi",
+  source: "hisob",
+  fixed_id: null,
   spent_by: { id: 7, name: "Dilnoza" },
   reason: "December rent",
   created_by: "Dilnoza",
@@ -60,7 +66,7 @@ const LISTING = {
   from: "2026-12-01",
   to: "2026-12-31",
   archived: false,
-  rows: [ROW, { ...ROW, id: 12, amount: 1500000, category: { id: 2, name: "Salary" }, reason: "Cleaner" }],
+  rows: [ROW, { ...ROW, id: 12, amount: 1500000, category: { id: 2, name: "Salary" }, reason: "Cleaner", source: "kassa" }],
   count: 2,
   truncated: false,
   total: 5500000,
@@ -89,15 +95,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-async function flush() {
-  for (let tick = 0; tick < 5; tick++) {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-  }
-}
-
-async function mount(meta = META, listing: unknown = LISTING) {
+async function mount(meta = META, listing: unknown = LISTING, props: { showCategories?: boolean } = {}) {
   get.mockImplementation(async (url: string) => {
     if (url === "/billing/expenses/meta/") return { data: meta };
     if (url === "/billing/expenses/") return { data: listing };
@@ -107,108 +105,130 @@ async function mount(meta = META, listing: unknown = LISTING) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
-        <ExpensesPanel />
+        <ExpensesPanel {...props} />
       </QueryClientProvider>,
     );
   });
   await flush();
 }
 
-function button(name: string): HTMLButtonElement {
-  const found = [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === name || b.getAttribute("aria-label") === name);
-  if (!found) throw new Error(`no button ${name}`);
-  return found as HTMLButtonElement;
-}
-
-async function click(el: Element) {
-  await act(async () => {
-    (el as HTMLElement).click();
-  });
-  await flush();
-}
-
-async function fill(label: string, value: string) {
-  const el = host.querySelector(`[aria-label="${label}"]`) as HTMLInputElement | HTMLSelectElement;
-  const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, value);
-    el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
-  });
+function lastParams(): Record<string, string> {
+  const call = get.mock.calls.filter(([url]) => url === "/billing/expenses/").at(-1);
+  return (call?.[1] as { params: Record<string, string> }).params;
 }
 
 describe("ExpensesPanel", () => {
-  it("lists the month's expenses with the total and each category's share", async () => {
+  it("lists the month's expenses in lc-up's column order, with the total and each category's share", async () => {
     await mount();
+    expect(host.textContent).toContain("O'zgaruvchi xarajatlar");
+    expect(host.querySelector("[data-list-count]")?.textContent).toBe("2");
+    expect(host.querySelector("[data-total]")?.textContent).toBe("Jami: 5,500,000 so'm");
     expect(host.textContent).toContain("2 ta xarajat");
-    expect(host.textContent).toContain("Jami: 5,500,000 so'm");
     expect(host.textContent).toContain("Rent 4,000,000 · Salary 1,500,000");
-    expect(host.querySelectorAll("tbody tr")).toHaveLength(2);
-    expect(host.textContent).toContain("Bank hisobi");
+    const heads = [...host.querySelectorAll("thead th")].map((th) => th.textContent?.trim());
+    expect(heads.slice(0, 8)).toEqual(["T/R", "Sabab", "Xarajat turlari", "Sana", "Narx", "Xodim", "To'lov usuli", "Qayerdan olinganligi"]);
+    const [first, second] = [...host.querySelectorAll("tbody tr")];
+    expect(first.textContent).toContain("Hisob");
+    expect(second.textContent).toContain("Kassa");
     expect(host.textContent).toContain("5-dekabr, 2026");
-    const asked = get.mock.calls.find(([url]) => url === "/billing/expenses/")?.[1];
-    expect(asked).toMatchObject({ params: { from: expect.any(String), to: expect.any(String) } });
+    expect(lastParams()).toMatchObject({ from: expect.any(String), to: expect.any(String) });
   });
 
-  it("adds one: whoever is signed in spent it unless changed, and the form keeps one request id", async () => {
+  it("filters by where the money came from; Tozalash puts it back", async () => {
+    await mount();
+    await fill(labelled("Qayerdan olinganligi bo'yicha filtr"), "hisob");
+    expect(lastParams()).toMatchObject({ source: "hisob" });
+    await click(button("Tozalash"));
+    expect(lastParams().source).toBeUndefined();
+  });
+
+  it("adds one in a side sheet: whoever is signed in spent it, from the kassa unless changed, one request id", async () => {
     post.mockResolvedValue({ data: ROW });
     await mount();
-    await click(button("Xarajat qo'shish"));
-    await fill("Summa", "4 000 000");
-    await fill("Xarajat turi", "1");
-    await fill("To'lov usuli", "Bank hisobi");
-    await fill("Nima uchun", "December rent");
+    await click(button("Yangi xarajat qo'shish"));
+    await fill(labelled("Narx"), "4 000 000");
+    await fill(labelled("Xarajat turi"), "1");
+    await fill(labelled("To'lov usuli"), "Bank hisobi");
+    await fill(labelled("Sabab"), "December rent");
     // A retired category is not offered for a new expense.
-    const offered = [...(host.querySelector('[aria-label="Xarajat turi"]') as HTMLSelectElement).options].map((o) => o.textContent);
+    const offered = [...(labelled("Xarajat turi") as HTMLSelectElement).options].map((o) => o.textContent);
     expect(offered).not.toContain("Old");
-    await click(button("Xarajatni saqlash"));
+    expect((labelled("Qayerdan olinganligi") as HTMLSelectElement).value).toBe("kassa");
+    await fill(labelled("Qayerdan olinganligi"), "hisob");
+    await click(button("Saqlash"));
     expect(post).toHaveBeenCalledTimes(1);
     const [url, body] = post.mock.calls[0];
     expect(url).toBe("/billing/expenses/");
-    expect(body).toMatchObject({ amount: 4000000, category: 1, method: "Bank hisobi", spent_by: 7, reason: "December rent" });
+    expect(body).toMatchObject({ amount: 4000000, category: 1, method: "Bank hisobi", source: "hisob", spent_by: 7, reason: "December rent" });
     expect(typeof body.request_id).toBe("string");
   });
 
-  it("voids one with a reason", async () => {
+  it("voids one from the row menu with a reason", async () => {
     post.mockResolvedValue({ data: { ...ROW, voided_at: "2026-12-06T09:00:00+05:00" } });
     await mount();
-    const voidButton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Bekor qilish")!;
-    await click(voidButton);
-    await fill("Xarajat nega bekor qilinmoqda?", "Typed twice");
-    await click(button("Xarajatni bekor qilish"));
+    await click(button("Amallar: Rent, 5-dekabr, 2026"));
+    await click(menuItem("Bekor qilish"));
+    await fill(labelled("Xarajat nega bekor qilinmoqda?"), "Typed twice");
+    await click(button("Ha, bekor qilish"));
     expect(post).toHaveBeenCalledWith("/billing/expenses/11/void/", { reason: "Typed twice" });
+  });
+
+  it("a void the server refuses says why in the dialog", async () => {
+    post.mockRejectedValue(apiError(403, CLOSED));
+    await mount();
+    await click(button("Amallar: Rent, 5-dekabr, 2026"));
+    await click(menuItem("Bekor qilish"));
+    await fill(labelled("Xarajat nega bekor qilinmoqda?"), "Typed twice");
+    await click(button("Ha, bekor qilish"));
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(CLOSED);
   });
 
   it("the archive asks for the voided ones", async () => {
     await mount();
-    await click([...host.querySelectorAll("button")].find((b) => b.textContent === "Arxiv")!);
-    const last = get.mock.calls.filter(([url]) => url === "/billing/expenses/").at(-1);
-    expect(last?.[1]).toMatchObject({ params: { archived: "1" } });
+    await click([...host.querySelectorAll("button")].find((b) => b.textContent === "Arxiv"));
+    expect(lastParams()).toMatchObject({ archived: "1" });
   });
 
   it("someone without manage_expenses only reads", async () => {
     await mount({ ...META, can_manage: false });
-    expect(host.textContent).not.toContain("Xarajat qo'shish");
-    expect(host.textContent).not.toContain("Xarajat turlari");
-    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Bekor qilish")).toBe(false);
+    expect(maybeButton("Yangi xarajat qo'shish")).toBeUndefined();
+    expect(maybeButton("Xarajat turlari")).toBeUndefined();
+    expect(host.querySelector('[aria-label^="Amallar"]')).toBeNull();
   });
 
-  it("before the cutover the form waits, and the categories can be set up", async () => {
+  it("before the cutover the form waits and says why, and the categories can be set up", async () => {
     patch.mockResolvedValue({ data: { id: 1, name: "Rent", retired: true, used: 1 } });
     await mount({ ...META, open: false });
-    expect(button("Xarajat qo'shish").disabled).toBe(true);
+    const add = button("Yangi xarajat qo'shish");
+    expect(add.getAttribute("aria-disabled")).toBe("true");
+    expect(add.getAttribute("title")).toBe(CLOSED);
+    await click(add);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(host.textContent).toContain("ungacha lc-up'da yuritiladi");
-    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Bekor qilish")).toBe(false);
+    await click(button("Amallar: Rent, 5-dekabr, 2026"));
+    expect(menuItem("Bekor qilish").getAttribute("aria-disabled")).toBe("true");
     await click(button("Xarajat turlari"));
     const rent = [...host.querySelectorAll("li")].find((li) => li.textContent?.includes("Rent"))!;
     expect(rent.textContent).toContain("1 ta xarajat");
-    await click([...rent.querySelectorAll("button")].find((b) => b.textContent === "Arxivlash")!);
+    await click([...rent.querySelectorAll("button")].find((b) => b.textContent === "Arxivlash"));
     expect(patch).toHaveBeenCalledWith("/billing/expense-categories/1/", { retired: true });
+  });
+
+  it("on the Xarajatlar page the categories are their own tab, so the panel has no editor", async () => {
+    await mount(META, LISTING, { showCategories: false });
+    expect(maybeButton("Xarajat turlari")).toBeUndefined();
+  });
+
+  it("an empty month says Ma'lumot topilmadi, with nothing to export", async () => {
+    await mount(META, { ...LISTING, rows: [], count: 0, total: 0, by_category: [] });
+    expect(host.querySelector("[data-empty-row]")?.textContent).toContain("Ma'lumot topilmadi");
+    expect(button("Excelga eksport qilish").disabled).toBe(true);
   });
 
   it("a failed read says so, not 'no expenses'", async () => {
     get.mockImplementation(async (url: string) => {
       if (url === "/billing/expenses/meta/") return { data: META };
-      throw Object.assign(new Error("boom"), { response: { status: 500, data: {} } });
+      throw apiError(500, "");
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => {
@@ -219,6 +239,7 @@ describe("ExpensesPanel", () => {
       );
     });
     await flush();
-    expect(host.textContent).not.toContain("xarajatlar yo'q");
+    expect(host.textContent).toContain("Xatolik yuz berdi");
+    expect(host.textContent).not.toContain("Ma'lumot topilmadi");
   });
 });
