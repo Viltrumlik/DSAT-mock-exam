@@ -287,6 +287,9 @@ class SubdomainAPIGuardMiddleware:
             # The money ledger, on /ops/finance. Admin-only in the view; there is no student surface yet.
             if path.startswith("/api/billing/"):
                 return self.get_response(request)
+            # Hisobotlar and the Dashboard (/ops/reports, /ops; part 4). Staff-only in the views.
+            if path.startswith("/api/reports/"):
+                return self.get_response(request)
             # SMS panel (/ops/sms): the balance, the journal, campaigns, the debt warning's settings and
             # eskiz's templates. Admin-only in the view; there is no student surface.
             if path.startswith("/api/sms/"):
