@@ -12,6 +12,7 @@ from .views import (
     EngineResourceTypesView,
     GrantAccessView,
 )
+from .views_settings import CentreSettingsView, RoleListView
 
 urlpatterns = [
     # Legacy subject-grant endpoint (unchanged).
@@ -26,4 +27,7 @@ urlpatterns = [
     path("grants/<int:grant_id>/events/", EngineGrantEventsView.as_view(), name="access_grant_events"),
     path("resources/", EngineResourceSearchView.as_view(), name="access_resource_search"),
     path("resource-types/", EngineResourceTypesView.as_view(), name="access_resource_types"),
+    # Sozlamalar › Lavozimlar and Umumiy (/ops/settings/…): the roles' presets and the centre's switches, read only.
+    path("roles/", RoleListView.as_view(), name="access_roles"),
+    path("centre/", CentreSettingsView.as_view(), name="access_centre"),
 ]
