@@ -31,6 +31,9 @@ URL = "/api/catalog/coins/"
 
 class CoinFixture(TestCase):
     def setUp(self):
+        # The rewards migrations seed a rule row per earning (prod has them). These tests start from the code's own
+        # numbers; a seeded row is just a saved rule, which `test_the_page_shows_a_saved_rule…` covers.
+        RewardRule.objects.all().delete()
         self.owner = User.objects.create_user(None, password=None, username="owner", role="super_admin")
         self.desk = User.objects.create_user(None, password=None, username="desk", role="admin")
         self.teacher = User.objects.create_user(None, password=None, username="t", role="teacher", subject="math")
@@ -192,3 +195,16 @@ class SupportHookTests(TestCase):
         CoinSetting.objects.create(key=CoinSetting.SUPPORT_GROUP_STEP, value=8)
         self.settle_both()
         self.assertEqual(self.held(), [18, 18])
+
+
+class AsSeededTests(TestCase):
+    """Whatever rule rows the database holds (the migrations seed one per earning, as on prod), the page shows each
+    earning at exactly what ``pricing_for`` pays."""
+
+    def test_the_page_matches_pricing_for(self):
+        owner = User.objects.create_user(None, password=None, username="owner", role="super_admin")
+        client = APIClient()
+        client.force_authenticate(owner)
+        body = client.get(URL).json()
+        shown = {r["event"]: (r["points"], r["grants_xp"]) for r in body["attendance"] + body["reasons"]}
+        self.assertEqual(shown, {e: pricing_for(e) for e in coins.EDITABLE})
