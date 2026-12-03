@@ -58,6 +58,9 @@ class LedgerIsTheMasterTests(TestCase):
 
     def test_the_months_payments_and_summary(self):
         self.assertEqual([r["amount"] for r in finance.payments_in("2026-12")], [300_000])
+        # The Moliya To'lovlar page's extra columns (part 3): teachers, note and who entered it.
+        row = finance.payments_in("2026-12")[0]
+        self.assertEqual((row["teachers"], row["note"], row["created_by"]), ([], "", ""))
         s = finance.summary("2026-12")
         self.assertEqual((s["paid"], s["total_debt"], s["debtors"], s["by_method"]), (300_000, 200_000, 1, {"Naqd pul": 300_000}))
         self.assertEqual(s["freeze"]["rule"], "lesson")

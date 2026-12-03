@@ -206,24 +206,46 @@ def _month_range(month: str) -> tuple[date, date]:
     return first, date(year + (number == 12), number % 12 + 1, 1) - timedelta(days=1)
 
 
+def _teachers_by_lcup_group(group_ids: set[int]) -> dict[int, list[str]]:
+    """lc-up group id → its teachers' names, from the group links the sync keeps."""
+    if not group_ids:
+        return {}
+    from lcup.finance import _teacher_names
+    from lcup.models import LcupGroupLink
+
+    return {g.lcup_group_id: _teacher_names(g) for g in LcupGroupLink.objects.filter(lcup_group_id__in=group_ids)}
+
+
+def _person_name(user) -> str:
+    if user is None:
+        return ""
+    return f"{user.first_name or ''} {user.last_name or ''}".strip() or user.username or ""
+
+
 def payments_in(month: str) -> list[dict]:
     first, last = _month_range(month)
     entries = (
         _live().filter(kind__in=MONEY_KINDS, day__range=(first, last))
-        .select_related("account", "seat__classroom")
+        .select_related("account", "seat__classroom", "created_by")
         .order_by("day", "id")
     )
+    teachers = _teachers_by_lcup_group({e.seat.lcup_group_id for e in entries if e.seat_id and e.seat.lcup_group_id})
     rows = []
     for entry in entries:
         row = payment_row(entry)
         row["student"] = entry.account.name
         row["user_id"] = entry.account.user_id
+        # The Moliya To'lovlar page (part 3): the group's teachers, the note and who entered it, as lc-up shows them.
+        row["teachers"] = teachers.get(entry.seat.lcup_group_id, []) if entry.seat_id else []
+        row["note"] = entry.note
+        row["created_by"] = _person_name(entry.created_by)
         rows.append(row)
     past = PastPayment.objects.filter(day__range=(first, last)).select_related("account").order_by("day", "lcup_payment_id")
     for payment in past:
         row = past_row(payment)
         row["student"] = payment.name or (payment.account.name if payment.account_id else "")
         row["user_id"] = payment.user_id or (payment.account.user_id if payment.account_id else None)
+        row["teachers"], row["note"], row["created_by"] = [], "", ""
         rows.append(row)
     rows.sort(key=lambda row: row["date"])  # stable: within a day lc-up's past ones follow the ledger's
     return rows

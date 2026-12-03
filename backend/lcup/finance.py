@@ -440,6 +440,11 @@ def payments_in(month: str) -> list[dict]:
         row = _payment_row(p)
         row["student"] = p.student.name if p.student_id else ""
         row["user_id"] = p.student.user_id if p.student_id else None
+        # lc-up's To'lovlar shows the group's teachers and the payment's note (Moliya page, part 3); lc-up's API
+        # does not say who entered a payment.
+        row["teachers"] = _teacher_names(p.group) if p.group_id else []
+        row["note"] = p.note
+        row["created_by"] = ""
         rows.append(row)
     return rows
 
