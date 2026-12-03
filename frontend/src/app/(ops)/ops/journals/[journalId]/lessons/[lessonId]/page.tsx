@@ -69,7 +69,7 @@ export default function JournalSessionEditorPage() {
   const isMidterm = lesson.lesson_type === "MIDTERM";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <div className="animate-ms-fade-in">
         <Link href={`/ops/journals/${journalId}`} className={BACK_LINK}>
           <Icon name="left" size="sm" /> Orqaga: {journal.display_title}

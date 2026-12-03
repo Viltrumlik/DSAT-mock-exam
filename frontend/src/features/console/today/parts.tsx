@@ -20,11 +20,14 @@ export function Card({
   children,
   action,
   aside,
+  icon,
   delay = 0,
   className = "",
   style,
 }: {
   title: ReactNode;
+  /** Before the title: lc-up's coloured square saying what the card is about. */
+  icon?: ReactNode;
   children: ReactNode;
   /** Right of the title: a link or a quiet note. */
   action?: ReactNode;
@@ -41,6 +44,7 @@ export function Card({
       style={{ animationDelay: `${delay}ms`, ...style }}
     >
       <div className="flex items-center gap-2.5">
+        {icon}
         <h2 className="text-ms-h text-ms-fg">{title}</h2>
         {aside}
         {action ? <div className="ml-auto">{action}</div> : null}

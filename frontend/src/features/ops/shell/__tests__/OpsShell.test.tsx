@@ -128,7 +128,7 @@ describe("lc-up's rail", () => {
   it("lists lc-up's places in lc-up's order, with Ta'lim after Market, and no sidebar", () => {
     render("/ops/students", SUPER_ADMIN);
     expect(rail().getAttribute("aria-label")).toBe("Admin bo'limlari");
-    expect(places()).toEqual(["Dashboard", "Talabalar", "Guruhlar", "Moliya", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
+    expect(places()).toEqual(["Dashboard", "Talabalar", "Guruhlar", "Moliya", "Sozlamalar", "Hisobotlar", "Arxiv", "Market", "Ta'lim"]);
     expect(rail().className).toContain("w-24");
     expect(rail().className).toContain("fixed");
     expect(sidebar()).toBeNull();
@@ -146,7 +146,7 @@ describe("lc-up's rail", () => {
       expect(place(id)!.getAttribute("href")).toBe(href);
     }
     // Arxiv opens a flyout of its kinds, as lc-up's does; Moliya of its seven pages (part 3).
-    for (const id of ["students", "finance", "settings", "archive", "learning"]) {
+    for (const id of ["students", "finance", "settings", "reports", "archive", "learning"]) {
       expect(place(id)!.tagName).toBe("BUTTON");
       expect(place(id)!.getAttribute("aria-haspopup")).toBe("menu");
       expect(place(id)!.getAttribute("aria-expanded")).toBe("false");
@@ -277,9 +277,29 @@ describe("lc-up's rail", () => {
     expect(flyout()).toBeNull();
   });
 
+  it("opens Hisobotlar's flyout of the reports under lc-up's group captions; Xodimlar faolligi is the owner's", () => {
+    const captionsOf = () => [...(flyout()?.querySelectorAll<HTMLElement>('[role="group"]') ?? [])].map((g) => g.getAttribute("aria-label"));
+    render("/ops/reports/davomat-sifati", SUPER_ADMIN);
+    expect(place("reports")!.getAttribute("aria-current")).toBe("true");
+    expect(place("reports")!.querySelector("svg.lucide-chart-column")).not.toBeNull();
+    click(place("reports"));
+    expect(flyout()!.getAttribute("aria-label")).toBe("Hisobotlar");
+    expect(captionsOf()).toEqual(["Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya", "Tizim"]);
+    for (const caption of ["Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya", "Tizim"]) expect(flyout()!.textContent).toContain(caption);
+    expect(flyoutLinks()).toHaveLength(21);
+    expect(flyoutLinks()).toContainEqual(["Xodimlar faolligi", "/ops/reports/xodimlar-faolligi"]);
+    expect(flyout()!.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/reports/davomat-sifati");
+    // A desk admin holding every CRM permission gets the other 20, and no Tizim heading.
+    render("/ops/classrooms", ADMIN);
+    click(place("reports"));
+    expect(captionsOf()).toEqual(["Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya"]);
+    expect(flyoutLinks()).toHaveLength(20);
+    expect(flyoutLinks().map(([, href]) => href)).not.toContain("/ops/reports/xodimlar-faolligi");
+  });
+
   it("keeps from a desk admin the pages the desk may not open", () => {
     render("/ops/classrooms", ADMIN);
-    expect(places()).toEqual(["Dashboard", "Talabalar", "Guruhlar", "Moliya", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
+    expect(places()).toEqual(["Dashboard", "Talabalar", "Guruhlar", "Moliya", "Sozlamalar", "Hisobotlar", "Arxiv", "Market", "Ta'lim"]);
     click(place("learning"));
     expect(flyoutLinks()).toEqual([
       ["Tadbirlar", "/ops/events"],
@@ -459,7 +479,7 @@ describe("keys", () => {
     key("?");
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog.textContent).toContain("Tezkor tugmalar");
-    expect(dialog.textContent).toContain("G, keyin D Dashboard, T Talabalar, U Guruhlar, M Moliya, S Sozlamalar, A Arxiv, K Market, L Ta'lim");
+    expect(dialog.textContent).toContain("G, keyin D Dashboard, T Talabalar, U Guruhlar, M Moliya, S Sozlamalar, H Hisobotlar, A Arxiv, K Market, L Ta'lim");
     expect(dialog.textContent).not.toContain("Fold the sidebar");
   });
 });
@@ -479,9 +499,10 @@ describe("the phone", () => {
     click(button("Yana", tabbar()));
     const more = container.querySelector('[role="dialog"][aria-label="Boshqa bo\'limlar"]') as HTMLElement;
     // Moliya's tab opens Kassa; its other six pages wait here.
-    expect([...more.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Talabalar", "Moliya", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
+    expect([...more.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Talabalar", "Moliya", "Sozlamalar", "Hisobotlar", "Arxiv", "Market", "Ta'lim"]);
     expect(more.querySelector('a[href="/ops/finance/qarzdorlar"]')).not.toBeNull();
-    expect([...more.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Ofis", "SMS", "Tizim"]);
+    expect([...more.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Ofis", "SMS", "Tizim", "Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya", "Tizim"]);
+    expect(more.querySelector('a[href="/ops/reports/xodimlar-faolligi"]')).not.toBeNull();
     expect(more.querySelector('a[href="/ops/archive"]')).not.toBeNull();
     expect(more.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/sms");
     key("Escape");

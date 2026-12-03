@@ -6,27 +6,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { eventsApi, type LearningEvent } from "@/features/events/eventsApi";
-import { financeApi, type FinanceGroupRow } from "@/features/finance/financeApi";
-import { financeKeys } from "@/features/finance/financeHooks";
 import { lcupApi } from "@/features/lcup/lcupApi";
 import { lcupKeys } from "@/features/lcup/lcupHooks";
 import { mobileApi } from "@/features/mobile/mobileApi";
 import { mockSessionsApi, type MockSession } from "@/features/mockSessions/api";
 import { P, holds, type MeLike } from "@/features/ops/permissions";
 import { opsPathAllowed } from "@/features/ops/shell/opsNav";
-import { smsApi, type SmsStatsDay } from "@/features/ops/sms/smsApi";
-import { smsKeys } from "@/features/ops/sms/smsHooks";
 import api, { examsAdminApi } from "@/lib/api";
 import { usersAdminApi } from "@/lib/usersAdminApi";
-import { tashkentMonth } from "../attention";
-import { formatSom } from "../entitySearch";
-import { fetchLessonsToday, isNotMarked, lessonsTodayKey, type LessonsToday } from "../lessonsToday";
-import { useRecent, type RecentItem } from "../recent";
-import { RollNumber } from "../RollNumber";
+import { isNotMarked, type LessonsToday } from "../lessonsToday";
 import { toast } from "../toast";
-import { BalanceRunway, ShareBars } from "../graphics";
-import { AVATAR_TONE, Avatar, Badge, Button, buttonClass, toneOf, uzDate, uzDateShort, uzMonth, uzWeekday, type ButtonState } from "../ui";
-import { Card, Failed, Skeleton } from "./parts";
+import { Badge, Button, uzDate, uzDateShort, uzWeekday, type ButtonState } from "../ui";
+import { Card } from "./parts";
 
 const TZ = "Asia/Tashkent";
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -40,27 +31,8 @@ function addDays(day: string, n: number): string {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
-/** "2026-11" → "Noyabr": a month on its own, at the start of a line. */
-function monthTitle(month: string): string {
-  const name = uzMonth(Number(month.slice(5, 7)));
-  return name ? name.charAt(0).toUpperCase() + name.slice(1) : month;
-}
 
 // ─── pure helpers (tested) ───────────────────────────────────────────────────
-
-/** Today's registers so far: who came (present + late) of those marked, and how many absent or late. */
-export function cameToday(d: LessonsToday | undefined): { came: number; of: number; absent: number; late: number } | null {
-  if (!d) return null;
-  let came = 0, of = 0, absent = 0, late = 0;
-  for (const l of d.lessons) {
-    if (!l.register.marked) continue;
-    came += l.register.present + l.register.late;
-    of += l.register.marked;
-    absent += l.register.absent;
-    late += l.register.late;
-  }
-  return of ? { came, of, absent, late } : null;
-}
 
 /** Where the "Mark attendance" button goes: the first register still to fix, else the lesson on now. */
 export function markAttendanceHref(d: LessonsToday | undefined): string {
@@ -82,40 +54,6 @@ export async function fetchClassCounts(): Promise<ClassCounts> {
   return classCounts((await api.get<{ count: number; filters?: { key: string; options: { value: string; count: number }[] }[] }>("/classes/admin/classrooms/", { params: { page_size: 1 } })).data);
 }
 
-/** What the debt bars say that the numbers alone do not: how concentrated the debt is. */
-export function debtFinding(groups: readonly Pick<FinanceGroupRow, "group" | "debt">[]): string | null {
-  const owing = groups.filter((g) => g.debt > 0).sort((a, b) => b.debt - a.debt);
-  const total = owing.reduce((s, g) => s + g.debt, 0);
-  if (!total || owing.length < 2) return null;
-  const share = (n: number) => Math.round((n / total) * 100);
-  const top = share(owing[0].debt);
-  if (top >= 35) return `Qarzning ${top} % ${owing[0].group} guruhida.`;
-  const two = share(owing[0].debt + owing[1].debt);
-  if (owing.length >= 4 && two >= 40) return `Qarzning ${two} % ikki guruhda.`;
-  return `Qarz ${owing.length} ta guruhga taqsimlangan; eng kattasida ${top} %.`;
-}
-
-/** How many days the SMS card averages the spend over (the stats query asks for exactly these days). */
-export const SMS_SPEND_WINDOW = 14;
-
-/**
- * When the SMS balance runs out at the last {@link SMS_SPEND_WINDOW} days' spend; null when nothing was
- * spent or nothing is known. `by_day` lists only the days that HAD messages (sms/stats.py groups existing
- * rows), so the average divides by the whole window: a quiet day is a zero-spend day, not a missing one.
- */
-export function runsOut(
-  balance: number | null,
-  days: readonly Pick<SmsStatsDay, "day" | "cost">[],
-  today: string,
-  windowDays: number = SMS_SPEND_WINDOW,
-): { perDay: number; days: number; date: string } | null {
-  if (balance === null || !days.length || windowDays <= 0) return null;
-  const perDay = days.reduce((s, d) => s + d.cost, 0) / windowDays;
-  if (perDay <= 0) return null;
-  const left = Math.max(0, Math.floor(balance / perDay));
-  return { perDay, days: left, date: addDays(today, left) };
-}
-
 /** The next active SAT date on or after today. */
 export function nextExamDate(dates: readonly { exam_date: string; label?: string; is_active?: boolean }[], today: string) {
   return [...dates].filter((d) => d.is_active !== false && d.exam_date >= today).sort((a, b) => a.exam_date.localeCompare(b.exam_date))[0] ?? null;
@@ -134,235 +72,6 @@ export function eventsThisWeek(events: readonly Pick<LearningEvent, "starts_at">
     const t = new Date(e.starts_at).getTime();
     return t >= from && t < to;
   }).length;
-}
-
-// ─── Learners: 2 × 2 tiles ───────────────────────────────────────────────────
-
-function Tile({ href, label, value, sub, tone, icon, delay }: { href: string; label: string; value: string | number; sub: string; tone?: "frozen"; icon?: IconName; delay: number }) {
-  const frozen = tone === "frozen";
-  return (
-    <Link
-      href={href}
-      style={{ animationDelay: `${delay}ms` }}
-      className={`animate-ms-fade-in ms-transition flex min-w-0 flex-col items-start gap-1 rounded-ms-card border p-3.5 ${
-        frozen ? "border-ms-frozen-line bg-ms-frozen-soft hover:border-ms-frozen" : "border-ms-border bg-ms-card hover:border-ms-border-strong hover:bg-ms-row-hover"
-      }`}
-    >
-      <span className={`flex items-center gap-1.5 text-[13px] ${frozen ? "text-ms-frozen-fg" : "text-ms-fg-2"}`}>
-        {icon ? <Icon name={icon} size="sm" /> : null}
-        {label}
-      </span>
-      <RollNumber value={value} className={`text-[24px] font-semibold leading-[30px] tabular-nums ${frozen ? "text-ms-frozen-fg" : "text-ms-fg"}`} />
-      {/* items-start sizes children to their text, so truncate never clipped on a phone: wrap to 2 lines instead. */}
-      <span className="line-clamp-2 w-full text-[13px] text-ms-fg-3">{sub}</span>
-    </Link>
-  );
-}
-
-export function LearnersCard({ enabled, withLessons, delay }: { enabled: boolean; withLessons: boolean; delay: number }) {
-  const q = useQuery({ queryKey: ["users", "population"], queryFn: usersAdminApi.population, enabled });
-  const lessons = useQuery({ queryKey: lessonsTodayKey, queryFn: fetchLessonsToday, enabled: enabled && withLessons, staleTime: 60_000 });
-  if (!enabled) return null;
-  const p = q.data;
-  const came = cameToday(lessons.data);
-  return (
-    <Card title="Talabalar" delay={delay}>
-      {q.isPending ? <Skeleton /> : q.isError ? <Failed what="talabalar soni" retry={() => void q.refetch()} /> : (
-        <div className="grid grid-cols-2 gap-2.5">
-          <Tile href="/ops/students" label="O'quv markazi" value={p!.centre} sub="faol guruhlardagi talabalar" delay={delay + 60} />
-          {withLessons ? (
-            came ? (
-              <Tile href="/ops/classrooms" label="Bugun keldi" value={`${came.came} / ${came.of}`} sub={`Kelmadi: ${came.absent} · Kechikdi: ${came.late}`} delay={delay + 100} />
-            ) : (
-              <Tile href="/ops/classrooms" label="Bugun keldi" value="—" sub={lessons.isError ? "davomat yuklanmadi" : "hali davomat qilinmagan"} delay={delay + 100} />
-            )
-          ) : (
-            <Tile href="/ops/public" label="Ro'yxatdan o'tganlar" value={p!.signups_30d} sub="oxirgi 30 kunda" delay={delay + 100} />
-          )}
-          <Tile href="/ops/public" label="Ommaviy foydalanuvchilar" value={p!.public} sub={`shu hafta +${p!.signups_7d}`} delay={delay + 140} />
-          <Tile href="/ops/students?status=frozen_debt" label="Muzlatilgan — qarz" value={p!.frozen_debt} sub="kirish to'xtatilgan, joyi saqlangan" tone="frozen" icon="ms-freeze" delay={delay + 180} />
-        </div>
-      )}
-    </Card>
-  );
-}
-
-// ─── Recently opened ─────────────────────────────────────────────────────────
-
-function shortName(r: RecentItem): string {
-  if (r.kind === "class") return r.name.split(/\s*[|·]\s*/)[0];
-  const [first, second] = r.name.trim().split(/\s+/);
-  return second ? `${first} ${second[0]}.` : first;
-}
-
-export function RecentlyOpened({ delay }: { delay: number }) {
-  const items = useRecent().slice(0, 5);
-  return (
-    <Card title="Oxirgi ochilganlar" delay={delay}>
-      {items.length === 0 ? (
-        <p className="text-[14px] text-ms-fg-2">Siz ochgan talaba va guruhlar shu yerda chiqadi — tez qaytish uchun.</p>
-      ) : (
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {items.map((r, i) => (
-            <Link
-              key={`${r.kind}-${r.id}`}
-              href={r.href}
-              title={r.name}
-              style={{ animationDelay: `${delay + 60 + i * 40}ms` }}
-              className="animate-ms-fade-in ms-transition flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-[10px] p-1 text-center text-[12.5px] font-medium leading-4 text-ms-fg hover:bg-ms-row-hover"
-            >
-              {r.kind === "class" ? (
-                <span className={`grid size-14 place-items-center rounded-[12px] ${AVATAR_TONE[toneOf(r.name)]}`}>
-                  <Icon name="cap" size="lg" />
-                </span>
-              ) : (
-                <Avatar name={r.name} className="size-14 text-[18px]" />
-              )}
-              <span className="line-clamp-2">{shortName(r)}</span>
-            </Link>
-          ))}
-        </div>
-      )}
-    </Card>
-  );
-}
-
-// ─── Where debt sits ─────────────────────────────────────────────────────────
-
-export function DebtCard({ enabled, delay }: { enabled: boolean; delay: number }) {
-  const month = tashkentMonth();
-  const q = useQuery({ queryKey: financeKeys.summary(month), queryFn: () => financeApi.summary(month), enabled, staleTime: 60_000 });
-  if (!enabled) return null;
-  const groups = (q.data?.by_group ?? []).filter((g) => g.debt > 0).sort((a, b) => b.debt - a.debt);
-  const finding = debtFinding(groups);
-  const monthName = monthTitle(month);
-  return (
-    <Card
-      title="Qarzlar qayerda"
-      delay={delay}
-      action={q.data && groups.length ? <span className="text-[13px] tabular-nums text-ms-fg-3">{monthName} · {formatSom(q.data.total_debt)}</span> : undefined}
-    >
-      {q.isPending ? <Skeleton rows={4} /> : q.isError ? <Failed what="lc-up qarzlari" retry={() => void q.refetch()} /> : groups.length === 0 ? (
-        <p className="flex items-center gap-2.5 text-[15px] text-ms-fg-2">
-          <Icon name="ok" className="text-ms-positive-fg" />
-          Bu oy hech kim qarzdor emas.
-        </p>
-      ) : (
-        <div className="animate-ms-fade-in flex flex-col gap-2.5">
-          {finding ? <p className="text-[14px] font-medium text-ms-fg-2">{finding}</p> : null}
-          <ShareBars rows={groups.map((g) => ({ label: g.group, value: g.debt }))} format={fmt} delay={delay} />
-          <div className="mt-1 flex flex-wrap gap-2">
-            <Link href="/ops/sms?tab=debt" className={buttonClass({ size: "sm" })}>
-              <Icon name="send" size="sm" />
-              Qarz eslatmalari
-            </Link>
-            <Link href="/ops/finance/qarzdorlar" className={buttonClass({ variant: "ghost", size: "sm" })}>
-              Moliyani ochish
-            </Link>
-          </div>
-        </div>
-      )}
-    </Card>
-  );
-}
-
-// ─── SMS ─────────────────────────────────────────────────────────────────────
-
-/** The balance falling at the recent spend, to the day it runs out (no invented history: top-ups are unknown). */
-export function SmsCard({ enabled, delay }: { enabled: boolean; delay: number }) {
-  const today = tashkentDay();
-  const overview = useQuery({ queryKey: smsKeys.overview, queryFn: () => smsApi.overview(), enabled, staleTime: 60_000 });
-  const stats = useQuery({
-    queryKey: ["sms", "stats", "today-card", today],
-    queryFn: () => smsApi.stats({ from: addDays(today, -(SMS_SPEND_WINDOW - 1)), to: today }),
-    enabled,
-    staleTime: 5 * 60_000,
-  });
-  if (!enabled) return null;
-  const o = overview.data;
-  const by = o?.today.by_status ?? {};
-  const notDelivered = (by.UNDELIVERED ?? 0) + (by.REJECTED ?? 0) + (by.FAILED ?? 0);
-  const outlook = o ? runsOut(o.balance, stats.data?.by_day ?? [], today) : null;
-  return (
-    <Card
-      title="SMS"
-      delay={delay}
-      action={notDelivered ? <Badge tone="critical" icon="ms-undelivered">{notDelivered} ta yetkazilmadi</Badge> : undefined}
-    >
-      {overview.isPending ? <Skeleton rows={3} /> : overview.isError ? <Failed what="SMS balansi" retry={() => void overview.refetch()} /> : (
-        <div className="animate-ms-fade-in flex flex-col gap-2">
-          {o!.balance === null ? (
-            <p className="text-[15px] text-ms-fg-2">{o!.configured ? "Eskiz balansni aytmadi." : "Eskiz hali ulanmagan."}</p>
-          ) : (
-            <p className="flex flex-wrap items-baseline gap-1.5">
-              <RollNumber value={fmt(o!.balance)} className="text-[28px] font-bold leading-[34px] tabular-nums text-ms-fg" />
-              <span className="text-ms-fg-2">
-                so'm qoldi{o!.price_per_part ? ` · ≈ ${fmt(o!.balance / o!.price_per_part)} ta SMS` : ""}
-              </span>
-            </p>
-          )}
-          {o!.balance !== null && outlook ? (
-            <>
-              <BalanceRunway framed={false} balance={o!.balance} perDay={outlook.perDay} today={today} format={fmt} />
-              <span className="text-[13px] text-ms-fg-3">Kuniga ≈ {fmt(outlook.perDay)} so&apos;m sarflanadi (oxirgi 14 kun).</span>
-            </>
-          ) : stats.isError ? (
-            <span className="text-[13px] text-ms-fg-3">Oxirgi 14 kunlik sarf yuklanmadi, shuning uchun prognoz yo&apos;q.</span>
-          ) : o!.balance !== null && !stats.isPending ? (
-            <span className="text-[13px] text-ms-fg-3">Oxirgi 14 kunda sarf bo&apos;lmagan.</span>
-          ) : null}
-          <div className="mt-1 flex flex-wrap gap-2">
-            <Link href="/ops/sms?tab=campaigns" className={buttonClass({ size: "sm" })}>
-              <Icon name="plus" size="sm" />
-              Yangi kampaniya
-            </Link>
-            <Link href="/ops/sms?tab=journal" className={buttonClass({ variant: "ghost", size: "sm" })}>
-              Jurnal
-            </Link>
-          </div>
-        </div>
-      )}
-    </Card>
-  );
-}
-
-// ─── Income ──────────────────────────────────────────────────────────────────
-
-const METHOD: Record<string, string> = { cash: "Naqd", click: "Click", payme: "Payme", card: "Karta", transfer: "O'tkazma", uzum: "Uzum" };
-
-export function IncomeCard({ enabled, delay }: { enabled: boolean; delay: number }) {
-  const month = tashkentMonth();
-  const q = useQuery({ queryKey: financeKeys.summary(month), queryFn: () => financeApi.summary(month), enabled, staleTime: 60_000 });
-  if (!enabled) return null;
-  const monthName = monthTitle(month);
-  const methods = Object.entries(q.data?.by_method ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  return (
-    <Card title={`Daromad · ${monthName}`} delay={delay}>
-      {q.isPending ? <Skeleton rows={3} /> : q.isError ? (
-        <Failed what="lc-up ma'lumotlari" why="Bu nol degani emas — lc-up javob bermadi. Boshqa raqamlar yangi." retry={() => void q.refetch()} />
-      ) : (
-        <div className="animate-ms-fade-in flex flex-col gap-2.5">
-          <p className="flex flex-wrap items-baseline gap-1.5">
-            <RollNumber value={fmt(q.data!.paid)} className="text-[28px] font-bold leading-[34px] tabular-nums text-ms-fg" />
-            <span className="text-ms-fg-2">so&apos;m to&apos;langan</span>
-          </p>
-          {methods.length ? (
-            <div className="flex flex-col gap-1.5 text-[14px]">
-              {methods.map(([m, v]) => (
-                <span key={m} className="flex justify-between gap-3">
-                  <span className="text-ms-fg-2">{METHOD[m.toLowerCase()] ?? m}</span>
-                  <span className="tabular-nums text-ms-fg">{fmt(v)}</span>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <span className="text-[14px] text-ms-fg-3">Bu oy hali to&apos;lov yozilmagan.</span>
-          )}
-          {q.data!.refunded ? <span className="text-[13px] text-ms-fg-3">Qaytarilgan: {formatSom(q.data!.refunded)}</span> : null}
-        </div>
-      )}
-    </Card>
-  );
 }
 
 // ─── Platform (super admin) ──────────────────────────────────────────────────

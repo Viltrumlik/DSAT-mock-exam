@@ -98,6 +98,28 @@ const TODAY: readonly Rules[] = [
   { href: "/ops/access", requires: ["manage_users", "assign_access"] },
   { href: "/ops/mobile", superAdminOnly: true },
   { href: "/ops/broadcast", superAdminOnly: true },
+  // Hisobotlar (part 4, user 2026-12-03): lc-up's 21 reports we keep data for, under lc-up's group headings.
+  { href: "/ops/reports/pul-oqimi", requires: ["view_reports"] },
+  { href: "/ops/reports/xarajatlar-tahlili", requires: ["view_reports"] },
+  { href: "/ops/reports/qoshimcha-daromad-tahlili", requires: ["view_reports"] },
+  { href: "/ops/reports/chegirmalar", requires: ["view_reports"] },
+  { href: "/ops/reports/kurs-daromad", requires: ["view_reports"] },
+  { href: "/ops/reports/ballar", requires: ["view_people"] },
+  { href: "/ops/reports/davomat", requires: ["view_people"] },
+  { href: "/ops/reports/xavfli-oquvchilar", requires: ["view_people"] },
+  { href: "/ops/reports/chiqish-sabablari", requires: ["view_people"] },
+  { href: "/ops/reports/retention", requires: ["view_people"] },
+  { href: "/ops/reports/imtihonlar", requires: ["view_people"] },
+  { href: "/ops/reports/tangalar", requires: ["view_people"] },
+  { href: "/ops/reports/oqituvchi-reytingi", requires: ["view_people"] },
+  { href: "/ops/reports/oqituvchi-ushlab-turish", requires: ["view_people"] },
+  { href: "/ops/reports/davomat-sifati", requires: ["view_people"] },
+  { href: "/ops/reports/guruh-dolzarbligi", requires: ["view_people"] },
+  { href: "/ops/reports/baholash-sifati", requires: ["view_people"] },
+  { href: "/ops/reports/sms", requires: ["send_sms", "send_debt_sms"] },
+  { href: "/ops/reports/telegram", requires: ["view_people"] },
+  { href: "/ops/reports/student-app", requires: ["view_people"] },
+  { href: "/ops/reports/xodimlar-faolligi", superAdminOnly: true },
 ];
 const TOOLBOX: Rules = { href: "/ops/toolbox", roles: ["admin"] };
 
@@ -121,6 +143,29 @@ const hrefs = (groups: readonly OpsNavGroup[]) => groups.flatMap((g) => g.items.
 const labels = (groups: readonly OpsNavGroup[]) => groups.flatMap((g) => g.items.map((i) => i.label));
 const ids = (categories: readonly ConsoleCategory[]) => categories.map((c) => c.id);
 const map = (c: ConsoleCategory) => c.groups.map((g) => [g.caption, g.items.map((i) => i.label)]);
+/** The reports anyone holding view_reports and view_people opens: all but the owner's Xodimlar faolligi. */
+const SHARED_REPORTS = [
+  "pul-oqimi",
+  "xarajatlar-tahlili",
+  "qoshimcha-daromad-tahlili",
+  "chegirmalar",
+  "kurs-daromad",
+  "ballar",
+  "davomat",
+  "xavfli-oquvchilar",
+  "chiqish-sabablari",
+  "retention",
+  "imtihonlar",
+  "tangalar",
+  "oqituvchi-reytingi",
+  "oqituvchi-ushlab-turish",
+  "davomat-sifati",
+  "guruh-dolzarbligi",
+  "baholash-sifati",
+  "sms",
+  "telegram",
+  "student-app",
+].map((slug) => `/ops/reports/${slug}`);
 const tabsFor = (me: Record<string, unknown>, href: string) =>
   visibleNav(OPS_NAV_GROUPS, me)
     .flatMap((g) => g.items)
@@ -155,8 +200,8 @@ describe("the lc-up move keeps every page and every rule", () => {
 
 describe("OPS_CATEGORIES", () => {
   it("is lc-up's places in lc-up's order, with Ta'lim after Market", () => {
-    expect(OPS_CATEGORIES.map((c) => c.label)).toEqual(["Dashboard", "Talabalar", "Guruhlar", "Moliya", "Sozlamalar", "Arxiv", "Market", "Ta'lim"]);
-    const [dashboard, students, groups, finance, settings, archive, market, learning] = OPS_CATEGORIES;
+    expect(OPS_CATEGORIES.map((c) => c.label)).toEqual(["Dashboard", "Talabalar", "Guruhlar", "Moliya", "Sozlamalar", "Hisobotlar", "Arxiv", "Market", "Ta'lim"]);
+    const [dashboard, students, groups, finance, settings, reports, archive, market, learning] = OPS_CATEGORIES;
     expect(map(dashboard)).toEqual([[null, ["Bugun"]]]);
     expect(map(students)).toEqual([[null, ["Talabalar", "Demo darslar", "Ommaviy foydalanuvchilar"]]]);
     // Dars jadvali is routed under Guruhlar but not listed: reached from Guruhlar and the top bar.
@@ -170,6 +215,15 @@ describe("OPS_CATEGORIES", () => {
       ["SMS", ["SMS"]],
       ["Tizim", ["Support soatlari", "lc-up bog'lanishi", "Mobil ilova", "E'lon yuborish"]],
     ]);
+    // lc-up's Hisobotlar, after Sozlamalar: the 21 reports under lc-up's group headings, in lc-up's order.
+    expect(map(reports)).toEqual([
+      ["Moliyaviy", ["Pul oqimi", "Xarajatlar tahlili", "Qo'shimcha daromadlar tahlili", "Chegirmalar hisoboti", "Kurs bo'yicha daromad"]],
+      ["O'quvchilar", ["Ballar hisoboti", "Davomat (umumiy)", "Xavfli o'quvchilar", "Guruhdan chiqish sabablari", "Retention", "Imtihon hisoboti", "Tanga hisoboti"]],
+      ["O'qituvchilar", ["O'qituvchilar reytingi", "Ushlab turish", "Davomat sifati", "Guruh dolzarbligi", "Imtihon baholash sifati"]],
+      ["Kommunikatsiya", ["SMS xabarlar", "Telegram guruhlar", "Student app"]],
+      ["Tizim", ["Xodimlar faolligi"]],
+    ]);
+    expect(reports.tabsFlyout).toBeUndefined();
     expect(map(archive)).toEqual([[null, ["Arxiv"]]]);
     // Its flyout lists the archive's tabs, as lc-up's Arxiv lists its kinds.
     expect(archive.tabsFlyout).toBe(true);
@@ -187,6 +241,8 @@ describe("OPS_CATEGORIES", () => {
       "Layers",
       "Wallet",
       "Settings",
+      // lucide's BarChart3 is an alias of ChartColumn, the name it reports.
+      "ChartColumn",
       "Archive",
       "ShoppingBag",
       "BookOpen",
@@ -203,7 +259,7 @@ describe("OPS_CATEGORIES", () => {
 
   it("gives every place its own G-letter, never G itself", () => {
     const letters = OPS_CATEGORIES.map((c) => c.letter);
-    expect(letters).toEqual(["D", "T", "U", "M", "S", "A", "K", "L"]);
+    expect(letters).toEqual(["D", "T", "U", "M", "S", "H", "A", "K", "L"]);
     expect(new Set(letters).size).toBe(letters.length);
     expect(letters).not.toContain("G");
   });
@@ -224,12 +280,12 @@ describe("visibleNav / visibleCategories", () => {
     expect(hrefs(visibleNav(OPS_NAV_GROUPS, SUPER_ADMIN))).toEqual(hrefs(OPS_NAV_GROUPS));
     // A Django superuser counts too, whatever the role field says.
     expect(hrefs(visibleNav(OPS_NAV_GROUPS, DJANGO_SUPERUSER))).toEqual(hrefs(OPS_NAV_GROUPS));
-    expect(ids(visibleCategories(OPS_CATEGORIES, SUPER_ADMIN))).toEqual(["dashboard", "students", "groups", "finance", "settings", "archive", "market", "learning"]);
+    expect(ids(visibleCategories(OPS_CATEGORIES, SUPER_ADMIN))).toEqual(["dashboard", "students", "groups", "finance", "settings", "reports", "archive", "market", "learning"]);
   });
 
   it("hides the super-admin-only items from everyone else", () => {
     const seen = hrefs(visibleNav(OPS_NAV_GROUPS, TEACHER));
-    for (const href of ["/ops/surveys", "/ops/mobile", "/ops/broadcast"]) expect(seen).not.toContain(href);
+    for (const href of ["/ops/surveys", "/ops/mobile", "/ops/broadcast", "/ops/reports/xodimlar-faolligi"]) expect(seen).not.toContain(href);
     // Teachers are not the desk: the academic pages stay for them.
     for (const href of ["/ops/journals", "/ops/midterms", "/ops/exam-dates", "/ops/access"]) expect(seen).toContain(href);
   });
@@ -248,9 +304,9 @@ describe("visibleNav / visibleCategories", () => {
     expect(map(categories.find((c) => c.id === "learning")!)).toEqual([[null, ["Jurnallar", "Midterm natijalari", "Mock imtihonlar", "Imtihon sanalari"]]]);
   });
 
-  it("shows an administrator the desk's pages: the 17 of before, Moliya as its seven pages", () => {
+  it("shows an administrator the desk's pages: the 17 of before, Moliya as its seven pages, the shared reports", () => {
     const categories = visibleCategories(OPS_CATEGORIES, ADMIN);
-    expect(ids(categories)).toEqual(["dashboard", "students", "groups", "finance", "settings", "archive", "market", "learning"]);
+    expect(ids(categories)).toEqual(["dashboard", "students", "groups", "finance", "settings", "reports", "archive", "market", "learning"]);
     expect(categories.flatMap((c) => hrefs(c.groups)).sort()).toEqual(
       [
         "/ops",
@@ -276,6 +332,7 @@ describe("visibleNav / visibleCategories", () => {
         "/ops/public",
         "/ops/staff",
         "/ops/access",
+        ...SHARED_REPORTS,
       ].sort(),
     );
     // Ta'lim keeps only what the desk runs (Jurnallar, Midterm natijalari, Mock imtihonlar, Imtihon sanalari and
@@ -306,12 +363,14 @@ describe("visibleNav / visibleCategories", () => {
       "/ops/finance/qarzdorlar",
       "/ops/finance/bonus-jarima",
       "/ops/sms",
+      // Hisobotlar: the money ones are view_reports', the rest view_people's; staff activity stays the owner's.
+      ...SHARED_REPORTS,
       "/ops/archive",
     ]);
     for (const href of ["/ops/branches", "/ops/support", "/ops/staff", "/ops/trials", "/ops/lcup", "/ops/shop", "/ops/events", "/ops/journals", "/ops/stories"]) {
       expect(seen).not.toContain(href);
     }
-    expect(ids(visibleCategories(OPS_CATEGORIES, ACCOUNTANT))).toEqual(["dashboard", "students", "groups", "finance", "settings", "archive"]);
+    expect(ids(visibleCategories(OPS_CATEGORIES, ACCOUNTANT))).toEqual(["dashboard", "students", "groups", "finance", "settings", "reports", "archive"]);
   });
 
   it("follows a per-person tick: an administrator without events_shop loses Market and the two content desks", () => {
@@ -337,6 +396,23 @@ describe("visibleNav / visibleCategories", () => {
     expect(opsPathAllowed("/ops/finance/kassa", reportsOnly)).toBe(true);
     expect(opsPathAllowed("/ops/finance/tolovlar", reportsOnly)).toBe(false);
     expect(firstHref(visibleCategories(OPS_CATEGORIES, ACCOUNTANT).find((c) => c.id === "finance")!)).toBe("/ops/finance/kassa");
+  });
+
+  it("opens Hisobotlar as a flyout under each of lc-up's group captions, Xodimlar faolligi the owner's alone", () => {
+    const reportsOf = (me: Record<string, unknown>) => visibleCategories(OPS_CATEGORIES, me).find((c) => c.id === "reports");
+    const owner = reportsOf(SUPER_ADMIN)!;
+    expect(owner.groups.map((g) => g.caption)).toEqual(["Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya", "Tizim"]);
+    expect(owner.groups.every((g) => g.items.length > 0)).toBe(true);
+    const staff = owner.groups.find((g) => g.caption === "Tizim")!.items;
+    expect(staff.map((i) => i.href)).toEqual(["/ops/reports/xodimlar-faolligi"]);
+    expect(staff[0].superAdminOnly).toBe(true);
+    // An administrator with every CRM permission still has no Tizim heading: its one report is the owner's.
+    expect(reportsOf(ADMIN)!.groups.map((g) => g.caption)).toEqual(["Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya"]);
+    expect(opsPathAllowed("/ops/reports/xodimlar-faolligi", ADMIN)).toBe(false);
+    expect(opsPathAllowed("/ops/reports/xodimlar-faolligi", SUPER_ADMIN)).toBe(true);
+    expect(opsPathAllowed("/ops/reports/oqituvchi-reytingi", ADMIN)).toBe(true);
+    // A teacher holds neither view_reports nor view_people: no Hisobotlar at all.
+    expect(reportsOf(TEACHER)).toBeUndefined();
   });
 
   it("shows nothing super-admin-only before `me` has loaded", () => {

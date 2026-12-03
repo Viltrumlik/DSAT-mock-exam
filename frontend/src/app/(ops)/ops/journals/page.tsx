@@ -106,7 +106,7 @@ export default function JournalsDashboardPage() {
   // ── Subject picker ──
   if (!subject) {
     return (
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+      <div className="flex w-full flex-col gap-5">
         <Header />
         <div className="grid gap-4 sm:grid-cols-2">
           {SUBJECTS.map((s, i) => {
@@ -155,7 +155,7 @@ export default function JournalsDashboardPage() {
   const levels = levelsForSubject(active.lower);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <Header />
       <nav aria-label="Joylashuv" className="-mt-1 flex items-center gap-1.5 text-[14px]">
         <button

@@ -132,7 +132,7 @@ export function GroupCards({
     <section aria-label="Guruhlar" className="flex flex-col gap-6">
       {n === 0 ? <p className="rounded-ms-ctl border border-dashed border-ms-border-strong px-4 py-3.5 text-ms-fg-2">Hech qaysi guruhda emas.</p> : null}
       {n > 0 ? (
-        <div className="grid items-start gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))]">
+        <div className="grid items-start gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))]">
           {person.groups.map((g) => {
             const seat = SEAT[g.seat_status ?? ""];
             const items = itemsFor(g);
