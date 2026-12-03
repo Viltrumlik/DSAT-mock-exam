@@ -279,11 +279,11 @@ export default function JournalDetailPage() {
   };
 
   if (loading) {
-    return <LoadingLine card className="mx-auto max-w-5xl">Jurnal yuklanmoqda…</LoadingLine>;
+    return <LoadingLine card className="w-full">Jurnal yuklanmoqda…</LoadingLine>;
   }
   if (!journal) {
     return (
-      <div className="mx-auto max-w-5xl">
+      <div className="w-full">
         <BackLink />
         <LibraryError>{error || "Jurnal topilmadi."}</LibraryError>
       </div>

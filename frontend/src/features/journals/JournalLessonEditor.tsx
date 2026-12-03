@@ -309,11 +309,11 @@ export default function JournalLessonEditor({ journalId, lessonId }: { journalId
   };
 
   if (loading) {
-    return <LoadingLine card className="mx-auto max-w-3xl">Dars yuklanmoqda…</LoadingLine>;
+    return <LoadingLine card className="w-full">Dars yuklanmoqda…</LoadingLine>;
   }
   if (loadError || !lesson || !journal) {
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="w-full">
         <BackButton onClick={back} />
         <LibraryError>{loadError || "Dars topilmadi."}</LibraryError>
       </div>
