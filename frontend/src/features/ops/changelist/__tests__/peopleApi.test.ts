@@ -6,7 +6,7 @@ describe("PEOPLE_FILTER_KEYS", () => {
   // (the live "Duplicates" filter did exactly that until 2026-10-15).
   it("covers every filter the server offers", () => {
     expect(PEOPLE_FILTER_KEYS.students).toEqual([
-      "status", "group", "teacher", "course", "show", "phone", "parent_phone", "lcup", "debt", "dupes", "signin",
+      "status", "group", "teacher", "course", "show", "phone", "parent_phone", "lcup", "debt", "dupes", "signin", "tag",
     ]);
     expect(PEOPLE_FILTER_KEYS.public).toEqual(["status", "joined", "verified", "dupes", "signin"]);
     expect(PEOPLE_FILTER_KEYS.staff).toEqual(["role", "subject", "status"]);

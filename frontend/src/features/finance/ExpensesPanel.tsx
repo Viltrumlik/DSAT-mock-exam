@@ -21,6 +21,7 @@ import {
   type ExpenseMeta,
   type ExpenseRow,
 } from "./expensesApi";
+import { pickedMethod, useOfferedMethods } from "@/features/office/methods";
 
 /**
  * The centre's expenses, lc-up's "O'zgaruvchi xarajatlar" (owner 22 Nov 2026: expenses leave lc-up too; part 3,
@@ -65,6 +66,9 @@ function ExpenseForm({ meta, open, onClose }: { meta: ExpenseMeta; open: boolean
   const [raw, setRaw] = useState("");
   const [category, setCategory] = useState("");
   const [method, setMethod] = useState(meta.methods[0]?.value ?? "");
+  // Only the methods Sozlamalar › To'lov turlari leaves on.
+  const methods = useOfferedMethods(meta.methods);
+  const chosen = pickedMethod(method, methods);
   const [source, setSource] = useState<string>("kassa");
   const [spentBy, setSpentBy] = useState(me);
   const [date, setDate] = useState(today);
@@ -86,7 +90,7 @@ function ExpenseForm({ meta, open, onClose }: { meta: ExpenseMeta; open: boolean
     }
   }
   const amount = parseAmount(raw);
-  const canSave = amount !== null && Boolean(category && method && source && spentBy && date && reason.trim());
+  const canSave = amount !== null && Boolean(category && chosen && source && spentBy && date && reason.trim());
 
   return (
     <FormSheet
@@ -99,7 +103,7 @@ function ExpenseForm({ meta, open, onClose }: { meta: ExpenseMeta; open: boolean
       onSubmit={() => {
         if (amount === null) return;
         add.mutate(
-          { day: date, amount, category: Number(category), method, source, spent_by: Number(spentBy), reason: reason.trim(), request_id: requestId },
+          { day: date, amount, category: Number(category), method: chosen, source, spent_by: Number(spentBy), reason: reason.trim(), request_id: requestId },
           { onSuccess: onClose },
         );
       }}
@@ -143,8 +147,8 @@ function ExpenseForm({ meta, open, onClose }: { meta: ExpenseMeta; open: boolean
       </label>
       <label className={LABEL}>
         To&apos;lov usuli
-        <select aria-label="To'lov usuli" className={CONTROL} value={method} onChange={(event) => setMethod(event.target.value)}>
-          {meta.methods.map((m) => (
+        <select aria-label="To'lov usuli" className={CONTROL} value={chosen} onChange={(event) => setMethod(event.target.value)}>
+          {methods.map((m) => (
             <option key={m.value} value={m.value}>{m.label}</option>
           ))}
         </select>

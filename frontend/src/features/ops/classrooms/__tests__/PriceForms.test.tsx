@@ -18,6 +18,8 @@ vi.mock("@/lib/api", () => ({
   examsAdminApi: { getUsers: async () => [] },
 }));
 vi.mock("@/components/ToastProvider", () => ({ useToast: () => ({ push: toast }) }));
+// The room field's datalist (Sozlamalar › Xonalar) reads its own query; these forms are mounted without a client.
+vi.mock("@/features/office/RoomOptions", () => ({ RoomOptions: () => null }));
 vi.mock("@/features/org/orgHooks", () => ({
   useRegions: () => ({ data: [] }),
   useBranches: () => ({ data: [] }),

@@ -11,6 +11,8 @@ vi.mock("@/lib/api", () => ({
   examsAdminApi: { getUsers: async () => { throw new Error("the directory is not the teacher list"); } },
 }));
 vi.mock("@/components/ToastProvider", () => ({ useToast: () => ({ push: vi.fn() }) }));
+// The room field's datalist (Sozlamalar › Xonalar) reads its own query; these forms are mounted without a client.
+vi.mock("@/features/office/RoomOptions", () => ({ RoomOptions: () => null }));
 vi.mock("@/features/org/orgHooks", () => ({
   useRegions: () => ({ data: [] }),
   useBranches: () => ({ data: [] }),

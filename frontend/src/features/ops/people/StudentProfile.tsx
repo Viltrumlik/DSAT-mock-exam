@@ -11,6 +11,7 @@ import { EditCoinsDialog } from "./EditCoinsDialog";
 import { EditStudentSheet } from "./EditStudentSheet";
 import { PlainBoxes } from "./Fieldset";
 import type { PersonCore } from "./personApi";
+import { StudentTags } from "@/features/office/StudentTags";
 import { ProfileCard } from "./ProfileCard";
 import { FIRST_PROFILE_TAB, PROFILE_TAB_LABEL, openProfileTab, profileTabCounts, profileTabsFor, type ProfileTab } from "./profileTabs";
 import { TakePaymentSheet } from "./TakePaymentSheet";
@@ -126,6 +127,7 @@ export function StudentProfile({
       <div className="flex flex-col gap-5 md:flex-row md:flex-wrap md:items-start">
         <ProfileCard
           person={person}
+          tags={<StudentTags studentId={person.id} />}
           actions={{
             busy,
             onEdit: mayChange || canEditParent ? () => setEditing(true) : undefined,

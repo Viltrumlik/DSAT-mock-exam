@@ -7,6 +7,7 @@ import { useBranches, useRegions } from "@/features/org/orgHooks";
 import { Alert, Button, Checkbox, Field, Input, Modal, Select } from "@/components/ui";
 import { uzCount } from "@/features/console/ui";
 import { serverReason } from "./classroomsApi";
+import { RoomOptions } from "@/features/office/RoomOptions";
 
 /**
  * "Add classroom" — moved unchanged from the old Classroom governance page when Classrooms became a
@@ -224,10 +225,12 @@ export function CreateClassroomModal({
           <Field label="Xona" htmlFor="create-room">
             <Input
               id="create-room"
+              list="create-room-options"
               value={form.room_number}
               onChange={(e) => setForm({ ...form, room_number: e.target.value })}
               placeholder="Ixtiyoriy"
             />
+            <RoomOptions id="create-room-options" />
           </Field>
           <Field label="Oylik narx (so'm)" htmlFor="create-price">
             <Input

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useToast } from "@/components/ToastProvider";
 import { formatApiErrorForToast } from "@/lib/apiError";
 import { cn } from "@/lib/cn";
@@ -8,6 +8,8 @@ import type { EnterableKind, LedgerSeat } from "@/features/finance/billingApi";
 import { useEnterMoney, useLedgerAccount } from "@/features/finance/billingHooks";
 import { Button, Field, MoneyInput, Segmented, Select, Sheet, TextInput, balanceVerdict, chipClass, signedAmount, verdictText } from "@/features/console/ui";
 import { todayIso } from "@/features/ops/classrooms/seatsApi";
+import { pickedMethod, useOfferedMethods } from "@/features/office/methods";
+import { ReasonChoices } from "@/features/office/ReasonChoices";
 
 /**
  * Take payment from the student's profile (StudentProfile board, state "Sheet open", 22 Nov 2026): the ledger's
@@ -80,9 +82,13 @@ function PaymentForm({
   const [today] = useState(todayIso);
   const [amount, setAmount] = useState<number | null>(null);
   const [method, setMethod] = useState<Method>(METHODS[0].value);
+  // Only the methods Sozlamalar › To'lov turlari leaves on.
+  const methods = useOfferedMethods(METHODS);
+  const payWith = pickedMethod(method, methods) as Method;
   const [direction, setDirection] = useState<"1" | "-1">("1");
   const [day, setDay] = useState(today);
   const [note, setNote] = useState("");
+  const refundReasons = useId();
   const [picked, setPicked] = useState<string | null>(groupName ?? null);
 
   if (account.isPending) return <p className="text-[14px] text-ms-fg-3">Hisob yuklanmoqda…</p>;
@@ -129,7 +135,7 @@ function PaymentForm({
         kind,
         amount: adjusting ? change : amount,
         day,
-        method: adjusting ? "" : method,
+        method: adjusting ? "" : payWith,
         note: written,
         request_id: requestId,
         // A payment or a refund is for one group; the server asks for it when there are two or more.
@@ -187,14 +193,15 @@ function PaymentForm({
       ) : (
         <div className="flex flex-col gap-1.5">
           <span className="text-[14px] font-medium leading-5 text-ms-fg">To&apos;lov usuli</span>
-          <Segmented<Method> label="To'lov usuli" value={method} onChange={setMethod} options={METHODS.map((m) => ({ value: m.value, label: m.label }))} />
+          <Segmented<Method> label="To'lov usuli" value={payWith} onChange={setMethod} options={methods.map((m) => ({ value: m.value, label: m.label }))} />
         </div>
       )}
       <Field label="Sana">
         <TextInput type="date" max={today} value={day} onChange={(e) => setDay(e.target.value)} />
       </Field>
       <Field label={adjusting ? "Sabab" : "Izoh"} optional={!adjusting}>
-        <TextInput maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+        <TextInput maxLength={300} value={note} list={kind === "refund" ? refundReasons : undefined} onChange={(e) => setNote(e.target.value)} />
+        {kind === "refund" ? <ReasonChoices kind="qaytarish" id={refundReasons} value={note} onPick={setNote} className="mt-2" /> : null}
       </Field>
       {after === null ? null : (
         <p className="rounded-ms-ctl bg-ms-surface px-3.5 py-3 text-[14px] text-ms-fg">

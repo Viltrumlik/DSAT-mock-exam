@@ -44,7 +44,8 @@ export async function seatAction(
   roomId: number,
   userId: number,
   action: SeatAction,
-  body: { date: string; to_classroom?: number },
+  /** `reason`: why a student leaves (leave only), kept on the group history. */
+  body: { date: string; to_classroom?: number; reason?: string },
 ) {
   return (await api.post(`${seatsPath(roomId)}${userId}/${action}/`, body)).data;
 }
