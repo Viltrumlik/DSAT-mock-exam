@@ -286,6 +286,18 @@ class FixedExpenseTests(Fixture):
         self.assertEqual(self.get("fixed-expenses/").json()["unpaid_count"], 1)
         self.assertEqual(self.pay(amount=4_200_000).json()["amount"], 4_200_000)
 
+    def test_an_archived_type_does_not_stop_the_monthly_payment(self):
+        # Codex on #435: archiving the category stops new expenses of that type, not a fixed expense that still runs.
+        self.rent.retired_at = self.fixed.created_at
+        self.rent.save()
+        response = self.pay()
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["category"]["name"], "Ijara")
+        refused = self.post("expenses/", {"day": "2026-12-05", "amount": 1000, "category": self.rent.pk,
+                                          "method": "Naqd pul", "reason": "x", "request_id": self.rid()})
+        self.assertEqual(refused.status_code, 400)
+        self.assertIn("endi ishlatilmaydi", refused.json()["detail"])
+
     def test_the_same_form_twice_is_one_payment(self):
         request_id = self.rid()
         self.assertEqual(self.pay(request_id=request_id).status_code, 201)

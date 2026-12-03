@@ -49,7 +49,8 @@ def staff_choices() -> list[dict]:
 
 
 def add_expense(
-    *, day, amount, category_id, method, spent_by_id, reason, request_id, by, today, source=MoneySource.KASSA
+    *, day, amount, category_id, method, spent_by_id, reason, request_id, by, today, source=MoneySource.KASSA,
+    allow_retired_category=False,
 ) -> tuple[Expense, bool]:
     """One expense; ``(row, created)``. The same form sent twice is the same row. ``source``: taken from the kassa
     (the default, as every lc-up row says) or from the account."""
@@ -71,7 +72,8 @@ def add_expense(
     category = ExpenseCategory.objects.filter(pk=category_id).first() if str(category_id or "").isdigit() else None
     if category is None:
         raise ExpenseRefused("Xarajat turini tanlang.")
-    if category.retired_at:
+    # A fixed expense keeps its own category: archiving the type stops new expenses, not its monthly payment.
+    if category.retired_at and not allow_retired_category:
         raise ExpenseRefused(f'"{category.name}" turi endi ishlatilmaydi. Boshqa turni tanlang.')
     if method not in PaymentMethod.values:
         raise ExpenseRefused("To'lov usulini tanlang.")

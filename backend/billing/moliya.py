@@ -492,7 +492,7 @@ def pay_fixed(fixed: FixedExpense, *, month: str, day, amount, method, source, s
             expense, created = add_expense(
                 day=day, amount=fixed.amount if amount in (None, "") else amount, category_id=fixed.category_id,
                 method=method, spent_by_id=spent_by_id or (by.pk if by else None), reason=fixed.name,
-                request_id=request_id, by=by, today=today, source=source,
+                request_id=request_id, by=by, today=today, source=source, allow_retired_category=True,
             )
         except ExpenseRefused as refused:
             raise MoneyRefused(str(refused)) from None
