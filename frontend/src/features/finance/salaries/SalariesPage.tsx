@@ -36,6 +36,7 @@ import {
   type SalaryRow,
 } from "../api/salaries";
 import { AddButton, ExportButton, FormDialog, PageTitle, ReasonDialog, closedReason, isoToday, monthBounds } from "./moliyaKit";
+import { pickedMethod, useOfferedMethods } from "@/features/office/methods";
 
 /**
  * Moliya › Ish haqi (lc-up's `f06`, moliya/PLAN.md decision 1: "Hammasini olib o'tamiz"): every salary paid to staff,
@@ -257,11 +258,14 @@ function SalaryDialog({ meta, onClose }: { meta: MoliyaMeta; onClose: () => void
   const [staff, setStaff] = useState<string | null>(null);
   const [amount, setAmount] = useState<number | null>(null);
   const [method, setMethod] = useState<string | null>(meta.methods[0]?.value ?? null);
+  // Only the methods Sozlamalar › To'lov turlari leaves on.
+  const methods = useOfferedMethods(meta.methods);
+  const chosen = pickedMethod(method, methods);
   const sources = meta.sources.length ? meta.sources : Object.entries(SOURCE_LABEL).map(([value, label]) => ({ value, label }));
   const [source, setSource] = useState("kassa");
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
-  const canSubmit = Boolean(staff && amount && amount > 0 && method && source && date);
+  const canSubmit = Boolean(staff && amount && amount > 0 && chosen && source && date);
   return (
     <FormDialog
       open
@@ -273,7 +277,7 @@ function SalaryDialog({ meta, onClose }: { meta: MoliyaMeta; onClose: () => void
       submitLabel="Saqlash"
       onSubmit={() =>
         add.mutate(
-          { staff: Number(staff), day: date, amount: amount ?? 0, method: method ?? "", source, note: note.trim() || undefined, request_id: requestId },
+          { staff: Number(staff), day: date, amount: amount ?? 0, method: chosen, source, note: note.trim() || undefined, request_id: requestId },
           { onSuccess: onClose },
         )
       }
@@ -290,7 +294,7 @@ function SalaryDialog({ meta, onClose }: { meta: MoliyaMeta; onClose: () => void
         </Field>
       </div>
       <Field label="To'lov usuli">
-        <Select value={method} onChange={setMethod} options={meta.methods.map((x) => ({ value: x.value, label: x.label }))} />
+        <Select value={chosen || null} onChange={setMethod} options={methods.map((x) => ({ value: x.value, label: x.label }))} />
       </Field>
       <div className="flex flex-col gap-1.5">
         <span className="text-[14px] font-medium text-ms-fg">Qayerdan olinganligi</span>

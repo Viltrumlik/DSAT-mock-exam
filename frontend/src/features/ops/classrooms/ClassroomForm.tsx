@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { buttonClass, inputShell } from "@/features/console/ui";
 import { Fieldset } from "@/features/ops/people/Fieldset";
 import { serverReason, type ClassroomCore } from "./classroomsApi";
+import { RoomOptions } from "@/features/office/RoomOptions";
 
 /**
  * A class's own fields (`PATCH /classes/<id>/details/`), grouped the way an admin thinks of a
@@ -254,7 +255,8 @@ export function ClassroomForm({ room, onSaved }: { room: ClassroomCore; onSaved:
             </select>
           </Field>
           <Field id={id("room")} label="Xona" locked={off("room_number")}>
-            <input id={id("room")} value={roomNumber} disabled={off("room_number")} onChange={(e) => setRoomNumber(e.target.value)} className={INPUT} />
+            <input id={id("room")} list={id("rooms")} value={roomNumber} disabled={off("room_number")} onChange={(e) => setRoomNumber(e.target.value)} className={INPUT} />
+            <RoomOptions id={id("rooms")} />
           </Field>
         </Group>
 

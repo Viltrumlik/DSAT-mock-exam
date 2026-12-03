@@ -209,7 +209,16 @@ function moreFacts(person: PersonCore): { label: string; value: ReactNode }[] {
   return out;
 }
 
-export function ProfileCard({ person, actions }: { person: PersonCore; actions: ProfileActions }) {
+export function ProfileCard({
+  person,
+  actions,
+  tags,
+}: {
+  person: PersonCore;
+  actions: ProfileActions;
+  /** The student's tags (Sozlamalar › Teglar), fetched by their own part (`features/office/StudentTags`). */
+  tags?: ReactNode;
+}) {
   const [more, setMore] = useState(false);
   const name = person.name || person.username;
   const today = person.glance?.today?.length ? todayFact(person) : null;
@@ -284,6 +293,7 @@ export function ProfileCard({ person, actions }: { person: PersonCore; actions: 
         ) : (
           <Fact label="Guruh">Hech qaysi guruhda emas</Fact>
         )}
+        {tags ? <Fact label="Teglar">{tags}</Fact> : null}
         {today ? (
           <Fact label="Bugun">
             <span className={toneText(today.tone)}>{today.value}</span>

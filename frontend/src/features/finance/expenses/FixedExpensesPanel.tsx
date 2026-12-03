@@ -27,6 +27,7 @@ import {
 import { SOURCES, sourceLabel, useAddFixed, useChangeFixed, useFixedExpenses, usePayFixed, type FixedRow } from "../api/fixedExpenses";
 import { useExpenseMeta, type ExpenseMeta } from "../expensesApi";
 import { AddButton, CARD, CLOSED_BEFORE_CUTOVER, ExportButton, FormSheet, ListHead, Refusal } from "../income/listParts";
+import { pickedMethod, useOfferedMethods } from "@/features/office/methods";
 
 /**
  * Xarajatlar › O'zgarmas xarajatlar (lc-up's second tab): the expenses that come back every month, each with whether
@@ -101,6 +102,9 @@ function PayForm({ meta, row, month, open, onClose }: { meta: ExpenseMeta; row: 
   const [date, setDate] = useState(() => defaultDay(month, today));
   const [amount, setAmount] = useState<number | null>(row?.amount ?? null);
   const [method, setMethod] = useState(meta.methods[0]?.value ?? "");
+  // Only the methods Sozlamalar › To'lov turlari leaves on.
+  const methods = useOfferedMethods(meta.methods);
+  const chosen = pickedMethod(method, methods);
   const [source, setSource] = useState<string>("kassa");
   const [spentBy, setSpentBy] = useState(me);
   const [openedFor, setOpenedFor] = useState(open);
@@ -119,7 +123,7 @@ function PayForm({ meta, row, month, open, onClose }: { meta: ExpenseMeta; row: 
   }
   // This month and the eleven before it; a month still to come cannot be paid.
   const months = Array.from({ length: 12 }, (_, i) => shiftMonth(thisMonth, -i));
-  const canSave = Boolean(row && payMonth && date && method && source) && amount !== null && amount > 0;
+  const canSave = Boolean(row && payMonth && date && chosen && source) && amount !== null && amount > 0;
 
   return (
     <FormSheet
@@ -137,7 +141,7 @@ function PayForm({ meta, row, month, open, onClose }: { meta: ExpenseMeta; row: 
             month: payMonth,
             day: date,
             amount: amount ?? undefined,
-            method,
+            method: chosen,
             source,
             ...(spentBy ? { spent_by: Number(spentBy) } : {}),
             request_id: requestId,
@@ -163,7 +167,7 @@ function PayForm({ meta, row, month, open, onClose }: { meta: ExpenseMeta; row: 
         <MoneyInput aria-label="Narx" value={amount} onChange={setAmount} />
       </Field>
       <Field label="To'lov usuli">
-        <Select value={method || null} onChange={setMethod} options={meta.methods.map((m) => ({ value: m.value, label: m.label }))} />
+        <Select value={chosen || null} onChange={setMethod} options={methods.map((m) => ({ value: m.value, label: m.label }))} />
       </Field>
       <Field label="Qayerdan olinganligi">
         <Select value={source} onChange={setSource} options={SOURCES.map((s) => ({ value: s.value, label: s.label }))} />

@@ -164,7 +164,9 @@ function route(person: PersonCore, overrides: Record<string, () => Promise<unkno
   });
 }
 
-const partCalls = () => get.mock.calls.map(([url]) => url as string).filter((url) => url !== CORE_URL);
+// The card's own tags (Sozlamalar › Teglar) are read with the card, not by a tab.
+const CARD_TAGS_URL = "/office/students/7/tags/";
+const partCalls = () => get.mock.calls.map(([url]) => url as string).filter((url) => url !== CORE_URL && url !== CARD_TAGS_URL);
 
 let host: HTMLElement;
 let root: Root;
@@ -477,7 +479,7 @@ describe("the left card", () => {
     route(core());
     await renderPage();
     const facts = [...card().querySelectorAll("dt")].map((d) => d.textContent);
-    expect(facts).toEqual(["Telefon raqam:", "Ota-ona:", "Guruh:", "Oxirgi faollik:", "Talaba qo'shilgan sana:"]);
+    expect(facts).toEqual(["Telefon raqam:", "Ota-ona:", "Guruh:", "Teglar:", "Oxirgi faollik:", "Talaba qo'shilgan sana:"]);
     expect(card().textContent).toContain("+998 90 123 45 67");
     expect(card().textContent).toContain("Karim · +998 90 300 11 72");
     expect(card().querySelector('[data-course="junior"]')?.textContent).toBe("Junior G21 Math");

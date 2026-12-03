@@ -250,6 +250,13 @@ _SIGNED_IN = (
 )
 
 
+def _office_people():
+    # Here, not at the top: the office app reads the users app's people helpers too.
+    from office import people
+
+    return people
+
+
 def _present_choices(qs, field, labels):
     rows = qs.order_by().values(field).annotate(n=Count("pk"))
     return sorted(
@@ -283,6 +290,8 @@ FILTERS = {
         ),
         "dupes": _SAME_NAME,
         "signin": _SIGNED_IN,
+        # Sozlamalar › Teglar (office app, part 5): students carrying a tag.
+        "tag": ("Teg", lambda qs: _office_people().tag_choices(qs), lambda v: _office_people().tag_filter(v)),
     },
     "public": {
         "status": ("Holat", lambda qs: _fixed(qs, _STATUS, _STATUS_LABELS), _STATUS.get),

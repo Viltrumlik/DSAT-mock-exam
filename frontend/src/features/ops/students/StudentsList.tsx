@@ -113,6 +113,7 @@ function StudentsListInner() {
       <FacetSelect filter={facet("group")} label="Guruh" selected={active.group ?? null} onPick={pick("group")} />
       <FacetSelect filter={facet("course")} label="Kurs" selected={active.course ?? null} onPick={pick("course")} />
       <FacetSelect filter={facet("teacher")} label="O'qituvchi" selected={active.teacher ?? null} onPick={pick("teacher")} />
+      <FacetSelect filter={facet("tag")} label="Teg" selected={active.tag ?? null} onPick={pick("tag")} />
     </>
   );
 
