@@ -69,7 +69,7 @@ export function DataSection() {
     <div className="flex flex-col gap-5">
       <Panel title="Statistika kartalari" note="Raqam, uning nomi, birligi va qayerga olib borishi. Yuklanish va xato holatlari bilan.">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <StatTile label="Owe money" value={13} unit="students" sub="9 450 000 so'm in total" tone="critical" href="/ops/finance" />
+          <StatTile label="Owe money" value={13} unit="students" sub="9 450 000 so'm in total" tone="critical" href="/ops/finance/qarzdorlar" />
           <StatTile label="Frozen for debt" icon="ms-freeze" value={3} unit="students" sub="1 exempt" tone="frozen" href="/ops/students?status=frozen_debt" />
           <StatTile label="Came today" value="38" unit="of 47" sub="4 absent · 5 not marked" href="/ops/classrooms" />
           <StatTile label="SMS balance" value={som(182400)} unit="so'm" sub="about 1 216 SMS" href="/ops/sms" />

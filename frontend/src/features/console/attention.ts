@@ -97,7 +97,7 @@ export function debtItem(s: FinanceSummary): AttentionItem | null {
     count: s.debtors,
     title: `${s.debtors} ta talaba ${formatSom(s.total_debt)} qarzdor`,
     detail: detail || undefined,
-    action: { label: "Qarzdorlar", href: "/ops/finance" },
+    action: { label: "Qarzdorlar", href: "/ops/finance/qarzdorlar" },
   };
 }
 

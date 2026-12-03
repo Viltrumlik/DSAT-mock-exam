@@ -1,7 +1,7 @@
 import { Archive, BookOpen, GraduationCap, Layers, LayoutGrid, Settings, ShoppingBag, Wallet, type LucideIcon } from "lucide-react";
 import type { IconName } from "@/components/ui/Icon";
 import type { ConsoleLang } from "@/features/console/ui/lang";
-import { FINANCE_TAB_IDS, FINANCE_TAB_LABEL, FINANCE_TAB_NEEDS } from "@/features/finance/financeTabs";
+import { MOLIYA_PAGE_LABEL, MOLIYA_PAGE_NEEDS, moliyaHref } from "@/features/finance/financeTabs";
 import { ARCHIVE_TAB_IDS, ARCHIVE_TAB_LABEL } from "@/features/ops/archive/archiveTabs";
 import { LCUP_TAB_IDS, LCUP_TAB_LABEL, TRIALS_TAB_IDS, TRIALS_TAB_LABEL } from "@/features/lcup/lcupTabs";
 import { P, holds, isDeskViewer, type MeLike } from "@/features/ops/permissions";
@@ -181,17 +181,23 @@ export const OPS_CATEGORIES: readonly ConsoleCategory[] = [
         id: "finance",
         caption: null,
         items: [
-          // Money as lc-up keeps it, Qarzdorlar first. One page with tabs until part 3 splits it into lc-up's pages.
+          // lc-up's Moliya pages in lc-up's order (moliya/PLAN.md, owner 2026-12-02): the rail opens a flyout of them.
+          // Each keeps what the old finance tab it replaces needed (`MOLIYA_PAGE_NEEDS`); the debtors' count rides on
+          // Qarzdorlar. The old `/ops/finance?tab=…` addresses redirect (`oldFinanceHref`).
+          { href: moliyaHref("kassa"), label: MOLIYA_PAGE_LABEL.kassa, icon: "wallet", tone: HUE.sky, main: true, requires: MOLIYA_PAGE_NEEDS.kassa },
+          { href: moliyaHref("tolovlar"), label: MOLIYA_PAGE_LABEL.tolovlar, icon: "ms-paid", tone: HUE.sky, requires: MOLIYA_PAGE_NEEDS.tolovlar },
+          { href: moliyaHref("daromadlar"), label: MOLIYA_PAGE_LABEL.daromadlar, icon: "tag", tone: HUE.sky, requires: MOLIYA_PAGE_NEEDS.daromadlar },
+          { href: moliyaHref("xarajatlar"), label: MOLIYA_PAGE_LABEL.xarajatlar, icon: "clipboard", tone: HUE.sky, requires: MOLIYA_PAGE_NEEDS.xarajatlar },
+          { href: moliyaHref("ish-haqi"), label: MOLIYA_PAGE_LABEL["ish-haqi"], icon: "user", tone: HUE.sky, requires: MOLIYA_PAGE_NEEDS["ish-haqi"] },
           {
-            href: "/ops/finance",
-            label: "Moliya",
-            icon: "wallet",
+            href: moliyaHref("qarzdorlar"),
+            label: MOLIYA_PAGE_LABEL.qarzdorlar,
+            icon: "alert",
             tone: HUE.sky,
-            main: true,
             countKey: "debtors",
-            requires: [P.viewMoney, P.viewReports],
-            tabs: tabsOf(FINANCE_TAB_IDS, FINANCE_TAB_LABEL, FINANCE_TAB_NEEDS),
+            requires: MOLIYA_PAGE_NEEDS.qarzdorlar,
           },
+          { href: moliyaHref("bonus-jarima"), label: MOLIYA_PAGE_LABEL["bonus-jarima"], icon: "award", tone: HUE.sky, requires: MOLIYA_PAGE_NEEDS["bonus-jarima"] },
         ],
       },
     ],
@@ -339,6 +345,9 @@ export function flattenCategories(categories: readonly ConsoleCategory[]): OpsNa
 
 export const OPS_NAV_GROUPS: readonly OpsNavGroup[] = flattenCategories(OPS_CATEGORIES);
 
+/** The old one-page Moliya: routed (it redirects), not listed. */
+const OLD_FINANCE = "/ops/finance";
+
 export function isOpsSuperAdmin(me: MeLike): boolean {
   if (!me) return false;
   const role = String(me.role ?? "").trim().toLowerCase();
@@ -369,12 +378,15 @@ export function visibleNav(groups: readonly OpsNavGroup[], me: MeLike): OpsNavGr
 /**
  * Whether this viewer may open a console path: the nav item it sits under decides. A path no item lists is
  * kept off the desk like `notForDesk` items (the old Assignments notice, the design page), except
- * `/ops/users`, which only redirects to Students.
+ * `/ops/users`, which only redirects to Students, and the old `/ops/finance`, which only redirects to Moliya's pages.
  */
 export function opsPathAllowed(pathname: string, me: MeLike, groups: readonly OpsNavGroup[] = OPS_NAV_GROUPS): boolean {
   if (pathname === "/ops/users" || pathname.startsWith("/ops/users/")) {
     return holds(me, P.viewPeople);
   }
+  // The old one-page Moliya only redirects now (to Kassa, or the page its `?tab=` names): whoever could open it may
+  // still follow an old link, and the page they land on is guarded on its own.
+  if (pathname === OLD_FINANCE) return holds(me, P.viewMoney, P.viewReports);
   const item = activeNavItem(pathname, groups);
   if (item) return canSeeItem(item, me);
   return !isDeskViewer(me);
@@ -446,6 +458,7 @@ export function categoryOf(
 /** The admin console's routed pages that no rail item lists, in Uzbek (their crumb would otherwise be the address). */
 const UNLISTED_LABEL: Readonly<Record<string, string>> = {
   "/ops/users": "Foydalanuvchilar",
+  "/ops/finance": "Moliya",
   "/ops/assignments": "Uy vazifalari",
   "/ops/design": "Dizayn",
 };

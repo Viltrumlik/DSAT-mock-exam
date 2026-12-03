@@ -51,3 +51,12 @@ export function useSetExempt() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ROOT }),
   });
 }
+
+/** A debtor's note: the list is read again so the IZOH column shows it. */
+export function useSetDebtorNote() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ accountId, note }: { accountId: number; note: string }) => financeApi.setNote(accountId, note),
+    onSuccess: () => qc.invalidateQueries({ queryKey: financeKeys.debtors }),
+  });
+}

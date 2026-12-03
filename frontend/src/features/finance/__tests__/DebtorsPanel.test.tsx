@@ -28,7 +28,7 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 
-const { ACCOUNTANT_ME, ADMIN_ME } = await import("@/features/ops/testing/me");
+const { ACCOUNTANT_ME, ADMIN_ME, OWNER_ME } = await import("@/features/ops/testing/me");
 const { DebtorsPanel, SmsDebtorsLink, passes } = await import("../DebtorsPanel");
 
 const MINUS = "−";
@@ -361,5 +361,43 @@ describe("states", () => {
     await mount(<DebtorsPanel />, []);
     expect(host.textContent).toContain("Qarzdorlar yo'q");
     expect(host.querySelector('[role="alert"]')).toBeNull();
+  });
+});
+
+describe("IZOH (lc-up's note beside a debtor)", () => {
+  const NOTED = debtor({ account_id: 9, note: "Dekabr oxirida to'laydi" });
+  const izoh = () => tableRows()[0].querySelectorAll("td")[6];
+
+  it("shows the note in its own column after the balance", async () => {
+    await mount(<DebtorsPanel />, [NOTED]);
+    const heads = [...host.querySelectorAll("thead th")].map((th) => th.textContent);
+    expect(heads.indexOf("Izoh")).toBe(heads.indexOf("Balans") + 1);
+    expect(izoh().textContent).toBe("Dekabr oxirida to'laydi");
+    // Without manage_expenses it is just words.
+    expect(izoh().querySelector("button")).toBeNull();
+  });
+
+  it("opens the note in a small dialog and saves it on the debtor's ledger account", async () => {
+    state.me = OWNER_ME;
+    post.mockResolvedValue({ data: { account_id: 9, note: "Yanvarda", updated_at: "2026-12-03T10:00:00+05:00" } });
+    await mount(<DebtorsPanel />, [NOTED]);
+    await click(izoh().querySelector("button")!);
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(dialog.textContent).toContain("Izoh: Aziz Tursunov");
+    const area = dialog.querySelector("textarea")!;
+    expect(area.value).toBe("Dekabr oxirida to'laydi");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(area, "Yanvarda");
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(byText("button", "Saqlash"));
+    expect(post).toHaveBeenCalledWith("/billing/accounts/9/note/", { note: "Yanvarda" });
+  });
+
+  it("offers to write one where there is none, but not for a student with no ledger account", async () => {
+    state.me = OWNER_ME;
+    await mount(<DebtorsPanel />, [debtor({ account_id: 9, note: "" }), debtor({ link_id: 3, lcup_student_id: 103, name: "Zero Account", debt: 100, account_id: null, note: "" })]);
+    expect(izoh().querySelector("button")?.getAttribute("aria-label")).toBe("Izoh yozish: Aziz Tursunov");
+    expect(tableRows()[1].querySelectorAll("td")[6].querySelector("button")).toBeNull();
   });
 });

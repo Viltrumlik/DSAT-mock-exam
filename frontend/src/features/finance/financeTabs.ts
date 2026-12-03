@@ -35,3 +35,61 @@ export const FINANCE_TAB_NEEDS: Record<FinanceTab, readonly string[]> = {
   reports: [P.viewReports],
   ledger: [P.viewMoney],
 };
+
+/**
+ * Moliya as lc-up's pages (moliya/PLAN.md, owner 2026-12-02: "7 tasi, KPI keyin"): the rail's Moliya opens a flyout of
+ * these, in lc-up's order, each its own route under `/ops/finance/<slug>`. Ustama va KPI waits for the owner's rule.
+ */
+export type MoliyaPage = "kassa" | "tolovlar" | "daromadlar" | "xarajatlar" | "ish-haqi" | "qarzdorlar" | "bonus-jarima";
+
+export const MOLIYA_PAGE_IDS: readonly MoliyaPage[] = ["kassa", "tolovlar", "daromadlar", "xarajatlar", "ish-haqi", "qarzdorlar", "bonus-jarima"];
+
+export const MOLIYA_PAGE_LABEL: Record<MoliyaPage, string> = {
+  kassa: "Kassa",
+  tolovlar: "To'lovlar",
+  daromadlar: "Qo'shimcha daromadlar",
+  xarajatlar: "Xarajatlar",
+  "ish-haqi": "Ish haqi",
+  qarzdorlar: "Qarzdorlar",
+  "bonus-jarima": "Bonus va jarima",
+};
+
+/**
+ * Who opens each page: what the old tab it replaces needed (plan decision 6, "the existing ones"). Kassa is the old
+ * ledger's; the new extra income, salaries and bonuses are read with `view_money` like the expenses.
+ */
+export const MOLIYA_PAGE_NEEDS: Record<MoliyaPage, readonly string[]> = {
+  kassa: FINANCE_TAB_NEEDS.ledger,
+  tolovlar: FINANCE_TAB_NEEDS.payments,
+  daromadlar: FINANCE_TAB_NEEDS.expenses,
+  xarajatlar: FINANCE_TAB_NEEDS.expenses,
+  "ish-haqi": FINANCE_TAB_NEEDS.expenses,
+  qarzdorlar: FINANCE_TAB_NEEDS.debtors,
+  "bonus-jarima": FINANCE_TAB_NEEDS.expenses,
+};
+
+export function moliyaHref(page: MoliyaPage): string {
+  return `/ops/finance/${page}`;
+}
+
+/**
+ * Where an old `/ops/finance?tab=…` link lands now: Qarzdorlar, To'lovlar and Xarajatlar are their own pages; the
+ * ledger, the overview and the reports live as Kassa's tabs until part 4. No tab (or an unknown one) opens Kassa,
+ * Moliya's first page.
+ */
+export function oldFinanceHref(tab: string | null | undefined): string {
+  switch (tab) {
+    case "debtors":
+      return moliyaHref("qarzdorlar");
+    case "payments":
+      return moliyaHref("tolovlar");
+    case "expenses":
+      return moliyaHref("xarajatlar");
+    case "ledger":
+    case "overview":
+    case "reports":
+      return `${moliyaHref("kassa")}?tab=${tab}`;
+    default:
+      return moliyaHref("kassa");
+  }
+}
