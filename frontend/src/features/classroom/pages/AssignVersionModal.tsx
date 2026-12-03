@@ -56,6 +56,8 @@ export function AssignVersionModal({
 
   const shuffle = useMutation({
     mutationFn: (cols: number) => midtermApi.previewVersions(classId, midtermId, cols),
+    // A preview saves nothing: the console need not read the screen again (ops/shell/refreshAfterWrites).
+    meta: { refresh: false },
     onSuccess: apply,
     onError: (e) => pushGlobalToast({ tone: "error", message: normalizeApiError(e).message }),
   });
