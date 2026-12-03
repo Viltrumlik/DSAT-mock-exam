@@ -67,6 +67,9 @@ class ExamQualityView(_PeopleReport):
 
 
 class SmsReportView(_PeopleReport):
+    # The messages' text and phone numbers: the same people as the SMS journal (/ops/sms), not every view_people holder.
+    permission_classes = [Requires(C.PERM_SEND_SMS, C.PERM_SEND_DEBT_SMS)]
+
     def report(self, params, today):
         return S.sms_report(params, today)
 

@@ -13,6 +13,8 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from access import constants as C
+
 from classes.models import Classroom, ClassroomMembership as M
 from classes.models_attendance import AttendanceRecord, AttendanceSession
 from classes.models_membership_audit import ClassroomMembershipEvent
@@ -77,6 +79,12 @@ class AccessTests(Base):
         for path in self.PEOPLE:
             for user, code in ((self.owner, 200), (self.admin, 200), (accountant, 200), (self.t1, 403), (student, 403)):
                 self.assertEqual(self.get(user, path).status_code, code, (path, user.username))
+
+    def test_the_sms_report_is_the_sms_journals_people(self):
+        # The messages' text and phones: whoever opens /ops/sms's journal, not every view_people holder.
+        from reports.views_staff import SmsReportView
+
+        self.assertEqual(SmsReportView.permission_classes[0].codenames, (C.PERM_SEND_SMS, C.PERM_SEND_DEBT_SMS))
 
     def test_staff_activity_is_the_owners_alone(self):
         for user, code in ((self.owner, 200), (self.admin, 403), (self.t1, 403)):

@@ -116,7 +116,7 @@ const TODAY: readonly Rules[] = [
   { href: "/ops/reports/davomat-sifati", requires: ["view_people"] },
   { href: "/ops/reports/guruh-dolzarbligi", requires: ["view_people"] },
   { href: "/ops/reports/baholash-sifati", requires: ["view_people"] },
-  { href: "/ops/reports/sms", requires: ["view_people"] },
+  { href: "/ops/reports/sms", requires: ["send_sms", "send_debt_sms"] },
   { href: "/ops/reports/telegram", requires: ["view_people"] },
   { href: "/ops/reports/student-app", requires: ["view_people"] },
   { href: "/ops/reports/xodimlar-faolligi", superAdminOnly: true },

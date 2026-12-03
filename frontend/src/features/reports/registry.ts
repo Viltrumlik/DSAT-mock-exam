@@ -25,6 +25,8 @@ export const REPORT_GROUP_LABEL: Record<ReportGroup, string> = {
 
 const MONEY = [P.viewReports] as const;
 const PEOPLE = [P.viewPeople] as const;
+/** The SMS report shows the messages and the phones: the SMS journal's people (`send_sms` or `send_debt_sms`). */
+const SMS = [P.sendSms, P.sendDebtSms] as const;
 
 export const REPORTS: readonly ReportDef[] = [
   { slug: "pul-oqimi", label: "Pul oqimi", group: "moliya", needs: MONEY },
@@ -47,7 +49,7 @@ export const REPORTS: readonly ReportDef[] = [
   { slug: "guruh-dolzarbligi", label: "Guruh dolzarbligi", group: "oqituvchilar", needs: PEOPLE },
   { slug: "baholash-sifati", label: "Imtihon baholash sifati", group: "oqituvchilar", needs: PEOPLE },
 
-  { slug: "sms", label: "SMS xabarlar", group: "kommunikatsiya", needs: PEOPLE },
+  { slug: "sms", label: "SMS xabarlar", group: "kommunikatsiya", needs: SMS },
   { slug: "telegram", label: "Telegram guruhlar", group: "kommunikatsiya", needs: PEOPLE },
   { slug: "student-app", label: "Student app", group: "kommunikatsiya", needs: PEOPLE },
 
