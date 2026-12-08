@@ -142,7 +142,7 @@ def sync_payments(client, run) -> None:
 class FreezePlan:
     to_freeze: list = field(default_factory=list)
     to_unfreeze: list = field(default_factory=list)
-    #: Linked learners with a known lc-up balance: what ``MAX_FREEZE_SHARE`` is a share of.
+    #: Linked learners lc-up still lists, with a known balance: what ``MAX_FREEZE_SHARE`` is a share of.
     known: int = 0
 
     def too_many(self) -> bool:
@@ -242,7 +242,8 @@ def freeze_plan(now, *, enabled: bool | None = None) -> FreezePlan:
         # the audience stage is a public learner, and stays as that stage left them.
         plan.to_unfreeze = [l for l in links if _debt_frozen(l.user) and l.user.role == C.ROLE_STUDENT]
         return plan
-    plan.known = sum(1 for link in links if link.balance is not None)
+    # Only learners lc-up still lists: an archived link keeps its last balance, and freezable() never takes it.
+    plan.known = sum(1 for link in links if link.balance is not None and not link.deleted_in_lcup)
     freezing_days = timezone.localdate(now).day >= debt_freeze_day()
     # Before the freeze day the new month's fee does not count yet: frozen for an earlier month and paid it = let go.
     paid_up = set() if freezing_days else carried_debt_paid(

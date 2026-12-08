@@ -253,6 +253,17 @@ class FreezeTests(FinanceFixture):
         self.assertEqual(run.counts["debt_frozen"], 1)
         self.assertNotIn("debt_freezes_held", run.counts)
 
+    def test_a_student_lcup_archived_is_not_counted_in_the_share(self):
+        # Archived links keep their last balance; counted, they would dilute a glitch under the share.
+        for lcup_id, name in ((107, "eski1"), (108, "eski2")):
+            _, link = self.learner(lcup_id, name, balance=100000)
+            LcupStudentLink.objects.filter(pk=link.pk).update(deleted_in_lcup=True)
+        self.set_balance(self.malika_link, None)
+        with mock.patch.object(finance, "MAX_FREEZES_PER_RUN", 0):
+            run = self.run_on(6)
+        self.assertFalse(self.state(self.aziz)[0])
+        self.assertEqual(run.counts["debt_freezes_held"], 1)
+
     def test_an_unknown_balance_is_not_counted_in_the_share(self):
         self.set_balance(self.malika_link, None)
         with mock.patch.object(finance, "MAX_FREEZES_PER_RUN", 0):
