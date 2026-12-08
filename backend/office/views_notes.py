@@ -37,17 +37,24 @@ def _id(value) -> int | None:
     return int(text) if text.isdigit() else None
 
 
-def can_hide(user, note: Note) -> bool:
-    return note.created_by_id == user.pk or authorize(user, C.PERM_MANAGE_STAFF)
+def is_owner(user) -> bool:
+    return authorize(user, C.PERM_MANAGE_STAFF)
 
 
-def _row(note: Note, user) -> dict:
+def can_hide(user, note: Note, owner: bool | None = None) -> bool:
+    """The author, or the owner. ``owner`` is ``is_owner(user)`` worked out once for a whole list."""
+    if note.created_by_id == user.pk:
+        return True
+    return is_owner(user) if owner is None else owner
+
+
+def _row(note: Note, user, owner: bool | None = None) -> dict:
     return {
         "id": note.pk,
         "text": note.text,
         "author": display_name(note.created_by) if note.created_by_id else "",
         "created_at": iso(note.created_at),
-        "can_delete": can_hide(user, note),
+        "can_delete": can_hide(user, note, owner),
     }
 
 
@@ -71,7 +78,8 @@ class NoteList(APIView):
         if owner is None:
             return _bad(NO_OWNER)
         notes = Note.objects.filter(hidden_at__isnull=True, **owner).select_related("created_by")
-        return Response({"rows": [_row(n, request.user) for n in notes]})
+        owner_view = is_owner(request.user)
+        return Response({"rows": [_row(n, request.user, owner_view) for n in notes]})
 
     def post(self, request):
         owner = _owner(request.data)

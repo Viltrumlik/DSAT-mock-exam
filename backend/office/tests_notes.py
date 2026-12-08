@@ -1,7 +1,9 @@
 """Eslatmalar: notes on a student (lc-up's "Eslatma") and on a group (lc-up's "Izoh")."""
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from classes.models import Classroom
@@ -78,3 +80,16 @@ class NoteCase(TestCase):
         for user in (self.student, self.teacher):
             self.assertEqual(self.call("get", f"notes/?student={self.student.pk}", user=user).status_code, 403)
             self.assertEqual(self.add(student=self.student.pk, text="x", user=user).status_code, 403)
+
+    def test_reading_many_notes_costs_the_same_queries_as_reading_one(self):
+        self.add(student=self.student.pk, text="birinchi", user=self.admin2)
+        url = f"notes/?student={self.student.pk}"
+        self.call("get", url)
+        with CaptureQueriesContext(connection) as one:
+            self.call("get", url)
+        for i in range(4):
+            self.add(student=self.student.pk, text=f"yana {i}", user=self.admin2)
+        with CaptureQueriesContext(connection) as many:
+            rows = self.call("get", url).json()["rows"]
+        self.assertEqual(len(rows), 5)
+        self.assertEqual(len(many), len(one))
