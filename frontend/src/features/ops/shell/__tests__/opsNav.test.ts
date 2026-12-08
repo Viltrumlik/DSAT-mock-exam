@@ -113,9 +113,7 @@ const TODAY: readonly Rules[] = [
   { href: "/ops/reports/tangalar", requires: ["view_people"] },
   { href: "/ops/reports/oqituvchi-reytingi", requires: ["view_people"] },
   { href: "/ops/reports/oqituvchi-ushlab-turish", requires: ["view_people"] },
-  { href: "/ops/reports/davomat-sifati", requires: ["view_people"] },
   { href: "/ops/reports/guruh-dolzarbligi", requires: ["view_people"] },
-  { href: "/ops/reports/baholash-sifati", requires: ["view_people"] },
   { href: "/ops/reports/sms", requires: ["send_sms", "send_debt_sms"] },
   { href: "/ops/reports/telegram", requires: ["view_people"] },
   { href: "/ops/reports/student-app", requires: ["view_people"] },
@@ -173,9 +171,7 @@ const SHARED_REPORTS = [
   "tangalar",
   "oqituvchi-reytingi",
   "oqituvchi-ushlab-turish",
-  "davomat-sifati",
   "guruh-dolzarbligi",
-  "baholash-sifati",
   "sms",
   "telegram",
   "student-app",
@@ -250,7 +246,7 @@ describe("OPS_CATEGORIES", () => {
     expect(map(reports)).toEqual([
       ["Moliyaviy", ["Pul oqimi", "Xarajatlar tahlili", "Qo'shimcha daromadlar tahlili", "Chegirmalar hisoboti", "Kurs bo'yicha daromad"]],
       ["O'quvchilar", ["Ballar hisoboti", "Davomat (umumiy)", "Xavfli o'quvchilar", "Guruhdan chiqish sabablari", "Retention", "Imtihon hisoboti", "Tanga hisoboti"]],
-      ["O'qituvchilar", ["O'qituvchilar reytingi", "Ushlab turish", "Davomat sifati", "Guruh dolzarbligi", "Imtihon baholash sifati"]],
+      ["O'qituvchilar", ["O'qituvchilar reytingi", "Ushlab turish", "Guruh dolzarbligi"]],
       ["Kommunikatsiya", ["SMS xabarlar", "Telegram guruhlar", "Student app"]],
       ["Tizim", ["Xodimlar faolligi"]],
     ]);

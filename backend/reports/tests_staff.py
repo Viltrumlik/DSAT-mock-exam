@@ -65,7 +65,7 @@ class Base(TestCase):
 
 @override_settings(ALLOWED_HOSTS=[HOST, "testserver"])
 class AccessTests(Base):
-    PEOPLE = ("teacher-rating", "retention", "attendance-quality", "group-relevance", "exam-quality", "sms", "telegram")
+    PEOPLE = ("teacher-rating", "retention", "group-relevance", "sms", "telegram")
 
     def get(self, user, path, **params):
         api = APIClient()
@@ -95,7 +95,7 @@ class AccessTests(Base):
 
     def test_a_period_that_cannot_be_read_is_a_400_in_uzbek(self):
         self.assertEqual(self.get(self.admin, "retention", month="2026-13").status_code, 400)
-        r = self.get(self.admin, "exam-quality", **{"from": "2026-12-10", "to": "2026-12-01"})
+        r = self.get(self.admin, "telegram", **{"from": "2026-12-10", "to": "2026-12-01"})
         self.assertEqual(r.status_code, 400)
         self.assertIn("Tugash sanasi", r.json()["detail"])
         self.assertEqual(self.get(self.admin, "sms", **{"from": "x"}).status_code, 400)
@@ -103,7 +103,7 @@ class AccessTests(Base):
 
     def test_defaults_to_this_month_and_the_last_seven_days(self):
         self.assertEqual(self.get(self.admin, "retention").json()["month"], DEC)
-        body = self.get(self.admin, "exam-quality").json()
+        body = self.get(self.admin, "telegram").json()
         self.assertEqual((body["from"], body["to"]), ("2026-12-01", "2026-12-31"))
         body = self.get(self.owner, "activity").json()
         self.assertEqual((body["from"], body["to"]), ("2026-12-14", "2026-12-20"))
@@ -177,48 +177,6 @@ class RetentionTests(Base):
     def test_every_teacher_is_listed_and_search_narrows(self):
         self.assertEqual(len(S.retention(DEC, TODAY)["teachers"]), 3)
         self.assertEqual([r["teacher"]["name"] for r in S.retention(DEC, TODAY, "bekzod")["teachers"]], ["Bekzod Toshmatov"])
-
-
-class AttendanceQualityTests(Base):
-    def register(self, room, day, *, marked_at=None, by=None, students=2):
-        session = AttendanceSession.objects.create(classroom=room, date=day)
-        for _ in range(students if marked_at else 0):
-            rec = AttendanceRecord.objects.create(session=session, student=self.student(), status=AttendanceRecord.STATUS_PRESENT, marked_by=by)
-            AttendanceRecord.objects.filter(pk=rec.pk).update(marked_at=marked_at)
-        return session
-
-    def test_on_time_late_unmarked_and_still_open(self):
-        room = self.room("A1", self.t1, lesson_time="14:00-16:00")
-        self.register(room, date(2026, 12, 1), marked_at=at(date(2026, 12, 1), 15), by=self.t1)  # during the lesson
-        self.register(room, date(2026, 12, 3), marked_at=at(date(2026, 12, 3), 17, 30), by=self.t1)  # 90 min after: on time
-        self.register(room, date(2026, 12, 5), marked_at=at(date(2026, 12, 6), 9), by=self.admin)  # next morning: late
-        self.register(room, date(2026, 12, 8))  # never marked
-        self.register(room, date(2026, 12, 20))  # today, still open: not judged
-        body = S.attendance_quality(DEC, TODAY, now=at(date(2026, 12, 20), 15))
-        row = body["teachers"][0]
-        self.assertEqual((row["total"], row["marked"], row["on_time"], row["self_marked"]), (4, 3, 2, 2))
-        self.assertEqual(row["on_time_pct"], 50.0)
-        self.assertEqual(row["status"], "zaif")
-        self.assertEqual(row["avg_delay"], round((0 + 90 + 17 * 60) / 3))
-        self.assertEqual([(p["date"], p["state"]) for p in row["problems"]], [("2026-12-05", "late"), ("2026-12-08", "unmarked")])
-        self.assertEqual(body["summary"]["unmarked"], 1)
-        self.assertEqual(body["summary"]["self_pct"], 66.7)
-        # Only teachers with registers in the month are listed.
-        self.assertEqual(len(body["teachers"]), 1)
-
-    def test_the_query_count_does_not_grow_with_the_registers(self):
-        room = self.room("A1", self.t1, lesson_time="14:00")
-
-        def count():
-            with CaptureQueriesContext(connection) as ctx:
-                S.attendance_quality(DEC, TODAY, now=at(TODAY, 23))
-            return len(ctx.captured_queries)
-
-        self.register(room, date(2026, 12, 1), marked_at=at(date(2026, 12, 1), 15), by=self.t1)
-        before = count()
-        for d in (3, 5, 8, 10):
-            self.register(self.room(f"R{d}", self.t2, lesson_time="10:00"), date(2026, 12, d), marked_at=at(date(2026, 12, d), 11), by=self.t2)
-        self.assertEqual(count(), before)
 
 
 class GroupRelevanceTests(Base):
@@ -483,3 +441,15 @@ class StaffActivityTests(Base):
         for i in range(4):
             User.objects.create_user(None, password=None, username=f"a{i}", role="admin")
         self.assertEqual(count(), before)
+
+
+@override_settings(ALLOWED_HOSTS=[HOST, "testserver"])
+class DroppedReportsTests(Base):
+    def test_davomat_sifati_and_imtihon_baholash_sifati_are_gone(self):
+        # Owner 2026-12-04: the register closes itself 2 hours after the lesson, and the exam-results timing is
+        # not wanted at all.
+        api = APIClient()
+        api.force_authenticate(self.owner)
+        for path in ("attendance-quality", "exam-quality"):
+            self.assertEqual(api.get(f"/api/reports/staff/{path}/", HTTP_HOST=HOST).status_code, 404, path)
+        self.assertNotIn("davomat", S.RATING_BY)

@@ -248,7 +248,7 @@ export function ProfileCard({
   const payReason = actions.payClosedReason || (actions.onPay ? null : "Hozir to'lov qabul qilib bo'lmaydi.");
 
   return (
-    <aside aria-label="Talaba" className="flex min-w-0 flex-col gap-6 rounded-ms-card border border-ms-border bg-ms-card p-6 md:flex-[0_0_clamp(340px,26%,520px)]">
+    <aside aria-label="Talaba" className="flex min-w-0 flex-col gap-6 rounded-ms-card border border-ms-border bg-ms-card p-6">
       {/* The person: photo, name, ID — lc-up's ⋯ and coins as two round buttons on the right. */}
       <div className="flex items-start gap-4">
         <Photo person={person} />

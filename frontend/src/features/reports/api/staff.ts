@@ -4,12 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
 
 /**
- * lc-up's teacher, communication and staff reports (`backend/reports/staff.py`, `/api/reports/staff/…`). The first
- * seven need `view_people`; staff activity is the owner's alone. Percentages are 0–100 with one decimal, `null` over
+ * lc-up's teacher, communication and staff reports (`backend/reports/staff.py`, `/api/reports/staff/…`). The
+ * people reports need `view_people`; staff activity is the owner's alone. Percentages are 0–100 with one decimal, `null` over
  * nobody (never 0%).
  */
 
-export type Verdict = "yaxshi" | "ortacha" | "zaif";
 export type TeacherBrief = { id: number; name: string; phone: string };
 export type Person = { id: number; name: string; group: string };
 
@@ -33,7 +32,7 @@ function useReport<T>(path: string, query: Record<string, string | number | null
 
 // ── O'qituvchilar reytingi ──────────────────────────────────────────────────
 
-export type RatingBy = "oquvchilar" | "toldirilganlik" | "davomat" | "imtihon";
+export type RatingBy = "oquvchilar" | "toldirilganlik" | "imtihon";
 export interface RatingRow {
   rank: number;
   teacher: TeacherBrief;
@@ -69,42 +68,6 @@ export interface RetentionReport {
   teachers: RetentionRow[];
 }
 export const useRetention = (month: string, q: string) => useReport<RetentionReport>("retention", { month, q });
-
-// ── Davomat sifati ──────────────────────────────────────────────────────────
-
-export interface AttendanceProblem {
-  group: string;
-  group_id: number;
-  date: string;
-  state: "late" | "unmarked";
-  delay: number | null;
-}
-export interface AttendanceRow {
-  teacher: TeacherBrief;
-  total: number;
-  marked: number;
-  on_time: number;
-  on_time_pct: number | null;
-  self_marked: number;
-  avg_delay: number | null;
-  status: Verdict | null;
-  problems: AttendanceProblem[];
-}
-export interface AttendanceReport {
-  month: string;
-  summary: {
-    total: number;
-    on_time: number;
-    on_time_pct: number | null;
-    marked: number;
-    self_marked: number;
-    self_pct: number | null;
-    avg_delay: number | null;
-    unmarked: number;
-  };
-  teachers: AttendanceRow[];
-}
-export const useAttendanceQuality = (month: string, q: string) => useReport<AttendanceReport>("attendance-quality", { month, q });
 
 // ── Guruh dolzarbligi ───────────────────────────────────────────────────────
 
@@ -143,39 +106,6 @@ export interface RelevanceReport {
   courses: CourseFill[];
 }
 export const useGroupRelevance = (q: string) => useReport<RelevanceReport>("group-relevance", { q });
-
-// ── Imtihon baholash sifati ─────────────────────────────────────────────────
-
-export interface Sitting {
-  id: number;
-  group: string;
-  midterm: string;
-  starts_at: string | null;
-  deadline: string | null;
-  sat: number;
-  roster: number;
-  score: number | null;
-  released_at: string | null;
-  release: "on_time" | "late" | "overdue" | "waiting";
-}
-export interface ExamRow {
-  teacher: TeacherBrief;
-  score: number | null;
-  sat: number;
-  sittings: Sitting[];
-  released_on_time: number;
-  release_judged: number;
-  release_pct: number | null;
-  status: Verdict | null;
-}
-export interface ExamReport {
-  from: string;
-  to: string;
-  release_days: number;
-  summary: { teachers: number; score: number | null; stable: number; danger: number };
-  teachers: ExamRow[];
-}
-export const useExamQuality = (from: string, to: string, q: string) => useReport<ExamReport>("exam-quality", { from, to, q });
 
 // ── SMS xabarlar ────────────────────────────────────────────────────────────
 
