@@ -236,8 +236,38 @@ class FreezeTests(FinanceFixture):
         self.assertIn("debt freezes held: this sync had errors", run.alerts)
 
     def test_too_many_at_once_wait_for_a_person(self):
+        # 3 of the 4 with a balance owe: more than the share, as when lc-up answers with wrong balances.
+        self.learner(105, "bek", balance=-500000)
+        self.learner(106, "dilnoza", balance=-500000)
         with mock.patch.object(finance, "MAX_FREEZES_PER_RUN", 0):
             run = self.run_on(20)
+        self.assertFalse(self.state(self.aziz)[0])
+        self.assertEqual(run.counts["debt_freezes_held"], 3)
+        self.assertIn("debt freezes held: 3 of 4 in one run (> 0 and > 60%)", run.alerts)
+
+    def test_a_real_freeze_day_with_many_debtors_freezes_them(self):
+        # 2026-12-06/08: 130-152 of 322 owed, over the count but under the share; the count alone held them all.
+        with mock.patch.object(finance, "MAX_FREEZES_PER_RUN", 0):
+            run = self.run_on(6)
+        self.assertEqual(self.state(self.aziz), (True, "lcup_debt"))
+        self.assertEqual(run.counts["debt_frozen"], 1)
+        self.assertNotIn("debt_freezes_held", run.counts)
+
+    def test_a_student_lcup_archived_is_not_counted_in_the_share(self):
+        # Archived links keep their last balance; counted, they would dilute a glitch under the share.
+        for lcup_id, name in ((107, "eski1"), (108, "eski2")):
+            _, link = self.learner(lcup_id, name, balance=100000)
+            LcupStudentLink.objects.filter(pk=link.pk).update(deleted_in_lcup=True)
+        self.set_balance(self.malika_link, None)
+        with mock.patch.object(finance, "MAX_FREEZES_PER_RUN", 0):
+            run = self.run_on(6)
+        self.assertFalse(self.state(self.aziz)[0])
+        self.assertEqual(run.counts["debt_freezes_held"], 1)
+
+    def test_an_unknown_balance_is_not_counted_in_the_share(self):
+        self.set_balance(self.malika_link, None)
+        with mock.patch.object(finance, "MAX_FREEZES_PER_RUN", 0):
+            run = self.run_on(6)
         self.assertFalse(self.state(self.aziz)[0])
         self.assertEqual(run.counts["debt_freezes_held"], 1)
 

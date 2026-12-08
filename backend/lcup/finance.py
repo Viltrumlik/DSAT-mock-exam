@@ -13,8 +13,9 @@ qarz to'lanmasa muzlatilsin 6-kuni", starting the day it is switched on.
   ``carried_debt_paid``): a student frozen for an earlier month who has paid it is let go until the
   freeze day. An admin can exempt a student (``set_exempt``). An unknown balance is
   never debt, an administrator's own freeze is never touched, a run that hit errors freezes nobody,
-  and more than ``MAX_FREEZES_PER_RUN`` at once wait for a person. With the switch off, every
-  learning-center student this freeze froze is let go (a leaver's freeze is the audience stage's).
+  and more than ``MAX_FREEZES_PER_RUN`` that are also over ``MAX_FREEZE_SHARE`` of everyone wait for a
+  person. With the switch off, every learning-center student this freeze froze is let go (a leaver's
+  freeze is the audience stage's).
 * **Reads** — ``student_finance`` for the student's own page; ``summary``, ``debtors`` and
   ``payments_in`` for /ops/finance.
 """
@@ -41,8 +42,12 @@ from .models import GroupLinkStatus, LcupGroupLink, LcupMembership, LcupPayment,
 PAYMENT_LOOKBACK_DAYS = 7
 #: lc-up takes at most 92 days per payments request.
 PAYMENT_WINDOW_DAYS = 90
-#: More new freezes than this in one run wait for a person (lc-up answering with wrong balances).
+#: A run that would freeze more than this many learners at once AND more than ``MAX_FREEZE_SHARE`` of the linked
+#: learners with a known balance waits for a person: that is lc-up answering with wrong balances. A real freeze day
+#: freezes many (130-152 of 322 on 2026-12-06/08, about 40-47%); the count alone held every one of them for three
+#: days, since nobody reads a run's alerts (2026-12-08).
 MAX_FREEZES_PER_RUN = 60
+MAX_FREEZE_SHARE = 0.6
 #: The ledger reason of a freeze for an unpaid month (``users.RoleChange.reason``).
 REASON_DEBT_UNPAID = "lcup_debt_unpaid"
 
@@ -137,6 +142,13 @@ def sync_payments(client, run) -> None:
 class FreezePlan:
     to_freeze: list = field(default_factory=list)
     to_unfreeze: list = field(default_factory=list)
+    #: Linked learners lc-up still lists, with a known balance: what ``MAX_FREEZE_SHARE`` is a share of.
+    known: int = 0
+
+    def too_many(self) -> bool:
+        """Too many at once to be a real freeze day (see ``MAX_FREEZE_SHARE``)."""
+        n = len(self.to_freeze)
+        return n > MAX_FREEZES_PER_RUN and n > MAX_FREEZE_SHARE * self.known
 
 
 def _debt_frozen(user) -> bool:
@@ -230,6 +242,8 @@ def freeze_plan(now, *, enabled: bool | None = None) -> FreezePlan:
         # the audience stage is a public learner, and stays as that stage left them.
         plan.to_unfreeze = [l for l in links if _debt_frozen(l.user) and l.user.role == C.ROLE_STUDENT]
         return plan
+    # Only learners lc-up still lists: an archived link keeps its last balance, and freezable() never takes it.
+    plan.known = sum(1 for link in links if link.balance is not None and not link.deleted_in_lcup)
     freezing_days = timezone.localdate(now).day >= debt_freeze_day()
     # Before the freeze day the new month's fee does not count yet: frozen for an earlier month and paid it = let go.
     paid_up = set() if freezing_days else carried_debt_paid(
@@ -256,8 +270,11 @@ def apply_freeze(run) -> None:
         run.alerts.append("debt freezes held: this sync had errors")
         run.counts["debt_freezes_held"] += len(plan.to_freeze)
         return
-    if len(plan.to_freeze) > MAX_FREEZES_PER_RUN:
-        run.alerts.append(f"debt freezes held: {len(plan.to_freeze)} > {MAX_FREEZES_PER_RUN} in one run")
+    if plan.too_many():
+        run.alerts.append(
+            f"debt freezes held: {len(plan.to_freeze)} of {plan.known} in one run "
+            f"(> {MAX_FREEZES_PER_RUN} and > {MAX_FREEZE_SHARE:.0%})"
+        )
         run.counts["debt_freezes_held"] += len(plan.to_freeze)
         return
     for link in plan.to_freeze:
