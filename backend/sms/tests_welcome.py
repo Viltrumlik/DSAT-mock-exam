@@ -113,6 +113,15 @@ class WelcomeTests(TestCase):
         fake, counts = self.send()
         self.assertEqual((fake.sent, counts["skipped"]), ([], {"code_locked": 1}))
 
+    def test_two_open_codes_on_one_phone_send_nothing(self):
+        # Siblings on a parent's phone, from before the desk refused a second open code on one phone: the sign-in
+        # would pick either account, so neither is given the code; the admin issues each a one-time password.
+        sibling, _ = self.newcomer("Karimov Aziz", "998907654321")
+        AccountClaim.objects.filter(user=sibling).update(phone="998901234567")
+        pay(self.account)
+        fake, counts = self.send()
+        self.assertEqual((fake.sent, counts["skipped"]), ([], {"shared_phone": 1}))
+
     def test_an_lcup_student_not_linked_to_an_account_yet_waits(self):
         unlinked = Account.objects.create(name="Lc-up Only", lcup_student_id=777)
         pay(unlinked)
@@ -143,10 +152,12 @@ class WelcomeTests(TestCase):
             with self.subTest(case):
                 _, account = self.newcomer(f"Old Student{number}", f"99893000000{number}", lcup_student_id=500 + number)
                 make_old(account)
+                self.assertTrue(welcome.is_old_student(account))
                 pay(account)
         fake, counts = self.send()
         self.assertEqual(fake.sent, [])
-        self.assertEqual(counts["skipped"], {"old_student": 4})
+        # lc-up's own row of October already says the last one paid before, a step earlier.
+        self.assertEqual(counts["skipped"], {"old_student": 3, "not_first_payment": 1})
 
     def test_payments_before_the_switch_came_on_are_history(self):
         pay(self.account, recorded=SINCE - timedelta(minutes=1))
@@ -176,6 +187,38 @@ class WelcomeTests(TestCase):
         fake, _ = self.send()
         self.assertEqual(fake.sent, [])
 
+    def test_a_payment_of_nothing_is_not_a_first_payment(self):
+        pay(self.account, amount=0)
+        fake, counts = self.send()
+        self.assertEqual((fake.sent, counts["skipped"]), ([], {}))
+
+    def test_an_lcup_payment_not_copied_yet_still_says_they_paid_before(self):
+        BillingState.objects.update_or_create(pk=1, defaults={"opening_max_payment_id": 100})
+        Account.objects.filter(pk=self.account.pk).update(lcup_student_id=321)
+        self.account.refresh_from_db()
+        cases = {
+            "an old day": dict(paid_on=TODAY - timedelta(days=40), created_in_lcup=at(TODAY - timedelta(days=40))),
+            "recorded in lc-up before the switch": dict(paid_on=TODAY - timedelta(days=1), created_in_lcup=SINCE - timedelta(hours=1)),
+        }
+        for number, (case, fields) in enumerate(cases.items()):
+            with self.subTest(case):
+                LcupPayment.objects.all().delete()
+                LcupPayment.objects.create(
+                    lcup_payment_id=150 + number, lcup_student_id=321, kind="payment", amount=500_000, synced_at=NOW,
+                    **fields,
+                )
+                self.assertTrue(welcome.paid_before(self.account, SINCE, NOW))
+        LcupPayment.objects.all().delete()
+        LcupPayment.objects.create(  # a refund, or this payment's own row, is no earlier payment
+            lcup_payment_id=160, lcup_student_id=321, kind="refund", amount=100_000, synced_at=NOW,
+            paid_on=TODAY - timedelta(days=40), created_in_lcup=at(TODAY - timedelta(days=40)),
+        )
+        LcupPayment.objects.create(
+            lcup_payment_id=161, lcup_student_id=321, kind="payment", amount=500_000, synced_at=NOW,
+            paid_on=TODAY, created_in_lcup=NOW - timedelta(minutes=15),
+        )
+        self.assertFalse(welcome.paid_before(self.account, SINCE, NOW))
+
     # ── both modes write the same row ───────────────────────────────────────────────────────────────────────────────
 
     @override_settings(BILLING_PAYMENTS_OPEN=True, BILLING_SHADOW_ENABLED=False)
@@ -196,7 +239,7 @@ class WelcomeTests(TestCase):
         Account.objects.filter(pk=self.account.pk).update(lcup_student_id=321)
         LcupPayment.objects.create(
             lcup_payment_id=101, lcup_student_id=321, kind="payment", amount=500_000, paid_on=TODAY, synced_at=NOW,
-            method="Naqd pul",
+            method="Naqd pul", created_in_lcup=NOW - timedelta(minutes=15),
         )
         shadow.mirror_payments(shadow.Result())
         Entry.objects.update(created_at=NOW - timedelta(minutes=5))  # the model's default reads the real clock

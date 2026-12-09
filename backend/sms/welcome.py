@@ -77,12 +77,13 @@ class Plan:
 
 
 def _accounts_paid_since(since, now):
-    """The accounts with a live payment recorded since ``since`` (and within FRESH_DAYS) for a day within FRESH_DAYS."""
+    """The accounts with a live payment of money (more than nothing) recorded since ``since`` (and within FRESH_DAYS)
+    for a day within FRESH_DAYS."""
     today = timezone.localdate(now)
     start = max(since, now - timedelta(days=FRESH_DAYS))
     ids = (
         Entry.objects.filter(
-            kind=EntryKind.PAYMENT, voided_at__isnull=True, created_at__gte=start,
+            kind=EntryKind.PAYMENT, voided_at__isnull=True, amount__gt=0, created_at__gte=start,
             day__gte=today - timedelta(days=FRESH_DAYS),
         )
         .order_by()  # Entry's own ordering would put day and id into the DISTINCT
@@ -95,11 +96,18 @@ def _accounts_paid_since(since, now):
 def paid_before(account, since, now) -> bool:
     """Whether a payment of this account, voided ones included, was recorded before ``since`` or is for a day older
     than FRESH_DAYS: then today's is not the first, or the first is history (a voided and re-written lc-up payment
-    keeps its old day)."""
-    today = timezone.localdate(now)
-    return account.entries.filter(kind=EntryKind.PAYMENT).filter(
-        Q(created_at__lt=since) | Q(day__lt=today - timedelta(days=FRESH_DAYS))
-    ).exists()
+    keeps its old day). lc-up's own rows answer the same, in case one is not copied into the ledger yet."""
+    oldest = timezone.localdate(now) - timedelta(days=FRESH_DAYS)
+    if account.entries.filter(kind=EntryKind.PAYMENT).filter(Q(created_at__lt=since) | Q(day__lt=oldest)).exists():
+        return True
+    if not account.lcup_student_id:
+        return False
+    return (
+        LcupPayment.objects.filter(lcup_student_id=account.lcup_student_id, amount__gt=0)
+        .exclude(kind="refund")
+        .filter(Q(created_in_lcup__lt=since) | Q(paid_on__lt=oldest))
+        .exists()
+    )
 
 
 def is_old_student(account) -> bool:
@@ -194,6 +202,11 @@ def plan(now, *, since=None, row: SmsSettings | None = None) -> Plan:
             phone = normalize_phone(claim.phone)
             if not phone:
                 result.skipped["no_phone"] += 1
+                continue
+            if AccountClaim.objects.filter(phone=claim.phone, password_set_at__isnull=True).exclude(pk=claim.pk).exists():
+                # Two open first sign-ins on one phone (siblings on a parent's, from before the desk refused it): the
+                # sign-in would pick either, so neither gets the code; the admin gives each a one-time password.
+                result.skipped["shared_phone"] += 1
                 continue
             result.welcomes.append(Welcome(account, user, claim, phone, values_for(account, user, phone, suffix)))
         except Exception as exc:  # the type only: the message may quote a phone
