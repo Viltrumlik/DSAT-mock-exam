@@ -189,12 +189,56 @@ class DiscountTests(PayFixture):
         row = self.row(self.teacher)
         self.assertEqual((row["charged"], row["discount"], row["base"], row["students"]), (450_000, 550_000, 1_000_000, 2))
 
-    def test_lessons_charged_one_by_one_carry_no_discount_so_nothing_comes_back(self):
+    def lesson(self, seat, day, amount, prefix="lesson:", source=None):
+        """A row ``ledger._bill_lessons`` writes, as the ledger priced it; a moved one is keyed by its ``source`` day."""
+        span = seat.spans.first()
+        return Entry.objects.create(
+            account=seat.account, seat=seat, span=span, kind=EntryKind.CHARGE, amount=-amount, day=date(2026, 12, day),
+            month=DEC, key=f"{prefix}{span.pk}:2026-12-{source or day:02d}",
+        )
+
+    def test_an_unticked_discount_comes_back_for_each_lesson_it_took_off(self):
         seat = self.seat(self.math, rule=SpanRule.LESSON)
-        self.charge(seat, 38_500, on_span=True)
-        self.discount(seat, teacher_share=False)
+        d = self.discount(seat, teacher_share=False)
+        d.starts = date(2026, 12, 7)
+        d.save()
+        self.lesson(seat, 4, 38_500)  # before the discount's dates: full price
+        self.lesson(seat, 7, 31_000)  # 400,000 ÷ 13
+        self.lesson(seat, 9, 31_000, prefix="moved:")  # a lesson moved to the 9th
+        self.charge(seat, 500_000, key=f"first:{seat.account_id}")  # a first month is never discounted
         row = self.row(self.teacher)
-        self.assertEqual((row["charged"], row["discount"], row["base"]), (38_500, 0, 38_500))
+        self.assertEqual((row["charged"], row["discount"], row["base"]), (600_500, 15_000, 615_500))
+
+    def test_a_moved_lesson_counts_by_the_day_it_was_priced_at(self):
+        seat = self.seat(self.math, rule=SpanRule.LESSON)
+        d = self.discount(seat, teacher_share=False)
+        d.ends = date(2026, 12, 8)
+        d.save()
+        # Priced on the 7th, inside the dates, at 400,000 ÷ 13, then moved to the 9th, outside them.
+        self.lesson(seat, 9, 31_000, prefix="moved:", source=7)
+        row = self.row(self.teacher)
+        self.assertEqual((row["charged"], row["discount"], row["base"]), (31_000, 7_500, 38_500))
+
+    def test_an_unticked_discount_after_a_ticked_one_took_everything_brings_nothing_back(self):
+        first_ticked = self.seat(self.math)  # a month: ticked 500k, then unticked 100k: nothing charged, nothing back
+        self.discount(first_ticked, teacher_share=True, amount=500_000)
+        self.discount(first_ticked, teacher_share=False)
+        first_unticked = self.seat(self.math)  # the other way round: the unticked one took its 100k first
+        self.discount(first_unticked, teacher_share=False)
+        self.discount(first_unticked, teacher_share=True, amount=500_000)
+        lessons = self.seat(self.math, rule=SpanRule.LESSON)  # lessons: the same as the first
+        self.discount(lessons, teacher_share=True, amount=500_000)
+        self.discount(lessons, teacher_share=False)
+        self.lesson(lessons, 7, 0)
+        report = self.row(self.teacher)
+        self.assertEqual((report["charged"], report["discount"], report["base"]), (0, 100_000, 100_000))
+
+    def test_a_ticked_discount_on_lessons_stays_off_the_base(self):
+        seat = self.seat(self.math, rule=SpanRule.LESSON)
+        self.discount(seat, teacher_share=True)
+        self.lesson(seat, 7, 31_000)
+        row = self.row(self.teacher)
+        self.assertEqual((row["charged"], row["discount"], row["base"]), (31_000, 0, 31_000))
 
     @SHADOW
     def test_a_seats_base_never_goes_below_zero(self):
