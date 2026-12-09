@@ -9,7 +9,7 @@ describe("PEOPLE_FILTER_KEYS", () => {
       "status", "group", "teacher", "course", "show", "phone", "parent_phone", "lcup", "debt", "dupes", "signin", "tag",
     ]);
     expect(PEOPLE_FILTER_KEYS.public).toEqual(["status", "joined", "verified", "dupes", "signin"]);
-    expect(PEOPLE_FILTER_KEYS.staff).toEqual(["role", "subject", "status"]);
+    expect(PEOPLE_FILTER_KEYS.staff).toEqual(["kind", "role", "subject", "status"]);
   });
 
   it("sends a chosen duplicates filter to the server", () => {
