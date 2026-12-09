@@ -247,6 +247,19 @@ class WelcomeTests(TestCase):
         fake, counts = self.send()
         self.assertEqual((len(fake.sent), counts["sent"]), (1, 1))
 
+    @override_settings(BILLING_SHADOW_ENABLED=True)
+    def test_a_payment_lcup_took_before_the_switch_but_the_sync_copies_after_is_history(self):
+        BillingState.objects.update_or_create(pk=1, defaults={"opened_at": at(date(2026, 11, 4)), "opening_max_payment_id": 100})
+        Account.objects.filter(pk=self.account.pk).update(lcup_student_id=321)
+        LcupPayment.objects.create(
+            lcup_payment_id=101, lcup_student_id=321, kind="payment", amount=500_000, paid_on=TODAY, synced_at=NOW,
+            method="Naqd pul", created_in_lcup=SINCE - timedelta(minutes=30),
+        )
+        shadow.mirror_payments(shadow.Result())
+        Entry.objects.update(created_at=NOW - timedelta(minutes=5))  # copied after the line
+        fake, counts = self.send()
+        self.assertEqual((fake.sent, counts["skipped"]), ([], {"not_first_payment": 1}))
+
     # ── what goes out ───────────────────────────────────────────────────────────────────────────────────────────────
 
     def test_a_template_with_the_name_puts_it_in_with_what_follows_it(self):
