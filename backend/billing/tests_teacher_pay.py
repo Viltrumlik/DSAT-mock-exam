@@ -189,12 +189,32 @@ class DiscountTests(PayFixture):
         row = self.row(self.teacher)
         self.assertEqual((row["charged"], row["discount"], row["base"], row["students"]), (450_000, 550_000, 1_000_000, 2))
 
-    def test_lessons_charged_one_by_one_carry_no_discount_so_nothing_comes_back(self):
+    def lesson(self, seat, day, amount, prefix="lesson:"):
+        """A row ``ledger._bill_lessons`` writes, as the ledger priced it."""
+        span = seat.spans.first()
+        return Entry.objects.create(
+            account=seat.account, seat=seat, span=span, kind=EntryKind.CHARGE, amount=-amount, day=date(2026, 12, day),
+            month=DEC, key=f"{prefix}{span.pk}:2026-12-{day:02d}",
+        )
+
+    def test_an_unticked_discount_comes_back_for_each_lesson_it_took_off(self):
         seat = self.seat(self.math, rule=SpanRule.LESSON)
-        self.charge(seat, 38_500, on_span=True)
-        self.discount(seat, teacher_share=False)
+        d = self.discount(seat, teacher_share=False)
+        d.starts = date(2026, 12, 7)
+        d.save()
+        self.lesson(seat, 4, 38_500)  # before the discount's dates: full price
+        self.lesson(seat, 7, 31_000)  # 400,000 ÷ 13
+        self.lesson(seat, 9, 31_000, prefix="moved:")  # a lesson moved to the 9th
+        self.charge(seat, 500_000, key=f"first:{seat.account_id}")  # a first month is never discounted
         row = self.row(self.teacher)
-        self.assertEqual((row["charged"], row["discount"], row["base"]), (38_500, 0, 38_500))
+        self.assertEqual((row["charged"], row["discount"], row["base"]), (600_500, 15_000, 615_500))
+
+    def test_a_ticked_discount_on_lessons_stays_off_the_base(self):
+        seat = self.seat(self.math, rule=SpanRule.LESSON)
+        self.discount(seat, teacher_share=True)
+        self.lesson(seat, 7, 31_000)
+        row = self.row(self.teacher)
+        self.assertEqual((row["charged"], row["discount"], row["base"]), (31_000, 0, 31_000))
 
     @SHADOW
     def test_a_seats_base_never_goes_below_zero(self):

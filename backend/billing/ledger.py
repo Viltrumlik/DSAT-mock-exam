@@ -11,6 +11,7 @@ It knows seats, spans and rows, and nothing about where a change came from: duri
   ``void_entered``. What the ledger wrote itself is never voided by hand.
 * A span billed per lesson (``SpanRule.LESSON``, owner 2026-11-22) writes a new student's first month in full,
   then one row per lesson day; below zero the student is frozen (``apply_debt_freeze``). See ``_bill_lessons``.
+  A lesson inside a discount's dates is priced from the discounted month (``lesson_price``, owner 2026-12-09).
 """
 
 import logging
@@ -284,8 +285,15 @@ def _first_paid_span(account):
     return spans.order_by("start", "id").first()
 
 
-def lesson_price(seat) -> int:
-    return seat_lesson_price(seat.charge_price, conf.lessons_per_month())
+def lesson_price(seat, day: date | None = None, *, rows=None) -> int:
+    """One lesson of this seat on ``day`` (today when not given): its monthly price less the discounts holding that day
+    (``discounts.lesson_due``; ``rows``, when given, are the seat's ``discounts.covering`` rows), ÷ the lessons of a
+    month. A grant is free."""
+    monthly = seat.charge_price
+    if monthly:
+        day = day or timezone.localdate()
+        monthly = discounts.lesson_due(monthly, day, discounts.covering(seat, day, day) if rows is None else rows)
+    return seat_lesson_price(monthly, conf.lessons_per_month())
 
 
 def _write_first_fee(span, today: date) -> None:
@@ -379,10 +387,12 @@ def _bill_lessons(span, today: date, prices: dict[str, int]) -> None:
         _write_first_fee(span, today)
         window = first_month_window(seat.account)
         covered = (window[0].day, window[1]) if window and span.pk in window[2] else None
-        price = lesson_price(seat)
-        if not price:
+        if not seat_lesson_price(seat.charge_price, conf.lessons_per_month()):
             return  # a grant
         last = min(span.end, today) if span.end else today
+        # A discount that takes a lesson to nothing still writes its row, at 0: the day is billed, so a tick after the
+        # discount is cancelled does not charge it again.
+        rows = discounts.covering(seat, span.start, last)
         have = set(
             span.entries.filter(voided_at__isnull=True)
             .filter(Q(key__startswith=LESSON_KEY) | Q(key__startswith=MOVED_KEY))
@@ -397,8 +407,8 @@ def _bill_lessons(span, today: date, prices: dict[str, int]) -> None:
             key = f"{LESSON_KEY}{span.pk}:{day.isoformat()}"
             if key not in have:
                 post(
-                    seat.account, EntryKind.CHARGE, prices.get(key, -price), day, key, span=span, seat=seat,
-                    month=month_of(day), note=f"Lesson {day.isoformat()}",
+                    seat.account, EntryKind.CHARGE, prices.get(key, -lesson_price(seat, day, rows=rows)), day, key,
+                    span=span, seat=seat, month=month_of(day), note=f"Lesson {day.isoformat()}",
                 )
         # One lesson of the class on its new day, whether or not its old day was one of this span's: they attend it.
         moved = [
@@ -410,9 +420,9 @@ def _bill_lessons(span, today: date, prices: dict[str, int]) -> None:
         for old, new in moved:
             key = f"{MOVED_KEY}{span.pk}:{old.isoformat()}"
             if key not in have:
+                price = was.get(f"{LESSON_KEY}{span.pk}:{old.isoformat()}", -lesson_price(seat, new, rows=rows))
                 post(
-                    seat.account, EntryKind.CHARGE, was.get(f"{LESSON_KEY}{span.pk}:{old.isoformat()}", -price), new,
-                    key, span=span, seat=seat, month=month_of(new),
+                    seat.account, EntryKind.CHARGE, price, new, key, span=span, seat=seat, month=month_of(new),
                     note=f"Lesson {old.isoformat()} moved to {new.isoformat()}",
                 )
 

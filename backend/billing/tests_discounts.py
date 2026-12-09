@@ -90,15 +90,92 @@ class ChargeTests(TestCase):
         credit = Entry.objects.get(kind=EntryKind.CREDIT, voided_at__isnull=True)
         self.assertEqual(credit.amount, 400_000 - 185_000)  # 6 of 13 lessons kept, of 400,000
 
-    def test_a_span_paid_per_lesson_is_not_discounted(self):
-        discount(self.seat, amount=100_000)
-        ledger.start_span(self.seat, DEC_14, today=DEC_14, rule="lesson")
-        self.assertEqual(-Entry.objects.get(key__startswith="first:").amount, 500_000)  # the new student's first month
-
     @override_settings(BILLING_PAYMENTS_OPEN=False)
     def test_nothing_changes_while_lcup_still_charges(self):
         discount(self.seat, amount=100_000)
         self.assertEqual(self.bill()["2026-12"], 500_000)
+
+
+def lessons(seat, *, voided=False) -> list[tuple[int, int]]:
+    """``(day of the month, amount charged)`` of the seat's lesson rows, by day."""
+    rows = Entry.objects.filter(key__startswith=ledger.LESSON_KEY, span__seat=seat, voided_at__isnull=not voided)
+    return sorted((row.day.day if row.day.month == 12 else -row.day.day, -row.amount) for row in rows)
+
+
+@OURS
+class LessonTests(TestCase):
+    """Per lesson (owner, 2026-12-09): a lesson inside the dates costs the discounted month ÷ 13, to the nearest 500. The
+    group meets Mon/Wed/Fri: November 27, 30, December 2, 4, 7, 9, 11, 14."""
+
+    def setUp(self):
+        self.seat = make_seat()
+        Entry.objects.create(  # came over from lc-up: no first month, every lesson is charged
+            account=self.seat.account, kind=EntryKind.OPENING, amount=0, day=date(2026, 11, 1), key="open:1"
+        )
+
+    def bill(self, start=date(2026, 12, 2), today=date(2026, 12, 11)):
+        return ledger.start_span(self.seat, start, today=today, rule="lesson")
+
+    def test_an_amount_off_the_lessons_inside_its_dates(self):
+        discount(self.seat, amount=100_000, starts=date(2026, 12, 7))
+        self.bill()
+        self.assertEqual(lessons(self.seat), [(2, 38_500), (4, 38_500), (7, 31_000), (9, 31_000), (11, 31_000)])
+
+    def test_a_percent_off(self):
+        discount(self.seat, percent="10")
+        self.bill()
+        self.assertEqual({amount for _, amount in lessons(self.seat)}, {34_500})  # 450,000 ÷ 13
+
+    def test_the_lesson_price_the_desk_reads_is_the_days_own(self):
+        discount(self.seat, amount=100_000, starts=date(2026, 12, 7))
+        self.assertEqual(
+            (ledger.lesson_price(self.seat, date(2026, 12, 4)), ledger.lesson_price(self.seat, date(2026, 12, 7))),
+            (38_500, 31_000),
+        )
+
+    def test_a_lesson_taken_to_nothing_is_written_at_nothing_so_a_later_cancel_does_not_charge_it(self):
+        gift = discount(self.seat, percent="100")
+        span = self.bill()
+        self.assertEqual({amount for _, amount in lessons(self.seat)}, {0})
+        D.cancel(gift, "Xato", by=None, today=date(2027, 1, 6))
+        ledger.bill_span(span, date(2027, 1, 6))
+        # The lessons written while it stood stay at nothing; those first written after the cancel are charged.
+        self.assertEqual(
+            lessons(self.seat),
+            [(-6, 38_500), (-4, 38_500), (-1, 38_500), (2, 0), (4, 0), (7, 0), (9, 0), (11, 0)]
+            + [(day, 38_500) for day in (14, 16, 18, 21, 23, 25, 28, 30)],
+        )
+
+    def test_given_mid_month_it_writes_this_months_lessons_again_and_leaves_earlier_months(self):
+        self.bill(start=date(2026, 11, 27), today=date(2026, 12, 9))
+        given, _ = D.give(
+            self.seat, amount=100_000, reason="Aka-uka", starts=date(2026, 11, 1), ends=date(2026, 12, 31),
+            request_id=uuid.uuid4(), by=None, today=date(2026, 12, 9),
+        )
+        self.assertEqual(lessons(self.seat), [(-30, 38_500), (-27, 38_500), (2, 31_000), (4, 31_000), (7, 31_000), (9, 31_000)])
+        self.assertEqual(len(lessons(self.seat, voided=True)), 4)  # the old ones stay, voided
+        D.cancel(given, "Xato berilgan", by=None, today=date(2026, 12, 9))
+        self.assertEqual({amount for _, amount in lessons(self.seat)}, {38_500})
+
+    def test_another_seats_discount_or_a_cancelled_one_changes_nothing(self):
+        discount(make_seat(self.seat.account, name="Middle G2", group=2), amount=100_000)
+        discount(self.seat, amount=100_000, cancelled=True)
+        self.bill()
+        self.assertEqual({amount for _, amount in lessons(self.seat)}, {38_500})
+
+    def test_a_new_students_first_month_stays_whole_and_the_lessons_after_it_are_discounted(self):
+        Entry.objects.filter(kind=EntryKind.OPENING).delete()
+        discount(self.seat, amount=100_000, starts=date(2026, 11, 1))
+        self.bill(start=date(2026, 11, 2), today=date(2026, 12, 9))
+        self.assertEqual(-Entry.objects.get(key__startswith=ledger.FIRST_KEY).amount, 500_000)
+        self.assertEqual(lessons(self.seat), [(2, 31_000), (4, 31_000), (7, 31_000), (9, 31_000)])
+        self.assertEqual(ledger.first_month_fee(self.seat.account), 500_000)
+
+    @override_settings(BILLING_PAYMENTS_OPEN=False)
+    def test_nothing_changes_while_lcup_still_charges(self):
+        discount(self.seat, amount=100_000)
+        self.bill()
+        self.assertEqual({amount for _, amount in lessons(self.seat)}, {38_500})
 
 
 class TakeOffTests(TestCase):
