@@ -531,3 +531,26 @@ class DebtorNote(models.Model):
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+
+
+class TeacherPayRate(models.Model):
+    """A teacher's share of what their students were charged, from a month on (owner 2026-12-09: "o'qituvchilar 35%
+    oladi … 35%dan ko'proq kamroq berish mumkin"). With no row a teacher gets ``teacher_pay.DEFAULT_PERCENT``. A new row
+    from a month changes that month and the ones after; earlier months keep the rate they had."""
+
+    teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    percent = models.DecimalField(max_digits=5, decimal_places=2)
+    #: "YYYY-MM": the first month this rate counts for.
+    since = models.CharField(max_length=7)
+    set_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    set_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["teacher_id", "since"]
+        constraints = [
+            models.UniqueConstraint(fields=["teacher", "since"], name="billing_teacher_rate_one_per_month"),
+            models.CheckConstraint(condition=Q(percent__gte=0, percent__lte=100), name="billing_teacher_rate_percent"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.teacher_id} {self.percent}% from {self.since}"

@@ -101,7 +101,9 @@ function StudentsListInner() {
     // Who owes is money: the chip is `view_money`'s, as the balance is.
     ...(money ? [chip("owes", "Qarzdorlar", "var(--ms-critical)")] : []),
     chip("trial", "Demo", "var(--ms-attention)"),
-    chip("frozen", "Muzlatilgan", "var(--ms-frozen)"),
+    // The two kinds of frozen apart (owner 2026-12-09).
+    chip("stopped", "O'qishni to'xtatgan", "var(--ms-frozen)"),
+    chip("debt_frozen", "To'lamagani uchun muzlatilgan", "var(--ms-frozen)"),
     chip("nogroup", "Guruhsiz", "var(--ms-neutral)"),
   ];
 

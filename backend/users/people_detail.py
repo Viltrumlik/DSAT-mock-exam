@@ -76,6 +76,16 @@ def demo_only_q() -> Q:
     return Q(pk__in=demo.values("user_id")) & ~Q(pk__in=paying.values("user_id"))
 
 
+def stopped_q() -> Q:
+    """Students who stopped studying (owner 2026-12-09: "o'qishni to'xtatgan"): a live seat frozen in its group (lc-up's
+    group freeze), and no live active one. Not the account freeze for an unpaid month (``frozen_reason`` lcup_debt): a
+    student can be either, or both."""
+    live = ClassroomMembership.objects.filter(role=STUDENT, status=ACTIVE, classroom__is_active=True)
+    frozen = live.filter(seat_status=ClassroomMembership.SEAT_FROZEN)
+    studying = live.filter(seat_status=ClassroomMembership.SEAT_ACTIVE)
+    return Q(pk__in=frozen.values("user_id")) & ~Q(pk__in=studying.values("user_id"))
+
+
 def _groups(user) -> list[dict]:
     from lcup.guards import lcup_managed_ids
 

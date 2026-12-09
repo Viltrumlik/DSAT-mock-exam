@@ -17,7 +17,10 @@ export type Bar = { label: string; value: number };
 export interface DashPeople {
   active: { value: number; total: number };
   trial: { value: number };
+  /** Frozen for an unpaid month (the account). */
   frozen: { value: number };
+  /** Stopped studying: frozen in every group they sit in. */
+  stopped?: { value: number };
   started: Compared;
   left: Compared;
   demo_came: { value: number };

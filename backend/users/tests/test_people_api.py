@@ -58,6 +58,12 @@ class PeopleListTests(TestCase):
         self.assertEqual(self.ids(self.get(section="public").json()), [self.pub.pk])
         self.assertEqual(sorted(self.ids(self.get(section="staff").json())), sorted([self.admin.pk, self.teacher.pk]))
 
+    def test_the_staff_list_splits_teachers_from_the_rest(self):
+        """Owner 2026-12-09: "ischilarni alohida qilish kerak o'qituvchilarni alohida"."""
+        self.assertEqual(self.ids(self.get(section="staff", kind="teachers").json()), [self.teacher.pk])
+        self.assertEqual(self.ids(self.get(section="staff", kind="staff").json()), [self.admin.pk])
+        self.assertEqual(self.facet(self.get(section="staff").json(), "kind"), {"teachers": 1, "staff": 1})
+
     def test_a_student_row_carries_groups_lcup_and_status(self):
         rows = {r["id"]: r for r in self.get(section="students").json()["results"]}
         group = lambda r: [(g["id"], g["name"]) for g in r["groups"]]  # noqa: E731

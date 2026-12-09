@@ -71,7 +71,8 @@ const PAGE: PeoplePage<StudentRow> = {
         { value: "all", label: "All", count: 2 },
         { value: "owes", label: "Owe money", count: 1 },
         { value: "trial", label: "Demo", count: 1 },
-        { value: "frozen", label: "Frozen", count: 0 },
+        { value: "stopped", label: "Stopped", count: 0 },
+        { value: "debt_frozen", label: "Frozen for debt", count: 0 },
         { value: "nogroup", label: "No group", count: 1 },
       ],
       selected: null,
@@ -193,7 +194,7 @@ describe("the Students list", () => {
     await renderList("", { ...TEACHER_ME, permissions: ["view_people"] });
     expect(heads()).not.toContain("Balans, so'm");
     const chips = [...host.querySelectorAll('[role="group"][aria-label="Ko\'rsatish"] a')].map((a) => a.textContent);
-    expect(chips).toEqual(["Barchasi2", "Demo1", "Muzlatilgan0", "Guruhsiz1"]);
+    expect(chips).toEqual(["Barchasi2", "Demo1", "O'qishni to'xtatgan0", "To'lamagani uchun muzlatilgan0", "Guruhsiz1"]);
   });
 
   it("badges someone whose only seats are demo ones next to the name", async () => {
@@ -236,10 +237,10 @@ describe("the Students list", () => {
 
   it("an empty result names what is in force and offers to clear it", async () => {
     get.mockImplementation(async () => ({ data: { ...PAGE, count: 0, results: [] } }));
-    await renderList("q=zzzz&show=frozen&group=45");
+    await renderList("q=zzzz&show=stopped&group=45");
     expect(host.textContent).toContain("Ma'lumot topilmadi");
     expect(host.textContent).toContain(
-      "Yoqilgan: Qidiruv “zzzz”, “Frozen” va Group “Junior G21 | Math | Bekzod”. Ulardan birini olib tashlang yoki hammasini tozalang.",
+      "Yoqilgan: Qidiruv “zzzz”, “Stopped” va Group “Junior G21 | Math | Bekzod”. Ulardan birini olib tashlang yoki hammasini tozalang.",
     );
     const clear = [...host.querySelectorAll("button")].filter((b) => b.textContent === "Tozalash").at(-1)!;
     act(() => clear.click());
