@@ -10,15 +10,15 @@ import { BOX, Finding, LIST_TABLE, ReportState, ReportTitle, TD, TH, TR, YearMon
 
 /**
  * Hisobotlar › O'qituvchilar reytingi (lc-up r18): teachers ranked, lc-up's place badge, the number in a box, a bar to
- * the leader, and their groups. lc-up's tabs we have data for: O'quvchilar (now), To'ldirilganlik (now), Ustoz
- * davomati and Imtihon (for a month). Its Mashqlar, Ushlab qolish, O'quvchi davomati and Umumiy tabs are left out:
- * Ushlab qolish and the students' attendance are reports of their own, and lc-up does not say how it weighs Umumiy.
+ * the leader, and their groups. lc-up's tabs we have data for: O'quvchilar (now), To'ldirilganlik (now) and Imtihon
+ * (for a month). Its Mashqlar, Ushlab qolish, O'quvchi davomati and Umumiy tabs are left out: Ushlab qolish and the
+ * students' attendance are reports of their own, and lc-up does not say how it weighs Umumiy. Ustoz davomati (registers
+ * marked on time) went with the Davomat sifati report (owner 2026-12-04: the register closes itself 2 hours after).
  */
 
 const TABS: { id: RatingBy; label: string; head: string; unit: (v: number | null) => string }[] = [
   { id: "oquvchilar", label: "O'quvchilar", head: "O'quvchilar soni", unit: (v) => String(v ?? 0) },
   { id: "toldirilganlik", label: "To'ldirilganlik", head: "To'ldirilganlik", unit: pct },
-  { id: "davomat", label: "Ustoz davomati", head: "O'z vaqtida belgilangan", unit: pct },
   { id: "imtihon", label: "Imtihon", head: "Imtihon bali", unit: pct },
 ];
 
@@ -36,7 +36,7 @@ export function TeacherRating() {
   const rows = query.data?.teachers ?? [];
   const max = Math.max(1, ...rows.map((r) => r.value ?? 0));
   const scored = rows.filter((r) => r.value !== null);
-  const monthly = by === "davomat" || by === "imtihon";
+  const monthly = by === "imtihon";
   const exportRows = () =>
     downloadCsv(`oqituvchilar-reytingi-${by}-${month}`, rows, [
       { head: "O'rin", value: (r: RatingRow) => r.rank },

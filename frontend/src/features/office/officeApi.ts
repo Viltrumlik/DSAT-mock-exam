@@ -120,7 +120,24 @@ export const officeKeys = {
   tags: ["office", "tags"] as const,
   studentTags: (id: number) => ["office", "student-tags", id] as const,
   discountTypes: ["office", "discount-types"] as const,
+  notes: (owner: NoteOwner) => ["office", "notes", owner] as const,
 };
+
+/** Whose notes: a student's (lc-up's "Eslatma") or a group's (lc-up's "Izoh"). */
+export type NoteOwner = { student: number } | { classroom: number };
+
+export interface NoteRow {
+  id: number;
+  text: string;
+  /** Who wrote it; empty when that account is gone. */
+  author: string;
+  created_at: string | null;
+  /** Its author or the owner may take it off. */
+  can_delete: boolean;
+}
+
+const ownerQuery = (owner: NoteOwner) =>
+  "student" in owner ? `student=${owner.student}` : `classroom=${owner.classroom}`;
 
 const get = async <T,>(path: string): Promise<T> => (await api.get<T>(`/office/${path}`)).data;
 const post = async <T,>(path: string, body: unknown): Promise<T> => (await api.post<T>(`/office/${path}`, body)).data;
@@ -146,6 +163,11 @@ export const officeApi = {
   studentTags: (id: number) => get<{ student: number; tags: TagCell[] }>(`students/${id}/tags/`),
   setStudentTags: async (id: number, tags: number[]) =>
     (await api.put<{ student: number; tags: TagCell[] }>(`/office/students/${id}/tags/`, { tags })).data,
+  notes: (owner: NoteOwner) => get<{ rows: NoteRow[] }>(`notes/?${ownerQuery(owner)}`),
+  addNote: (owner: NoteOwner, text: string) => post<NoteRow>("notes/", { ...owner, text }),
+  removeNote: async (id: number) => {
+    await api.delete(`/office/notes/${id}/`);
+  },
   discountTypes: () => get<{ rows: DiscountTypeRow[] }>("discount-types/"),
   addDiscountType: (body: DiscountTypeBody) => post<DiscountTypeRow>("discount-types/", body),
   changeDiscountType: (id: number, body: Partial<DiscountTypeBody & { archived: boolean }>) =>
@@ -172,6 +194,9 @@ export const useTags = () => useQuery({ queryKey: officeKeys.tags, queryFn: offi
 export const useDiscountTypes = () => useQuery({ queryKey: officeKeys.discountTypes, queryFn: officeApi.discountTypes });
 export const useStudentTags = (id: number) =>
   useQuery({ queryKey: officeKeys.studentTags(id), queryFn: () => officeApi.studentTags(id) });
+
+export const useNotes = (owner: NoteOwner) =>
+  useQuery({ queryKey: officeKeys.notes(owner), queryFn: () => officeApi.notes(owner) });
 
 /** A write: the console reads what is on screen again after it (refreshAfterWrites). */
 export function useOfficeWrite<A, R>(call: (args: A) => Promise<R>) {

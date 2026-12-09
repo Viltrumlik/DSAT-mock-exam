@@ -2,14 +2,13 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { Badge, ErrorState, LoadingState, Select, StatTile, UZ_MONTHS, type BadgeTone, type Tone } from "@/features/console/ui";
+import { ErrorState, LoadingState, Select, StatTile, UZ_MONTHS, type Tone } from "@/features/console/ui";
 import { BOX, LIST_TABLE, TD, TD_R, TH, TH_R, TR, currentMonth } from "@/features/finance/FinancePanels";
 import { formatApiErrorForToast } from "@/lib/apiError";
-import type { Verdict } from "../api/staff";
 
 /**
  * What the teacher, communication and staff reports share (lc-up's report anatomy): the title over its one-line note,
- * the year and month pickers, the number cards, lc-up's coloured percent bars, the verdict pill and the strip table's
+ * the year and month pickers, the number cards, lc-up's coloured percent bars, and the strip table's
  * classes. Everything else is the console's own (`@/features/console/ui`, the finance tables).
  */
 
@@ -66,22 +65,6 @@ export function YearMonth({ value, onChange }: { value: string; onChange: (month
 
 export { currentMonth };
 
-const VERDICT: Record<Verdict, { tone: BadgeTone; word: string }> = {
-  yaxshi: { tone: "positive", word: "Yaxshi" },
-  ortacha: { tone: "attention", word: "O'rtacha" },
-  zaif: { tone: "critical", word: "Zaif" },
-};
-
-export function VerdictBadge({ verdict }: { verdict: Verdict | null }) {
-  if (!verdict) return <span className="text-ms-fg-3">—</span>;
-  const v = VERDICT[verdict];
-  return (
-    <Badge tone={v.tone} dot>
-      {v.word}
-    </Badge>
-  );
-}
-
 export type BarTone = "positive" | "attention" | "critical" | "info" | "neutral";
 const BAR: Record<BarTone, string> = {
   positive: "bg-ms-positive",
@@ -105,7 +88,7 @@ export function toneOf(value: number | null, good: number, fair: number): BarTon
 }
 
 /**
- * lc-up's percent bars (Davomat sifati, Guruh dolzarbligi): one row per name, a bar to 100% coloured by its verdict,
+ * lc-up's percent bars (Guruh dolzarbligi): one row per name, a bar to 100% coloured by its verdict,
  * the number on the right — zeros included, as lc-up draws them. A legend under them names the colours.
  */
 export function PercentBars({

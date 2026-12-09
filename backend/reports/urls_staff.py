@@ -7,9 +7,7 @@ from . import views_staff as V
 urlpatterns = [
     path("teacher-rating/", V.TeacherRatingView.as_view(), name="reports-teacher-rating"),
     path("retention/", V.RetentionView.as_view(), name="reports-teacher-retention"),
-    path("attendance-quality/", V.AttendanceQualityView.as_view(), name="reports-attendance-quality"),
     path("group-relevance/", V.GroupRelevanceView.as_view(), name="reports-group-relevance"),
-    path("exam-quality/", V.ExamQualityView.as_view(), name="reports-exam-quality"),
     path("sms/", V.SmsReportView.as_view(), name="reports-sms"),
     path("telegram/", V.TelegramReportView.as_view(), name="reports-telegram"),
     path("telegram/<int:pk>/health/", V.TelegramHealthView.as_view(), name="reports-telegram-health"),
