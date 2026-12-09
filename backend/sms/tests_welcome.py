@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 from io import StringIO
 from unittest import mock
 
+from django.contrib.auth import authenticate
 from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -74,6 +75,12 @@ class WelcomeTests(TestCase):
             (msg.kind, msg.run_on, msg.dedupe_key, msg.user, msg.template_eskiz_id, msg.status),
             (SmsMessage.KIND_WELCOME, TODAY, f"user:{self.user.pk}", self.user, 1, SmsMessage.STATUS_SENT),
         )
+
+    def test_the_login_and_the_code_in_the_sms_really_sign_in(self):
+        pay(self.account)
+        fake, _ = self.send()
+        login, code = fake.sent[0][1].split("Login: ")[1].split(" Parol: ")
+        self.assertEqual(authenticate(None, username=login, password=code), self.user)
 
     def test_once_a_second_tick_and_a_second_payment_send_nothing(self):
         pay(self.account)

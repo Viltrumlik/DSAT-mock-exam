@@ -70,7 +70,7 @@ const SLOT = /%(d|w)(?:\{(\d+),(\d+)\})?/g;
 const APOSTROPHES = /[‘’ʻʼ`]/g;
 
 /** What the server fills a sample with (sms/templates.SAMPLE_VALUES). */
-export const SAMPLE = { student: "Test Testov,", debt: "100000", balance: "77 000" } as const;
+export const SAMPLE = { student: "Test Testov,", debt: "100000", balance: "77 000", login: "901234567", password: "4567" } as const;
 
 /**
  * The pattern with `values` in its slots, in order — the server's `render`, repeated so a form
@@ -187,6 +187,7 @@ const KIND_LABEL: Record<SmsKind, string> = {
   test: "Test",
   balance_low: "Balans kam",
   balance_frozen: "Qarz uchun muzlatilgan",
+  welcome: "Xush kelibsiz",
 };
 
 export function kindLabel(kind: string): string {
@@ -198,6 +199,8 @@ export const ROLE_LABEL: Record<SlotRole, string> = {
   debt: "Qarz summasi",
   text: "Hammaga bir xil matn",
   balance: "Balans",
+  login: "Login (telefon raqami)",
+  password: "Birinchi parol",
 };
 
 export function roleLabel(role: string): string {

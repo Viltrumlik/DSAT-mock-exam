@@ -368,7 +368,7 @@ class MessagesTests(ApiFixture):
         self.assertEqual(kind["selected"], "test")
         self.assertEqual(
             {o["value"]: o["count"] for o in kind["options"]},
-            {"debt_warning": 1, "campaign": 0, "test": 1, "balance_low": 0, "balance_frozen": 0},
+            {"debt_warning": 1, "campaign": 0, "test": 1, "balance_low": 0, "balance_frozen": 0, "welcome": 0},
         )
         self.assertEqual(
             [f["key"] for f in data["filters"]],

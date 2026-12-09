@@ -84,6 +84,12 @@ function settingsOf(over: Partial<SmsSettings> = {}): SmsSettings {
     frozen_slots: [],
     balance_env_enabled: true,
     balance_billing_ready: true,
+    welcome_enabled: false,
+    welcome_since: null,
+    welcome_template_id: null,
+    welcome_pattern: "",
+    welcome_slots: [],
+    welcome_env_enabled: true,
     ...over,
   };
 }

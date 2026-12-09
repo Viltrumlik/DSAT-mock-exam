@@ -14,10 +14,10 @@ import type { ChangeListParams } from "@/features/ops/changelist/useChangeListPa
 // ── enums ────────────────────────────────────────────────────────────────
 
 export type SmsStatus = "PENDING" | "SENT" | "DELIVERED" | "UNDELIVERED" | "REJECTED" | "FAILED" | "UNCERTAIN";
-export type SmsKind = "debt_warning" | "campaign" | "test" | "balance_low" | "balance_frozen";
+export type SmsKind = "debt_warning" | "campaign" | "test" | "balance_low" | "balance_frozen" | "welcome";
 export type CampaignStatus = "SCHEDULED" | "SENDING" | "DONE" | "CANCELLED" | "FAILED";
 export type AudienceKind = "student" | "group" | "debtors" | "filter";
-export type SlotRole = "student" | "debt" | "text" | "balance";
+export type SlotRole = "student" | "debt" | "text" | "balance" | "login" | "password";
 export type TemplateStatus = "service" | "reklama" | "moderation" | "inproccess" | "rejected" | "gone";
 /**
  * Why a person a campaign meant to reach gets nothing. `stale_balance`: a debtors list, or a text
@@ -393,6 +393,15 @@ export interface SmsSettings {
   balance_env_enabled: boolean;
   /** The ledger is ours and students pay per lesson: without both there is no balance to warn about. */
   balance_billing_ready: boolean;
+  /** The welcome SMS after a new student's first payment (site, login, first password): off until switched on. */
+  welcome_enabled: boolean;
+  /** Only payments recorded after this are welcomed; moved on while the welcome is off. */
+  welcome_since: string | null;
+  welcome_template_id: number | null;
+  welcome_pattern: string;
+  welcome_slots: SlotRole[];
+  /** The server's SMS_WELCOME_ENABLED. */
+  welcome_env_enabled: boolean;
 }
 
 /** Any of these. A template id travels with its slots: the server copies that template's pattern. */
@@ -409,6 +418,9 @@ export interface SmsSettingsPatch {
   low_slots?: SlotRole[];
   frozen_template_id?: number;
   frozen_slots?: SlotRole[];
+  welcome_enabled?: boolean;
+  welcome_template_id?: number;
+  welcome_slots?: SlotRole[];
 }
 
 // ── balance SMS ──────────────────────────────────────────────────────────
