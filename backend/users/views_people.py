@@ -28,7 +28,7 @@ from .activity import with_activity_counts
 from .changelist import DEFAULT_PAGE_SIZE, PAGE_SIZES  # noqa: F401 — still importable from here
 from .changelist import apply_search, facets, page_slice, paginate, to_int
 from .models import RefreshSession
-from .people_detail import demo_only_q, is_demo_only
+from .people_detail import demo_only_q, is_demo_only, stopped_q
 from .views import manageable_users_queryset
 
 SECTIONS = {
@@ -45,6 +45,9 @@ _STATUS = {
 }
 _STATUS_LABELS = (("active", "Faol"), ("frozen_debt", "Muzlatilgan: to'lanmagan"), ("frozen_admin", "Muzlatilgan: admin tomonidan"))
 _STAFF_STATUS = {"active": Q(is_frozen=False), "frozen": Q(is_frozen=True)}
+_TEACHING = Q(role__in=C.SUBJECT_SCOPED_STAFF_ROLES)
+_STAFF_KIND = {"teachers": _TEACHING, "staff": ~_TEACHING}
+_STAFF_KIND_LABELS = (("teachers", "O'qituvchilar"), ("staff", "Xodimlar"))
 #: The console's words for a role (``C.ROLE_CHOICES`` keeps its English labels: a migration records them).
 _ROLE_LABELS = {
     **dict(C.ROLE_CHOICES),
@@ -150,20 +153,29 @@ def _owes_q():
 
 
 def _show_q(value):
-    """The Students list's chips (lc-up's statuses): who owes, who is on a trial or frozen seat, who sits nowhere."""
+    """The Students list's chips (lc-up's statuses): who owes, who is on a trial seat, the two kinds of frozen (owner
+    2026-12-09: who stopped studying, and who is frozen for not paying), who sits nowhere."""
     seat = ClassroomMembership
     if value == "owes":
         return _owes_q()
     if value == "trial":
         return _seated_with(seat_status=seat.SEAT_TRIAL)
-    if value == "frozen":
-        return _seated_with(seat_status=seat.SEAT_FROZEN)
+    if value in ("stopped", "frozen"):  # "frozen": the chip's old name, kept for saved links
+        return stopped_q()
+    if value == "debt_frozen":
+        return Q(is_frozen=True, frozen_reason=A.FROZEN_LCUP_DEBT)
     if value == "nogroup":
         return ~_seated_with()
     return None
 
 
-_SHOW_LABELS = (("owes", "Qarzi bor"), ("trial", "Demo"), ("frozen", "Muzlatilgan"), ("nogroup", "Guruhsiz"))
+_SHOW_LABELS = (
+    ("owes", "Qarzi bor"),
+    ("trial", "Demo"),
+    ("stopped", "O'qishni to'xtatgan"),
+    ("debt_frozen", "To'lamagani uchun muzlatilgan"),
+    ("nogroup", "Guruhsiz"),
+)
 
 _SHOW = (
     "Ko'rsatish",
@@ -313,6 +325,9 @@ FILTERS = {
         "signin": _SIGNED_IN,
     },
     "staff": {
+        # The Staff page's two tabs (owner 2026-12-09: "ischilarni alohida, o'qituvchilarni alohida"): who teaches a
+        # group (teacher, support teacher) and the rest of the staff.
+        "kind": ("Turi", lambda qs: _fixed(qs, _STAFF_KIND, _STAFF_KIND_LABELS), _STAFF_KIND.get),
         "role": ("Lavozim", lambda qs: _present_choices(qs, "role", _ROLE_LABELS), lambda v: Q(role=v) if v else None),
         "subject": (
             "Fan", lambda qs: _present_choices(qs, "subject", _SUBJECT_LABELS), lambda v: Q(subject=v) if v else None

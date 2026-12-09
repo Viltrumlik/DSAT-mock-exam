@@ -27,6 +27,7 @@ from . import discounts as D
 from . import expenses as X
 from . import kassa as K
 from . import moliya as M
+from . import teacher_pay as TP
 from .models import (
     Account,
     AdjustmentKind,
@@ -279,6 +280,40 @@ class SalaryReportView(_MoneyView):
         if month is None:
             return _bad(NOT_A_MONTH)
         return Response(M.salary_report(month))
+
+
+class TeacherPayView(_MoneyView):
+    """``GET …/teacher-pay/?month=YYYY-MM`` (this month by default): each teacher's share of what their students were
+    charged (``teacher_pay``), with the month's bonuses and fines."""
+
+    def get(self, request):
+        self.read(request)
+        month = _month_param(request.query_params.get("month"))
+        if month is None:
+            return _bad(NOT_A_MONTH)
+        return Response(TP.month_report(month))
+
+
+class TeacherPayRateView(_MoneyView):
+    """``GET …/teacher-pay/rates/?teacher=`` the teacher's rates, newest first; ``POST {teacher, percent, since}`` a
+    teacher's percent from a month on. A rule, not money moving: open before the cutover too."""
+
+    def get(self, request):
+        self.read(request)
+        teacher = _id(request.query_params.get("teacher"))
+        if not teacher:
+            return _bad("O'qituvchini tanlang.")
+        return Response({"teacher": teacher, "default_percent": TP._percent_text(TP.DEFAULT_PERCENT), "rows": TP.rate_history(teacher)})
+
+    def post(self, request):
+        if (refused := self.write(request, gated=False)) is not None:
+            return refused
+        data = request.data
+        try:
+            rate = TP.set_rate(teacher_id=data.get("teacher"), percent=data.get("percent"), since=data.get("since"), by=request.user)
+        except M.MoneyRefused as refused:
+            return _bad(str(refused))
+        return Response(TP.rate_row(rate))
 
 
 class AdjustmentListView(_ListView):

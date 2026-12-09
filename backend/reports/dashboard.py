@@ -3,7 +3,8 @@ yaqin qiling functionlariga ui/uxlarigacha").
 
 One read for the whole page, for a period: today, this week, this month, or any stretch up to a year.
 
-* **People tiles** (``view_people``): active, demo, frozen, newly started and left students, who came to a demo lesson
+* **People tiles** (``view_people``): active, demo, the two kinds of frozen (frozen for an unpaid month, and stopped
+  studying: owner 2026-12-09), newly started and left students, who came to a demo lesson
   and who did not, the period's attendance, and the groups with their teachers. Active, demo and frozen are as they
   stand now; the rest are counted inside the period.
 * **Money tiles** (``view_reports``): payments, first payers, extra income, Kirim (payments less refunds, and extra
@@ -34,7 +35,7 @@ from classes.models import Classroom, ClassroomMembership
 from classes.models_attendance import AttendanceRecord
 from users import audience as A
 from users.models import RoleChange, User
-from users.people_detail import demo_only_q
+from users.people_detail import demo_only_q, stopped_q
 
 M = ClassroomMembership
 PERIODS = ("today", "week", "month", "range")
@@ -138,7 +139,9 @@ def _students_now() -> dict:
         total=Count("id"),
         active=Count("id", filter=Q(pk__in=_seated().values("user_id"))),
         trial=Count("id", filter=demo_only_q()),
-        frozen=Count("id", filter=Q(is_frozen=True)),
+        # Frozen for not paying: the account (``frozen_reason`` lcup_debt). Stopped studying: frozen in every group.
+        frozen=Count("id", filter=Q(is_frozen=True, frozen_reason=A.FROZEN_LCUP_DEBT)),
+        stopped=Count("id", filter=stopped_q()),
     )
 
 
@@ -262,6 +265,7 @@ def people(period: Period) -> dict:
         "active": {"value": now["active"], "total": now["total"]},
         "trial": {"value": now["trial"]},
         "frozen": {"value": now["frozen"]},
+        "stopped": {"value": now["stopped"]},
         "started": {"value": started[0], "prev": started[1]},
         "left": {"value": left[0], "prev": left[1]},
         "demo_came": {"value": demo["came"]},

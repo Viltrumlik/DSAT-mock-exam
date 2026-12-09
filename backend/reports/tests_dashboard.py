@@ -159,6 +159,19 @@ class TileTests(Fixture):
         self.assertEqual(p["attendance"], {"value": 66.7, "came": 4, "marked": 6})  # excused left out, November not in
         self.assertEqual(p["groups"], {"value": 2, "new": 1, "teachers": 2})
 
+    def test_the_two_kinds_of_frozen_are_counted_apart(self):
+        """Owner 2026-12-09: frozen for not paying (the account) and stopped studying (frozen in every group)."""
+        stopped, studying_elsewhere, admin_frozen = make("st1"), make("st2"), make("st3")
+        for user, room, status in (
+            (stopped, self.c1, M.SEAT_FROZEN),
+            (studying_elsewhere, self.c1, M.SEAT_FROZEN), (studying_elsewhere, self.c2, M.SEAT_ACTIVE),
+            (self.s["s5"], self.c2, M.SEAT_FROZEN),  # frozen for debt and stopped in the other group: not "stopped"
+        ):
+            M.objects.create(classroom=room, user=user, role=M.ROLE_STUDENT, status=M.STATUS_ACTIVE, seat_status=status)
+        User.objects.filter(pk=admin_frozen.pk).update(is_frozen=True, frozen_reason="")
+        p = self.month()["people"]
+        self.assertEqual((p["frozen"]["value"], p["stopped"]["value"]), (1, 1))
+
     def test_course_branch_and_teacher_bars(self):
         body = self.month()
         self.assertEqual(body["courses"]["groups"], [{"label": "Junior Math", "value": 1}, {"label": "Senior English", "value": 1}])

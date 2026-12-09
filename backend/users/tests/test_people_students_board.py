@@ -91,17 +91,29 @@ class StudentsBoardTests(TestCase):
     def test_the_chips_count_and_filter(self):
         body = self.get()
         self.assertEqual(
-            self.facet(body, "show"), {"all": 3, "owes": 1, "trial": 1, "frozen": 1, "nogroup": 1}
+            self.facet(body, "show"), {"all": 3, "owes": 1, "trial": 1, "stopped": 1, "debt_frozen": 0, "nogroup": 1}
         )
         self.assertEqual(self.ids(self.get(show="owes")), [self.aziz.pk])
         self.assertEqual(self.ids(self.get(show="trial")), [self.laylo.pk])
-        self.assertEqual(self.ids(self.get(show="frozen")), [self.olim.pk])
+        self.assertEqual(self.ids(self.get(show="stopped")), [self.olim.pk])
+        self.assertEqual(self.ids(self.get(show="frozen")), [self.olim.pk])  # the chip's old name, from saved links
         self.assertEqual(self.ids(self.get(show="nogroup")), [self.nobody.pk])
         # "All" filters nothing.
         self.assertEqual(len(self.get(show="all")["results"]), 3)  # laylo holds only a demo seat: under the Demo chip
         # The chips count with the other filters applied; the Demo chip still counts the demo-only person.
         body = self.get(group=str(self.junior.pk))
         self.assertEqual((self.facet(body, "show")["all"], self.facet(body, "show")["trial"]), (1, 1))
+
+    def test_frozen_for_not_paying_and_stopped_studying_are_two_chips(self):
+        """Owner 2026-12-09: the account frozen for an unpaid month is not the seat frozen in its group."""
+        type(self.aziz).objects.filter(pk=self.aziz.pk).update(is_frozen=True, frozen_reason="lcup_debt")
+        ClassroomMembership.objects.create(
+            classroom=self.middle, user=self.aziz, role=SEAT.ROLE_STUDENT, seat_status=SEAT.SEAT_FROZEN
+        )  # frozen in one group, still studying in the other: not "stopped"
+        self.assertEqual(self.ids(self.get(show="debt_frozen")), [self.aziz.pk])
+        self.assertEqual(self.ids(self.get(show="stopped")), [self.olim.pk])
+        labels = {o["value"]: o["label"] for o in next(f for f in self.get()["filters"] if f["key"] == "show")["options"]}
+        self.assertEqual((labels["stopped"], labels["debt_frozen"]), ("O'qishni to'xtatgan", "To'lamagani uchun muzlatilgan"))
 
     def test_a_seat_in_an_archived_class_is_no_group(self):
         Classroom.objects.filter(pk=self.middle.pk).update(is_active=False)
