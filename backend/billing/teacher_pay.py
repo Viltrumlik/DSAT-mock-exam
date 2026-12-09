@@ -11,8 +11,10 @@ pay.
 Discounts follow lc-up's "O'qituvchi ulushiga" (``SeatDiscount.teacher_share``): when it is ticked, the teacher's base is
 the discounted price; when it is not, the centre carries the discount alone and the teacher's base is the full price.
 While lc-up still charges, our ledger's charges are the full price (``discounts`` changes them only once the ledger is
-ours), so a ticked discount is taken off the base; after the cutover the charges are already discounted, so an unticked
-one is added back. A seat's base is never below zero.
+ours), so a ticked discount is taken off the base. After the cutover the ledger takes discounts off a monthly span's
+charge (never off lessons charged one by one, nor below zero), so an unticked discount is added back only as far as the
+ledger actually took it off that month: the month's full price less what was charged (a month discounted to nothing,
+which writes no charge, counts its full price). A seat's base is never below zero.
 
 A group belongs to the teacher it has now: a group whose teacher changed mid-month counts wholly for the new one.
 Read-only; a fixed number of queries whatever the month holds.
@@ -33,7 +35,8 @@ from access import constants as C
 from classes.models import Classroom
 
 from . import conf
-from .models import AdjustmentKind, Entry, EntryKind, SeatDiscount, StaffAdjustment, TeacherPayRate
+from .lessons import month_amount
+from .models import AdjustmentKind, Entry, EntryKind, SeatDiscount, Span, SpanRule, StaffAdjustment, TeacherPayRate
 from .moliya import MoneyRefused, _name, in_range, month_bounds
 
 #: The owner's rule: a teacher gets 35% of what their students were charged.
@@ -85,20 +88,56 @@ def _seat_bases(month: str) -> dict[int, dict]:
     return seats
 
 
-def _discount_moves(month: str, seat_ids) -> dict[int, int]:
-    """Per seat, what its discounts move the teacher's base by (see the module's note)."""
+def _discount_moves(month: str, seats: dict[int, dict]) -> dict[int, int]:
+    """Per seat, what its discounts move the teacher's base by (see the module's note). Once the ledger is ours, a seat
+    whose whole month was discounted away has no charge row: it is added to ``seats`` with nothing charged."""
     start, end = month_bounds(month)
     ours = conf.ledger_is_ours()
     moves: dict[int, int] = defaultdict(int)
-    touching = SeatDiscount.objects.filter(
-        seat_id__in=list(seat_ids), cancelled_at__isnull=True, starts__lte=end, ends__gte=start,
-    ).select_related("seat")
-    for d in touching:
-        if ours and not d.teacher_share:
-            moves[d.seat_id] += _discount_value(d)
-        elif not ours and d.teacher_share:
+    touching = SeatDiscount.objects.filter(cancelled_at__isnull=True, starts__lte=end, ends__gte=start)
+    if not ours:
+        for d in touching.filter(seat_id__in=list(seats), teacher_share=True).select_related("seat"):
             moves[d.seat_id] -= _discount_value(d)
+        return moves
+    unticked: dict[int, int] = defaultdict(int)
+    for d in touching.filter(teacher_share=False).select_related("seat"):
+        unticked[d.seat_id] += _discount_value(d)
+    if not unticked:
+        return moves
+    taken = _taken_off(month, unticked.keys(), seats)
+    for seat_id, value in unticked.items():
+        if taken.get(seat_id):
+            moves[seat_id] += min(value, taken[seat_id])
     return moves
+
+
+def _taken_off(month: str, seat_ids, seats: dict[int, dict]) -> dict[int, int]:
+    """Per seat, what the ledger's discounts took off the month's monthly charges: each monthly span's full month (to
+    its end, if it ends that month) less its charge and what came back at its end. Months still to come take nothing."""
+    from .ledger import month_of
+
+    start, end = month_bounds(month)
+    if start > timezone.localdate():
+        return {}
+    spans = list(
+        Span.objects.filter(seat_id__in=list(seat_ids), rule=SpanRule.MONTH, start__lte=end)
+        .filter(Q(end__isnull=True) | Q(end__gte=start))
+        .select_related("seat")
+    )
+    keys = [f"charge:{sp.pk}:{month}" for sp in spans] + [f"end:{sp.pk}:{month}" for sp in spans]
+    posted = dict(Entry.objects.filter(key__in=keys, voided_at__isnull=True).values_list("key", "amount"))
+    taken: dict[int, int] = defaultdict(int)
+    for sp in spans:
+        if sp.opening_month and month <= sp.opening_month:
+            continue  # lc-up charged that month: the ledger took nothing off
+        seat = sp.seat
+        ends_here = sp.end is not None and month_of(sp.end) == month
+        whole = month_amount(seat.charge_price, seat.days, month, start=sp.start, end=sp.end if ends_here else None)
+        charged = -posted.get(f"charge:{sp.pk}:{month}", 0) - posted.get(f"end:{sp.pk}:{month}", 0)
+        if whole > charged:
+            taken[seat.pk] += whole - charged
+            seats.setdefault(seat.pk, {"room": seat.classroom_id, "charged": 0})
+    return taken
 
 
 def _adjustments(month: str) -> dict[int, dict]:
@@ -114,7 +153,7 @@ def month_report(month: str) -> dict:
     """``{month, default_percent, rows, total}``: a row per teacher (every active teacher, and anyone whose group was
     charged), each with their groups; groups with no teacher have a row of their own so the totals add up."""
     seats = _seat_bases(month)
-    moves = _discount_moves(month, seats.keys())
+    moves = _discount_moves(month, seats)
     rooms = {
         r.pk: r
         for r in Classroom.objects.filter(pk__in={s["room"] for s in seats.values() if s["room"]}).select_related("teacher")

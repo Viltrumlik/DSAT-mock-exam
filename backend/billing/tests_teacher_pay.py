@@ -10,7 +10,7 @@ from django.test import override_settings
 from django.utils import timezone
 
 from billing import teacher_pay as TP
-from billing.models import Account, Entry, EntryKind, Seat, SeatDiscount, SeatState, Span, StaffAdjustment, TeacherPayRate
+from billing.models import Account, Entry, EntryKind, Seat, SeatDiscount, SeatState, Span, SpanRule, StaffAdjustment, TeacherPayRate
 from billing.tests_moliya import CLOSED, Fixture
 from classes.models import Classroom
 
@@ -34,21 +34,21 @@ class PayFixture(Fixture):
     def make_teacher(self, name):
         return get_user_model().objects.create_user(None, password=None, username=name.lower(), role="teacher", subject="english", first_name=name)
 
-    def seat(self, room, price=500_000):
+    def seat(self, room, price=500_000, rule=SpanRule.MONTH):
         self.n += 1
         account = Account.objects.create(name=f"Student {self.n}")
         seat = Seat.objects.create(
             account=account, group_name=room.name if room else "?", lcup_group_id=self.n, classroom=room, price=price,
             days=[0, 2, 4], state=SeatState.ACTIVE,
         )
-        Span.objects.create(seat=seat, start=date(2026, 12, 1))
+        Span.objects.create(seat=seat, start=date(2026, 12, 1), rule=rule)
         return seat
 
-    def entry(self, seat, kind, amount, month=DEC, *, on_span=False, voided=False):
+    def entry(self, seat, kind, amount, month=DEC, *, on_span=False, voided=False, key=None):
         self.n += 1
         return Entry.objects.create(
             account=seat.account, seat=None if on_span else seat, span=seat.spans.first(), kind=kind, amount=amount,
-            day=date(int(month[:4]), int(month[5:]), 1), month=month, key=f"k{self.n}",
+            day=date(int(month[:4]), int(month[5:]), 1), month=month, key=key or f"k{self.n}",
             voided_at=timezone.now() if voided else None,
         )
 
@@ -165,14 +165,36 @@ class DiscountTests(PayFixture):
         row = self.row(self.teacher)
         self.assertEqual((row["charged"], row["discount"], row["base"]), (1_000_000, -100_000, 900_000))
 
+    def month_charge(self, seat, amount):
+        """The ledger's own monthly charge row (``ledger.bill_span``), discounted as it wrote it."""
+        return self.charge(seat, amount, key=f"charge:{seat.spans.first().pk}:{DEC}")
+
     def test_once_the_ledger_is_ours_an_unticked_discount_is_added_back(self):
         a, b = self.seat(self.math), self.seat(self.math)
-        self.charge(a, 400_000)  # already discounted by the ledger
-        self.charge(b, 400_000)
+        self.month_charge(a, 400_000)  # already discounted by the ledger
+        self.month_charge(b, 400_000)
         self.discount(a, teacher_share=True)
         self.discount(b, teacher_share=False)
         row = self.row(self.teacher)
         self.assertEqual((row["charged"], row["discount"], row["base"]), (800_000, 100_000, 900_000))
+
+    def test_an_unticked_discount_comes_back_only_as_far_as_the_ledger_took_it_off(self):
+        # 600k off a 500k month: the ledger charged nothing (and wrote no row), so 500k comes back, not 600k.
+        whole = self.seat(self.math)
+        self.discount(whole, teacher_share=False, amount=600_000)
+        # 100k off a 500k month the ledger charged 450k (some of it went another way): 50k comes back.
+        part = self.seat(self.math)
+        self.month_charge(part, 450_000)
+        self.discount(part, teacher_share=False)
+        row = self.row(self.teacher)
+        self.assertEqual((row["charged"], row["discount"], row["base"], row["students"]), (450_000, 550_000, 1_000_000, 2))
+
+    def test_lessons_charged_one_by_one_carry_no_discount_so_nothing_comes_back(self):
+        seat = self.seat(self.math, rule=SpanRule.LESSON)
+        self.charge(seat, 38_500, on_span=True)
+        self.discount(seat, teacher_share=False)
+        row = self.row(self.teacher)
+        self.assertEqual((row["charged"], row["discount"], row["base"]), (38_500, 0, 38_500))
 
     @SHADOW
     def test_a_seats_base_never_goes_below_zero(self):
