@@ -164,9 +164,11 @@ function route(person: PersonCore, overrides: Record<string, () => Promise<unkno
   });
 }
 
-// The card's own tags (Sozlamalar › Teglar) are read with the card, not by a tab.
+// The card's own tags (Sozlamalar › Teglar) and the ESLATMA card's notes are read with the card, not by a tab.
 const CARD_TAGS_URL = "/office/students/7/tags/";
-const partCalls = () => get.mock.calls.map(([url]) => url as string).filter((url) => url !== CORE_URL && url !== CARD_TAGS_URL);
+const CARD_NOTES_URL = "/office/notes/?student=7";
+const partCalls = () =>
+  get.mock.calls.map(([url]) => url as string).filter((url) => url !== CORE_URL && url !== CARD_TAGS_URL && url !== CARD_NOTES_URL);
 
 let host: HTMLElement;
 let root: Root;
@@ -341,11 +343,18 @@ describe("the tabs", () => {
     expect(tab("Imtihonlar")?.getAttribute("aria-selected")).toBe("true");
   });
 
+  it("keep the notes on Eslatma, the latest on the ESLATMA card", async () => {
+    const notes = { rows: [{ id: 1, text: "ertaga keladi", author: "Aziza", created_at: "2026-12-04T10:00:00+05:00", can_delete: true }] };
+    route(core(), { [CARD_NOTES_URL]: () => Promise.resolve({ data: notes }) });
+    await renderPage("tab=notes");
+    expect(host.querySelector('[data-testid="not-kept"]')).toBeNull();
+    const panel = host.querySelector('section[aria-label="Eslatmalar"]')!;
+    expect(panel.querySelector("tbody tr")?.textContent).toContain("ertaga keladi");
+    expect(host.querySelector('section[aria-label="Eslatma"]')?.textContent).toContain("ertaga keladi");
+  });
+
   it("say in one line what this system does not keep, never sample rows", async () => {
     route(core());
-    await renderPage("tab=notes");
-    expect(host.querySelector('[data-testid="not-kept"]')?.textContent).toBe("Eslatmalar bu tizimda hali saqlanmaydi.");
-    remount();
     await renderPage("tab=coins");
     expect(host.textContent).toContain("Kristallar bu tizimda hali saqlanmaydi.");
     expect(host.querySelector('[data-testid="rewards"]')?.textContent).toContain("120");

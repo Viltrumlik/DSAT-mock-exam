@@ -1,5 +1,5 @@
 /**
- * Hisobotlar's teacher, communication and staff reports (lc-up r18–r24, r27): each page reads its endpoint under
+ * Hisobotlar's teacher, communication and staff reports (lc-up r18, r19, r21, r23, r24, r27): each page reads its endpoint under
  * `/reports/staff/`, draws lc-up's cards, chart and strip table, opens its details, exports, and shows a failed read
  * as an error, never as an empty list.
  */
@@ -15,9 +15,7 @@ vi.mock("@/features/finance/csv", () => ({
 
 const { default: RatingPage } = await import("@/app/(ops)/ops/reports/oqituvchi-reytingi/page");
 const { default: RetentionPage } = await import("@/app/(ops)/ops/reports/oqituvchi-ushlab-turish/page");
-const { default: AttendancePage } = await import("@/app/(ops)/ops/reports/davomat-sifati/page");
 const { default: RelevancePage } = await import("@/app/(ops)/ops/reports/guruh-dolzarbligi/page");
-const { default: ExamPage } = await import("@/app/(ops)/ops/reports/baholash-sifati/page");
 const { default: SmsPage } = await import("@/app/(ops)/ops/reports/sms/page");
 const { default: TelegramPage } = await import("@/app/(ops)/ops/reports/telegram/page");
 const { default: ActivityPage } = await import("@/app/(ops)/ops/reports/xodimlar-faolligi/page");
@@ -58,8 +56,9 @@ describe("O'qituvchilar reytingi", () => {
     answerGets(get, { "/reports/staff/teacher-rating/": (p?: Record<string, string>) => rating(p?.by ?? "oquvchilar") });
     await mount(<RatingPage />);
     expect(document.querySelector('[aria-label="Oy"]')).toBeNull();
-    await click([...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Ustoz davomati")!);
-    expect(lastParams("/reports/staff/teacher-rating/")?.by).toBe("davomat");
+    expect([...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).not.toContain("Ustoz davomati");
+    await click([...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Imtihon")!);
+    expect(lastParams("/reports/staff/teacher-rating/")?.by).toBe("imtihon");
     expect(document.querySelector('[aria-label="Oy"]')).not.toBeNull();
     expect([...document.querySelectorAll("[data-value]")].map((e) => e.textContent)).toEqual(["92.5%", "40%"]);
   });
@@ -119,43 +118,6 @@ describe("Ushlab turish", () => {
   });
 });
 
-describe("Davomat sifati", () => {
-  const report = {
-    month: "2026-12",
-    summary: { total: 4, on_time: 2, on_time_pct: 50, marked: 3, self_marked: 2, self_pct: 66.7, avg_delay: 370, unmarked: 1 },
-    teachers: [
-      {
-        teacher: T1,
-        total: 4,
-        marked: 3,
-        on_time: 2,
-        on_time_pct: 50,
-        self_marked: 2,
-        avg_delay: 370,
-        status: "zaif",
-        problems: [
-          { group: "G1", group_id: 1, date: "2026-12-05", state: "late", delay: 1020 },
-          { group: "G1", group_id: 1, date: "2026-12-08", state: "unmarked", delay: null },
-        ],
-      },
-    ],
-  };
-
-  it("draws the cards, the bars and the verdict; Batafsil opens the late and unmarked registers", async () => {
-    answerGets(get, { "/reports/staff/attendance-quality/": report });
-    await mount(<AttendancePage />);
-    expect(text()).toContain("2 / 4 darsdan");
-    expect(text()).toContain("6 soat 10 daq");
-    expect(document.querySelectorAll("[data-bar]")).toHaveLength(1);
-    expect(text()).toContain("Zaif");
-    expect(text()).toContain("2 muammoli");
-    await click(button("Batafsil 2"));
-    const list = document.querySelector('[aria-label="Aziza Karimova: muammoli darslar"]')!;
-    expect(list.textContent).toContain("kech belgilangan (17 soat 0 daq)");
-    expect(list.textContent).toContain("belgilanmagan");
-  });
-});
-
 describe("Guruh dolzarbligi", () => {
   const report = {
     summary: { teachers: 1, groups: 2, students: 13, capacity: 20, fill: 65, free: 7, critical: 1, critical_teachers: 1 },
@@ -187,48 +149,6 @@ describe("Guruh dolzarbligi", () => {
     expect(text()).toContain("Kritik guruhi bor o'qituvchilar: Aziza Karimova");
     await click(button("Batafsil"));
     expect(document.querySelector('a[href="/ops/classrooms/1"]')?.textContent).toBe("Junior 1");
-  });
-});
-
-describe("Imtihon baholash sifati", () => {
-  it("lc-up's empty words when no teacher has a result", async () => {
-    answerGets(get, {
-      "/reports/staff/exam-quality/": { from: "2026-12-01", to: "2026-12-31", release_days: 3, summary: { teachers: 0, score: null, stable: 0, danger: 0 }, teachers: [] },
-    });
-    await mount(<ExamPage />);
-    expect(document.querySelector("tr[data-empty-row]")?.textContent).toContain("O'qituvchilar topilmadi");
-    expect(lastParams("/reports/staff/exam-quality/")).toMatchObject({ from: expect.stringMatching(/-01$/) });
-  });
-
-  it("the score, the release on time, and the sittings under Batafsil", async () => {
-    answerGets(get, {
-      "/reports/staff/exam-quality/": {
-        from: "2026-12-01",
-        to: "2026-12-31",
-        release_days: 3,
-        summary: { teachers: 1, score: 85, stable: 1, danger: 0 },
-        teachers: [
-          {
-            teacher: T1,
-            score: 85,
-            sat: 2,
-            released_on_time: 1,
-            release_judged: 1,
-            release_pct: 100,
-            status: "yaxshi",
-            sittings: [
-              { id: 9, group: "G1", midterm: "December midterm", starts_at: "2026-12-05T10:00:00+05:00", deadline: null, sat: 2, roster: 2, score: 85, released_at: "x", release: "on_time" },
-            ],
-          },
-        ],
-      },
-    });
-    await mount(<ExamPage />);
-    expect(text()).toContain("85%");
-    expect(text()).toContain("Yaxshi");
-    await click(button("Batafsil 1"));
-    expect(text()).toContain("O'z vaqtida e'lon qilingan");
-    expect(text()).toContain("3 kun ichida");
   });
 });
 

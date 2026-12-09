@@ -11,6 +11,7 @@ import { EditCoinsDialog } from "./EditCoinsDialog";
 import { EditStudentSheet } from "./EditStudentSheet";
 import { PlainBoxes } from "./Fieldset";
 import type { PersonCore } from "./personApi";
+import { NoteCard, NotesPanel } from "@/features/office/NotesPanel";
 import { StudentTags } from "@/features/office/StudentTags";
 import { ProfileCard } from "./ProfileCard";
 import { FIRST_PROFILE_TAB, PROFILE_TAB_LABEL, openProfileTab, profileTabCounts, profileTabsFor, type ProfileTab } from "./profileTabs";
@@ -102,7 +103,7 @@ export function StudentProfile({
       />
     );
   } else if (tab === "payments") body = <PaymentsPanel lcup={person.lcup} />;
-  else if (tab === "notes") body = <NotKept>Eslatmalar bu tizimda hali saqlanmaydi.</NotKept>;
+  else if (tab === "notes") body = <NotesPanel owner={{ student: person.id }} title="Eslatmalar" />;
   else if (tab === "discounts") body = <DiscountsSection accountId={ledger?.account_id ?? null} />;
   else if (tab === "exams") body = <ResultsSection id={person.id} section={person.section} target={person.sat.target_score} only="exams" />;
   else if (tab === "history") body = <HistorySection id={person.id} />;
@@ -125,6 +126,8 @@ export function StudentProfile({
     <div className="flex flex-col gap-5">
       {notice}
       <div className="flex flex-col gap-5 md:flex-row md:flex-wrap md:items-start">
+        {/* The student's card, then lc-up's ESLATMA card under it. */}
+        <div className="flex min-w-0 flex-col gap-5 md:flex-[0_0_clamp(340px,26%,520px)]">
         <ProfileCard
           person={person}
           tags={<StudentTags studentId={person.id} />}
@@ -153,6 +156,8 @@ export function StudentProfile({
             onDelete: mayChange ? onDelete : undefined,
           }}
         />
+        <NoteCard studentId={person.id} onOpenAll={tabs.includes("notes") ? () => openTab("notes") : undefined} />
+        </div>
         <section aria-label="Talaba bo'limlari" className="min-w-0 rounded-ms-card border border-ms-border bg-ms-card md:flex-[999_1_560px]">
           <Tabs<ProfileTab>
             label="Talaba bo'limlari"

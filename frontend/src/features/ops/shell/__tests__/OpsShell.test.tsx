@@ -293,21 +293,21 @@ describe("lc-up's rail", () => {
 
   it("opens Hisobotlar's flyout of the reports under lc-up's group captions; Xodimlar faolligi is the owner's", () => {
     const captionsOf = () => [...(flyout()?.querySelectorAll<HTMLElement>('[role="group"]') ?? [])].map((g) => g.getAttribute("aria-label"));
-    render("/ops/reports/davomat-sifati", SUPER_ADMIN);
+    render("/ops/reports/guruh-dolzarbligi", SUPER_ADMIN);
     expect(place("reports")!.getAttribute("aria-current")).toBe("true");
     expect(place("reports")!.querySelector("svg.lucide-chart-column")).not.toBeNull();
     click(place("reports"));
     expect(flyout()!.getAttribute("aria-label")).toBe("Hisobotlar");
     expect(captionsOf()).toEqual(["Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya", "Tizim"]);
     for (const caption of ["Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya", "Tizim"]) expect(flyout()!.textContent).toContain(caption);
-    expect(flyoutLinks()).toHaveLength(21);
+    expect(flyoutLinks()).toHaveLength(19);
     expect(flyoutLinks()).toContainEqual(["Xodimlar faolligi", "/ops/reports/xodimlar-faolligi"]);
-    expect(flyout()!.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/reports/davomat-sifati");
-    // A desk admin holding every CRM permission gets the other 20, and no Tizim heading.
+    expect(flyout()!.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/reports/guruh-dolzarbligi");
+    // A desk admin holding every CRM permission gets the other 18, and no Tizim heading.
     render("/ops/classrooms", ADMIN);
     click(place("reports"));
     expect(captionsOf()).toEqual(["Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya"]);
-    expect(flyoutLinks()).toHaveLength(20);
+    expect(flyoutLinks()).toHaveLength(18);
     expect(flyoutLinks().map(([, href]) => href)).not.toContain("/ops/reports/xodimlar-faolligi");
   });
 

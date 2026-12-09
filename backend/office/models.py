@@ -142,3 +142,38 @@ class DiscountType(Listed):
 
     def __str__(self) -> str:
         return self.name
+
+
+class Note(models.Model):
+    """lc-up's "Eslatma" on a student and "Izoh" on a group (owner 2026-12-04: "eslatmalar kerak"): a line a member of
+    staff leaves for the others, with who wrote it and when. A note is never edited. Taking it off hides it
+    (``hidden_at``) and keeps the row; only its author or the owner can do that."""
+
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="office_notes"
+    )
+    classroom = models.ForeignKey(
+        "classes.Classroom", null=True, blank=True, on_delete=models.CASCADE, related_name="office_notes"
+    )
+    text = models.TextField(max_length=500)
+    created_at = models.DateTimeField(default=timezone.now)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    hidden_at = models.DateTimeField(null=True, blank=True)
+    hidden_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(student__isnull=False, classroom__isnull=True)
+                | Q(student__isnull=True, classroom__isnull=False),
+                name="office_note_student_or_group",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.student_id or '-'}/{self.classroom_id or '-'}: {self.text[:30]}"

@@ -32,7 +32,7 @@ User = get_user_model()
 #: Modules where every view is a CRM endpoint.
 CRM_MODULES = frozenset({
     "billing.views", "lcup.views", "sms.views", "classes.views_seats", "classes.views_ops_classrooms", "classes.views_ops_archive",
-    "classes.views_lesson_changes", "catalog.views",
+    "classes.views_lesson_changes", "catalog.views", "office.views_notes",
 })
 #: In those modules, what a learner uses on their own account.
 LEARNER_ENDPOINTS = frozenset({

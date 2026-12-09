@@ -3,6 +3,7 @@
 from django.urls import path
 
 from . import views as V
+from . import views_notes as N
 
 urlpatterns = [
     path("options/", V.Options.as_view(), name="office-options"),
@@ -19,4 +20,6 @@ urlpatterns = [
     path("students/<int:pk>/tags/", V.StudentTags.as_view(), name="office-student-tags"),
     path("discount-types/", V.DiscountTypeList.as_view(), name="office-discount-types"),
     path("discount-types/<int:pk>/", V.DiscountTypeDetail.as_view(), name="office-discount-type"),
+    path("notes/", N.NoteList.as_view(), name="office-notes"),
+    path("notes/<int:pk>/", N.NoteDetail.as_view(), name="office-note"),
 ]

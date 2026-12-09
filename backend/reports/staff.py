@@ -4,21 +4,20 @@ Read only. Every query is bounded: by the period asked for, or by what is live n
 none runs once per row. What each report counts, and what it cannot:
 
 * **O'qituvchilar reytingi** (lc-up r18): teachers ranked by one measure — their students now, how full their groups
-  are now, their registers marked on time this month, or their students' exam score this month.
+  are now, or their students' exam score this month.
 * **Ushlab turish** (r19, "O'qituvchilar samaradorligi"): for a month, from the student seats of each teacher's groups.
   A seat *starts* on ``seat_start_date`` (the seat actions and lc-up's copy fill it), else the day the membership was
   made; it *ends* on the archive's leaving day (``classes.ops_archive``). Activating a trial moves ``seat_start_date``
   to the day it started paying, and no other record of the trial's own start is kept, so a trial activated this month
   counts as new this month. "Faollashtirilgan" is a new seat that is paying (not a trial); lc-up's "+N" of trials
   from earlier months that started paying is not kept and is left out.
-* **Davomat sifati** (r20): a register is on time when its first mark was saved inside the marking window
-  (``classes.attendance_window``: the lesson and two hours after it). A mark keeps only the time it was LAST saved,
-  so a register corrected later reads as marked when it was corrected.
 * **Guruh dolzarbligi** (r21): students now over ``max_students``, per group, per teacher and per course. A group with
   no capacity set has no fill.
-* **Imtihon baholash sifati** (r22): midterm sittings (``MidtermSchedule``) of the period, each student's latest
-  completed attempt as a percentage; results released within :data:`RELEASE_DAYS` days of the sitting's deadline (or
-  its start, when it has none) are on time.
+* **Imtihon baholash** (r22's numbers, for the rating only): midterm sittings (``MidtermSchedule``) of the period,
+  each student's latest completed attempt as a percentage.
+
+Davomat sifati (r20) and Imtihon baholash sifati's own page (r22) were dropped on 2026-12-04 (owner: the register
+closes itself two hours after the lesson, and the results' timing is not wanted).
 * **SMS xabarlar** (r23): the SMS journal (``sms.SmsMessage``) of the period, with lc-up's filters and the totals.
 * **Telegram guruhlar** (r24): each active group's Telegram group: linked or not, its students against the members the
   bot saw join, the bot's posts there in the period and the last problem the nightly sweep logged. A live check of one
@@ -35,15 +34,13 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
-from django.db.models import Count, F, Max, Min, OuterRef, Q, Subquery, Sum
+from django.db.models import Count, Max, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 
 from access import constants as C
-from classes.attendance_window import marking_window
-from classes.lesson_schedule import lesson_interval
 from classes.models import Classroom, ClassroomMembership as M
-from classes.models_attendance import AttendanceRecord, AttendanceSession
+from classes.models_attendance import AttendanceRecord
 from classes.models_membership_audit import ClassroomMembershipEvent as MembershipEvent
 from users.changelist import apply_search, paginate
 from users.models import User
@@ -178,7 +175,7 @@ def verdict(value: float | None, good: float, fair: float) -> str | None:
 
 # ── O'qituvchilar reytingi (r18) ─────────────────────────────────────────────
 
-RATING_BY = ("oquvchilar", "toldirilganlik", "davomat", "imtihon")
+RATING_BY = ("oquvchilar", "toldirilganlik", "imtihon")
 
 
 def _ranked(rows: list[dict]) -> list[dict]:
@@ -199,9 +196,6 @@ def teacher_rating(by: str, month: str, today: date, q: str = "") -> dict:
     if by == "toldirilganlik":
         report = group_relevance(today)
         values = {t["teacher"]["id"]: t["fill"] for t in report["teachers"]}
-    elif by == "davomat":
-        report = attendance_quality(month, today)
-        values = {t["teacher"]["id"]: t["on_time_pct"] for t in report["teachers"]}
     elif by == "imtihon":
         start, end = month_bounds(month)
         report = exam_quality(start, end, today)
@@ -305,87 +299,6 @@ def retention(month: str, today: date, q: str = "") -> dict:
     }
 
 
-# ── Davomat sifati (r20) ─────────────────────────────────────────────────────
-
-#: lc-up's legend: Yaxshi (≥ 90%), O'rtacha (70–89%), Zaif (< 70%).
-ATTENDANCE_GOOD, ATTENDANCE_FAIR = 90, 70
-
-
-def attendance_quality(month: str, today: date, q: str = "", *, now: datetime | None = None) -> dict:
-    start, end = month_bounds(month)
-    now = now or timezone.now()
-    last = min(end, today)
-    sessions = (
-        AttendanceSession.objects.filter(date__gte=start, date__lte=last, classroom__teacher__isnull=False)
-        .select_related("classroom")
-        .annotate(
-            marks=Count("records"),
-            first_mark=Min("records__marked_at"),
-            by_teacher=Count("records", filter=Q(records__marked_by_id=F("classroom__teacher_id"))),
-        )
-        .order_by("date", "classroom_id")
-    )
-    per: dict[int, dict] = defaultdict(lambda: {"total": 0, "marked": 0, "on_time": 0, "self": 0, "delays": [], "problems": []})
-    for s in sessions:
-        room = s.classroom
-        # Lc-up's lead (five minutes) is left out: it would cost a query per group, for five minutes.
-        _opens, closes = marking_window(room, s.date, pushes_lcup=False)
-        if not s.marks and now <= closes:
-            continue  # still open: nothing to judge yet
-        t = per[room.teacher_id]
-        t["total"] += 1
-        if not s.marks:
-            t["problems"].append({"group": room.name, "group_id": room.pk, "date": s.date.isoformat(), "state": "unmarked", "delay": None})
-            continue
-        t["marked"] += 1
-        if s.by_teacher:
-            t["self"] += 1
-        interval = lesson_interval(room, s.date)
-        delay = None
-        if interval is not None:
-            delay = max(0, round((s.first_mark - interval[1]).total_seconds() / 60))
-            t["delays"].append(delay)
-        if s.first_mark <= closes:
-            t["on_time"] += 1
-        else:
-            t["problems"].append({"group": room.name, "group_id": room.pk, "date": s.date.isoformat(), "state": "late", "delay": delay})
-    rows = []
-    for teacher in teachers(q):
-        t = per.get(teacher.pk)
-        if not t:
-            continue  # lc-up lists the teachers who had registers in the month
-        on_time = _pct(t["on_time"], t["total"])
-        rows.append({
-            "teacher": teacher_brief(teacher),
-            "total": t["total"],
-            "marked": t["marked"],
-            "on_time": t["on_time"],
-            "on_time_pct": on_time,
-            "self_marked": t["self"],
-            "avg_delay": round(sum(t["delays"]) / len(t["delays"])) if t["delays"] else None,
-            "status": verdict(on_time, ATTENDANCE_GOOD, ATTENDANCE_FAIR),
-            "problems": t["problems"],
-        })
-    rows.sort(key=lambda r: (r["on_time_pct"] is None, -(r["on_time_pct"] or 0), r["teacher"]["name"].casefold()))
-    total = sum(r["total"] for r in rows)
-    marked = sum(r["marked"] for r in rows)
-    delays = [d for t in per.values() for d in t["delays"]]
-    return {
-        "month": month,
-        "summary": {
-            "total": total,
-            "on_time": sum(r["on_time"] for r in rows),
-            "on_time_pct": _pct(sum(r["on_time"] for r in rows), total),
-            "marked": marked,
-            "self_marked": sum(r["self_marked"] for r in rows),
-            "self_pct": _pct(sum(r["self_marked"] for r in rows), marked),
-            "avg_delay": round(sum(delays) / len(delays)) if delays else None,
-            "unmarked": total - marked,
-        },
-        "teachers": rows,
-    }
-
-
 # ── Guruh dolzarbligi (r21) ──────────────────────────────────────────────────
 
 LEVEL_LABEL = dict(Classroom.LEVEL_CHOICES)
@@ -483,7 +396,9 @@ def group_relevance(today: date, q: str = "") -> dict:
     }
 
 
-# ── Imtihon baholash sifati (r22) ────────────────────────────────────────────
+# ── Imtihon baholash (r22's numbers) ─────────────────────────────────────────
+# Its report page is gone (owner 2026-12-04: "bu umuman kerak emas"); the teacher rating's Imtihon still ranks by
+# ``exam_quality``'s score.
 
 #: Results released within this many days of the sitting's deadline (or start) are on time.
 RELEASE_DAYS = 3

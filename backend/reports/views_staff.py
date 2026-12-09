@@ -50,20 +50,9 @@ class RetentionView(_PeopleReport):
         return S.retention(S.parse_month(params.get("month"), today), today, params.get("q") or "")
 
 
-class AttendanceQualityView(_PeopleReport):
-    def report(self, params, today):
-        return S.attendance_quality(S.parse_month(params.get("month"), today), today, params.get("q") or "")
-
-
 class GroupRelevanceView(_PeopleReport):
     def report(self, params, today):
         return S.group_relevance(today, params.get("q") or "")
-
-
-class ExamQualityView(_PeopleReport):
-    def report(self, params, today):
-        start, end = S.parse_range(params, today)
-        return S.exam_quality(start, end, today, params.get("q") or "")
 
 
 class SmsReportView(_PeopleReport):

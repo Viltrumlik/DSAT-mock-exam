@@ -626,10 +626,19 @@ describe("the tabs", () => {
     expect([...rating.querySelectorAll("tbody tr")].map((tr) => tr.children[1].textContent)).toEqual(["Aziz Tursunov", "Public Person"]);
   });
 
-  it("say Notes are not kept", async () => {
+  it("keep the group's notes on Izohlar", async () => {
     route(core());
+    const fallback = get.getMockImplementation()!;
+    get.mockImplementation((url: string, ...rest: unknown[]) =>
+      url === "/office/notes/?classroom=45"
+        ? Promise.resolve({ data: { rows: [{ id: 3, text: "Xona 301 ga ko'chdi", author: "Aziza", created_at: "2026-12-04T10:00:00+05:00", can_delete: false }] } })
+        : fallback(url, ...rest),
+    );
     await renderPage("tab=notes");
-    expect(host.querySelector('[data-testid="not-kept"]')?.textContent).toBe("Guruh izohlari hozircha bu tizimda saqlanmaydi.");
+    expect(host.querySelector('[data-testid="not-kept"]')).toBeNull();
+    const panel = host.querySelector('section[aria-label="Izohlar"]')!;
+    expect(panel.querySelector("tbody tr")?.textContent).toContain("Xona 301 ga ko'chdi");
+    expect(panel.querySelector('button[aria-label^="O\'chirish"]')).toBeNull();
   });
 
   it("colour a homework's share only once it is due", async () => {

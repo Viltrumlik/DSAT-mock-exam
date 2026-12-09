@@ -45,9 +45,7 @@ export const REPORTS: readonly ReportDef[] = [
 
   { slug: "oqituvchi-reytingi", label: "O'qituvchilar reytingi", group: "oqituvchilar", needs: PEOPLE },
   { slug: "oqituvchi-ushlab-turish", label: "Ushlab turish", group: "oqituvchilar", needs: PEOPLE },
-  { slug: "davomat-sifati", label: "Davomat sifati", group: "oqituvchilar", needs: PEOPLE },
   { slug: "guruh-dolzarbligi", label: "Guruh dolzarbligi", group: "oqituvchilar", needs: PEOPLE },
-  { slug: "baholash-sifati", label: "Imtihon baholash sifati", group: "oqituvchilar", needs: PEOPLE },
 
   { slug: "sms", label: "SMS xabarlar", group: "kommunikatsiya", needs: SMS },
   { slug: "telegram", label: "Telegram guruhlar", group: "kommunikatsiya", needs: PEOPLE },

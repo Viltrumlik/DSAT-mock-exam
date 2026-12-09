@@ -11,11 +11,11 @@ import { useToast } from "@/components/ToastProvider";
 import { listHrefFrom } from "@/features/ops/changelist/backLink";
 import { peopleKeys } from "@/features/ops/changelist/peopleApi";
 import { panelId, tabHref, tabId } from "@/features/ops/detail/tabs";
-import { NotKept } from "@/features/ops/detail/NotKept";
 import { usePhone } from "@/features/ops/detail/usePhone";
 import { Tabs, tashkentToday, uzDate } from "@/features/console/ui";
 import { P, holds, isOwner, type MeLike } from "@/features/ops/permissions";
 import { useMe } from "@/hooks/useMe";
+import { NotesPanel } from "@/features/office/NotesPanel";
 import { ConfirmDialog } from "@/features/ops/people/ConfirmDialog";
 import { Fieldset, LINK_CLASS, Pill, PlainBoxes, Row } from "@/features/ops/people/Fieldset";
 import { ClassHeader, lessonToMark } from "./ClassHeader";
@@ -243,7 +243,7 @@ export function ClassroomPage({ id }: { id: number }) {
   else if (tab === "homework") body = <ClassHomeworkSection id={id} />;
   else if (tab === "rating") body = <RatingSection roomId={id} />;
   else if (tab === "history") body = <ClassHistorySection id={id} />;
-  else if (tab === "notes") body = <NotKept>{"Guruh izohlari hozircha bu tizimda saqlanmaydi."}</NotKept>;
+  else if (tab === "notes") body = <NotesPanel owner={{ classroom: id }} title="Izohlar" />;
   else if (tab === "telegram") body = <TelegramSection id={id} />;
   else if (tab === "staff") body = <StaffSection room={room} onChanged={refresh} canManage={canManage} />;
   else if (tab === "details") {
