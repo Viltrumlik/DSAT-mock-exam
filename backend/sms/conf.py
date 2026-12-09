@@ -32,3 +32,7 @@ def debt_warnings_enabled() -> bool:
 
 def balance_warnings_enabled() -> bool:
     return bool(getattr(settings, "SMS_BALANCE_WARNINGS_ENABLED", False))
+
+
+def welcome_enabled() -> bool:
+    return bool(getattr(settings, "SMS_WELCOME_ENABLED", False))

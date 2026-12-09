@@ -35,6 +35,9 @@ PERSONAL_VALUES = frozenset({"student", "first_name", "last_name"})
 ROLE_STUDENT, ROLE_DEBT, ROLE_TEXT = "student", "debt", "text"
 #: The balance SMS's own value (the account's balance, in words of digits: "77 000").
 ROLE_BALANCE = "balance"
+#: The welcome SMS's own values (``sms.welcome``): the phone the account signs in with, as its nine local digits
+#: ("901234567"), and the first password — that phone's last four digits, which the first sign-in takes.
+ROLE_LOGIN, ROLE_PASSWORD = "login", "password"
 ROLES = (ROLE_STUDENT, ROLE_DEBT, ROLE_TEXT)
 
 #: GSM-7 is 160 characters in one SMS, 153 a part once split; one non-ASCII character makes it UCS-2.
@@ -152,5 +155,5 @@ DEBT_LAST_DAY: SmsTemplate = SmsTemplate(
 #: What ``manage.py sms_test`` and the panel's test SMS fill a template with.
 SAMPLE_VALUES = {
     "student": "Test Testov,", "first_name": "Test", "last_name": "Testov", "debt": 100000, "freeze_day": 6,
-    "days_left": 1,
+    "days_left": 1, "login": "901234567", "password": "4567",
 }

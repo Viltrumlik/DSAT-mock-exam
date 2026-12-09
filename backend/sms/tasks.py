@@ -140,6 +140,15 @@ def _balance_run(now) -> dict:
     return balance_warnings.daily(now)
 
 
+@shared_task(name="sms.tasks.welcome_tick")
+def welcome_tick() -> dict:
+    """Every ten minutes: the welcome SMS after a new student's first payment (``welcome.tick``). While a switch is
+    off it only moves the "since" line on; on, 08:00–20:59, it welcomes whoever paid for the first time."""
+    from . import welcome
+
+    return welcome.tick(timezone.now())
+
+
 @shared_task(name="sms.tasks.sync_templates")
 def sync_templates() -> dict:
     """09:00: eskiz's template list into ``EskizTemplate``, so a template moderated overnight shows in
