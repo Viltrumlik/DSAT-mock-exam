@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Banknote, Gift, List } from "lucide-react";
+import { Banknote, Gift, List, Percent } from "lucide-react";
 import {
   Button,
   DateField,
@@ -22,6 +22,7 @@ import {
 } from "@/features/console/ui";
 import { cn } from "@/lib/cn";
 import { AdjustmentsList, StaffName } from "../adjustments/AdjustmentsPage";
+import { TeacherShares } from "./TeacherShares";
 import { downloadCsv } from "../csv";
 import { BOX, LIST_TABLE, MonthPicker, TD, TD_R, TH, TH_R, TR, currentMonth, day, methodLabel, som } from "../FinancePanels";
 import {
@@ -45,8 +46,9 @@ import { pickedMethod, useOfferedMethods } from "@/features/office/methods";
  * qo'shish"; one filter row; "Jami"; the strip table; "Excelga eksport qilish".
  */
 
-type Tab = "salaries" | "bonuses";
-const TABS: readonly Tab[] = ["salaries", "bonuses"];
+// "shares": O'qituvchi ulushi, each teacher's 35% (owner 2026-12-09).
+type Tab = "salaries" | "bonuses" | "shares";
+const TABS: readonly Tab[] = ["salaries", "bonuses", "shares"];
 
 type View = "live" | "archived";
 
@@ -69,10 +71,11 @@ export function SalariesPage() {
         tabs={[
           { id: "salaries", label: "Ish haqi", icon: Banknote },
           { id: "bonuses", label: "Bonuslar", icon: Gift },
+          { id: "shares", label: "O'qituvchi ulushi", icon: Percent },
         ]}
       />
       <div role="tabpanel" id={`salary-${tab}-panel`} aria-labelledby={`salary-${tab}`} className="min-w-0">
-        {tab === "salaries" ? <SalaryList /> : <AdjustmentsList fixedKind="bonus" title="Bonuslar" />}
+        {tab === "salaries" ? <SalaryList /> : tab === "shares" ? <TeacherShares /> : <AdjustmentsList fixedKind="bonus" title="Bonuslar" />}
       </div>
     </div>
   );

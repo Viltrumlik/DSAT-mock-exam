@@ -34,6 +34,7 @@ const PEOPLE = {
   active: { value: 228, total: 322 },
   trial: { value: 5 },
   frozen: { value: 1 },
+  stopped: { value: 2 },
   started: { value: 6, prev: 92 },
   left: { value: 2, prev: 1 },
   demo_came: { value: 3 },
@@ -140,7 +141,7 @@ describe("TodayPage — lc-up's Dashboard", () => {
     expect(host.querySelector('[data-period="month"]')?.getAttribute("aria-pressed")).toBe("true");
     expect([...host.querySelectorAll("[data-period]")].map((b) => b.textContent)).toEqual(["Bugun", "Haftalik", "Oy", "Dan - gacha"]);
     expect(tileKeys()).toEqual([
-      "active", "trial", "frozen", "started", "first_payment", "left",
+      "active", "trial", "frozen", "stopped", "started", "first_payment", "left",
       "demo_came", "demo_missed", "attendance", "groups", "payments", "extra_income",
       "kirim", "expenses", "salaries", "chiqim", "debt", "debtors",
     ]);
@@ -220,7 +221,7 @@ describe("TodayPage — lc-up's Dashboard", () => {
     me = { id: 7, role: "admin", permissions: ["view_people"] };
     serve({ "/reports/dashboard/": withoutMoney });
     await render();
-    expect(tileKeys()).toEqual(["active", "trial", "frozen", "started", "left", "demo_came", "demo_missed", "attendance", "groups"]);
+    expect(tileKeys()).toEqual(["active", "trial", "frozen", "stopped", "started", "left", "demo_came", "demo_missed", "attendance", "groups"]);
     const text = host.textContent ?? "";
     expect(text).not.toContain("Kirim");
     expect(text).not.toContain("Qarzdorlik summasi");

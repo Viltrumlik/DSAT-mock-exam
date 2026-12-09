@@ -12,6 +12,7 @@ import {
   CalendarCheck,
   CalendarX,
   CircleAlert,
+  CirclePause,
   ClipboardCheck,
   Coins,
   CreditCard,
@@ -132,7 +133,10 @@ export function dashboardTiles(d: Dashboard): TileDef[] {
   const out: (TileDef | null)[] = [
     p ? { key: "active", label: "Faol o'quvchilar", icon: GraduationCap, hue: "primary", value: n(p.active.value), second: `| ${n(p.active.total)}`, href: "/ops/students?status=active", title: `Faol: ${n(p.active.value)} · jami talabalar: ${n(p.active.total)}` } : null,
     p ? { key: "trial", label: "Sinovdagi o'quvchilar", icon: UserPlus, hue: "math", value: n(p.trial.value), href: "/ops/trials" } : null,
-    p ? { key: "frozen", label: "Muzlatilgan o'quvchilar", icon: Snowflake, hue: "frozen", value: n(p.frozen.value), href: "/ops/students?status=frozen_debt" } : null,
+    // The two kinds of frozen apart (owner 2026-12-09): the account frozen for an unpaid month, and the student frozen in
+    // every group (stopped studying).
+    p ? { key: "frozen", label: "To'lamagani uchun muzlatilgan", icon: Snowflake, hue: "frozen", value: n(p.frozen.value), href: "/ops/students?show=debt_frozen" } : null,
+    p ? { key: "stopped", label: "O'qishni to'xtatgan", icon: CirclePause, hue: "frozen", value: n(p.stopped?.value ?? 0), href: "/ops/students?show=stopped" } : null,
     p ? { key: "started", label: "Faollashtirilgan o'quvchilar", icon: UserCheck, hue: "positive", value: n(p.started.value), change: changePercent(p.started.value, p.started.prev), upIsGood: true, href: "/ops/students" } : null,
     m ? { key: "first_payment", label: "Birinchi to'lovini qilganlar", icon: Banknote, hue: "math", value: n(m.first_payment.value), change: changePercent(m.first_payment.value, m.first_payment.prev), upIsGood: true, href: "/ops/finance/tolovlar" } : null,
     p ? { key: "left", label: "Ketgan o'quvchilar", icon: UserMinus, hue: "rw", value: n(p.left.value), change: changePercent(p.left.value, p.left.prev), upIsGood: false, href: "/ops/archive" } : null,

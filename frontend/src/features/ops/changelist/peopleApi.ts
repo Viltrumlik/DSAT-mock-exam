@@ -95,7 +95,8 @@ export const PEOPLE_FILTER_KEYS: Record<PeopleSection, readonly string[]> = {
   // `tag`: Sozlamalar › Teglar (office app).
   students: ["status", "group", "teacher", "course", "show", "phone", "parent_phone", "lcup", "debt", "dupes", "signin", "tag"],
   public: ["status", "joined", "verified", "dupes", "signin"],
-  staff: ["role", "subject", "status"],
+  // `kind`: the Staff page's tab, teachers or the rest of the staff (owner 2026-12-09).
+  staff: ["kind", "role", "subject", "status"],
 };
 
 /** The query string the endpoint takes, from the list's address state. */
