@@ -6,12 +6,14 @@ import { BOX } from "../panelKit";
  * lc-up's "Tavsif › Mavjud o'zgaruvchilar" beside its SMS templates and auto SMS (s15, s16), for this panel's SMS.
  * eskiz sends only a text that matches an approved template, so a template is written with lc-up's placeholders and
  * each slot is filled with one of these; which ones a slot may take depends on the SMS (`ROLE_LABEL`, `debtRolesFor`,
- * `balanceRolesFor`).
+ * `balanceRolesFor`, `welcomeRolesFor`).
  */
 const VARIABLES: { name: string; what: string }[] = [
   { name: "(STUDENT)", what: "talabaning ismi va familiyasi" },
   { name: "Qarz summasi", what: "qarz eslatmasida talabaning qarzi" },
   { name: "Balans", what: "balans SMS'ida talabaning hozirgi balansi" },
+  { name: "Login", what: "xush kelibsiz SMS'ida saytga kirish uchun telefon raqami (901234567)" },
+  { name: "Parol", what: "xush kelibsiz SMS'ida birinchi parol: shu raqamning oxirgi 4 ta raqami" },
   { name: "Hammaga bir xil matn", what: "kampaniyada bir marta yoziladi va hammaga boradi" },
 ];
 

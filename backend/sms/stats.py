@@ -36,8 +36,8 @@ UNFINISHED = (S.STATUS_SENT, S.STATUS_PENDING, S.STATUS_UNCERTAIN)
 CHARGED = (S.STATUS_PENDING, S.STATUS_SENT, S.STATUS_DELIVERED, S.STATUS_UNDELIVERED, S.STATUS_UNCERTAIN)
 #: The cost chart's series, in order (``automation`` arrives with the builder).
 KINDS = ("debt_warning", "campaign", "automation", "test")
-#: Kinds that are charted under another series: the balance SMS are automations.
-SERIES_OF = {S.KIND_BALANCE_LOW: "automation", S.KIND_BALANCE_FROZEN: "automation"}
+#: Kinds that are charted under another series: the balance and welcome SMS are automations.
+SERIES_OF = {S.KIND_BALANCE_LOW: "automation", S.KIND_BALANCE_FROZEN: "automation", S.KIND_WELCOME: "automation"}
 DEFAULT_DAYS = 30
 MAX_DAYS = 366
 #: The debt effect's windows, in days from the first warning (that day counts as day 1).

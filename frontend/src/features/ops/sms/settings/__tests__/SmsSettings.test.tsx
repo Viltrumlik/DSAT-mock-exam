@@ -18,6 +18,13 @@ import { EVENT_TEMPLATE, LAST_DAY_TEMPLATE, REJECTED_TEMPLATE, template } from "
  * out, a kind's save sending only its own fields through the panel's settings, and saving closed to `send_debt_sms` alone.
  */
 
+const WELCOME_TEMPLATE = template({
+  eskiz_id: 92001,
+  pattern: "MASTER SAT'ga xush kelibsiz! Sayt: mastersat.uz Login: %w Parol: %w",
+  original: "MASTER SAT'ga xush kelibsiz! Sayt: mastersat.uz Login: (LOGIN) Parol: (PAROL)",
+  slots: [{ kind: "w", min: 1, max: 1 }, { kind: "w", min: 1, max: 1 }],
+  guessed_roles: ["text", "text"],
+});
 const update = vi.fn();
 const toast = vi.fn();
 let settings: SmsSettings;
@@ -30,7 +37,7 @@ vi.mock("@/features/ops/sms/smsHooks", () => ({
   useSmsSettings: () => ({ data: settings, isPending: false, isError: false, refetch: vi.fn() }),
   useSmsTemplates: () => ({
     data: {
-      templates: [template(), LAST_DAY_TEMPLATE, EVENT_TEMPLATE, REJECTED_TEMPLATE, template({ eskiz_id: 40000, status: "gone", usable: false, original: "Eski matn" })],
+      templates: [template(), LAST_DAY_TEMPLATE, EVENT_TEMPLATE, WELCOME_TEMPLATE, REJECTED_TEMPLATE, template({ eskiz_id: 40000, status: "gone", usable: false, original: "Eski matn" })],
       synced_at: null,
     },
     isPending: false,
@@ -49,7 +56,7 @@ vi.mock("@/features/ops/sms/smsHooks", () => ({
 }));
 
 const { SmsTemplatesSettings } = await import("../SmsTemplatesSettings");
-const { AutoSmsSettings, kindState } = await import("../AutoSmsSettings");
+const { AutoSmsSettings, kindState, startingWelcomeRoles } = await import("../AutoSmsSettings");
 
 function settingsOf(over: Partial<SmsSettings> = {}): SmsSettings {
   return {
@@ -76,6 +83,12 @@ function settingsOf(over: Partial<SmsSettings> = {}): SmsSettings {
     frozen_slots: [],
     balance_env_enabled: true,
     balance_billing_ready: true,
+    welcome_enabled: false,
+    welcome_since: null,
+    welcome_template_id: null,
+    welcome_pattern: "",
+    welcome_slots: [],
+    welcome_env_enabled: true,
     ...over,
   };
 }
@@ -116,7 +129,7 @@ describe("SMS shablonlar", () => {
     const heads = [...container.querySelectorAll("thead th")].map((th) => th.textContent?.trim());
     expect(heads).toEqual(["T/R", "Nomi", "Izoh", "Holati"]);
     const rows = [...container.querySelectorAll("tbody tr")].map((r) => r.textContent ?? "");
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(5);
     expect(rows[0]).toContain("1.");
     expect(rows[0]).toContain("(STUDENT), sizda");
     expect(rows[0]).toContain("Xizmat");
@@ -138,10 +151,12 @@ describe("SMS shablonlar", () => {
 });
 
 describe("Avto SMS", () => {
-  it("lists the four automatic kinds and whether each goes out", async () => {
+  it("lists the five automatic kinds and whether each goes out", async () => {
     await render(<AutoSmsSettings />);
     const kinds = [...container.querySelectorAll('section[aria-label="SMS turi"] li')].map((li) => li.textContent ?? "");
-    expect(kinds).toHaveLength(4);
+    expect(kinds).toHaveLength(5);
+    expect(kinds[4]).toContain("Xush kelibsiz (birinchi to'lov)");
+    expect(kinds[4]).toContain("O'chirilgan");
     expect(kinds[0]).toContain("Qarz eslatmasi");
     expect(kinds[0]).toContain("Har kuni 10:00");
     expect(kinds[0]).toContain("Yoqilgan");
@@ -155,6 +170,40 @@ describe("Avto SMS", () => {
     expect(kindState(settingsOf({ freeze_enabled: false }), "debt").why).toBe("lc-up muzlatishi o'chiq");
     expect(kindState(settingsOf({ balance_enabled: true, balance_billing_ready: false }), "balance").why).toBe("Kassa hali bizniki emas");
     expect(kindState(settingsOf({ balance_enabled: true, balance_hour: 9 }), "balance")).toEqual({ on: true, why: "Har kuni 09:00" });
+    expect(kindState(settingsOf({ welcome_env_enabled: false, welcome_enabled: true }), "welcome").why).toBe("Serverda o'chirilgan");
+    expect(kindState(settingsOf({ welcome_enabled: true }), "welcome").why).toBe("Shablon tanlanmagan");
+    expect(kindState(settingsOf({ welcome_enabled: true, welcome_pattern: WELCOME_TEMPLATE.pattern }), "welcome")).toEqual({
+      on: true,
+      why: "Birinchi to'lovdan keyin",
+    });
+  });
+
+  it("a welcome template starts as login then password, keeping a guessed name", () => {
+    expect(startingWelcomeRoles(WELCOME_TEMPLATE)).toEqual(["login", "password"]);
+    expect(
+      startingWelcomeRoles({ slots: [...WELCOME_TEMPLATE.slots, { kind: "w", min: 1, max: 4 }], guessed_roles: ["text", "text", "student"] }),
+    ).toEqual(["login", "password", "student"]);
+  });
+
+  it("switching on the welcome SMS with its template saves its own fields, with no hour", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await render(<AutoSmsSettings />);
+    await click([...container.querySelectorAll("section[aria-label='SMS turi'] li button")][4]);
+    expect(text()).toContain("SMS matni: Xush kelibsiz (birinchi to'lov)");
+    expect(text()).not.toContain("Yuborish vaqti");
+    const options = [...container.querySelectorAll("section[aria-label='SMS matni'] select option")].map((o) => o.textContent ?? "");
+    expect(options.some((o) => o.includes("xush kelibsiz"))).toBe(true);
+    expect(options.some((o) => o.includes("qarzdorlik"))).toBe(false); // one slot: no room for a login and a password
+    const pick = container.querySelector("section[aria-label='SMS matni'] select") as HTMLSelectElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(pick, "92001");
+      pick.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(text()).toContain("Login: 901234567 Parol: 4567");
+    await click(container.querySelector("button[role='switch']") ?? undefined);
+    await click(button("Saqlash"));
+    expect(confirm).toHaveBeenCalledWith("Xush kelibsiz SMS yoqilsinmi?");
+    expect(update.mock.calls[0][0]).toEqual({ welcome_enabled: true, welcome_template_id: 92001, welcome_slots: ["login", "password"] });
   });
 
   it("a kind's save sends only what changed, through the panel's settings", async () => {

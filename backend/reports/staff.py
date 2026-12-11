@@ -519,6 +519,7 @@ SMS_KIND_WORDS = {
     "test": "Test",
     "balance_low": "Balans kam",
     "balance_frozen": "Qarz uchun muzlatilgan",
+    "welcome": "Xush kelibsiz",
 }
 #: The most rows one export writes.
 SMS_EXPORT_MAX = 5_000

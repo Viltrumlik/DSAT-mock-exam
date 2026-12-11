@@ -46,6 +46,15 @@ class SmsSettings(models.Model):
     frozen_template_id = models.PositiveIntegerField(null=True, blank=True)
     frozen_pattern = models.TextField(blank=True, default="", db_default="")
     frozen_slots = models.JSONField(default=list, db_default=[])
+    #: The welcome SMS (owner, 2026-12-09; ``sms.welcome``): the site, the login and the first password, once, after a
+    #: new student's first payment. Off until the owner switches it on, and nothing is sent before a template is picked.
+    welcome_enabled = models.BooleanField(default=False, db_default=False)
+    #: Only payments recorded after this count. Moved to "now" by every tick while the welcome is off, and by the
+    #: switch, so turning it on never reaches back to the payments made before.
+    welcome_since = models.DateTimeField(null=True, blank=True)
+    welcome_template_id = models.PositiveIntegerField(null=True, blank=True)
+    welcome_pattern = models.TextField(blank=True, default="", db_default="")
+    welcome_slots = models.JSONField(default=list, db_default=[])
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -184,12 +193,14 @@ class SmsMessage(models.Model):
     KIND_TEST = "test"
     KIND_BALANCE_LOW = "balance_low"
     KIND_BALANCE_FROZEN = "balance_frozen"
+    KIND_WELCOME = "welcome"
     KIND_CHOICES = [
         (KIND_DEBT_WARNING, "Debt warning"),
         (KIND_CAMPAIGN, "Campaign"),
         (KIND_TEST, "Test"),
         (KIND_BALANCE_LOW, "Balance low"),
         (KIND_BALANCE_FROZEN, "Frozen for debt"),
+        (KIND_WELCOME, "Welcome"),
     ]
 
     STATUS_PENDING = "PENDING"  # claimed; the request is about to leave

@@ -21,6 +21,8 @@ DEFAULT_PRICE_PER_PART = 170
 DEBT_ROLES = frozenset({T.ROLE_STUDENT, T.ROLE_DEBT})
 #: The values a balance SMS can fill: the student's name and the balance.
 BALANCE_ROLES = frozenset({T.ROLE_STUDENT, T.ROLE_BALANCE})
+#: The values the welcome SMS can fill: the student's name, the login and the first password.
+WELCOME_ROLES = frozenset({T.ROLE_STUDENT, T.ROLE_LOGIN, T.ROLE_PASSWORD})
 #: lc-up's "(STUDENT), sizda…": what #64942 and #52393 put after the name, and the answer while a
 #: template's original text is not cached.
 LIVE_NAME_SUFFIX = ","
@@ -56,6 +58,31 @@ def balance_off_reason(row: SmsSettings | None = None) -> str:
 
 def balance_enabled(row: SmsSettings | None = None) -> bool:
     return not balance_off_reason(row)
+
+
+def welcome_off_reason(row: SmsSettings | None = None) -> str:
+    """Why the welcome SMS cannot go out; "" when it can: the env, the panel, an approved template that fits, and
+    eskiz set up on this server. Any of these off and the tick moves ``welcome_since`` on (``sms.welcome``)."""
+    row = row or current()
+    if not conf.welcome_enabled():
+        return "serverda SMS_WELCOME_ENABLED o'chirilgan"
+    if not row.welcome_enabled:
+        return "xush kelibsiz SMS /ops/sms da o'chirilgan"
+    if not row.welcome_pattern.strip():
+        return "avval /ops/sms da xush kelibsiz shablonini tanlang"
+    try:
+        welcome_template(row)
+    except T.TemplateError:
+        return "xush kelibsiz shabloni o'z joylariga mos emas: /ops/sms da uni qayta tanlang"
+    if not conf.is_configured():
+        return "serverda eskiz sozlanmagan"
+    return ""
+
+
+def welcome_template(row: SmsSettings | None = None) -> T.SmsTemplate:
+    """Raises ``TemplateError`` when the pattern and its slots disagree."""
+    row = row or current()
+    return T.SmsTemplate("welcome", row.welcome_pattern, tuple(row.welcome_slots or ()))
 
 
 def balance_templates(row: SmsSettings | None = None) -> tuple[T.SmsTemplate, T.SmsTemplate]:

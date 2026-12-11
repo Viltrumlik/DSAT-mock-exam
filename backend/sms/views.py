@@ -122,6 +122,7 @@ _KIND_WORDS = {
     SmsMessage.KIND_TEST: "Test",
     SmsMessage.KIND_BALANCE_LOW: "Balans kam",
     SmsMessage.KIND_BALANCE_FROZEN: "Qarz uchun muzlatilgan",
+    SmsMessage.KIND_WELCOME: "Xush kelibsiz",
 }
 _STATUS_WORDS = {
     SmsMessage.STATUS_PENDING: "Kutilmoqda",
@@ -331,6 +332,12 @@ def settings_row(row: SmsSettings) -> dict:
         "frozen_slots": row.frozen_slots,
         "balance_env_enabled": conf.balance_warnings_enabled(),
         "balance_billing_ready": billing_conf.ledger_is_ours() and billing_conf.lesson_billing(),
+        "welcome_enabled": row.welcome_enabled,
+        "welcome_since": _iso(row.welcome_since),
+        "welcome_template_id": row.welcome_template_id,
+        "welcome_pattern": row.welcome_pattern,
+        "welcome_slots": row.welcome_slots,
+        "welcome_env_enabled": conf.welcome_enabled(),
     }
 
 
@@ -819,6 +826,7 @@ class SettingsRefused(Exception):
 #: Which values each template may fill, in the order a refusal names them.
 _DEBT_ROLES = (T.ROLE_STUDENT, T.ROLE_DEBT)
 _BALANCE_ROLES = (T.ROLE_STUDENT, T.ROLE_BALANCE)
+_WELCOME_ROLES = (T.ROLE_STUDENT, T.ROLE_LOGIN, T.ROLE_PASSWORD)
 #: "76 999" is two words, "1 234 567" three: fewer would cut the amount short.
 _BALANCE_WORDS = 3
 
@@ -830,6 +838,8 @@ def _debt_slots(pattern, raw, roles=_DEBT_ROLES) -> list[str]:
             "slots",
             f"Shablonning {len(slots)} ta joyining har biri uchun {' yoki '.join(roles)} ni tanlang: eslatma o'zi hech narsa yozmaydi.",
         )
+    if roles == _WELCOME_ROLES and any(raw.count(role) != 1 for role in (T.ROLE_LOGIN, T.ROLE_PASSWORD)):
+        raise SettingsRefused("slots", "Xush kelibsiz shablonida login ham, parol ham bittadan joyda bo'lsin.")
     for number, (role, slot) in enumerate(zip(raw, slots), 1):
         if role == T.ROLE_STUDENT and slot["kind"] == "d":
             raise SettingsRefused("slots", f"{number}-joyga son yoziladi: unga ism sig'maydi.")
@@ -843,7 +853,7 @@ def _debt_slots(pattern, raw, roles=_DEBT_ROLES) -> list[str]:
 def _apply_template(row, prefix, data) -> list[str]:
     """``warning`` / ``last_day`` (the debt warning) or ``low`` / ``frozen`` (the balance SMS): the template id and
     slots sent (or kept), checked, onto ``row``."""
-    roles = _BALANCE_ROLES if prefix in ("low", "frozen") else _DEBT_ROLES
+    roles = {"low": _BALANCE_ROLES, "frozen": _BALANCE_ROLES, "welcome": _WELCOME_ROLES}.get(prefix, _DEBT_ROLES)
     id_key, slots_key = f"{prefix}_template_id", f"{prefix}_slots"
     if id_key not in data and slots_key not in data:
         return []
@@ -904,6 +914,16 @@ class SettingsView(_JournalView):
             changed += _apply_template(row, "last_day", data)
             changed += _apply_template(row, "low", data)
             changed += _apply_template(row, "frozen", data)
+            if "welcome_enabled" in data:
+                if not isinstance(data["welcome_enabled"], bool):
+                    raise SettingsRefused("enabled", "welcome_enabled true yoki false bo'ladi.")
+                if data["welcome_enabled"] and not row.welcome_enabled:
+                    # Only payments recorded from now on: switching on never reaches back (sms.welcome).
+                    row.welcome_since = timezone.now()
+                    changed.append("welcome_since")
+                row.welcome_enabled = data["welcome_enabled"]
+                changed.append("welcome_enabled")
+            changed += _apply_template(row, "welcome", data)
         except SettingsRefused as exc:
             return _refused(exc.code, exc.message)
         if changed:

@@ -62,6 +62,7 @@ SETTINGS_KEYS = {
     "last_day_pattern", "last_day_slots", "updated_at", "updated_by_name", "env_enabled", "freeze_enabled", "freeze_day",
     "balance_enabled", "balance_hour", "low_template_id", "low_pattern", "low_slots", "frozen_template_id",
     "frozen_pattern", "frozen_slots", "balance_env_enabled", "balance_billing_ready",
+    "welcome_enabled", "welcome_since", "welcome_template_id", "welcome_pattern", "welcome_slots", "welcome_env_enabled",
 }
 _OFFSET = re.compile(r"[+-]\d\d:\d\d$")
 
@@ -367,7 +368,7 @@ class MessagesTests(ApiFixture):
         self.assertEqual(kind["selected"], "test")
         self.assertEqual(
             {o["value"]: o["count"] for o in kind["options"]},
-            {"debt_warning": 1, "campaign": 0, "test": 1, "balance_low": 0, "balance_frozen": 0},
+            {"debt_warning": 1, "campaign": 0, "test": 1, "balance_low": 0, "balance_frozen": 0, "welcome": 0},
         )
         self.assertEqual(
             [f["key"] for f in data["filters"]],
@@ -1082,3 +1083,51 @@ class AudienceTests(ApiFixture):
             "phone": "998902222222", "balance": 0,
         }])
         self.assertEqual(len(self.get("audience/students/").json()["students"]), 2)
+
+
+WELCOME_PATTERN = "MASTER SAT'ga xush kelibsiz! Sayt: mastersat.uz Login: %w Parol: %w"
+
+
+class WelcomeApiTests(ApiFixture):
+    """The welcome SMS's switch and template in the settings (``sms.welcome``)."""
+
+    def setUp(self):
+        super().setUp()
+        EskizTemplate.objects.create(
+            eskiz_id=92001, pattern=WELCOME_PATTERN, status="service", synced_at=timezone.now(),
+            original="MASTER SAT'ga xush kelibsiz! Sayt: mastersat.uz Login: (LOGIN) Parol: (PAROL)",
+        )
+
+    def test_get_has_the_welcome_fields_off_and_empty(self):
+        data = self.get("settings/").json()
+        self.assertEqual(
+            (data["welcome_enabled"], data["welcome_since"], data["welcome_template_id"], data["welcome_pattern"],
+             data["welcome_slots"], data["welcome_env_enabled"]),
+            (False, None, None, "", [], False),
+        )
+        with override_settings(SMS_WELCOME_ENABLED=True):
+            self.assertTrue(self.get("settings/").json()["welcome_env_enabled"])
+
+    def test_a_template_needs_the_login_and_the_password_once_each(self):
+        for slots in (["login", "login"], ["password", "student"], ["login", "debt"], ["login"]):
+            with self.subTest(slots=slots):
+                response = self.patch("settings/", {"welcome_template_id": 92001, "welcome_slots": slots})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["code"], "slots")
+        data = self.patch("settings/", {"welcome_template_id": 92001, "welcome_slots": ["login", "password"]}).json()
+        self.assertEqual((data["welcome_template_id"], data["welcome_pattern"], data["welcome_slots"]),
+                         (92001, WELCOME_PATTERN, ["login", "password"]))
+
+    def test_switching_it_on_draws_the_since_line_and_switching_again_keeps_it(self):
+        self.assertEqual(self.patch("settings/", {"welcome_enabled": "yes"}).status_code, 400)
+        before = timezone.now()
+        data = self.patch("settings/", {"welcome_enabled": True}).json()
+        self.assertTrue(data["welcome_enabled"])
+        since = SmsSettings.get().welcome_since
+        self.assertGreaterEqual(since, before)
+        self.patch("settings/", {"welcome_enabled": True})
+        self.assertEqual(SmsSettings.get().welcome_since, since)
+        self.assertFalse(self.patch("settings/", {"welcome_enabled": False}).json()["welcome_enabled"])
+
+    def test_a_teacher_cannot_change_it(self):
+        self.assertEqual(self.patch("settings/", {"welcome_enabled": True}, user=self.teacher).status_code, 403)

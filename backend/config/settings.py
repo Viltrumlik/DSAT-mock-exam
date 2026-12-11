@@ -396,6 +396,9 @@ SMS_DEBT_WARNINGS_ENABLED = os.getenv("SMS_DEBT_WARNINGS_ENABLED", "False").lowe
 # "Balance low" and "frozen for debt" SMS to the parent (backend/sms.balance_warnings). Off by default; the panel's
 # switch (/ops/sms → Balance) is a second one, and both need the ledger to be ours and billing per lesson.
 SMS_BALANCE_WARNINGS_ENABLED = os.getenv('SMS_BALANCE_WARNINGS_ENABLED', 'False').lower() == 'true'
+# The welcome SMS - the site, the login and the first password - after a new student's first payment
+# (backend/sms.welcome). Off by default; the panel's switch (/ops/sms -> Avto SMS) is a second one.
+SMS_WELCOME_ENABLED = os.getenv('SMS_WELCOME_ENABLED', 'False').lower() == 'true'
 # What /ops/sms counts an estimate at: so'm per SMS part (measured 2026-10-18). The panel's costs only.
 SMS_PRICE_PER_PART = int(os.getenv("SMS_PRICE_PER_PART", "170") or 170)
 
@@ -788,6 +791,13 @@ CELERY_BEAT_SCHEDULE = {
     "sms-balance-warnings-tick": {
         "task": "sms.tasks.balance_warnings_tick",
         "schedule": crontab(minute=10),
+    },
+    # The welcome SMS after a new student's first payment (backend/sms.welcome): every 10 minutes, sent only
+    # 08:00-20:59. While SMS_WELCOME_ENABLED or the panel's switch is off it only moves the "since" line to now,
+    # so switching it on never reaches back to earlier payments.
+    "sms-welcome-tick": {
+        "task": "sms.tasks.welcome_tick",
+        "schedule": crontab(minute="3,13,23,33,43,53"),
     },
     # eskiz's template list into /ops/sms, so one moderated overnight can be picked in the morning.
     "sms-sync-templates": {
