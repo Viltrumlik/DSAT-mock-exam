@@ -33,7 +33,7 @@ from django.utils import timezone
 from users.people_detail import display_name, iso
 
 from .models import Classroom, ClassroomMembership
-from .models_leave import SeatLeave
+from .models_leave import SeatLeave, leaves_changed
 
 FAULT, NOT_FAULT, NONE, CLOSED = "fault", "not_fault", "none", "closed"
 
@@ -140,11 +140,15 @@ def _reason_payload(leave: SeatLeave | None) -> dict | None:
     return {"id": leave.reason_id, "text": leave.reason.text, "teacher_fault": leave.reason.teacher_fault}
 
 
-def month_report(month: str) -> dict:
-    """``{month, rows, total}`` — a row per teacher who had students this month, each with its leavers."""
+def month_report(month: str, *, teacher_id: int | None = None) -> dict:
+    """``{month, rows, total}`` — a row per teacher who had students this month, each with its leavers.
+
+    ``teacher_id``: that teacher's row alone (their profile's Performans tab); the other teachers' seats are still read,
+    so a move to another teacher is still seen as one.
+    """
     first, last = month_range(month)
     seats = _seats(first, last)
-    closed = _closed_groups({s.classroom for s in seats})
+    closed = _closed_groups({s.classroom for s in seats if teacher_id is None or s.classroom.teacher_id == teacher_id})
     leaves = {
         (r.classroom_id, r.student_id, r.left_on): r
         for r in SeatLeave.objects.filter(left_on__gte=first, left_on__lte=last).select_related("reason")
@@ -152,7 +156,8 @@ def month_report(month: str) -> dict:
     by_teacher: dict[int, dict[int, list]] = defaultdict(lambda: defaultdict(list))
     every_seat: dict[int, list] = defaultdict(list)
     for seat in seats:
-        by_teacher[seat.classroom.teacher_id][seat.user_id].append(seat)
+        if teacher_id is None or seat.classroom.teacher_id == teacher_id:
+            by_teacher[seat.classroom.teacher_id][seat.user_id].append(seat)
         every_seat[seat.user_id].append(seat)
 
     rows = []
@@ -260,4 +265,5 @@ def set_reason(*, classroom_id, student_id, left_on, reason_id, by) -> SeatLeave
         classroom=room, student_id=student_id, left_on=left_on,
         defaults={"reason": reason, "note": reason.text if reason else "", "set_by": by},
     )
+    leaves_changed()
     return row

@@ -22,6 +22,7 @@ import { isNotFound, personActions, personKeys, usePerson, type PersonCore } fro
 import { ParentCard } from "./ParentCard";
 import { PersonForm } from "./PersonForm";
 import { PersonHeader } from "./PersonHeader";
+import { TeacherPerformanceSection } from "./sections/TeacherPerformanceSection";
 import { activeTab, panelId, TabBar, tabHref, tabId, tabsFor, type TabKey } from "./PersonTabs";
 import { StudentProfile } from "./StudentProfile";
 import { SummaryCard } from "./SummaryCard";
@@ -288,6 +289,7 @@ export function PersonPage({ section, id }: { section: PeopleSection; id: number
         {tab === "sms" ? <SmsSection id={id} /> : null}
         {tab === "history" ? <HistorySection id={id} /> : null}
         {tab === "classes" && person.staff ? <StaffClassesSection staff={person.staff} /> : null}
+        {tab === "performance" ? <TeacherPerformanceSection id={id} /> : null}
       </div>
         </>
       )}

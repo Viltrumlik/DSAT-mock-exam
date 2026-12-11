@@ -56,4 +56,24 @@ def record_leave(classroom, student, left_on, text: str, *, by) -> "SeatLeave | 
         classroom=classroom, student=student, left_on=left_on,
         defaults={"reason": reason_for(note), "note": note, "set_by": by},
     )
+    leaves_changed()
     return row
+
+
+#: Bumped on every leave written, so a cached LTV (``classes.teacher_performance``) is read afresh.
+LEAVES_STAMP_KEY = "classes:leaves-stamp"
+
+
+def leaves_changed() -> None:
+    from django.core.cache import cache
+
+    try:
+        cache.incr(LEAVES_STAMP_KEY)
+    except ValueError:
+        cache.set(LEAVES_STAMP_KEY, 1, None)
+
+
+def leaves_stamp() -> int:
+    from django.core.cache import cache
+
+    return int(cache.get(LEAVES_STAMP_KEY) or 0)

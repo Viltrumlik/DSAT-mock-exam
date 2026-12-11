@@ -257,8 +257,14 @@ describe("the person page's tabs", () => {
     expect(tabLabels()).toEqual(["Umumiy", "Natijalar", "To'lovlar", "Guruhlar", "SMS", "Xavfsizlik", "Tarix"]);
   });
 
-  it("gives a staff member Overview, Classes, Security and History", async () => {
+  it("gives a teacher Overview, Classes, Performance, Security and History", async () => {
     route(core(STAFF));
+    await renderPage("staff");
+    expect(tabLabels()).toEqual(["Umumiy", "Guruhlar", "Performans", "Xavfsizlik", "Tarix"]);
+  });
+
+  it("gives a staff member who teaches no class no Performance tab", async () => {
+    route(core({ ...STAFF, role: "accountant" }));
     await renderPage("staff");
     expect(tabLabels()).toEqual(["Umumiy", "Guruhlar", "Xavfsizlik", "Tarix"]);
   });
