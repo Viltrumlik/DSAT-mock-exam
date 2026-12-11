@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
 from .views_ltv import LeaveReasonView, TeacherLtvView
+from .views_teacher_performance import TeacherMonthView, TeacherMonthsView
 from .views import (
     ClassroomViewSet,
     JoinClassView,
@@ -159,6 +160,8 @@ urlpatterns = [
         name="classroom-telegram-webhook",
     ),
     path("ops/ltv/", TeacherLtvView.as_view(), name="class-ops-ltv"),
+    path("ops/teachers/<int:pk>/performance/", TeacherMonthsView.as_view(), name="class-ops-teacher-months"),
+    path("ops/teachers/<int:pk>/performance/<str:month>/", TeacherMonthView.as_view(), name="class-ops-teacher-month"),
     path("ops/ltv/reason/", LeaveReasonView.as_view(), name="class-ops-ltv-reason"),
     path("ops/stats/", OpsStatsView.as_view(), name="class-ops-stats"),
     path("ops/attention/", OpsAttentionView.as_view(), name="class-ops-attention"),

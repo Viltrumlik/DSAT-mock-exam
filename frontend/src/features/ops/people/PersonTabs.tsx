@@ -8,7 +8,7 @@ import {
   tabId as tabOf,
   type Tab as AnyTab,
 } from "@/features/ops/detail/tabs";
-import { CalendarCheck, History, MessageSquare, School, ShieldCheck, Trophy, UserRound, Users, Wallet } from "lucide-react";
+import { CalendarCheck, History, MessageSquare, School, ShieldCheck, TrendingUp, Trophy, UserRound, Users, Wallet } from "lucide-react";
 import { Tabs } from "@/features/console/ui";
 import type { PersonCore } from "./personApi";
 
@@ -20,7 +20,7 @@ import type { PersonCore } from "./personApi";
  */
 
 export type TabKey =
-  | "overview" | "groups" | "payments" | "attendance" | "results" | "sms" | "security" | "history" | "classes";
+  | "overview" | "groups" | "payments" | "attendance" | "results" | "sms" | "security" | "history" | "classes" | "performance";
 export type Tab = AnyTab<TabKey>;
 
 export { TAB_PARAM } from "@/features/ops/detail/tabs";
@@ -35,6 +35,7 @@ const TAB: Record<TabKey, Tab> = {
   security: { key: "security", label: "Xavfsizlik", icon: ShieldCheck },
   history: { key: "history", label: "Tarix", icon: History },
   classes: { key: "classes", label: "Guruhlar", icon: School },
+  performance: { key: "performance", label: "Performans", icon: TrendingUp },
 };
 
 /** The tabs that apply to this person, in reading order. */
@@ -42,6 +43,8 @@ export function tabsFor(person: PersonCore): Tab[] {
   const keys: TabKey[] = ["overview"];
   if (person.section === "staff") {
     keys.push("classes");
+    // A teacher is measured by their students (owner 2026-12-11): each month's mean and LTV.
+    if (person.role === "teacher") keys.push("performance");
   } else if (person.section === "students") {
     keys.push("groups");
     if (person.lcup) keys.push("payments");

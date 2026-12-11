@@ -57,3 +57,4 @@ def record_leave(classroom, student, left_on, text: str, *, by) -> "SeatLeave | 
         defaults={"reason": reason_for(note), "note": note, "set_by": by},
     )
     return row
+

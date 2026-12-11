@@ -4,7 +4,7 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answerGets, button, click, mount, setUp, tearDown, text } from "@/features/finance/salaries/__tests__/harness";
+import { answerGets, button, click, mount, pick, setUp, tearDown, text } from "@/features/finance/salaries/__tests__/harness";
 
 const get = vi.fn();
 const post = vi.fn();
@@ -90,5 +90,41 @@ describe("TeacherLtv", () => {
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
     expect(post).toHaveBeenCalledWith("/classes/ops/ltv/reason/", { classroom: 7, student: 2, left_on: "2026-12-05", reason: 4 });
+  });
+});
+
+const BOBUR = {
+  teacher: { id: 41, name: "Bobur" },
+  at_start: 10, joined: 0, total: 10, left: { fault: 2, not_fault: 0, none: 0, closed: 0 }, kept: 8, counted: 10, ltv: 60,
+  leavers: [],
+};
+const TWO = { ...REPORT, rows: [AZIZA, BOBUR] };
+const teachers = () => [...document.querySelectorAll("tr[data-teacher]")].map((r) => r.getAttribute("data-teacher"));
+
+describe("TeacherLtv, read at a glance", () => {
+  it("sums the month up in cards and says how many leaves still wait for a reason", async () => {
+    answerGets(get, { "/classes/ops/ltv/": REPORT });
+    await mount(<TeacherLtv />);
+    expect(text()).toContain("Umumiy LTV80%4 / 5 o'quvchi qoldi");
+    expect(text()).toContain("Sabab kutilmoqda1foizga kirmayapti");
+    expect(text()).toContain("1 ta chiqishga sabab qo'yilmagan");
+  });
+
+  it("shows only the teachers with leaves waiting for a reason, opened", async () => {
+    answerGets(get, { "/classes/ops/ltv/": TWO });
+    await mount(<TeacherLtv />);
+    expect(teachers()).toEqual(["40", "41"]);
+    await click(button("Ularni ko'rsatish"));
+    expect(teachers()).toEqual(["40"]);
+    expect(document.querySelectorAll("tr[data-leaver]")).toHaveLength(2);
+  });
+
+  it("sorts by LTV, the worst first, and links each teacher to their profile's Performans tab", async () => {
+    answerGets(get, { "/classes/ops/ltv/": TWO });
+    await mount(<TeacherLtv />);
+    await pick("Tartib", "LTV: pastdan");
+    expect(teachers()).toEqual(["41", "40"]);
+    const link = document.querySelector<HTMLAnchorElement>('tr[data-teacher="41"] a')!;
+    expect(link.getAttribute("href")).toBe("/ops/staff/41?tab=performance");
   });
 });
