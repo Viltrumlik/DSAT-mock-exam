@@ -260,7 +260,14 @@ def _copy_classwork_files(cw, assignment) -> None:
 
 @transaction.atomic
 def release_homework(
-    classroom, session: JournalLesson, *, actor, allow_unapproved: bool = False
+    classroom,
+    session: JournalLesson,
+    *,
+    actor,
+    allow_unapproved: bool = False,
+    scheduled_for=None,
+    automatic: bool = False,
+    due_at=None,
 ) -> tuple[ClassroomLesson, bool, list[str]]:
     """Materialize a session's homework brief as a live ``classes.Assignment``.
 
@@ -270,6 +277,13 @@ def release_homework(
     Returns ``(delivery, created, warnings)``. ``warnings`` names any content that could
     NOT be attached — never silently dropped, because the teacher would otherwise be told
     the homework went out while students see an empty one.
+
+    ``scheduled_for`` pins the lesson's real start when a new delivery row is made (the
+    automation knows it; the plan's weekday count does not see cancelled or moved days), and
+    ``automatic`` marks a release nobody pressed — ``actor`` is then the class's teacher,
+    whom the homework is from, while ``released_by`` stays empty. ``due_at`` overrides the
+    weekday-rule deadline: the automation passes the group's next lesson actually held, so a
+    cancelled day does not close the homework early. A teacher's press leaves it ``None``.
     """
     from assessments.domain.homework_versioning import attach_assessment_set
     from classes.lesson_schedule import next_lesson_start_after
@@ -289,7 +303,7 @@ def release_homework(
         allow_unapproved=allow_unapproved,
     )
 
-    delivery = _delivery_for(classroom, session)
+    delivery = _delivery_for(classroom, session, planned_start=scheduled_for)
     # Lock before the released? check: an unlocked read-then-write let a double-press
     # create two Assignments for one lesson, and there is no DB constraint behind it.
     delivery = ClassroomLesson.objects.select_for_update().get(pk=delivery.pk)
@@ -319,7 +333,7 @@ def release_homework(
         # the START of lesson N+1. Measured from THIS lesson's own date, not from "now" —
         # releasing lesson 5 a week late must not shorten its deadline to the next lesson
         # after today. None (unschedulable classroom) = never closes.
-        due_at=next_lesson_start_after(classroom, after=delivery.scheduled_for),
+        due_at=due_at or next_lesson_start_after(classroom, after=delivery.scheduled_for),
     )
 
     # Files: COPY, never assign the template's FileField across. Assigning stores the same
@@ -366,7 +380,8 @@ def release_homework(
 
     delivery.assignment = assignment
     delivery.homework_released_at = timezone.now()
-    delivery.released_by = actor
+    delivery.released_by = None if automatic else actor
+    delivery.released_automatically = automatic
     if delivery.scheduled_for is None:
         delivery.scheduled_for = timezone.now()
     delivery.save(
@@ -374,6 +389,7 @@ def release_homework(
             "assignment",
             "homework_released_at",
             "released_by",
+            "released_automatically",
             "scheduled_for",
             "updated_at",
         ]

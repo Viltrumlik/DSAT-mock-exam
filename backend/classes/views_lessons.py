@@ -206,6 +206,8 @@ def _lesson_row(entry, *, detail: bool = False) -> dict:
         # Delivery state
         "homework_released": bool(row and row.homework_released_at),
         "homework_released_at": row.homework_released_at if row else None,
+        # Given by the automation (journals.auto_release) rather than by a teacher's press.
+        "homework_released_automatically": bool(row and row.released_automatically),
         "assignment_id": row.assignment_id if row else None,
         # Classwork is handed out separately from homework and has its own carrier, so the
         # panel needs its own "given" flag — the homework one says nothing about it.
@@ -472,6 +474,12 @@ class ClassroomLessonsView(_LessonScopedView):
                     "level": journal.level,
                 },
                 "starts_on": binding.starts_on,
+                # Homework goes out by itself as each lesson ends, from this lesson on.
+                "auto_release": {
+                    "on": binding.auto_release_on,
+                    "from_day": binding.auto_release_from_day,
+                    "from_session": binding.auto_release_from_session,
+                },
                 "lessons": [_lesson_row(e) for e in plan["lessons"]],
             }
         )

@@ -1,21 +1,22 @@
 "use client";
 
-import { useMemo } from "react";
+/**
+ * A lesson's reading, for young students (owner, 2026-12-11): one section per screen with a progress bar and
+ * one big Next button, then "I finished reading!" → a star and "Open my homework". A lesson already read
+ * opens on "You read this!" with its parts listed, and "Read it again" walks it once more.
+ *
+ * The data and the rules are the same as before: the homework id arrives only once it is released AND
+ * earned (``require_read_confirmation``), so the page never offers a homework the server withholds.
+ */
+
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpenCheck,
-  CheckCircle2,
-  Clock,
-  FileText,
-} from "lucide-react";
-import { Alert, HeroPage, PageHero, Skeleton } from "@/components/ui";
-import { Button, buttonClassName, Card, EmptyState, ErrorState } from "@/features/classroom/ui";
-import { cn } from "@/lib/cn";
-import type { RoadmapSection } from "./readingApi";
+import { ArrowLeft, ArrowRight, BookOpen, Check, RefreshCw, Star } from "lucide-react";
+
+import { Skeleton } from "@/components/ui";
+import type { RoadmapReading, RoadmapSection } from "./readingApi";
 import { isValidDeliveryId, useMarkRoadmapRead, useRoadmapReading } from "./hooks";
 
 /**
@@ -32,13 +33,11 @@ function Passage({ body }: { body: string }) {
     [body],
   );
   return (
-    <div className="space-y-3">
+    <>
       {paragraphs.map((p, i) => (
-        <p key={i} className="whitespace-pre-line text-[15px] leading-relaxed text-foreground">
-          {p}
-        </p>
+        <p key={i}>{p}</p>
       ))}
-    </div>
+    </>
   );
 }
 
@@ -51,25 +50,18 @@ function Video({ url }: { url: string }) {
   const embed = toEmbedUrl(url);
   if (embed) {
     return (
-      <div className="relative w-full overflow-hidden rounded-xl border border-border pt-[56.25%]">
+      <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", overflow: "hidden", borderRadius: 18 }}>
         <iframe
           src={embed}
           title="Lesson video"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
-          className="absolute inset-0 h-full w-full"
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
         />
       </div>
     );
   }
-  return (
-    <video
-      controls
-      preload="metadata"
-      src={url}
-      className="w-full rounded-xl border border-border bg-black"
-    />
-  );
+  return <video controls preload="metadata" src={url} style={{ width: "100%", background: "#000" }} />;
 }
 
 /** YouTube and Vimeo watch links → their embed form. Anything else → null. */
@@ -90,30 +82,31 @@ function toEmbedUrl(raw: string): string | null {
   }
 }
 
+function sectionName(section: RoadmapSection, i: number): string {
+  if (section.heading) return section.heading;
+  if (section.kind === "VIDEO") return "Lesson video";
+  if (section.kind === "IMAGE") return section.caption || "Picture";
+  return `Part ${i + 1}`;
+}
+
 function Section({ section }: { section: RoadmapSection }) {
   return (
-    <div className="space-y-2.5">
-      {section.heading && (
-        <h3 className="text-[17px] font-extrabold text-foreground">{section.heading}</h3>
-      )}
+    <div className="rk-card rk-section">
+      {section.heading ? <h3>{section.heading}</h3> : null}
       {section.kind === "TEXT" && <Passage body={section.body} />}
       {section.kind === "IMAGE" && section.image_url && (
-        <figure className="space-y-1.5">
-          <div className="overflow-hidden rounded-xl border border-border bg-surface-2">
-            {/* `unoptimized`: the bucket is private, so this is a signed URL that expires in
-                an hour — Next's optimizer would cache a copy that 403s once it lapses. */}
-            <Image
-              src={section.image_url}
-              alt={section.caption || ""}
-              width={1200}
-              height={800}
-              unoptimized
-              className="h-auto w-full object-contain"
-            />
-          </div>
-          {section.caption && (
-            <figcaption className="text-[13px] text-muted-foreground">{section.caption}</figcaption>
-          )}
+        <figure>
+          {/* `unoptimized`: the bucket is private, so this is a signed URL that expires in
+              an hour — Next's optimizer would cache a copy that 403s once it lapses. */}
+          <Image
+            src={section.image_url}
+            alt={section.caption || ""}
+            width={1200}
+            height={800}
+            unoptimized
+            style={{ width: "100%", height: "auto", objectFit: "contain" }}
+          />
+          {section.caption && <figcaption>{section.caption}</figcaption>}
         </figure>
       )}
       {section.kind === "VIDEO" && section.video_url && <Video url={section.video_url} />}
@@ -121,174 +114,278 @@ function Section({ section }: { section: RoadmapSection }) {
   );
 }
 
+function Shell({ badge, children }: { badge?: string; children: React.ReactNode }) {
+  return (
+    <div className="rmap rk-read">
+      <div className="rk-top">
+        <Link href="/roadmap" className="rk-back">
+          <ArrowLeft size={18} strokeWidth={2.8} aria-hidden /> Map
+        </Link>
+        {badge ? <span className="rk-badge">{badge}</span> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function StateCard({
+  tone,
+  icon,
+  title,
+  text,
+  children,
+}: {
+  tone: "blue" | "orange";
+  icon: React.ReactNode;
+  title: string;
+  text: string;
+  children?: React.ReactNode;
+}) {
+  const pic =
+    tone === "blue"
+      ? { background: "#e8f0fc", color: "#1f5fbf" }
+      : { background: "#fff3ee", color: "#c2410c" };
+  return (
+    <div className="rk-state">
+      <span className="rk-state-pic" style={pic}>
+        {icon}
+      </span>
+      <h2>{title}</h2>
+      <p>{text}</p>
+      {children}
+    </div>
+  );
+}
+
 export function RoadmapReadingPage({ deliveryId }: { deliveryId: number }) {
   const reading = useRoadmapReading(deliveryId);
-  const markRead = useMarkRoadmapRead(deliveryId);
-  const router = useRouter();
-
-  const back = (
-    <Link
-      href="/roadmap"
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
-    >
-      <ArrowLeft className="h-4 w-4" aria-hidden /> Back to the roadmap
-    </Link>
-  );
 
   // The invalid-id branch first, and not one of the four: a disabled react-query v5 query
   // reports "pending" forever, so a bad URL would render skeletons that never resolve.
   if (!isValidDeliveryId(deliveryId)) {
     return (
-      <HeroPage width="narrow">
-        {back}
-        <Card className="cr-card mt-4">
-          <EmptyState
-            icon={BookOpenCheck}
-            title="That isn’t a lesson link"
-            description="The address is missing a lesson number."
-            action={
-              <Link href="/roadmap" className={buttonClassName({ variant: "secondary" })}>
-                Back to the roadmap
-              </Link>
-            }
-          />
-        </Card>
-      </HeroPage>
+      <Shell>
+        <StateCard
+          tone="blue"
+          icon={<BookOpen size={56} aria-hidden />}
+          title="That isn't a lesson link"
+          text="The address is missing a lesson number."
+        />
+      </Shell>
     );
   }
 
   if (reading.isPending) {
     return (
-      <HeroPage width="narrow" className="space-y-5">
-        <Skeleton className="h-40 rounded-2xl" />
-        <Skeleton className="h-64 rounded-2xl" />
-      </HeroPage>
+      <Shell>
+        <Skeleton className="h-12 rounded-2xl" />
+        <Skeleton className="h-72 rounded-3xl" />
+      </Shell>
     );
   }
 
   if (reading.isError) {
     const status = (reading.error as { response?: { status?: number } })?.response?.status;
     return (
-      <HeroPage width="narrow">
-        {back}
-        <Card className="cr-card mt-4">
-          {status === 404 ? (
-            <EmptyState
-              icon={BookOpenCheck}
-              title="Nothing to read here"
-              description="This lesson isn’t one of yours, or it hasn’t reached your class yet."
-              action={
-                <Link href="/roadmap" className={buttonClassName({ variant: "secondary" })}>
-                  Back to the roadmap
-                </Link>
-              }
-            />
-          ) : (
-            // A dropped request is not "no reading". Saying so would send a student away
-            // from a page that is sitting there perfectly fine.
-            <ErrorState
-              title="That didn’t load"
-              message="Nothing has been lost — the reading just couldn’t be fetched."
-              onRetry={() => void reading.refetch()}
-            />
-          )}
-        </Card>
-      </HeroPage>
+      <Shell>
+        {status === 404 ? (
+          <StateCard
+            tone="blue"
+            icon={<BookOpen size={56} aria-hidden />}
+            title="Nothing to read here"
+            text="This lesson isn't one of yours, or it hasn't reached your class yet."
+          />
+        ) : (
+          // A dropped request is not "no reading". Saying so would send a student away
+          // from a page that is sitting there perfectly fine.
+          <StateCard
+            tone="orange"
+            icon={<RefreshCw size={52} aria-hidden />}
+            title="Oops! It didn't load"
+            text="Nothing is lost. Check your internet and try again."
+          >
+            <button type="button" className="rk-go" onClick={() => void reading.refetch()}>
+              Try again
+            </button>
+          </StateCard>
+        )}
+      </Shell>
     );
   }
 
-  const data = reading.data;
+  return <Reading data={reading.data} deliveryId={deliveryId} />;
+}
+
+function Reading({ data, deliveryId }: { data: RoadmapReading; deliveryId: number }) {
+  const router = useRouter();
+  const markRead = useMarkRoadmapRead(deliveryId);
+  const sections = data.sections;
+  const n = sections.length;
+  // -1 = the overview ("You read this!"); 0…n-1 = a section; n = the finish screen.
+  const [step, setStep] = useState(data.read && n > 0 ? -1 : 0);
+  const [celebrate, setCelebrate] = useState(false);
+
+  const go = (next: number) => {
+    setStep(next);
+    window.scrollTo({ top: 0 });
+  };
+
   const homeworkHref =
     data.homework_assignment_id != null
       ? `/classes/${data.classroom_id}/assignments/${data.homework_assignment_id}`
       : null;
+  const badge = `Lesson ${data.lesson_number}`;
 
-  return (
-    <HeroPage width="narrow" className="space-y-5">
-      {back}
+  const homeworkButton = homeworkHref ? (
+    <button type="button" className="rk-go" onClick={() => router.push(homeworkHref)}>
+      Open my homework <ArrowRight size={22} strokeWidth={2.8} aria-hidden />
+    </button>
+  ) : (
+    // Read, and still nothing to open. Say which of the two reasons it is rather than
+    // showing a dead button: "not released yet" and "you haven't confirmed" are
+    // different situations and only one of them is the student's to fix.
+    <p className="rk-note">
+      {data.homework_released
+        ? "Your homework isn't open right now."
+        : "No homework yet — it comes after your lesson."}
+    </p>
+  );
 
-      <Card pad="none" className="cr-card overflow-hidden">
-        <PageHero
-          badge={`Lesson ${data.lesson_number}`}
-          icon={BookOpenCheck}
-          title={data.title}
-          description={data.summary || undefined}
-          tiles={
-            data.estimated_minutes > 0
-              ? [{ label: "Reading time", value: `${data.estimated_minutes} min`, icon: Clock }]
-              : []
-          }
-        />
-      </Card>
+  // Nothing written for this lesson.
+  if (n === 0) {
+    return (
+      <Shell badge={badge}>
+        <StateCard
+          tone="blue"
+          icon={<BookOpen size={56} aria-hidden />}
+          title="Nothing to read yet"
+          text="Your teacher hasn't added the reading. You can still do your homework!"
+        >
+          <div className="rk-state-act">{homeworkButton}</div>
+        </StateCard>
+      </Shell>
+    );
+  }
 
-      {data.sections.length === 0 ? (
-        <Card className="cr-card">
-          <EmptyState
-            icon={BookOpenCheck}
-            title="Nothing written for this lesson yet"
-            description="Your teacher hasn’t added the reading for it. The homework is below if it has been set."
-          />
-        </Card>
-      ) : (
-        data.sections.map((section, i) => (
-          <Card
-            key={section.id}
-            className="cr-card space-y-3"
-            style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}
-          >
-            <Section section={section} />
-          </Card>
-        ))
-      )}
+  // Already read: the overview.
+  if (step === -1) {
+    return (
+      <Shell badge={badge}>
+        <h1 className="rk-h1">{data.title}</h1>
+        <div className="rk-card rk-read-ok">
+          <span className="rk-ok-dot" aria-hidden>
+            <Check size={28} strokeWidth={3} />
+          </span>
+          <span>
+            <b className="rk-title">You read this!</b>
+            <span className="rk-muted">Read it again any time.</span>
+          </span>
+        </div>
+        <div className="rk-card">
+          <span className="rk-kicker is-muted">In this lesson</span>
+          <ol className="rk-toc">
+            {sections.map((s, i) => (
+              <li key={s.id}>
+                <span className="rk-dot" aria-hidden>
+                  {i + 1}
+                </span>
+                {sectionName(s, i)}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="rk-nav">
+          {homeworkButton}
+          <button type="button" className="rk-ghost" onClick={() => go(0)}>
+            Read it again
+          </button>
+        </div>
+      </Shell>
+    );
+  }
 
-      {markRead.isError && (
-        <Alert tone="danger" title="That didn’t save">
-          Your place wasn’t recorded — try the button again.
-        </Alert>
-      )}
-
-      {/* The bottom of the page: confirm, then the homework. In that order, because the
-          homework is the thing the reading was for. */}
-      <Card className="cr-card space-y-3">
-        {data.read ? (
-          <p className="inline-flex items-center gap-2 text-sm font-bold text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="h-[18px] w-[18px]" aria-hidden /> You’ve read this
-          </p>
-        ) : data.require_read_confirmation ? (
-          <>
-            <p className="text-[15px] font-bold text-foreground">Finished reading?</p>
-            <p className="text-[13px] font-medium text-muted-foreground">
-              Press the button and your homework for this lesson opens underneath.
+  // The finish screen: the star, then the homework.
+  if (step >= n) {
+    const needsConfirm = data.require_read_confirmation && !data.read;
+    return (
+      <Shell badge={badge}>
+        <Progress n={n} step={n} />
+        {needsConfirm ? (
+          <div className="rk-card rk-done-card">
+            <BookOpen size={64} color="#1f5fbf" aria-hidden />
+            <span className="rk-title rk-big">All done?</span>
+            <p className="rk-muted">Press the button and your homework opens.</p>
+          </div>
+        ) : (
+          <div className="rk-card rk-done-card" aria-live="polite">
+            <Star size={110} fill="currentColor" className="rk-bigstar" aria-hidden />
+            <span className="rk-title rk-big">{celebrate ? "Great reading!" : "You read it all!"}</span>
+            <p className="rk-muted">
+              {homeworkHref ? "Your homework is open now. Finish it to win your star." : "Well done!"}
             </p>
-            <Button
-              icon={CheckCircle2}
-              loading={markRead.isPending}
-              onClick={() => markRead.mutate()}
-            >
-              I’ve finished reading
-            </Button>
-          </>
-        ) : null}
-
-        {homeworkHref ? (
-          <Button
-            className={cn(data.read && "cr-rowin")}
-            icon={FileText}
-            onClick={() => router.push(homeworkHref)}
-          >
-            Open the homework <ArrowRight className="h-4 w-4" aria-hidden />
-          </Button>
-        ) : data.read || !data.require_read_confirmation ? (
-          // Read, and still nothing to open. Say which of the two reasons it is rather than
-          // showing a dead button: "not released yet" and "you haven't confirmed" are
-          // different situations and only one of them is the student's to fix.
-          <p className="text-[13px] font-medium text-muted-foreground">
-            {data.homework_released
-              ? "The homework for this lesson isn’t available right now."
-              : "No homework has been set for this lesson yet."}
+          </div>
+        )}
+        {markRead.isError && (
+          <p role="alert" className="rk-note is-bad">
+            That didn&apos;t save — press the button again.
           </p>
+        )}
+        <div className="rk-nav">
+          {needsConfirm ? (
+            <button
+              type="button"
+              className="rk-go is-green"
+              disabled={markRead.isPending}
+              onClick={() => markRead.mutate(undefined, { onSuccess: () => setCelebrate(true) })}
+            >
+              {markRead.isPending ? "Saving…" : "I finished reading!"}
+            </button>
+          ) : (
+            homeworkButton
+          )}
+          <button type="button" className="rk-ghost" onClick={() => go(n - 1)}>
+            Back
+          </button>
+        </div>
+      </Shell>
+    );
+  }
+
+  // One section.
+  const last = step === n - 1;
+  return (
+    <Shell badge={badge}>
+      <Progress n={n} step={step} />
+      {step === 0 ? <h1 className="rk-h1">{data.title}</h1> : null}
+      <Section section={sections[step]} />
+      <div className="rk-nav">
+        <button type="button" className="rk-go" onClick={() => go(step + 1)}>
+          {last ? "I'm at the end" : "Next"} <ArrowRight size={22} strokeWidth={2.8} aria-hidden />
+        </button>
+        {step > 0 ? (
+          <button type="button" className="rk-ghost" onClick={() => go(step - 1)}>
+            Back
+          </button>
         ) : null}
-      </Card>
-    </HeroPage>
+      </div>
+    </Shell>
+  );
+}
+
+/** One bar per section plus the finish: green behind, blue for where they are. */
+function Progress({ n, step }: { n: number; step: number }) {
+  return (
+    <div
+      className="rk-progress"
+      role="progressbar"
+      aria-valuemin={1}
+      aria-valuemax={n + 1}
+      aria-valuenow={step + 1}
+      aria-label={`Step ${step + 1} of ${n + 1}`}
+    >
+      {Array.from({ length: n + 1 }, (_, i) => (
+        <i key={i} data-s={i < step ? "done" : i === step ? "now" : "todo"} />
+      ))}
+    </div>
   );
 }

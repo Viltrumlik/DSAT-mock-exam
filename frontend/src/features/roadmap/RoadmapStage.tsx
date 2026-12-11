@@ -15,7 +15,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock } from "lucide-react";
+import { Lock, Star, Trophy } from "lucide-react";
 
 import type { RoadmapLesson, RoadmapLevel } from "./types";
 import {
@@ -41,12 +41,18 @@ function nodeStateFor(lesson: RoadmapLesson, levelLocked: boolean): NodeState {
   return "upcoming";
 }
 
-const CTA: Record<NodeState, { tag: string; label: string; cls: string; enabled: boolean }> = {
-  done: { tag: "Finished", label: "PRACTISE AGAIN", cls: "is-green", enabled: true },
-  current: { tag: "Open now", label: "START LESSON", cls: "", enabled: true },
-  milestone: { tag: "Big test", label: "START TEST", cls: "is-gold", enabled: true },
-  upcoming: { tag: "Coming soon", label: "NOT YET", cls: "is-grey", enabled: false },
-  locked: { tag: "Locked", label: "LOCKED", cls: "is-grey", enabled: false },
+/** Each state's one big button and the short line above it, in words a young student reads at a glance
+ *  (owner, 2026-12-11: the roadmap is for children). The colour says what happens next: blue = read or do,
+ *  green = practise again, orange = the Big Test. */
+const CTA: Record<NodeState, { tag: string; label: string; cls: string; enabled: boolean; line: string }> = {
+  done: { tag: "Done", label: "Practise again", cls: "is-green", enabled: true, line: "Well done — you won this star! Want to practise again?" },
+  current: { tag: "Today", label: "Do my homework", cls: "", enabled: true, line: "Do your homework to win the star." },
+  milestone: {
+    tag: "Big Test", label: "Start test", cls: "is-gold", enabled: true,
+    line: "Your teacher starts it in class and reads out the code. Take a deep breath — you've got this!",
+  },
+  upcoming: { tag: "Coming soon", label: "Not yet", cls: "is-grey", enabled: false, line: "This step opens later. Keep going!" },
+  locked: { tag: "Locked", label: "Locked", cls: "is-grey", enabled: false, line: "Finish the level before it to open this one." },
 };
 
 export function RoadmapStage({
@@ -250,6 +256,9 @@ export function RoadmapStage({
           // reading becomes a quiet second link. A student who has finished a lesson and taps
           // its circle wants the work, not the explanation they have already been through.
           const readFirst = hasReading && !lesson.roadmap_read;
+          // A Big Test with nothing behind it yet is not "homework after the lesson": the teacher
+          // opens it in class, so it reads as a calm grey "Not yet" rather than an orange dead end.
+          const waitingTest = lesson.is_midterm && !openable && !readFirst && state !== "locked";
 
           return (
             <div
@@ -259,12 +268,21 @@ export function RoadmapStage({
               style={{ left: `${x}%`, top: `${y}%` }}
             >
               <div className="rm-node-in">
-                {state === "current" && !isOpen ? <span className="rm-bubble">START</span> : null}
+                {state === "current" && !isOpen ? (
+                  <span className="rm-bubble">
+                    <span className="rm-bubble-long">You are here!</span>
+                    <span className="rm-bubble-short" aria-hidden>Here!</span>
+                  </span>
+                ) : null}
 
                 <button
                   type="button"
                   className="rm-nbtn"
-                  aria-label={`Lesson ${lesson.lesson_number}: ${lesson.title}`}
+                  aria-label={
+                    lesson.is_midterm
+                      ? `Big Test, step ${lesson.lesson_number}: ${lesson.title}`
+                      : `Lesson ${lesson.lesson_number}: ${lesson.title}${state === "done" ? " — done" : ""}`
+                  }
                   aria-expanded={isOpen}
                   disabled={state === "locked"}
                   onClick={() => setOpen(isOpen ? null : i)}
@@ -277,22 +295,28 @@ export function RoadmapStage({
                   ) : null}
                   {state === "locked" ? (
                     <Lock size={34} strokeWidth={2.4} aria-hidden />
+                  ) : lesson.is_midterm ? (
+                    <Trophy className="rm-trophy" strokeWidth={2.2} aria-hidden />
                   ) : (
                     <span className="rm-n">{lesson.lesson_number}</span>
                   )}
+                  {state === "done" ? (
+                    <span className="rm-star" aria-hidden>
+                      <Star fill="currentColor" strokeWidth={1.6} />
+                    </span>
+                  ) : null}
                 </button>
+                {lesson.is_midterm && state !== "locked" ? <span className="rm-cap">Big Test</span> : null}
 
                 {isOpen ? (
                   <div className="rm-pop" role="dialog" aria-label={lesson.title}>
-                    <h4>
-                      {lesson.lesson_number}. {lesson.title}
-                    </h4>
+                    <span className="rm-pop-kicker">
+                      {lesson.is_midterm ? `Step ${lesson.lesson_number}` : `Lesson ${lesson.lesson_number}`} · {cta.tag}
+                    </span>
+                    <h4>{lesson.title || (lesson.is_midterm ? "Big Test" : `Lesson ${lesson.lesson_number}`)}</h4>
                     <div className="rm-tags">
-                      {lesson.is_midterm ? <span className="rm-tag">Midterm</span> : null}
-                      {lesson.has_roadmap ? (
-                        <span className="rm-tag">
-                          {lesson.roadmap_read ? "Read ✓" : "Reading"}
-                        </span>
+                      {lesson.has_roadmap && lesson.roadmap_read ? (
+                        <span className="rm-tag is-ok">Read ✓</span>
                       ) : null}
                       {lesson.scheduled_for ? (
                         <span className="rm-tag">
@@ -302,11 +326,21 @@ export function RoadmapStage({
                           })}
                         </span>
                       ) : null}
-                      <span className="rm-tag">{cta.tag}</span>
                     </div>
+                    <p className="rm-pop-line">
+                      {readFirst
+                        ? "Read first. Then your homework opens."
+                        : waitingTest
+                          ? "Your teacher starts the Big Test in class. Keep practising!"
+                          : cta.enabled && !openable
+                          ? "Your homework comes after your lesson."
+                          : state === "upcoming" && i > 0
+                            ? `This step opens after lesson ${lessons[i - 1].lesson_number}. Keep going!`
+                            : cta.line}
+                    </p>
                     <button
                       type="button"
-                      className={`rm-cta ${cta.cls}`}
+                      className={`rm-cta ${waitingTest ? "is-grey" : cta.cls}`}
                       disabled={!openable && !readFirst}
                       onClick={() => {
                         if (readFirst) {
@@ -325,9 +359,11 @@ export function RoadmapStage({
                           A lesson with UNREAD material always has somewhere to go, even
                           before its homework exists, so it never reaches "NOT READY YET". */}
                       {readFirst
-                        ? "READ FIRST"
-                        : cta.enabled && !openable
-                          ? "NOT READY YET"
+                        ? "Start reading"
+                        : waitingTest
+                          ? "Not yet"
+                          : cta.enabled && !openable
+                          ? "Not ready yet"
                           : cta.label}
                     </button>
                     {hasReading && !readFirst ? (
@@ -352,8 +388,8 @@ export function RoadmapStage({
               <span className="rm-ic">
                 <Lock size={30} strokeWidth={2.2} aria-hidden />
               </span>
-              <b>Locked</b>
-              <span>Finish the level before it to open these {n} lessons.</span>
+              <b>Locked for now</b>
+              <span>Finish the level before it to open these {n} steps.</span>
             </div>
           </div>
         ) : null}

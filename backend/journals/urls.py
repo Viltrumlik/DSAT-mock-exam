@@ -12,6 +12,8 @@ from .views import (
     JournalDetailView,
     JournalDuplicateView,
     JournalExportView,
+    JournalGroupAutoReleaseView,
+    JournalGroupsView,
     JournalImportView,
     JournalListCreateView,
     JournalMidtermOptionsView,
@@ -44,6 +46,13 @@ urlpatterns = [
     path("<int:pk>/unarchive/", JournalUnarchiveView.as_view(), name="journal-unarchive"),
     path("<int:pk>/duplicate/", JournalDuplicateView.as_view(), name="journal-duplicate"),
     path("<int:pk>/export/", JournalExportView.as_view(), name="journal-export"),
+    # Groups teaching the journal + automatic homework per group.
+    path("<int:pk>/groups/", JournalGroupsView.as_view(), name="journal-groups"),
+    path(
+        "<int:pk>/groups/<int:classroom_id>/auto-release/",
+        JournalGroupAutoReleaseView.as_view(),
+        name="journal-group-auto-release",
+    ),
     # Sessions ("New session" — nothing is pre-provisioned).
     path("<int:pk>/sessions/", JournalSessionCreateView.as_view(), name="session-create"),
     # Lessons (nested). Bulk before <int:pk>.

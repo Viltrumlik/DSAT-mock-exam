@@ -23,9 +23,12 @@ import {
   EmptyState,
   SearchField,
   StatTile,
+  TabPanel,
+  Tabs,
   chipClass,
   type BadgeTone,
 } from "@/features/console/ui";
+import { JournalGroupsPanel } from "@/features/journals/JournalGroupsPanel";
 import { journalsApi } from "@/features/journals/api";
 import { BACK_LINK, LoadingLine, Medallion } from "@/features/journals/journalParts";
 import type { JournalDetail, LessonSummary } from "@/features/journals/types";
@@ -93,6 +96,8 @@ export default function JournalDetailPage() {
   const [midtermLoading, setMidtermLoading] = useState(false);
   // The session waiting on "Delete session N?".
   const [pendingDelete, setPendingDelete] = useState<{ id: number; number: number } | null>(null);
+  // "Darslar" (the sessions) or "Guruhlar va avtomatika" (the groups teaching it + automatic homework).
+  const [tab, setTab] = useState<"lessons" | "groups">("lessons");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -361,137 +366,156 @@ export default function JournalDetailPage() {
         <StatTile label="Nashr / Qoralama" value={`${p.published_count} / ${p.draft_count}`} delay={160} />
       </section>
 
-      {/* Add session — nothing is pre-provisioned; the admin decides the course shape. */}
-      {!archived && (
-        <div className="flex flex-wrap items-center gap-2 rounded-ms-card border border-dashed border-ms-border-strong bg-ms-card px-4 py-3">
-          <div className="mr-auto min-w-0">
-            <div className="text-[15px] font-semibold text-ms-fg">
-              {p.sessions_total} ta dars
+      <Tabs
+        label="Jurnal bo'limlari"
+        idPrefix="journal"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "lessons", label: "Darslar", count: journal.total_lessons },
+          { id: "groups", label: "Guruhlar va avtomatika" },
+        ]}
+      />
+
+      {tab === "groups" ? (
+        <TabPanel idPrefix="journal" id="groups">
+          <JournalGroupsPanel journalId={journalId} />
+        </TabPanel>
+      ) : (
+        <TabPanel idPrefix="journal" id="lessons" className="flex flex-col gap-5">
+        {/* Add session — nothing is pre-provisioned; the admin decides the course shape. */}
+        {!archived && (
+          <div className="flex flex-wrap items-center gap-2 rounded-ms-card border border-dashed border-ms-border-strong bg-ms-card px-4 py-3">
+            <div className="mr-auto min-w-0">
+              <div className="text-[15px] font-semibold text-ms-fg">
+                {p.sessions_total} ta dars
+              </div>
+              {journal.recommended && (
+                <p className="text-[13px] text-ms-fg-2">
+                  {journal.level_label} uchun tavsiya: {journal.recommended.lessons} ta dars
+                  {" · "}har {journal.recommended.midterm_every} darsda midterm
+                </p>
+              )}
             </div>
-            {journal.recommended && (
-              <p className="text-[13px] text-ms-fg-2">
-                {journal.level_label} uchun tavsiya: {journal.recommended.lessons} ta dars
-                {" · "}har {journal.recommended.midterm_every} darsda midterm
-              </p>
-            )}
-          </div>
-          <Button variant="primary" size="sm" icon="plus" state={busy === "add-session" ? "busy" : "idle"} onClick={addHomeworkSession}>
-            Yangi dars
-          </Button>
-          <Button size="sm" icon="ms-midterm" onClick={openMidtermPicker}>
-            Yangi midterm
-          </Button>
-        </div>
-      )}
-
-      {/* Midterm picker — only midterms matching this journal's subject + level. */}
-      <Dialog open={midtermPickerOpen} onClose={() => setMidtermPickerOpen(false)} labelledBy={MIDTERM_PICKER_TITLE} width={512}>
-        <div className="flex items-center gap-2 border-b border-ms-line py-3 pl-5 pr-3">
-          <h2 id={MIDTERM_PICKER_TITLE} className="flex-1 text-[18px] font-bold leading-6 text-ms-fg">
-            Midterm darsini qo&apos;shish
-          </h2>
-          <Button variant="ghost" size="sm" icon="x" aria-label="Yopish" tooltip={false} onClick={() => setMidtermPickerOpen(false)} />
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <p className="mb-3 text-[14px] text-ms-fg-2">
-            {journal.subject_label} · {journal.level_label} uchun nashr qilingan midtermlar.
-            Guruhga bu darsdan 2 kun oldin ruxsat beriladi.
-          </p>
-          {midtermLoading ? (
-            <div role="status" className="flex items-center gap-2 py-6 text-[14px] text-ms-fg-2">
-              <Icon name="loader" size="sm" className="animate-ms-spin text-ms-primary-text" /> Midtermlar yuklanmoqda…
-            </div>
-          ) : midtermOptions.length === 0 ? (
-            <p className="rounded-ms-ctl border border-dashed border-ms-border-strong px-4 py-6 text-center text-[14px] text-ms-fg-2">
-              Bu daraja uchun hali nashr qilingan midterm yo&apos;q.
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {midtermOptions.map((m) => (
-                <li key={m.id}>
-                  <button
-                    type="button"
-                    onClick={() => addMidtermSession(m.id)}
-                    disabled={busy === "add-midterm"}
-                    className="ms-transition flex w-full items-center gap-3 rounded-ms-ctl border border-ms-border bg-ms-card px-4 py-3 text-left hover:border-ms-primary hover:bg-ms-surface disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-semibold text-ms-fg">{m.title}</span>
-                      <span className="mt-0.5 block text-[13px] text-ms-fg-2">
-                        {m.level || "daraja belgilanmagan"}
-                        {m.question_count != null ? ` · ${m.question_count} ta savol` : ""}
-                        {m.duration_minutes ? ` · ${m.duration_minutes} daqiqa` : ""}
-                      </span>
-                    </span>
-                    <Icon name="plus" size="sm" className="text-ms-fg-3" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </Dialog>
-
-      {/* Filter + search bar */}
-      <div className="flex flex-col gap-3">
-        <SearchField value={search} placeholder="Qidirish…" onSearch={setSearch} />
-        <div role="group" aria-label="Darslarni filtrlash" className="flex flex-wrap gap-1.5">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              aria-pressed={filter === f.key}
-              onClick={() => setFilter(f.key)}
-              className={chipClass(filter === f.key)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Bulk toolbar */}
-      {selected.size > 0 && (
-        <div role="toolbar" aria-label="Tanlanganlar bilan amallar" className="animate-ms-fade-in flex flex-wrap items-center gap-2 rounded-ms-card border border-ms-primary bg-ms-primary-soft px-4 py-2.5">
-          <span aria-live="polite" className="text-[15px] font-semibold tabular-nums text-ms-fg">{selected.size} ta tanlandi</span>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Button variant="primary" size="sm" state={busy === "bulk-publish" ? "busy" : "idle"} onClick={() => runBulk("publish")}>Nashr qilish</Button>
-            <Button variant="primary" size="sm" state={busy === "bulk-draft" ? "busy" : "idle"} onClick={() => runBulk("draft")}>Qoralamaga o&apos;tkazish</Button>
-            <Button variant="primary" size="sm" state={busy === "bulk-clear" ? "busy" : "idle"} onClick={() => runBulk("clear")}>Tarkibni tozalash</Button>
-            <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-              Bekor qilish
+            <Button variant="primary" size="sm" icon="plus" state={busy === "add-session" ? "busy" : "idle"} onClick={addHomeworkSession}>
+              Yangi dars
+            </Button>
+            <Button size="sm" icon="ms-midterm" onClick={openMidtermPicker}>
+              Yangi midterm
             </Button>
           </div>
-        </div>
-      )}
-
-      {/* Lesson timeline */}
-      <ol className="flex flex-col gap-2.5">
-        {filtered.map((l) => (
-          <LessonRow
-            key={l.id}
-            lesson={l}
-            checked={selected.has(l.id)}
-            onToggle={() => toggle(l.id)}
-            onEdit={() => router.push(`/ops/journals/${journalId}/lessons/${l.id}`)}
-            onDelete={() => setPendingDelete({ id: l.id, number: l.lesson_number })}
-            deleting={busy === `del-${l.id}`}
-            disabled={archived}
-          />
-        ))}
-        {filtered.length === 0 && (
-          <li className="rounded-ms-card border border-dashed border-ms-border-strong bg-ms-card">
-            <EmptyState
-              icon={(journal.lessons?.length ?? 0) === 0 ? "ms-journal" : "search"}
-              title={
-                (journal.lessons?.length ?? 0) === 0
-                  ? "Hali dars yo'q — birinchisini “Yangi dars” tugmasi bilan qo'shing."
-                  : "Ma'lumot topilmadi"
-              }
-            />
-          </li>
         )}
-      </ol>
+
+        {/* Midterm picker — only midterms matching this journal's subject + level. */}
+        <Dialog open={midtermPickerOpen} onClose={() => setMidtermPickerOpen(false)} labelledBy={MIDTERM_PICKER_TITLE} width={512}>
+          <div className="flex items-center gap-2 border-b border-ms-line py-3 pl-5 pr-3">
+            <h2 id={MIDTERM_PICKER_TITLE} className="flex-1 text-[18px] font-bold leading-6 text-ms-fg">
+              Midterm darsini qo&apos;shish
+            </h2>
+            <Button variant="ghost" size="sm" icon="x" aria-label="Yopish" tooltip={false} onClick={() => setMidtermPickerOpen(false)} />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <p className="mb-3 text-[14px] text-ms-fg-2">
+              {journal.subject_label} · {journal.level_label} uchun nashr qilingan midtermlar.
+              Guruhga bu darsdan 2 kun oldin ruxsat beriladi.
+            </p>
+            {midtermLoading ? (
+              <div role="status" className="flex items-center gap-2 py-6 text-[14px] text-ms-fg-2">
+                <Icon name="loader" size="sm" className="animate-ms-spin text-ms-primary-text" /> Midtermlar yuklanmoqda…
+              </div>
+            ) : midtermOptions.length === 0 ? (
+              <p className="rounded-ms-ctl border border-dashed border-ms-border-strong px-4 py-6 text-center text-[14px] text-ms-fg-2">
+                Bu daraja uchun hali nashr qilingan midterm yo&apos;q.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {midtermOptions.map((m) => (
+                  <li key={m.id}>
+                    <button
+                      type="button"
+                      onClick={() => addMidtermSession(m.id)}
+                      disabled={busy === "add-midterm"}
+                      className="ms-transition flex w-full items-center gap-3 rounded-ms-ctl border border-ms-border bg-ms-card px-4 py-3 text-left hover:border-ms-primary hover:bg-ms-surface disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-semibold text-ms-fg">{m.title}</span>
+                        <span className="mt-0.5 block text-[13px] text-ms-fg-2">
+                          {m.level || "daraja belgilanmagan"}
+                          {m.question_count != null ? ` · ${m.question_count} ta savol` : ""}
+                          {m.duration_minutes ? ` · ${m.duration_minutes} daqiqa` : ""}
+                        </span>
+                      </span>
+                      <Icon name="plus" size="sm" className="text-ms-fg-3" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Dialog>
+
+        {/* Filter + search bar */}
+        <div className="flex flex-col gap-3">
+          <SearchField value={search} placeholder="Qidirish…" onSearch={setSearch} />
+          <div role="group" aria-label="Darslarni filtrlash" className="flex flex-wrap gap-1.5">
+            {FILTERS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                aria-pressed={filter === f.key}
+                onClick={() => setFilter(f.key)}
+                className={chipClass(filter === f.key)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Bulk toolbar */}
+        {selected.size > 0 && (
+          <div role="toolbar" aria-label="Tanlanganlar bilan amallar" className="animate-ms-fade-in flex flex-wrap items-center gap-2 rounded-ms-card border border-ms-primary bg-ms-primary-soft px-4 py-2.5">
+            <span aria-live="polite" className="text-[15px] font-semibold tabular-nums text-ms-fg">{selected.size} ta tanlandi</span>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <Button variant="primary" size="sm" state={busy === "bulk-publish" ? "busy" : "idle"} onClick={() => runBulk("publish")}>Nashr qilish</Button>
+              <Button variant="primary" size="sm" state={busy === "bulk-draft" ? "busy" : "idle"} onClick={() => runBulk("draft")}>Qoralamaga o&apos;tkazish</Button>
+              <Button variant="primary" size="sm" state={busy === "bulk-clear" ? "busy" : "idle"} onClick={() => runBulk("clear")}>Tarkibni tozalash</Button>
+              <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+                Bekor qilish
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Lesson timeline */}
+        <ol className="flex flex-col gap-2.5">
+          {filtered.map((l) => (
+            <LessonRow
+              key={l.id}
+              lesson={l}
+              checked={selected.has(l.id)}
+              onToggle={() => toggle(l.id)}
+              onEdit={() => router.push(`/ops/journals/${journalId}/lessons/${l.id}`)}
+              onDelete={() => setPendingDelete({ id: l.id, number: l.lesson_number })}
+              deleting={busy === `del-${l.id}`}
+              disabled={archived}
+            />
+          ))}
+          {filtered.length === 0 && (
+            <li className="rounded-ms-card border border-dashed border-ms-border-strong bg-ms-card">
+              <EmptyState
+                icon={(journal.lessons?.length ?? 0) === 0 ? "ms-journal" : "search"}
+                title={
+                  (journal.lessons?.length ?? 0) === 0
+                    ? "Hali dars yo'q — birinchisini “Yangi dars” tugmasi bilan qo'shing."
+                    : "Ma'lumot topilmadi"
+                }
+              />
+            </li>
+          )}
+        </ol>
+        </TabPanel>
+      )}
 
       <ConfirmDialog
         open={pendingDelete !== null}
