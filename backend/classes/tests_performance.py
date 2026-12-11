@@ -194,3 +194,66 @@ class TeacherListTests(PerformanceFixture):
     def test_a_classmate_does_not(self):
         rows = self.rows(self.student)
         self.assertIsNone(rows[self.student.pk]["performance"])
+
+
+class HistoryTests(PerformanceFixture):
+    """The profile's Performans tab: every month since the student came, with the lessons and homework behind it."""
+
+    def history(self, day=date(2026, 3, 20)):
+        from classes.performance import student_history
+
+        return student_history(self.student, day=day)
+
+    def test_every_month_since_coming_newest_first_with_its_facts(self):
+        self._mark(date(2026, 1, 5), AttendanceRecord.STATUS_PRESENT)
+        self._mark(date(2026, 1, 7), AttendanceRecord.STATUS_ABSENT)
+        self._mark(date(2026, 3, 2), AttendanceRecord.STATUS_LATE)
+        self._mark(date(2026, 3, 4), AttendanceRecord.STATUS_EXCUSED)
+        self._homework(date(2026, 3, 3), handed_in=[self.student])
+        self._homework(date(2026, 3, 5))
+        data = self.history()
+        self.assertEqual(data["since"], "2026-01-01")
+        self.assertEqual([m["month"] for m in data["months"]], ["2026-03", "2026-02", "2026-01"])
+        march, february, january = data["months"]
+        self.assertEqual((march["attendance_rate"], march["homework_rate"], march["rate"]), (100.0, 50.0, 75.0))
+        self.assertEqual(
+            [(r["date"], r["status"], r["counted"]) for r in march["facts"]["lessons"]],
+            [("2026-03-04", "EXCUSED", False), ("2026-03-02", "LATE", True)],
+        )
+        self.assertEqual([(h["due"], h["percent"]) for h in march["facts"]["homework"]], [("2026-03-05", 0.0), ("2026-03-03", 100.0)])
+        self.assertEqual(march["groups"][0]["name"], "Junior A")
+        self.assertIsNone(february["rate"])
+        self.assertEqual((january["attended"], january["lessons"], january["rate"]), (1, 2, 50.0))
+        # Every month added together: 2 of 3 lessons, homework 50.
+        self.assertEqual((data["overall"]["attendance_rate"], data["overall"]["homework_rate"]), (66.7, 50.0))
+
+    def test_a_seat_counts_from_its_first_day_to_its_last(self):
+        self.seat.seat_start_date = date(2026, 2, 10)
+        self.seat.status = ClassroomMembership.STATUS_REMOVED
+        self.seat.seat_left_on = date(2026, 3, 3)
+        self.seat.save(update_fields=["seat_start_date", "status", "seat_left_on"])
+        self._mark(date(2026, 2, 2), AttendanceRecord.STATUS_ABSENT)  # before the seat began
+        self._mark(date(2026, 2, 16), AttendanceRecord.STATUS_PRESENT)
+        self._homework(date(2026, 3, 10))  # after the seat ended: never owed
+        data = self.history()
+        self.assertEqual([m["month"] for m in data["months"]], ["2026-03", "2026-02"])
+        self.assertEqual(data["months"][0]["facts"]["homework"], [])
+        self.assertEqual((data["months"][1]["attended"], data["months"][1]["lessons"]), (1, 1))
+
+    def test_an_open_homework_is_not_listed_yet(self):
+        self._homework(date(2026, 3, 25))
+        self.assertEqual(self.history(day=date(2026, 3, 20))["months"][0]["facts"]["homework"], [])
+
+    def test_never_in_a_group_has_nothing(self):
+        other = User.objects.create_user("pf_none@t.com", "secret123")
+        from classes.performance import student_history
+
+        self.assertEqual(student_history(other), {"since": None, "overall": None, "months": []})
+
+    def test_the_profiles_part(self):
+        self._mark(timezone.localdate(), AttendanceRecord.STATUS_PRESENT)
+        api = APIClient()
+        api.force_authenticate(self.admin)
+        res = api.get(f"/api/users/admin/people/{self.student.pk}/performance/")
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(res.json()["months"][0]["facts"]["lessons"][0]["status"], "PRESENT")
