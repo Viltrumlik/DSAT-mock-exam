@@ -154,7 +154,38 @@ export type PersonCore = {
   staff: PersonStaff | null;
 };
 
-export type PersonPartName = "attendance" | "results" | "security" | "history" | "purchases";
+export type PersonPartName = "attendance" | "performance" | "results" | "security" | "history" | "purchases";
+
+/** One lesson behind a month's attendance half: `counted` false for an excused one. */
+export interface PerformanceLesson {
+  date: string;
+  group: { id: number; name: string };
+  status: string;
+  counted: boolean;
+}
+
+/** One homework behind a month's homework half: `percent` null when it carries nothing scoreable. */
+export interface PerformanceHomework {
+  id: number;
+  title: string;
+  group: { id: number; name: string };
+  due: string;
+  percent: number | null;
+}
+
+export type PerformanceMonth = MonthPerformance & {
+  groups: (MonthPerformance & { id: number; name: string })[];
+  facts: { lessons: PerformanceLesson[]; homework: PerformanceHomework[] };
+};
+
+/** The Performans tab (`users.people_parts.performance_part`): every month since the student came, newest first. */
+export interface PersonPerformance {
+  /** The day their first seat began; null when they were never in a group. */
+  since: string | null;
+  /** Every month added together. */
+  overall: Omit<MonthPerformance, "month"> | null;
+  months: PerformanceMonth[];
+}
 
 // ── Parts (backend/users/people_parts.py) ─────────────────────────────────────────────────
 

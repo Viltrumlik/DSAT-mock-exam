@@ -269,11 +269,11 @@ afterEach(() => {
 });
 
 describe("the tabs", () => {
-  it("are lc-up's, in lc-up's order, then Attendance and Security; Groups opens first", async () => {
+  it("are lc-up's, in lc-up's order, then Performance, Attendance and Security; Groups opens first", async () => {
     route(core());
     await renderPage();
     expect(tabLabels()).toEqual([
-      "Guruhlar", "To'lovlar", "Eslatma", "Chegirma", "Imtihonlar", "Tarix", "Xaridlar", "SMS", "Mashqlar", "Tanga/Kristal", "Davomat", "Xavfsizlik",
+      "Guruhlar", "To'lovlar", "Eslatma", "Chegirma", "Imtihonlar", "Tarix", "Xaridlar", "SMS", "Mashqlar", "Tanga/Kristal", "Performans", "Davomat", "Xavfsizlik",
     ]);
     expect(tab("Guruhlar")?.getAttribute("aria-selected")).toBe("true");
   });
