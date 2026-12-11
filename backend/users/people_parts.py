@@ -339,8 +339,16 @@ def purchases_part(user) -> dict:
     }
 
 
+def performance_part(user) -> dict:
+    """Every month since the student came: attendance half, homework half, and the lessons and homework behind each."""
+    from classes.performance import student_history
+
+    return student_history(user)
+
+
 PARTS = {
     "attendance": attendance_part,
+    "performance": performance_part,
     "results": results_part,
     "security": security_part,
     "history": history_part,

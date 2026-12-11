@@ -17,6 +17,7 @@ import { ProfileCard } from "./ProfileCard";
 import { FIRST_PROFILE_TAB, PROFILE_TAB_LABEL, openProfileTab, profileTabCounts, profileTabsFor, type ProfileTab } from "./profileTabs";
 import { TakePaymentSheet } from "./TakePaymentSheet";
 import { AttendanceSection } from "./sections/AttendanceSection";
+import { PerformanceSection } from "./sections/PerformanceSection";
 import { DiscountsSection } from "./sections/DiscountsSection";
 import { GroupCards } from "./sections/GroupCards";
 import { HistorySection } from "./sections/HistorySection";
@@ -117,7 +118,8 @@ export function StudentProfile({
         <NotKept>Kristallar bu tizimda hali saqlanmaydi.</NotKept>
       </div>
     );
-  } else if (tab === "attendance") body = <AttendanceSection id={person.id} />;
+  } else if (tab === "performance") body = <PerformanceSection id={person.id} />;
+  else if (tab === "attendance") body = <AttendanceSection id={person.id} />;
   else if (tab === "security") {
     body = <SecuritySection id={person.id} person={person} onOneTimePassword={mayChange ? onOneTimePassword : undefined} />;
   }

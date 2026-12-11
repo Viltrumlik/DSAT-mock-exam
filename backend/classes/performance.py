@@ -154,3 +154,125 @@ def student_performance(student, classrooms, *, day: date | None = None) -> dict
         if tally:
             total.add(tally)
     return total.as_payload(month_bounds(day)[0])
+
+
+# ── Every month since the student came (the profile's Performans tab, owner 2026-12-11) ─────────────────────────────
+
+
+def _seat_spans(student) -> dict[int, list[tuple[date, date | None]]]:
+    """``{class id: [(first day, last day or None while it runs)]}`` — each of the student's seats, demo ones too."""
+    spans: dict[int, list] = {}
+    for m in ClassroomMembership.objects.filter(user=student, role=ClassroomMembership.ROLE_STUDENT).order_by("joined_at", "id"):
+        start = _joined_on(m)
+        if start is None:
+            continue
+        end = m.seat_left_on if m.status == ClassroomMembership.STATUS_REMOVED else None
+        if m.status == ClassroomMembership.STATUS_REMOVED and end is None:
+            continue  # a seat ended on a day nobody knows: nothing to measure it by
+        spans.setdefault(m.classroom_id, []).append((start, end))
+    return spans
+
+
+def _within(day: date, spans) -> bool:
+    return any(start <= day and (end is None or day <= end) for start, end in spans)
+
+
+def _months(first: date, last: date) -> list[date]:
+    out, cur = [], first.replace(day=1)
+    while cur <= last:
+        out.append(cur)
+        cur = date(cur.year + (cur.month == 12), cur.month % 12 + 1, 1)
+    return out
+
+
+def student_history(student, *, day: date | None = None) -> dict:
+    """The student's performance month by month, from the month they first came to this one, with the facts behind
+    each month: every lesson marked (and whether it counted) and every homework due (and what it scored).
+
+    The same rules as the month figure: late = came, excused out, a seat counts from its first day to its last, a
+    homework only once its deadline has passed. ``overall`` adds every month together.
+    """
+    from rewards.homework import bundle_percent
+
+    from .analytics import _academic_assignments
+    from .grade_composition import _settlement_cutoff
+    from .models import Classroom
+
+    day = day or timezone.localdate()
+    now = timezone.now()
+    spans = _seat_spans(student)
+    if not spans:
+        return {"since": None, "overall": None, "months": []}
+    first = min(start for seats in spans.values() for start, _end in seats)
+    rooms = {r.pk: r for r in Classroom.objects.filter(pk__in=list(spans))}
+
+    months = {m: {"tally": Tally(), "groups": {}, "lessons": [], "homework": []} for m in _months(first, day)}
+
+    def bucket(on: date, room) -> tuple[dict, Tally] | None:
+        month = months.get(on.replace(day=1))
+        if month is None:
+            return None
+        group = month["groups"].setdefault(room.pk, Tally())
+        return month, group
+
+    for record in (
+        AttendanceRecord.objects.filter(student=student, session__classroom_id__in=list(rooms), session__date__gte=first,
+                                        session__date__lte=day)
+        .select_related("session").order_by("session__date", "pk")
+    ):
+        on, room = record.session.date, rooms[record.session.classroom_id]
+        if not _within(on, spans[room.pk]):
+            continue
+        slot = bucket(on, room)
+        if slot is None:
+            continue
+        month, group = slot
+        counted = record.status != AttendanceRecord.STATUS_EXCUSED
+        came = record.status in _CAME
+        if counted:
+            for t in (month["tally"], group):
+                t.lessons += 1
+                t.attended += int(came)
+        month["lessons"].append({
+            "date": on.isoformat(), "group": {"id": room.pk, "name": room.name}, "status": record.status, "counted": counted,
+        })
+
+    for room in rooms.values():
+        for a in _academic_assignments(room):
+            if a.category == Assignment.CATEGORY_CLASSWORK or a.status != Assignment.STATUS_PUBLISHED or a.due_at is None:
+                continue
+            due = timezone.localdate(a.due_at)
+            if a.due_at > now or due < first or due > day or not _within(due, spans[room.pk]):
+                continue
+            slot = bucket(due, room)
+            if slot is None:
+                continue
+            month, group = slot
+            percent = bundle_percent(a, student, _settlement_cutoff(a))
+            if percent is not None:
+                percent = round(max(0.0, min(100.0, float(percent))), 1)
+                month["tally"].homework_percents.append(percent)
+                group.homework_percents.append(percent)
+            month["homework"].append({
+                "id": a.pk, "title": a.title, "group": {"id": room.pk, "name": room.name}, "due": due.isoformat(),
+                "percent": percent,
+            })
+
+    overall = Tally()
+    out = []
+    for start in sorted(months, reverse=True):
+        month = months[start]
+        overall.add(month["tally"])
+        payload = month["tally"].as_payload(start)
+        payload["groups"] = sorted(
+            ({"id": pk, "name": rooms[pk].name, **t.as_payload(start)} for pk, t in month["groups"].items()),
+            key=lambda g: g["name"].casefold(),
+        )
+        payload["facts"] = {
+            "lessons": sorted(month["lessons"], key=lambda r: (r["date"], r["group"]["name"]), reverse=True),
+            "homework": sorted(month["homework"], key=lambda r: (r["due"], r["title"]), reverse=True),
+        }
+        out.append(payload)
+    total = overall.as_payload(first)
+    total.pop("month")
+    return {"since": first.isoformat(), "overall": total, "months": out}

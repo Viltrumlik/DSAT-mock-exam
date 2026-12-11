@@ -3,7 +3,7 @@ import type { PersonCore } from "./personApi";
 
 /**
  * A student's profile tabs in lc-up's order (Guruhlar, To'lovlar, Eslatma, Chegirma, Imtihonlar, Tarix, Xaridlar,
- * SMS, Mashqlar, Tanga/Kristal — lc-up structure, 22 Nov 2026), then our own Davomat and Xavfsizlik. The labels are
+ * SMS, Mashqlar, Tanga/Kristal — lc-up structure, 22 Nov 2026), then our own Performans, Davomat and Xavfsizlik. The labels are
  * lc-up's own words (console-uz, 2026-12-02). A tab whose record this system does not keep says so in one line; it is never left out of the order.
  */
 export type ProfileTab =
@@ -17,6 +17,7 @@ export type ProfileTab =
   | "sms"
   | "exercises"
   | "coins"
+  | "performance"
   | "attendance"
   | "security";
 
@@ -31,12 +32,14 @@ export const PROFILE_TAB_LABEL: Record<ProfileTab, string> = {
   sms: "SMS",
   exercises: "Mashqlar",
   coins: "Tanga/Kristal",
+  performance: "Performans",
   attendance: "Davomat",
   security: "Xavfsizlik",
 };
 
 const ORDER: ProfileTab[] = [
-  "groups", "payments", "notes", "discounts", "exams", "history", "purchases", "sms", "exercises", "coins", "attendance", "security",
+  "groups", "payments", "notes", "discounts", "exams", "history", "purchases", "sms", "exercises", "coins", "performance", "attendance",
+  "security",
 ];
 
 /** The open tab when the address names none. */
@@ -69,5 +72,8 @@ export function profileTabCounts(person: PersonCore): Partial<Record<ProfileTab,
   if (person.groups.length) out.groups = { count: person.groups.length };
   const rate = person.glance?.attendance_rate;
   if (rate != null) out.attendance = { count: `${Math.round(rate)} %`, tone: rate < 60 ? "critical" : rate < 85 ? "attention" : undefined };
+  // This month's performance, coloured as the left card colours it (below 60 critical, below 80 attention).
+  const perf = person.glance?.performance?.rate;
+  if (perf != null) out.performance = { count: `${Math.round(perf)} %`, tone: perf < 60 ? "critical" : perf < 80 ? "attention" : undefined };
   return out;
 }
