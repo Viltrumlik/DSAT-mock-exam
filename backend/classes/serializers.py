@@ -320,16 +320,21 @@ class ClassroomMembershipSerializer(serializers.ModelSerializer):
     #: Frozen because the month is unpaid (lc-up). Like the flag above, only someone who manages the
     #: roster is given it — and never the amount (owner: teachers see the badge, not the money).
     frozen_for_debt = serializers.SerializerMethodField()
+    #: This month's performance (classes.performance) — a student's row, for the teaching team only; None elsewhere.
+    performance = serializers.SerializerMethodField()
 
     class Meta:
         model = ClassroomMembership
-        fields = ["id", "role", "status", "joined_at", "user", "lcup_claim_pending", "frozen_for_debt"]
+        fields = ["id", "role", "status", "joined_at", "user", "lcup_claim_pending", "frozen_for_debt", "performance"]
 
     def get_lcup_claim_pending(self, obj) -> bool:
         return obj.user_id in self.context.get("lcup_pending_user_ids", ())
 
     def get_frozen_for_debt(self, obj) -> bool:
         return obj.user_id in self.context.get("frozen_for_debt_user_ids", ())
+
+    def get_performance(self, obj):
+        return self.context.get("performance_by_user_id", {}).get(obj.user_id)
 
     def get_user(self, obj):
         u = obj.user

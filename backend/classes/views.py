@@ -1182,6 +1182,12 @@ class ClassroomViewSet(ModelViewSet):
             context["frozen_for_debt_user_ids"] = {
                 m.user_id for m in memberships if m.user.is_frozen and m.user.frozen_reason == FROZEN_LCUP_DEBT
             }
+            # Each student's performance this month: the teaching team's, never a classmate's.
+            from .performance import classroom_performance
+
+            context["performance_by_user_id"] = classroom_performance(
+                classroom, [m.user for m in memberships if m.role == ClassroomMembership.ROLE_STUDENT]
+            )
         return Response(ClassroomMembershipSerializer(memberships, many=True, context=context).data)
 
     @action(
