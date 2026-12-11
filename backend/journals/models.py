@@ -765,7 +765,9 @@ class ClassroomLesson(models.Model):
         related_name="journal_lesson_releases",
     )
     # True when the automation released it (``released_by`` is then empty), not a teacher.
-    released_automatically = models.BooleanField(default=False)
+    # ``db_default`` keeps the DEFAULT in the database: the migration runs while the previous
+    # release still serves, and its inserts do not name this column.
+    released_automatically = models.BooleanField(default=False, db_default=False)
     # MIDTERM sessions only: the per-classroom access window created at grant time. The
     # 6-digit start code lives on this row too — assigning a midterm is NOT enough to let
     # students in, the teacher must also generate that code (see midterms.access).
