@@ -249,6 +249,12 @@ def month_report(month: str) -> dict:
     if orphans:
         rows.append(_row(None, "O'qituvchisiz guruhlar", orphans, None, None))
     rows.sort(key=lambda r: (r["teacher"]["id"] is None, -r["total"], r["teacher"]["name"].casefold()))
+    # Beside each share, the month's LTV (classes.teacher_ltv): the owner pays by how many students a teacher kept.
+    from classes.teacher_ltv import ltv_by_teacher
+
+    ltv = ltv_by_teacher(month)
+    for r in rows:
+        r["ltv"] = ltv.get(r["teacher"]["id"]) if r["teacher"]["id"] is not None else None
     return {
         "month": month,
         "default_percent": _percent_text(DEFAULT_PERCENT),

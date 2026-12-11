@@ -111,7 +111,7 @@ describe("Ish haqi", () => {
   it("lists the month's salaries in lc-up's columns, with the count, the total and the export", async () => {
     answers();
     await mount(<SalariesPage />);
-    expect([...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Ish haqi", "Bonuslar", "O'qituvchi ulushi"]);
+    expect([...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Ish haqi", "Bonuslar", "O'qituvchi ulushi", "O'qituvchi LTV"]);
     expect(text()).toContain("Ish haqi ro'yhati");
     expect(document.querySelector("[data-count]")?.textContent).toBe("2");
     expect(document.querySelector("[data-total]")?.textContent).toBe("Jami: 8,000,000 so'm");

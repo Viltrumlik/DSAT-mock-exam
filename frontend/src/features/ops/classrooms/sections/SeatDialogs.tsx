@@ -168,7 +168,7 @@ export function SeatActionDialog({
         student.id,
         action,
         action === "move"
-          ? { date, to_classroom: Number(target) }
+          ? { date, to_classroom: Number(target), ...(reason.trim() ? { reason: reason.trim().slice(0, 240) } : {}) }
           : action === "leave" && reason.trim()
             ? { date, reason: reason.trim().slice(0, 240) }
             : { date },
@@ -199,6 +199,15 @@ export function SeatActionDialog({
             <div className="space-y-1.5">
               <Labelled label="Sabab (ixtiyoriy)">
                 <input value={reason} list={reasonList} maxLength={240} onChange={(e) => setReason(e.target.value)} placeholder="Nega chiqmoqda?" className={INPUT} />
+              </Labelled>
+              <ReasonChoices kind="chiqish" id={reasonList} value={reason} onPick={setReason} />
+            </div>
+          ) : null}
+          {action === "move" ? (
+            // Another teacher's group is a leave for this teacher's LTV, so it asks why, as leaving does.
+            <div className="space-y-1.5">
+              <Labelled label="Sabab (ixtiyoriy)">
+                <input value={reason} list={reasonList} maxLength={240} onChange={(e) => setReason(e.target.value)} placeholder="Nega ko'chmoqda?" className={INPUT} />
               </Labelled>
               <ReasonChoices kind="chiqish" id={reasonList} value={reason} onPick={setReason} />
             </div>

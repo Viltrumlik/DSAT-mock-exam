@@ -34,7 +34,7 @@ export function TeacherShares() {
       else next.add(key(r));
       return next;
     });
-  const columns = 11;
+  const columns = 12;
 
   const exportRows = () =>
     downloadCsv(`oqituvchi-ulushi-${month}`, rows, [
@@ -50,6 +50,7 @@ export function TeacherShares() {
       { head: "Bonus", value: (r) => r.bonus },
       { head: "Jarima", value: (r) => r.jarima },
       { head: "Jami", value: (r) => r.total },
+      { head: "LTV", value: (r) => (r.ltv == null ? "" : r.ltv) },
     ]);
 
   return (
@@ -63,7 +64,8 @@ export function TeacherShares() {
       <p className="text-[14px] text-ms-fg-2">
         Asos: o&apos;qituvchi guruhlaridagi o&apos;quvchilardan shu oy uchun yechilgan pul (qaytarilgan darslar
         ayirilgan, chegirma &quot;O&apos;qituvchi ulushiga&quot; belgisiga qarab). Ulush = asos × foiz; standart foiz{" "}
-        {report.data?.default_percent ?? "35"}%. Jami = ulush + bonus − jarima.
+        {report.data?.default_percent ?? "35"}%. Jami = ulush + bonus − jarima. LTV — shu oy saqlab qolingan
+        o&apos;quvchilar (O&apos;qituvchi LTV bo&apos;limida batafsil).
       </p>
 
       {report.error ? (
@@ -85,6 +87,9 @@ export function TeacherShares() {
                 <th scope="col" className={TH_R}>Bonus</th>
                 <th scope="col" className={TH_R}>Jarima</th>
                 <th scope="col" className={TH_R}>Jami</th>
+                <th scope="col" className={TH_R} title="Shu oy saqlab qolingan o'quvchilar ulushi (O'qituvchi LTV bo'limi)">
+                  LTV
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -151,6 +156,9 @@ export function TeacherShares() {
                         <td className={cn(TD_R, r.bonus ? "text-ms-positive-fg" : "text-ms-fg-3")}>{som(r.bonus)}</td>
                         <td className={cn(TD_R, r.jarima ? "text-ms-critical-fg" : "text-ms-fg-3")}>{som(r.jarima)}</td>
                         <td className={cn(TD_R, "font-semibold")}>{som(r.total)}</td>
+                        <td className={TD_R} data-testid="ltv">
+                          {r.ltv == null ? <span className="text-ms-fg-3">—</span> : `${r.ltv.toFixed(r.ltv % 1 ? 1 : 0)}%`}
+                        </td>
                       </tr>
                       {shown
                         ? r.groups.map((g) => (
@@ -161,7 +169,7 @@ export function TeacherShares() {
                               <td className={TD_R}>{som(g.charged)}</td>
                               <td className={cn(TD_R, g.discount ? "text-ms-fg" : "text-ms-fg-3")}>{som(g.discount)}</td>
                               <td className={TD_R}>{som(g.base)}</td>
-                              <td className={TD} colSpan={5} />
+                              <td className={TD} colSpan={6} />
                             </tr>
                           ))
                         : null}
@@ -184,6 +192,7 @@ export function TeacherShares() {
                   <td className={cn(TD_R, "font-semibold")}>{som(report.data.total.bonus)}</td>
                   <td className={cn(TD_R, "font-semibold")}>{som(report.data.total.jarima)}</td>
                   <td className={cn(TD_R, "font-semibold")}>{som(report.data.total.total)}</td>
+                  <td className={TD} />
                 </tr>
               </tfoot>
             ) : null}

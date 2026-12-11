@@ -230,6 +230,7 @@ class ReasonList(_ListedList):
             "id": obj.pk,
             "kind": obj.kind,
             "text": obj.text,
+            "teacher_fault": obj.teacher_fault,
             "archived": obj.archived,
             "created_at": iso(obj.created_at),
         }
@@ -249,7 +250,11 @@ class ReasonList(_ListedList):
             raise Invalid("Sabab turini tanlang.")
         text = _text(data, "text", 120, required="Sababni yozing.") if obj is None or "text" in data else obj.text
         _free(Reason, obj, text=text, kind=kind)
-        return {"kind": kind, "text": text}
+        out = {"kind": kind, "text": text}
+        if "teacher_fault" in data:
+            # "Ustozga oid": a leave reason's say in the teacher's LTV. Sent as a JSON bool or a form string.
+            out["teacher_fault"] = str(data.get("teacher_fault")).strip().lower() in {"true", "1", "yes", "on"}
+        return out
 
 
 class ReasonDetail(_ListedDetail):

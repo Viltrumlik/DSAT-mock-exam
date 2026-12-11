@@ -227,8 +227,8 @@ describe("Bayram kunlari", () => {
 describe("Sabablar", () => {
   const REASONS = {
     rows: [
-      { id: 1, kind: "chiqish", text: "Ko'chib ketdi", archived: false, created_at: null },
-      { id: 2, kind: "chegirma", text: "Aka-uka", archived: false, created_at: null },
+      { id: 1, kind: "chiqish", text: "Ko'chib ketdi", teacher_fault: false, archived: false, created_at: null },
+      { id: 2, kind: "chegirma", text: "Aka-uka", teacher_fault: true, archived: false, created_at: null },
     ],
     kinds: [],
   };
@@ -247,7 +247,20 @@ describe("Sabablar", () => {
     await click(button("Sabab qo'shish"));
     await type("Sabab", "Narx qimmat");
     await click(button("Saqlash"));
-    expect(post).toHaveBeenCalledWith("/office/reasons/", { kind: "chiqish", text: "Narx qimmat" });
+    // A leave reason counts against the teacher's LTV unless the tick is taken off.
+    expect(post).toHaveBeenCalledWith("/office/reasons/", { kind: "chiqish", text: "Narx qimmat", teacher_fault: true });
+  });
+
+  it("a leave reason says whether it is the teacher's doing, and the tick can be taken off", async () => {
+    answerGets(get, { "/office/reasons/": REASONS });
+    post.mockResolvedValue({ data: REASONS.rows[0] });
+    await mount(<ReasonsPage />);
+    expect(document.querySelector('[data-testid="teacher-fault"]')?.textContent).toBe("Yo'q");
+    await click(button("Sabab qo'shish"));
+    await type("Sabab", "Ustozni yoqtirmadi");
+    await click(document.querySelector<HTMLInputElement>('input[aria-label="Ustozga oid"]')!);
+    await click(button("Saqlash"));
+    expect(post).toHaveBeenCalledWith("/office/reasons/", { kind: "chiqish", text: "Ustozni yoqtirmadi", teacher_fault: false });
   });
 
   it("opens the tab the address names", async () => {

@@ -74,6 +74,9 @@ class Reason(Listed):
 
     kind = models.CharField(max_length=12, choices=Kind.choices)
     text = models.CharField(max_length=120)
+    #: A leave reason only (kind ``chiqish``): whether a student leaving for it counts against their teacher's LTV
+    #: (``classes.teacher_ltv``). Owner, 2026-12-11: SAT taken, the camp — not the teacher's doing.
+    teacher_fault = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["kind", "text", "id"]

@@ -46,6 +46,8 @@ export const REPORTS: readonly ReportDef[] = [
   { slug: "oqituvchi-reytingi", label: "O'qituvchilar reytingi", group: "oqituvchilar", needs: PEOPLE },
   { slug: "oqituvchi-ushlab-turish", label: "Ushlab turish", group: "oqituvchilar", needs: PEOPLE },
   { slug: "guruh-dolzarbligi", label: "Guruh dolzarbligi", group: "oqituvchilar", needs: PEOPLE },
+  // The teachers' LTV, as Moliya › Ish haqi shows it (owner 2026-12-11): pay is reckoned by it, so money or reports.
+  { slug: "oqituvchi-ltv", label: "O'qituvchi LTV", group: "oqituvchilar", needs: [P.viewReports, P.viewMoney] },
 
   { slug: "sms", label: "SMS xabarlar", group: "kommunikatsiya", needs: SMS },
   { slug: "telegram", label: "Telegram guruhlar", group: "kommunikatsiya", needs: PEOPLE },
