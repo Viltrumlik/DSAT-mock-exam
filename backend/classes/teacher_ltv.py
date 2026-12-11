@@ -33,7 +33,7 @@ from django.utils import timezone
 from users.people_detail import display_name, iso
 
 from .models import Classroom, ClassroomMembership
-from .models_leave import SeatLeave, leaves_changed
+from .models_leave import SeatLeave
 
 FAULT, NOT_FAULT, NONE, CLOSED = "fault", "not_fault", "none", "closed"
 
@@ -265,5 +265,4 @@ def set_reason(*, classroom_id, student_id, left_on, reason_id, by) -> SeatLeave
         classroom=room, student_id=student_id, left_on=left_on,
         defaults={"reason": reason, "note": reason.text if reason else "", "set_by": by},
     )
-    leaves_changed()
     return row

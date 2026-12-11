@@ -153,3 +153,12 @@ class TeacherPerformanceTests(TestCase):
         set_reason(classroom_id=self.a.pk, student_id=gone.pk, left_on=date(2026, 3, 5), reason_id=fault.pk, by=self.admin)
         after = teacher_months(self.teacher, day=TODAY)["months"][0]["ltv"]
         self.assertEqual((after["left"]["none"], after["left"]["fault"]), (0, 1))
+
+    def test_a_past_month_ltv_sees_a_seat_changed_later(self):
+        stays = self.student(self.a, start=date(2026, 1, 5))
+        self.student(self.a, start=date(2026, 1, 5))
+        february = lambda: next(m for m in teacher_months(self.teacher, day=TODAY)["months"] if m["month"] == "2026-02")["ltv"]
+        self.assertEqual(february()["kept"], 2)
+        ClassroomMembership.objects.filter(user=stays).update(status=ClassroomMembership.STATUS_REMOVED, seat_left_on=date(2026, 2, 10))
+        self.assertEqual(february()["kept"], 1)
+

@@ -4,7 +4,8 @@ The teacher profile's Performans tab (owner 2026-12-11: "o'qituvchi profiliga ha
 "O'quvchilar o'rtachasi + LTV"). A teacher has no figure of their own: they are measured by their students.
 
 * **The months** run from the first seat in any of their groups to today, newest first: the students in the groups
-  that month, and the LTV row (``classes.teacher_ltv``; every teacher's month is worked out at once and cached).
+  that month, and the LTV row (``classes.teacher_ltv``: this month afresh; a past month cached under a fingerprint of
+  its seats, leaves and reason rules, so it is never stale).
 * **A month's performance** is the dear part — every homework of every student goes through
   ``rewards.homework.bundle_percent``; 148 students over three months took 14.6 s on prod (2026-12-11). So it is its
   own request, one month at a time, and kept in the cache: a past month for a day, this month for 15 minutes.
@@ -147,17 +148,47 @@ def teacher_month(teacher, month: str, *, day: date | None = None) -> dict:
     return out
 
 
-def ltv_rows(month: str, *, this_month: bool) -> dict:
-    """``{teacher id: LTV row}`` for the month — every teacher's at once (``teacher_ltv.month_report``, ~0.5 s on prod),
-    cached and shared by every teacher's profile; read afresh once a leave is written or its reason picked."""
-    from .models_leave import leaves_stamp
-    from .teacher_ltv import month_report
+def _ltv_fingerprint(first: date, last: date) -> str:
+    """What a month's LTV is made of, cheaply: the student seats that touch it (how many, which, which ended, which
+    are demo), the leaves recorded in it, and the leave-reason rules. Any change there changes the key."""
+    import hashlib
 
-    key = f"teacher-perf-ltv:v{CACHE_VERSION}:{leaves_stamp()}:{month}"
+    from django.db.models import Count, Max, Q, Sum
+
+    from office.models import Reason
+
+    from .models_leave import SeatLeave
+
+    seats = ClassroomMembership.objects.filter(role=ClassroomMembership.ROLE_STUDENT).filter(
+        Q(seat_left_on__isnull=True) | Q(seat_left_on__gte=first)
+    ).aggregate(
+        n=Count("id"), ids=Sum("id"), rooms=Sum("classroom_id"),
+        ended=Count("id", filter=Q(status=ClassroomMembership.STATUS_REMOVED)),
+        left=Max("seat_left_on"), trial=Count("id", filter=Q(seat_status=ClassroomMembership.SEAT_TRIAL)),
+        late_start=Count("id", filter=Q(seat_start_date__gt=first)),
+    )
+    leaves = SeatLeave.objects.filter(left_on__gte=first, left_on__lte=last).aggregate(n=Count("id"), at=Max("updated_at"))
+    rules = list(Reason.objects.filter(kind=Reason.Kind.LEAVE).order_by("id").values_list("id", "teacher_fault", "text"))
+    return hashlib.sha1(repr((sorted(seats.items()), sorted(leaves.items()), rules)).encode()).hexdigest()[:16]
+
+
+def ltv_rows(month: str, *, this_month: bool) -> dict:
+    """``{teacher id: LTV row}`` for the month — every teacher's at once (``teacher_ltv.month_report``, ~0.5 s on prod).
+    This month is always worked out afresh, as the LTV page does; a past month is cached under a fingerprint of what
+    it is made of (``_ltv_fingerprint``), so a seat, a leave or a reason changed later is seen at once."""
+    from .teacher_ltv import month_range, month_report
+
+    def compute():
+        return {row["teacher"]["id"]: row for row in month_report(month)["rows"]}
+
+    if this_month:
+        return compute()
+    first, last = month_range(month)
+    key = f"teacher-perf-ltv:v{CACHE_VERSION}:{month}:{_ltv_fingerprint(first, last)}"
     hit = cache.get(key)
     if hit is None:
-        hit = {row["teacher"]["id"]: row for row in month_report(month)["rows"]}
-        cache.set(key, hit, THIS_MONTH_TTL if this_month else PAST_MONTH_TTL)
+        hit = compute()
+        cache.set(key, hit, PAST_MONTH_TTL)
     return hit
 
 
