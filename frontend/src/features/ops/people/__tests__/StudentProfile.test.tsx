@@ -502,6 +502,23 @@ describe("the left card", () => {
     expect(today.textContent).toBe("Kechikdi · Junior G21 Math · dars 15:00");
   });
 
+  it("says this month's performance, what it is made of in its tip, the figure amber below 80", async () => {
+    const performance = { month: "2026-12", rate: 75, attendance_rate: 91.7, attended: 11, lessons: 12, homework_rate: 58.3, homework_count: 6 };
+    route(core({ glance: { attendance_rate: 50, homework: null, performance, mocks_taken: 0, last_mock_total: null } }));
+    await renderPage();
+    const dts = [...card().querySelectorAll("dt")];
+    const row = dts.find((d) => d.textContent === "Performans (dekabr):")!.nextElementSibling!;
+    expect(row.querySelector('[data-testid="performance"]')?.textContent).toBe("75 %");
+    expect(row.querySelector("[aria-label]")?.getAttribute("aria-label")).toContain("Davomat 92 % (11 / 12 dars) · Uy vazifa 58 % (6 ta)");
+  });
+
+  it("shows a dash, not 0, when the month has nothing to measure yet", async () => {
+    const performance = { month: "2026-12", rate: null, attendance_rate: null, attended: 0, lessons: 0, homework_rate: null, homework_count: 0 };
+    route(core({ glance: { attendance_rate: null, homework: null, performance, mocks_taken: 0, last_mock_total: null } }));
+    await renderPage();
+    expect(card().querySelector('[data-testid="performance"]')?.textContent).toBe("—");
+  });
+
   it("opens the rest under + More information", async () => {
     route(core());
     await renderPage();

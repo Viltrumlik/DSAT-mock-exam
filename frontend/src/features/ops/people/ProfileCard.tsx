@@ -16,6 +16,7 @@ import {
   balanceVerdict,
   courseLevelOf,
   signedAmount,
+  uzMonth,
   verdictText,
   type GlanceFact,
   type MenuItem,
@@ -25,6 +26,7 @@ import { IconAction, InfoTip } from "@/features/ops/detail/IconAction";
 import { formatDateTime, formatPhone } from "./format";
 import { ONE_TIME_PASSWORD_ROLES, debtFreezeLift, lcupLinked, ledgerIsOurs, todayFact } from "./PersonHeader";
 import type { PersonCore } from "./personApi";
+import type { MonthPerformance } from "@/features/classroom/types";
 
 /**
  * The student profile's left card in lc-up's shape (owner 2026-12-02: "elementlar bir-biriga yopishib ketgan …
@@ -179,6 +181,31 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** What the month's performance is made of, said in its ⓘ: "Davomat 92 % (11 / 12 dars) · Uy vazifa 82 % (8 ta)". */
+export function performanceTip(p: MonthPerformance): string {
+  const attendance = p.attendance_rate === null ? "Davomat: hali dars yo'q" : `Davomat ${Math.round(p.attendance_rate)} % (${p.attended} / ${p.lessons} dars)`;
+  const homework =
+    p.homework_rate === null ? "Uy vazifa: muddati o'tgani yo'q" : `Uy vazifa ${Math.round(p.homework_rate)} % (${p.homework_count} ta)`;
+  return `${attendance} · ${homework}. Performans = davomat 50 % + uy vazifa 50 %, shu oy, guruhga qo'shilgan kundan.`;
+}
+
+/** The month's performance as one bold-label row; below 60 red, below 80 amber — the figure only. */
+function PerformanceFact({ performance }: { performance: MonthPerformance }) {
+  const rate = performance.rate;
+  const tone = rate === null ? undefined : rate < 60 ? "critical" : rate < 80 ? "attention" : undefined;
+  const month = uzMonth(Number(performance.month.slice(5, 7)));
+  return (
+    <Fact label={`Performans (${month})`}>
+      <span className="inline-flex items-center gap-1.5">
+        <span data-testid="performance" className={cn("tabular-nums", tone ? verdictText(tone) : undefined)}>
+          {rate === null ? "—" : `${Math.round(rate)} %`}
+        </span>
+        <InfoTip text={performanceTip(performance)} />
+      </span>
+    </Fact>
+  );
+}
+
 /** A glance fact's tone as text colour: only a verdict is coloured. */
 const toneText = (tone: GlanceFact["tone"]) =>
   tone === "positive" || tone === "attention" || tone === "critical" ? verdictText(tone) : undefined;
@@ -300,6 +327,7 @@ export function ProfileCard({
             {today.sub ? <span> · {today.sub}</span> : null}
           </Fact>
         ) : null}
+        {person.glance?.performance ? <PerformanceFact performance={person.glance.performance} /> : null}
         <Fact label="Oxirgi faollik">{formatLastSeen(person.last_seen)}</Fact>
         <Fact label="Talaba qo'shilgan sana">{dayText(person.date_joined)}</Fact>
         {more

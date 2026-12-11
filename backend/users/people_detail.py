@@ -255,7 +255,9 @@ def _glance(user, section: str) -> dict:
     from classes.progress import _homework_for
     from mocks.models import MockAttempt
 
-    out = {"attendance_rate": None, "homework": None, "mocks_taken": 0, "last_mock_total": None, "today": []}
+    out = {
+        "attendance_rate": None, "homework": None, "performance": None, "mocks_taken": 0, "last_mock_total": None, "today": [],
+    }
     if section == "students":
         rooms = [s.classroom for s in _live_seats([user.pk])]
         out["today"] = _today(user, rooms)
@@ -269,6 +271,10 @@ def _glance(user, section: str) -> dict:
             if stats:
                 done, total = done + stats["completed"], total + stats["total"]
         out["homework"] = {"completed": done, "total": total} if total else None
+        # This month's performance: attendance half, homework half (classes.performance).
+        from classes.performance import student_performance
+
+        out["performance"] = student_performance(user, rooms)
     mocks = MockAttempt.objects.filter(student=user, is_completed=True)
     out["mocks_taken"] = mocks.count()
     out["last_mock_total"] = mocks.order_by("-completed_at").values_list("total_score", flat=True).first()

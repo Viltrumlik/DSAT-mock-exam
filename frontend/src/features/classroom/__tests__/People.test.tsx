@@ -108,3 +108,27 @@ describe("People — teaching team", () => {
     expect(host.querySelectorAll("section")[1].textContent).toContain("Stella");
   });
 });
+
+describe("People — students' performance this month", () => {
+  it("shows each student's figure, red below 60, what it is made of in its tooltip", async () => {
+    const stella = {
+      ...member(2, "STUDENT", "Stella", "student"),
+      performance: { month: "2026-12", rate: 55, attendance_rate: 60, attended: 6, lessons: 10, homework_rate: 50, homework_count: 4 },
+    };
+    people.mockResolvedValue([member(1, "OWNER", "Tina", "teacher"), stella]);
+    await mount();
+
+    const figure = host.querySelector<HTMLElement>('[data-testid="performance"]')!;
+    expect(figure.textContent).toBe("55%");
+    expect(figure.className).toContain("text-rose-600");
+    expect(figure.parentElement!.getAttribute("title")).toBe(
+      "This month: attendance 60% (6/10) · homework 50% (4). Performance = 50% attendance + 50% homework.",
+    );
+  });
+
+  it("says nothing when the server sends no figure (a classmate's view)", async () => {
+    people.mockResolvedValue(ROSTER);
+    await mount();
+    expect(host.querySelector('[data-testid="performance"]')).toBeNull();
+  });
+});

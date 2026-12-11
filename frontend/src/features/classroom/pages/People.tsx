@@ -12,7 +12,7 @@ import { LoadingState, ErrorState, EmptyState, ConfirmDialog } from "../ui";
 import { useClassMembers } from "../hooks";
 import { classroomKeys } from "../queryKeys";
 import { normalizeRole, staffTitle, STAFF_TITLE_ORDER, capabilitiesFor } from "../capabilities";
-import type { ClassroomWithRole, Member } from "../types";
+import type { ClassroomWithRole, Member, MonthPerformance } from "../types";
 
 type PendingAction =
   | { kind: "make-ta"; userId: number; name: string }
@@ -86,6 +86,27 @@ function Avatar({ u, className }: { u: Member["user"]; className?: string }) {
       size={40}
       className={cn(u.profile_image_url ? "" : avatarColor(u.email || String(u.id)), "text-xs font-bold", className)}
     />
+  );
+}
+
+/**
+ * The student's performance this month, for the teaching team (backend: classes.performance): half attendance, half
+ * homework. Below 60 red, below 80 amber — the figure only; what it is made of is in its tooltip.
+ */
+export function PerformanceLine({ p }: { p: MonthPerformance }) {
+  const rate = p.rate;
+  const tone =
+    rate === null ? "text-muted-foreground" : rate < 60 ? "text-rose-600 dark:text-rose-400" : rate < 80 ? "text-amber-600 dark:text-amber-400" : "text-foreground";
+  const parts = [
+    p.attendance_rate === null ? "no lessons yet" : `attendance ${Math.round(p.attendance_rate)}% (${p.attended}/${p.lessons})`,
+    p.homework_rate === null ? "no homework due yet" : `homework ${Math.round(p.homework_rate)}% (${p.homework_count})`,
+  ];
+  const detail = `This month: ${parts.join(" · ")}. Performance = 50% attendance + 50% homework.`;
+  return (
+    <p className="truncate text-xs text-muted-foreground" title={detail}>
+      Performance <span data-testid="performance" className={cn("font-semibold tabular-nums", tone)}>{rate === null ? "—" : `${Math.round(rate)}%`}</span>
+      <span className="sr-only"> — {detail}</span>
+    </p>
   );
 }
 
@@ -244,6 +265,7 @@ export function People({ classroom }: { classroom: ClassroomWithRole }) {
                     // An account made from lc-up, not claimed yet: phone + last 4 digits signs them in.
                     <p className="truncate text-xs text-muted-foreground">Not signed in yet</p>
                   ) : null}
+                  {m.performance ? <PerformanceLine p={m.performance} /> : null}
                   {m.frozen_for_debt ? (
                     // Frozen for an unpaid month: the teacher may remind them; the amount is not theirs to see.
                     <p className="truncate text-xs font-semibold text-rose-600 dark:text-rose-400">Frozen — unpaid</p>

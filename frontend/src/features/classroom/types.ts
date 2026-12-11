@@ -58,6 +58,23 @@ export interface Member {
   lcup_claim_pending?: boolean;
   /** Frozen because this month is unpaid (lc-up). Roster managers only; never an amount. */
   frozen_for_debt?: boolean;
+  /** This month's performance (backend: classes.performance). A student's row, for the teaching team only. */
+  performance?: MonthPerformance | null;
   role: RawRole;
   joined_at?: string;
 }
+
+/**
+ * A student's performance for one calendar month (backend: classes.performance): half attendance, half homework.
+ * `rate` is null when neither half can be measured yet; one half missing leaves the other alone.
+ */
+export type MonthPerformance = {
+  /** "2026-12" */
+  month: string;
+  rate: number | null;
+  attendance_rate: number | null;
+  attended: number;
+  lessons: number;
+  homework_rate: number | null;
+  homework_count: number;
+};

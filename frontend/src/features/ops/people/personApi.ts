@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
 import type { PeopleSection } from "@/features/ops/changelist/peopleApi";
 import type { FinancePayment, MyFinance } from "@/features/finance/financeApi";
+import type { MonthPerformance } from "@/features/classroom/types";
 
 /**
  * One person's /ops change form: `GET /users/admin/people/<id>/` (the core the page opens with)
@@ -83,6 +84,8 @@ export type PersonGlance = {
   /** Across the student's live classes; null when nothing is marked. */
   attendance_rate: number | null;
   homework: { completed: number; total: number } | null;
+  /** This month's performance across their live groups: half attendance, half homework (classes.performance). */
+  performance?: MonthPerformance | null;
   mocks_taken: number;
   last_mock_total: number | null;
   /** Each live class meeting today, earliest first; `status` null = not marked yet. [] when none meets. */
