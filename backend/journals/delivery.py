@@ -267,6 +267,7 @@ def release_homework(
     allow_unapproved: bool = False,
     scheduled_for=None,
     automatic: bool = False,
+    due_at=None,
 ) -> tuple[ClassroomLesson, bool, list[str]]:
     """Materialize a session's homework brief as a live ``classes.Assignment``.
 
@@ -280,7 +281,9 @@ def release_homework(
     ``scheduled_for`` pins the lesson's real start when a new delivery row is made (the
     automation knows it; the plan's weekday count does not see cancelled or moved days), and
     ``automatic`` marks a release nobody pressed — ``actor`` is then the class's teacher,
-    whom the homework is from, while ``released_by`` stays empty.
+    whom the homework is from, while ``released_by`` stays empty. ``due_at`` overrides the
+    weekday-rule deadline: the automation passes the group's next lesson actually held, so a
+    cancelled day does not close the homework early. A teacher's press leaves it ``None``.
     """
     from assessments.domain.homework_versioning import attach_assessment_set
     from classes.lesson_schedule import next_lesson_start_after
@@ -330,7 +333,7 @@ def release_homework(
         # the START of lesson N+1. Measured from THIS lesson's own date, not from "now" —
         # releasing lesson 5 a week late must not shorten its deadline to the next lesson
         # after today. None (unschedulable classroom) = never closes.
-        due_at=next_lesson_start_after(classroom, after=delivery.scheduled_for),
+        due_at=due_at or next_lesson_start_after(classroom, after=delivery.scheduled_for),
     )
 
     # Files: COPY, never assign the template's FileField across. Assigning stores the same

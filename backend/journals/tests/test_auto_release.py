@@ -97,6 +97,27 @@ class StartPointTests(AutoReleaseBase):
         plan = self.switch_on(now=at(WED, 10), from_session=3)
         self.assertEqual(plan["from_session"], 3)
 
+    def test_a_group_not_started_yet_starts_at_its_first_lesson(self):
+        # The course begins Mon 16 Nov: switching on during the week before must not pick a
+        # weekday before the course and hand out session 1 early.
+        self.classroom.start_date = MON
+        self.classroom.save(update_fields=["start_date"])
+        plan = auto_release.plan_start(self.classroom, mode=auto_release.MODE_NEXT_LESSON, actor=self.admin,
+                                       now=at(WED, 10))
+        self.assertEqual((plan["from_day"], plan["from_session"]), (MON, 1))
+
+    def test_lessons_called_off_earlier_do_not_use_up_a_session(self):
+        # 4 Nov called off: 11 Nov is only the 4th lesson held, so it teaches session 4, not 5.
+        auto_release.plan_start(self.classroom, mode=auto_release.MODE_NEXT_LESSON, actor=self.admin,
+                                now=at(date(2026, 11, 3), 10))  # makes the binding, anchored 2 Nov
+        LessonChange.objects.create(
+            classroom=self.classroom, day=date(2026, 11, 4), kind=LessonChange.Kind.CANCEL,
+            reason="Holiday", created_by=self.admin,
+        )
+        plan = auto_release.plan_start(self.classroom, mode=auto_release.MODE_NEXT_LESSON, actor=self.admin,
+                                       now=at(WED, 10))
+        self.assertEqual((plan["from_day"], plan["from_session"]), (WED, 4))
+
     def test_only_foundation_journals(self):
         self.classroom.level = Classroom.LEVEL_JUNIOR
         self.classroom.save(update_fields=["level"])
@@ -182,6 +203,18 @@ class RunTests(AutoReleaseBase):
         self.assertEqual(
             JournalAuditEvent.objects.get(event_type=auto_release.EVENT_SKIPPED).detail["reason"], "late"
         )
+
+    def test_a_cancelled_next_lesson_moves_the_deadline_not_skips_the_homework(self):
+        # Friday is called off, so Wednesday's homework is due Monday. Beat is down until
+        # Friday evening: the homework is still given, due at Monday's lesson.
+        self.switch_on(now=at(WED, 10))
+        LessonChange.objects.create(
+            classroom=self.classroom, day=FRI, kind=LessonChange.Kind.CANCEL, reason="Sick", created_by=self.admin
+        )
+        auto_release.run(now=at(FRI, 19))
+        self.assertEqual(self.released(), [5])
+        delivery = ClassroomLesson.objects.get(classroom=self.classroom, lesson_number=5)
+        self.assertEqual(delivery.assignment.due_at, at(MON, 16))
 
     def test_switched_off_releases_nothing(self):
         self.switch_on(now=at(WED, 10))

@@ -97,12 +97,21 @@ def _interval(classroom, day: date) -> tuple[datetime, datetime] | None:
     return lesson_interval(classroom, day)
 
 
-def first_lesson_day(classroom, mode: str, *, now: datetime | None = None) -> date | None:
+def _anchor(binding: ClassroomJournal) -> date | None:
+    """The day the group's plan counts its first session from."""
+    return binding.starts_on or binding.classroom.start_date
+
+
+def first_lesson_day(classroom, mode: str, *, now: datetime | None = None,
+                     not_before: date | None = None) -> date | None:
     """The lesson day a new start point falls on.
 
     ``next_lesson``: the first lesson that has not ended yet — today's, while it is still
     running or still to come, so switching it on during a lesson covers that lesson.
     ``next_week``: the first lesson on or after next Monday.
+
+    Never before ``not_before`` (the plan's anchor): a group whose course has not begun starts
+    at its first real lesson, not at a weekday before it.
     """
     now = now or timezone.now()
     today = timezone.localtime(now).date()
@@ -110,6 +119,8 @@ def first_lesson_day(classroom, mode: str, *, now: datetime | None = None) -> da
         start = today + timedelta(days=7 - today.weekday())
     else:
         start = today
+    if not_before and not_before > start:
+        start = not_before
     for day in lesson_days(classroom, start, start + timedelta(days=_SCAN_DAYS)):
         interval = _interval(classroom, day)
         if interval is None:
@@ -120,14 +131,24 @@ def first_lesson_day(classroom, mode: str, *, now: datetime | None = None) -> da
 
 
 def session_for_day(binding: ClassroomJournal, day: date) -> int | None:
-    """The session the teacher's plan puts on ``day`` — the default start session.
+    """The session taught on ``day`` — the default start session.
 
-    The plan lays session N on the group's N-th meeting from ``starts_on``. When ``day`` is
-    not one of the plan's dates, the first session planned after it.
+    Session N is the group's N-th lesson ACTUALLY held since the plan's anchor: lessons
+    called off before ``day`` do not use up a session, and lessons moved in do. That is the
+    same count ``run_group`` makes afterwards, so the start and every later release agree.
+    (The teacher's plan dates — ``lesson_starts`` — keep the plain weekday rule on purpose;
+    the admin sees the session number and may change it.)
+
+    Without an anchor, falls back to the plan's dates: the first session planned on or
+    after ``day``.
     """
     from classes.lesson_schedule import lesson_starts
 
     numbers = list(binding.journal.lessons.order_by("lesson_number").values_list("lesson_number", flat=True))
+    anchor = _anchor(binding)
+    if anchor is not None:
+        held = len(lesson_days(binding.classroom, anchor, day - timedelta(days=1))) if day > anchor else 0
+        return numbers[held] if held < len(numbers) else None
     starts = lesson_starts(binding.classroom, len(numbers), anchor=binding.starts_on)
     for number, start in zip(numbers, starts):
         if start is not None and timezone.localtime(start).date() >= day:
@@ -203,7 +224,7 @@ def plan_start(classroom, *, mode: str, actor=None, from_session: int | None = N
     if mode not in MODES:
         raise AutoReleaseRefused("mode", "Boshlanishni tanlang: keyingi darsdan yoki keyingi haftadan.")
     binding = _bound(classroom, actor)
-    day = first_lesson_day(classroom, mode, now=now)
+    day = first_lesson_day(classroom, mode, now=now, not_before=_anchor(binding))
     if day is None:
         raise AutoReleaseRefused("no_schedule", "Guruhning dars kunlari yoki vaqti o'qilmadi.")
     session = from_session or session_for_day(binding, day)
@@ -311,6 +332,15 @@ def run(*, now: datetime | None = None) -> dict:
     return totals
 
 
+def next_real_lesson_start(classroom, day: date) -> datetime | None:
+    """When the group next really meets after ``day`` — skipping lessons called off or moved
+    away, counting lessons moved in. None when nothing is found in the scan window."""
+    for later in lesson_days(classroom, day + timedelta(days=1), day + timedelta(days=_SCAN_DAYS)):
+        interval = _interval(classroom, later)
+        return interval[0] if interval else None
+    return None
+
+
 def run_group(binding: ClassroomJournal, *, now: datetime) -> tuple[int, int]:
     from classes.lesson_schedule import next_lesson_start_after
 
@@ -334,7 +364,7 @@ def run_group(binding: ClassroomJournal, *, now: datetime) -> tuple[int, int]:
             classroom=classroom, journal_lesson=session, homework_released_at__isnull=False
         ).exists():
             continue  # given already — by a teacher, or by an earlier run
-        due = next_lesson_start_after(classroom, after=starts_at)
+        due = next_real_lesson_start(classroom, day) or next_lesson_start_after(classroom, after=starts_at)
         if due is not None and due <= now:
             skipped += _skip_once(binding, session, "late",
                                   "Keyingi dars boshlanib bo'lgan — vazifa yopiq holda berilmadi.")
@@ -347,7 +377,7 @@ def run_group(binding: ClassroomJournal, *, now: datetime) -> tuple[int, int]:
         actor = classroom.teacher or classroom.created_by
         try:
             delivery, created, warnings = release_homework(
-                classroom, session, actor=actor, scheduled_for=starts_at, automatic=True
+                classroom, session, actor=actor, scheduled_for=starts_at, automatic=True, due_at=due
             )
         except DeliveryError as exc:
             skipped += _skip_once(binding, session, exc.code, exc.message)
