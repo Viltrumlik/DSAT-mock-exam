@@ -329,10 +329,13 @@ function HomeworkPanel({
   detail,
   classId,
   canManage,
+  autoGives = false,
 }: {
   detail: NonNullable<ReturnType<typeof useLessonDetail>["data"]>;
   classId: number;
   canManage: boolean;
+  /** The automation gives this lesson's homework as the lesson ends; the teacher may still give it early. */
+  autoGives?: boolean;
 }) {
   const release = useReleaseHomework(classId, detail.lesson_id);
   const [confirmUnapproved, setConfirmUnapproved] = useState(false);
@@ -355,14 +358,18 @@ function HomeworkPanel({
             assignmentGone
               ? "This homework was given, but its assignment has since been deleted."
               : detail.homework_released
-                ? "Given to the class — due at the start of the next lesson."
-                : "Not given yet."
+                ? detail.homework_released_automatically
+                  ? "Given automatically when the lesson ended — due at the start of the next lesson."
+                  : "Given to the class — due at the start of the next lesson."
+                : autoGives
+                  ? "Goes out by itself when this lesson ends. You can give it earlier."
+                  : "Not given yet."
           }
           actions={
             detail.homework_released && !assignmentGone ? (
               <Pill tone="success">
                 <Check className="mr-1 h-3 w-3" aria-hidden />
-                Given
+                {detail.homework_released_automatically ? "Given · auto" : "Given"}
               </Pill>
             ) : (
               <Button
@@ -532,11 +539,14 @@ function LessonDetailView({
   canManage,
   canAward,
   focusLabel,
+  autoGives = false,
   onBack,
 }: {
   classId: number;
   lessonId: number;
   row: LessonRow;
+  /** See HomeworkPanel. */
+  autoGives?: boolean;
   canManage: boolean;
   /** Manager tier only — see ClassworkPanel. */
   canAward: boolean;
@@ -587,7 +597,7 @@ function LessonDetailView({
             onChange={(id) => setTab(id as "homework" | "classwork")}
           />
           {tab === "homework" ? (
-            <HomeworkPanel detail={data} classId={classId} canManage={canManage} />
+            <HomeworkPanel detail={data} classId={classId} canManage={canManage} autoGives={autoGives} />
           ) : (
             <ClassworkPanel detail={data} classId={classId} canManage={canManage} canAward={canAward} />
           )}
@@ -637,6 +647,10 @@ export function Lessons({ classroom }: { classroom: ClassroomWithRole }) {
   const isFocus = (lessonId: number) => !!focusLabel && lessonId === data.focus_lesson_id;
 
   const open = openId != null ? data.lessons.find((l) => l.lesson_id === openId) : undefined;
+  // Lessons the automation will give by itself: from its start session on, not yet given, never a midterm.
+  const auto = data.auto_release;
+  const autoGives = (l: LessonRow) =>
+    !!auto?.on && auto.from_session != null && l.lesson_type !== "MIDTERM" && !l.homework_released && l.lesson_number >= auto.from_session;
   if (open) {
     return (
       <LessonDetailView
@@ -646,6 +660,7 @@ export function Lessons({ classroom }: { classroom: ClassroomWithRole }) {
         canManage={canManage}
         canAward={caps.canManageClass}
         focusLabel={isFocus(open.lesson_id) ? focusLabel : ""}
+        autoGives={autoGives(open)}
         onBack={() => setOpenId(null)}
       />
     );
@@ -656,7 +671,9 @@ export function Lessons({ classroom }: { classroom: ClassroomWithRole }) {
       <Card>
         <CardHeader
           title={data.journal?.title || "Lesson plan"}
-          description={`${data.lessons.length} session${data.lessons.length === 1 ? "" : "s"} · homework is due at the start of the next lesson`}
+          description={`${data.lessons.length} session${data.lessons.length === 1 ? "" : "s"} · homework is due at the start of the next lesson${
+            auto?.on && auto.from_session ? ` · from lesson ${auto.from_session}, homework goes out by itself as each lesson ends` : ""
+          }`}
           actions={
             // Rescheduling is manager-only server-side (can_manage_class); showing it to
             // a TA would offer a control that always 403s.
@@ -725,7 +742,9 @@ export function Lessons({ classroom }: { classroom: ClassroomWithRole }) {
                   {isFocus(l.lesson_id) && <Pill tone="primary">{focusLabel}</Pill>}
                   {l.lesson_type === "MIDTERM"
                     ? l.midterm?.granted && <Pill tone="success">Access given</Pill>
-                    : l.homework_released && <Pill tone="success">Homework given</Pill>}
+                    : l.homework_released
+                      ? <Pill tone="success">{l.homework_released_automatically ? "Homework given · auto" : "Homework given"}</Pill>
+                      : autoGives(l) && <Pill>Auto</Pill>}
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 </button>
               </li>

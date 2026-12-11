@@ -21,21 +21,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
   ArrowRight,
   ChevronDown,
   CircleDot,
   Clock,
   Check,
-  GraduationCap,
   Lock,
+  Mountain,
   RefreshCw,
+  Star,
+  Trophy,
 } from "lucide-react";
+
+import { useMe } from "@/hooks/useMe";
 
 import { useRoadmap } from "./hooks";
 import { RoadmapStage } from "./RoadmapStage";
 import { sceneKeyFor } from "./scenes";
-import type { RoadmapLevel, RoadmapTrack } from "./types";
+import type { RoadmapLesson, RoadmapLevel, RoadmapTrack } from "./types";
 
 type LevelState = "done" | "current" | "locked" | "coming_soon";
 
@@ -138,12 +141,166 @@ function LevelSection({
   );
 }
 
+/**
+ * The step a student should take now: the first open lesson of their own level they have not finished, and
+ * where its one button goes — the reading first when it has unread reading, else the homework.
+ */
+function todayStep(track: RoadmapTrack | null, ownIndex: number) {
+  const level = track && ownIndex >= 0 ? track.levels[ownIndex] : null;
+  if (!level || !track) return null;
+  const lessons = level.lessons ?? [];
+  const i = lessons.findIndex((l) => l.state === "available");
+  if (i < 0) return { level, lesson: null as RoadmapLesson | null, index: -1 };
+  return { level, lesson: lessons[i], index: i };
+}
+
+function TodayCard({ track, ownIndex }: { track: RoadmapTrack; ownIndex: number }) {
+  const router = useRouter();
+  const step = todayStep(track, ownIndex);
+  if (!step) return null;
+  const { lesson } = step;
+  if (!lesson) {
+    return (
+      <section className="rk-card rk-today" aria-label="Today's step">
+        <span className="rk-kicker">Today&apos;s step</span>
+        <div className="rk-title">All caught up!</div>
+        <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "var(--rm-ink-2)" }}>
+          Your next homework comes after your next lesson.
+        </p>
+      </section>
+    );
+  }
+  const hasReading = Boolean(lesson.has_roadmap && lesson.delivery_id);
+  const read = !hasReading || Boolean(lesson.roadmap_read);
+  const readHref = hasReading ? `/roadmap/${lesson.delivery_id}` : null;
+  const homeworkHref =
+    lesson.assignment_id && track.own_classroom_id
+      ? `/classes/${track.own_classroom_id}/assignments/${lesson.assignment_id}`
+      : null;
+  const go = !read ? readHref : homeworkHref;
+  const steps = [
+    ...(hasReading ? [{ label: "Read the lesson", done: read }] : []),
+    { label: "Do your homework", done: false },
+    { label: "Win your star", done: false },
+  ];
+  const nowIndex = steps.findIndex((s) => !s.done);
+  return (
+    <section className="rk-card rk-today" aria-label="Today's step">
+      <span className="rk-kicker">Today&apos;s step</span>
+      <div className="rk-lesson">
+        <span className="rk-num" aria-hidden>{lesson.lesson_number}</span>
+        <div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--rm-brand)" }}>Lesson {lesson.lesson_number}</div>
+          <div className="rk-title">{lesson.title || `Lesson ${lesson.lesson_number}`}</div>
+        </div>
+      </div>
+      <ol className="rk-steps">
+        {steps.map((s, i) => (
+          <li key={s.label} className="rk-step" data-done={s.done} data-now={i === nowIndex}>
+            <span className="rk-dot" aria-hidden>{s.done ? <Check size={20} strokeWidth={3} /> : i + 1}</span>
+            <span className="rk-label">
+              {s.label}
+              {s.done ? <span className="sr-only"> — done</span> : null}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <button type="button" className="rk-go" disabled={!go} onClick={() => go && router.push(go)}>
+        {go ? (
+          <>
+            {!read ? "Let's read!" : "Let's go!"} <ArrowRight size={22} strokeWidth={2.8} aria-hidden />
+          </>
+        ) : (
+          "Homework comes after your lesson"
+        )}
+      </button>
+    </section>
+  );
+}
+
+function StatsCards({ track, ownIndex }: { track: RoadmapTrack; ownIndex: number }) {
+  const level = ownIndex >= 0 ? track.levels[ownIndex] : null;
+  if (!level) return null;
+  const lessons = (level.lessons ?? []).filter((l) => !l.is_midterm);
+  const stars = lessons.filter((l) => l.state === "completed").length;
+  const all = level.lessons ?? [];
+  const from = Math.max(0, all.findIndex((l) => l.state !== "completed"));
+  const test = all.findIndex((l, i) => i >= from && l.is_midterm && l.state !== "completed");
+  return (
+    <div className="rk-stats">
+      <div className="rk-stat">
+        <b>
+          <Star size={26} fill="#f5b400" color="#f5b400" aria-hidden /> {stars}
+        </b>
+        <span>stars of {lessons.length}</span>
+      </div>
+      {test >= 0 ? (
+        <div className="rk-stat">
+          <b>
+            <Trophy size={26} color="#d97706" aria-hidden /> {test - from}
+          </b>
+          <span>{test - from === 1 ? "step" : "steps"} to the Big Test</span>
+        </div>
+      ) : (
+        <div className="rk-stat">
+          <b>
+            <Mountain size={26} color="#0d5c5a" aria-hidden /> {all.length - stars}
+          </b>
+          <span>steps left in {level.level_label}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LevelsCard({ track, ownIndex }: { track: RoadmapTrack; ownIndex: number }) {
+  return (
+    <section className="rk-card" aria-label="Levels">
+      <span className="rk-kicker" style={{ color: "var(--rm-ink-2)" }}>Levels</span>
+      <ul className="rk-levels">
+        {track.levels.map((level, i) => {
+          const state = levelStateFor(level, i, ownIndex);
+          const done = (level.lessons ?? []).filter((l) => l.state === "completed").length;
+          const total = level.lessons?.length ?? 0;
+          return (
+            <li key={level.level} className="rk-level" data-state={state}>
+              <span className="rk-level-ic" aria-hidden>
+                {state === "locked" ? <Lock size={20} strokeWidth={2.4} /> : state === "done" ? <Check size={22} strokeWidth={3} /> : level.level_label.charAt(0)}
+              </span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <b>{level.level_label}</b>
+                <small>
+                  {state === "current"
+                    ? `You are here · ${done} of ${total}`
+                    : state === "done"
+                      ? "Finished"
+                      : state === "locked"
+                        ? `Opens after ${track.levels[i - 1]?.level_label ?? "the level before"}`
+                        : "Coming soon"}
+                </small>
+                {state === "current" && total > 0 ? (
+                  <span className="rk-bar" style={{ display: "block", marginTop: 6 }}>
+                    <i style={{ width: `${Math.round((done / total) * 100)}%` }} />
+                  </span>
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function RoadmapPage() {
   // isPending (status), NOT isLoading (isPending && isFetching): react-query v5 defaults to
   // networkMode "online", so an offline mount pauses the fetch → isLoading is false while
   // there is still no data. Gating on isPending keeps that from falling through to the empty
   // state and telling an enrolled student they have no classes.
   const { data, isPending, isError, refetch } = useRoadmap();
+  const { me } = useMe();
+  const rawName = (me as { first_name?: unknown } | null | undefined)?.first_name;
+  const firstName = typeof rawName === "string" ? rawName.trim() : "";
   const tracks = useMemo(() => data?.tracks ?? [], [data]);
 
   const [subject, setSubject] = useState<string | null>(null);
@@ -168,11 +325,13 @@ export function RoadmapPage() {
     return () => window.clearTimeout(id);
   }, [track, isPending]);
 
+  const ready = !isPending && !isError && track && track.levels.length > 0;
+
   return (
-    <div className="rmap" style={{ maxWidth: 720, width: "100%", margin: "0 auto", padding: "4px 0 80px" }}>
+    <div className="rmap" style={{ maxWidth: ready ? 1240 : 720, width: "100%", margin: "0 auto", padding: "4px 0 80px" }}>
       <header className="rm-head" style={{ marginBottom: 16 }}>
-        <h1>Roadmap</h1>
-        <p>Your path, step by step. Finish a level to open the next one.</p>
+        <h1 className="rk-hi">{firstName ? `Hi, ${firstName}!` : "My path"}</h1>
+        <p className="rk-sub">Your path, step by step. Finish a level to open the next one.</p>
       </header>
 
       {!isPending && !isError && tracks.length > 1 ? (
@@ -199,16 +358,23 @@ export function RoadmapPage() {
       ) : !track || track.levels.length === 0 ? (
         <RoadmapEmpty />
       ) : (
-        <div>
-          {track.levels.map((level, i) => (
-            <LevelSection
-              key={`${track.subject}-${level.level}`}
-              track={track}
-              level={level}
-              index={i}
-              ownIndex={ownIndex}
-            />
-          ))}
+        <div className="rk-layout">
+          <aside className="rk-side">
+            <TodayCard track={track} ownIndex={ownIndex} />
+            <StatsCards track={track} ownIndex={ownIndex} />
+            <LevelsCard track={track} ownIndex={ownIndex} />
+          </aside>
+          <div style={{ minWidth: 0 }}>
+            {track.levels.map((level, i) => (
+              <LevelSection
+                key={`${track.subject}-${level.level}`}
+                track={track}
+                level={level}
+                index={i}
+                ownIndex={ownIndex}
+              />
+            ))}
+          </div>
         </div>
       )}
     </div>
@@ -227,39 +393,14 @@ function RoadmapLoading() {
 
 function RoadmapError({ onRetry }: { onRetry: () => void }) {
   return (
-    <div
-      style={{
-        border: "1.5px solid var(--rm-line)", borderRadius: 22, padding: "64px 40px",
-        textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center",
-        background: "var(--rm-surface)",
-      }}
-    >
-      <div
-        style={{
-          width: 88, height: 88, borderRadius: 26, background: "rgba(220,38,38,.1)",
-          display: "flex", alignItems: "center", justifyContent: "center", color: "#dc2626",
-          marginBottom: 22,
-        }}
-      >
-        <AlertTriangle size={40} />
-      </div>
-      <div style={{ fontSize: 22, fontWeight: 800, color: "var(--rm-ink)" }}>
-        Couldn&apos;t load your roadmap
-      </div>
-      <div style={{ fontSize: 15, fontWeight: 500, color: "var(--rm-ink-2)", marginTop: 8, maxWidth: 440, lineHeight: 1.5 }}>
-        Something went wrong on our end. Check your connection and try again.
-      </div>
-      <button
-        type="button"
-        onClick={onRetry}
-        style={{
-          display: "flex", alignItems: "center", gap: 9, marginTop: 26, padding: "13px 22px",
-          borderRadius: 15, border: "none", background: "var(--rm-brand)",
-          boxShadow: "0 5px 0 var(--rm-brand-d)", fontFamily: "var(--rm-font-round)",
-          fontSize: 15, fontWeight: 800, color: "#fff", cursor: "pointer",
-        }}
-      >
-        <RefreshCw size={18} /> Try again
+    <div className="rk-state" role="alert">
+      <span className="rk-state-pic" style={{ background: "#fff3ee", color: "#c2410c" }}>
+        <RefreshCw size={52} strokeWidth={2} aria-hidden />
+      </span>
+      <h2>Oops! It didn&apos;t load</h2>
+      <p>Nothing is lost. Check your internet and try again.</p>
+      <button type="button" className="rk-go" onClick={onRetry}>
+        Try again
       </button>
     </div>
   );
@@ -268,37 +409,14 @@ function RoadmapError({ onRetry }: { onRetry: () => void }) {
 function RoadmapEmpty() {
   const router = useRouter();
   return (
-    <div
-      style={{
-        border: "1.5px dashed var(--rm-line)", borderRadius: 22, padding: "64px 40px",
-        textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center",
-        background: "var(--rm-stage)",
-      }}
-    >
-      <div
-        style={{
-          width: 88, height: 88, borderRadius: 26, background: "rgba(37,99,235,.12)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          color: "var(--rm-brand)", marginBottom: 22,
-        }}
-      >
-        <GraduationCap size={40} />
-      </div>
-      <div style={{ fontSize: 22, fontWeight: 800, color: "var(--rm-ink)" }}>No roadmap yet</div>
-      <div style={{ fontSize: 15, fontWeight: 500, color: "var(--rm-ink-2)", marginTop: 8, maxWidth: 420, lineHeight: 1.5 }}>
-        Join a class to see your learning path across every level.
-      </div>
-      <button
-        type="button"
-        onClick={() => router.push("/classes")}
-        style={{
-          display: "flex", alignItems: "center", gap: 9, marginTop: 26, padding: "13px 22px",
-          borderRadius: 15, border: "none", background: "var(--rm-brand)",
-          boxShadow: "0 5px 0 var(--rm-brand-d)", fontFamily: "var(--rm-font-round)",
-          fontSize: 15, fontWeight: 800, color: "#fff", cursor: "pointer",
-        }}
-      >
-        Go to Classes <ArrowRight size={18} />
+    <div className="rk-state">
+      <span className="rk-state-pic" style={{ background: "#fff3c4", color: "#a15c00" }}>
+        <Mountain size={56} strokeWidth={2} aria-hidden />
+      </span>
+      <h2>Your path starts in a class</h2>
+      <p>Ask your teacher for the class code. Then your map appears here.</p>
+      <button type="button" className="rk-go is-green" onClick={() => router.push("/classes")}>
+        Join a class <ArrowRight size={22} strokeWidth={2.8} aria-hidden />
       </button>
     </div>
   );

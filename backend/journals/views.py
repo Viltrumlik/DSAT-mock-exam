@@ -11,7 +11,7 @@ import json
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Prefetch
+from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -1542,3 +1542,190 @@ class RoadmapSectionMediaView(APIView):
         return Response(
             JournalRoadmapSectionSerializer(section, context={"request": request}).data
         )
+
+
+# --------------------------------------------------------------------------- automatic homework
+
+
+def _person(user) -> str:
+    if user is None:
+        return ""
+    # An email-only account has no username (None), so fall back to the email rather than leaving the
+    # "who switched it on" / "teacher" cells empty.
+    return (user.get_full_name() or "").strip() or user.username or user.email or ""
+
+
+def _auto_group_row(classroom, binding, journal, students: int) -> dict:
+    from . import auto_release
+    from .models import ClassroomLesson
+
+    on = bool(binding and binding.auto_release_on and binding.journal_id == journal.id)
+    deliveries = ClassroomLesson.objects.filter(classroom=classroom, homework_released_at__isnull=False)
+    last = deliveries.order_by("-lesson_number").values_list("lesson_number", flat=True).first()
+    return {
+        "id": classroom.id,
+        "name": classroom.name,
+        "teacher": _person(classroom.teacher),
+        "lesson_days": classroom.lesson_days,
+        "lesson_time": classroom.lesson_time,
+        "students": students,
+        "bound": bool(binding and binding.journal_id == journal.id),
+        "released": deliveries.count(),
+        "released_auto": deliveries.filter(released_automatically=True).count(),
+        "last_released_session": last,
+        "auto": {
+            "on": on,
+            "from_day": binding.auto_release_from_day if on else None,
+            "from_session": binding.auto_release_from_session if on else None,
+            "set_at": binding.auto_release_set_at if binding else None,
+            "set_by": _person(binding.auto_release_set_by) if binding else "",
+        },
+        "upcoming": (
+            auto_release.upcoming(
+                binding,
+                from_day=binding.auto_release_from_day,
+                from_session=binding.auto_release_from_session,
+            )
+            if on
+            else []
+        ),
+    }
+
+
+def _auto_log(journal, limit: int = 40) -> list[dict]:
+    from . import auto_release
+    from .models import JournalAuditEvent
+
+    rows = (
+        JournalAuditEvent.objects.filter(journal=journal, event_type__in=auto_release.LOG_EVENTS)
+        .select_related("actor", "lesson")
+        .order_by("-created_at", "-id")[:limit]
+    )
+    return [
+        {
+            "id": e.id,
+            "at": e.created_at,
+            "type": e.event_type,
+            "classroom_id": e.detail.get("classroom_id"),
+            "classroom": e.detail.get("classroom", ""),
+            "session": e.detail.get("session") or (e.lesson.lesson_number if e.lesson else None),
+            "title": e.lesson.title if e.lesson else "",
+            "reason": e.detail.get("reason", ""),
+            "message": e.detail.get("message", ""),
+            "from_day": e.detail.get("from_day"),
+            "from_session": e.detail.get("from_session"),
+            "warnings": e.detail.get("warnings") or [],
+            "actor": _person(e.actor),
+        }
+        for e in rows
+    ]
+
+
+class JournalGroupsView(APIView):
+    """GET the groups teaching this journal, with the automatic-homework state of each."""
+
+    permission_classes = JOURNAL_PERMS
+
+    def get(self, request, pk):
+        from classes.models import Classroom, ClassroomMembership
+
+        from . import auto_release
+        from .models import ClassroomJournal
+
+        journal = _get_journal(pk)
+        bindings = {
+            b.classroom_id: b
+            for b in ClassroomJournal.objects.select_related("auto_release_set_by").filter(
+                Q(journal=journal) | Q(classroom__subject=journal.subject, classroom__level=journal.level)
+            )
+        }
+        rooms = (
+            Classroom.objects.filter(is_active=True)
+            .filter(Q(pk__in=[cid for cid, b in bindings.items() if b.journal_id == journal.id])
+                    | Q(subject=journal.subject, level=journal.level))
+            .select_related("teacher")
+            .annotate(
+                student_count=Count(
+                    "memberships",
+                    filter=Q(memberships__role=ClassroomMembership.ROLE_STUDENT)
+                    & ~Q(memberships__status=ClassroomMembership.STATUS_REMOVED),
+                )
+            )
+            .order_by("name")
+        )
+        return Response(
+            {
+                "journal_id": journal.id,
+                "eligible": auto_release.level_allowed(journal),
+                "levels": list(auto_release.LEVELS),
+                "groups": [
+                    _auto_group_row(room, bindings.get(room.id), journal, room.student_count) for room in rooms
+                ],
+                "log": _auto_log(journal),
+            }
+        )
+
+
+class JournalGroupAutoReleaseView(APIView):
+    """POST switches the automatic homework on for one group (or, with ``preview``, only says
+    where it would start); DELETE switches it off."""
+
+    permission_classes = JOURNAL_PERMS
+
+    def _classroom(self, journal, classroom_id):
+        from classes.models import Classroom
+
+        from .models import ClassroomJournal
+
+        classroom = get_object_or_404(Classroom, pk=classroom_id, is_active=True)
+        binding = ClassroomJournal.objects.filter(classroom=classroom).first()
+        if binding is not None:
+            # A group stays on the journal it was bound to, even after its level is fixed.
+            return classroom if binding.journal_id == journal.id else None
+        if classroom.subject == journal.subject and classroom.level == journal.level:
+            return classroom
+        return None
+
+    def post(self, request, pk, classroom_id):
+        from . import auto_release
+
+        journal = _get_journal(pk)
+        classroom = self._classroom(journal, classroom_id)
+        if classroom is None:
+            return Response({"detail": "Bu guruh bu jurnalni o'qimaydi.", "code": "other_journal"}, status=400)
+        mode = request.data.get("mode") or ""
+        raw_session = request.data.get("from_session")
+        try:
+            from_session = int(raw_session) if raw_session not in (None, "") else None
+        except (TypeError, ValueError):
+            return Response({"detail": "Mashg'ulot raqami noto'g'ri.", "code": "no_session"}, status=400)
+        preview = str(request.data.get("preview", "")).lower() in _TRUTHY
+        try:
+            if preview:
+                plan = auto_release.plan_start(
+                    classroom, mode=mode, actor=request.user, from_session=from_session
+                )
+            else:
+                plan = auto_release.switch_on(
+                    classroom, mode=mode, actor=request.user, from_session=from_session
+                )
+        except auto_release.AutoReleaseRefused as exc:
+            return Response({"detail": exc.message, "code": exc.code}, status=400)
+        return Response(
+            {
+                "preview": preview,
+                "from_day": plan["from_day"],
+                "from_session": plan["from_session"],
+                "upcoming": plan["upcoming"],
+            }
+        )
+
+    def delete(self, request, pk, classroom_id):
+        from . import auto_release
+
+        journal = _get_journal(pk)
+        classroom = self._classroom(journal, classroom_id)
+        if classroom is None:
+            return Response({"detail": "Bu guruh bu jurnalni o'qimaydi.", "code": "other_journal"}, status=400)
+        auto_release.switch_off(classroom, actor=request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)

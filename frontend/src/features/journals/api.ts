@@ -5,9 +5,12 @@ import api from "@/lib/api";
 import type { VideoUploadTicket } from "@/lib/videoUpload";
 
 import type {
+  AutoReleaseMode,
+  AutoReleaseStart,
   Classwork,
   ContentOptions,
   JournalDetail,
+  JournalGroups,
   JournalListItem,
   LessonDetail,
   LessonSummary,
@@ -20,6 +23,24 @@ import type {
 type ListEnvelope<T> = { results: T[]; count: number };
 
 export const journalsApi = {
+  // ── Groups + automatic homework ──────────────────────────────────────────────
+  groups: async (journalId: number): Promise<JournalGroups> => {
+    const r = await api.get(`/journals/${journalId}/groups/`);
+    return r.data;
+  },
+  /** Where the automation would start (`preview`), or switch it on from there. */
+  autoRelease: async (
+    journalId: number,
+    classroomId: number,
+    body: { mode: AutoReleaseMode; from_session?: number | null; preview?: boolean },
+  ): Promise<AutoReleaseStart> => {
+    const r = await api.post(`/journals/${journalId}/groups/${classroomId}/auto-release/`, body);
+    return r.data;
+  },
+  stopAutoRelease: async (journalId: number, classroomId: number): Promise<void> => {
+    await api.delete(`/journals/${journalId}/groups/${classroomId}/auto-release/`);
+  },
+
   // ── Roadmap ────────────────────────────────────────────────────────────────
   roadmap: async (journalId: number, lessonId: number): Promise<Roadmap> => {
     const r = await api.get(`/journals/${journalId}/lessons/${lessonId}/roadmap/`);

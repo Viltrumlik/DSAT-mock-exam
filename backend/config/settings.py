@@ -613,6 +613,12 @@ CLASSROOM_STALE_STORAGE_ALERT_AFTER = int(os.getenv("CLASSROOM_STALE_STORAGE_ALE
 
 # Celery Beat (optional): stale homework file cleanup. Requires celery-beat and broker.
 CELERY_BEAT_SCHEDULE = {
+    # Journal homework goes out by itself as each lesson ends (Foundation groups an admin
+    # switched on). Idempotent and catches up, so a missed run only delays a release.
+    "journals-auto-release-homework": {
+        "task": "journals.tasks.auto_release_homework",
+        "schedule": crontab(minute="*/5"),
+    },
     "cleanup-stale-homework-storage": {
         "task": "classes.tasks.cleanup_stale_homework_storage",
         "schedule": crontab(minute="*/15"),

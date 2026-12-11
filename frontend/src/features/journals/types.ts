@@ -277,3 +277,69 @@ export type Roadmap = {
   is_ready: boolean;
   validation_reasons: string[];
 };
+
+// ── Automatic homework per group (journals.auto_release) ─────────────────────
+
+export type AutoReleaseMode = "next_lesson" | "next_week";
+
+/** What the automation does at one coming lesson. */
+export type AutoReleaseStep = {
+  day: string;
+  ends_at: string;
+  session: number;
+  title: string;
+  /** release = goes out by itself · midterm / not_ready = left to people · released = a teacher already gave it */
+  action: "release" | "midterm" | "not_ready" | "released";
+};
+
+export type JournalGroup = {
+  id: number;
+  name: string;
+  teacher: string;
+  lesson_days: string;
+  lesson_time: string;
+  students: number;
+  bound: boolean;
+  released: number;
+  released_auto: number;
+  last_released_session: number | null;
+  auto: {
+    on: boolean;
+    from_day: string | null;
+    from_session: number | null;
+    set_at: string | null;
+    set_by: string;
+  };
+  upcoming: AutoReleaseStep[];
+};
+
+export type AutoReleaseEvent = {
+  id: number;
+  at: string;
+  type: "auto_release_on" | "auto_release_off" | "auto_released" | "auto_release_skipped";
+  classroom_id: number | null;
+  classroom: string;
+  session: number | null;
+  title: string;
+  reason: string;
+  message: string;
+  from_day: string | null;
+  from_session: number | null;
+  warnings: string[];
+  actor: string;
+};
+
+export type JournalGroups = {
+  journal_id: number;
+  eligible: boolean;
+  levels: string[];
+  groups: JournalGroup[];
+  log: AutoReleaseEvent[];
+};
+
+export type AutoReleaseStart = {
+  preview: boolean;
+  from_day: string;
+  from_session: number;
+  upcoming: AutoReleaseStep[];
+};

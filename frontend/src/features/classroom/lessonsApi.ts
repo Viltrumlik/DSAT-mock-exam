@@ -52,6 +52,8 @@ export interface LessonRow {
   classwork_ready: boolean;
   homework_released: boolean;
   homework_released_at: string | null;
+  /** Given by the automation as the lesson ended, not by a teacher's press. */
+  homework_released_automatically?: boolean;
   assignment_id: number | null;
   /** Classwork has its own carrier — `homework_released` says nothing about it. */
   classwork_given: boolean;
@@ -123,6 +125,8 @@ export interface LessonPlan {
   reason: "" | "no_level" | "no_published_journal";
   journal: { id: number; title: string; subject: string; level: string } | null;
   starts_on?: string | null;
+  /** On: each lesson's homework goes out by itself as it ends, from `from_session` on (an admin switches it). */
+  auto_release?: { on: boolean; from_day: string | null; from_session: number | null };
   lessons: LessonRow[];
 }
 

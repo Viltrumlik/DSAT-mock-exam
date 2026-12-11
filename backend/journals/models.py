@@ -670,9 +670,27 @@ class ClassroomJournal(models.Model):
         blank=True,
         related_name="journal_bindings",
     )
+    # Automatic homework (owner, 2026-12-11): when both are set, each lesson's homework goes
+    # out by itself as the lesson ends (``journals.auto_release``). The admin picks where it
+    # starts for each group — this lesson day, given this session — and nothing before that
+    # point is ever released by it. Both null = off; a teacher still releases by hand.
+    auto_release_from_day = models.DateField(null=True, blank=True)
+    auto_release_from_session = models.PositiveSmallIntegerField(null=True, blank=True)
+    auto_release_set_at = models.DateTimeField(null=True, blank=True)
+    auto_release_set_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
 
     class Meta:
         db_table = "journals_classroom_journal"
+
+    @property
+    def auto_release_on(self) -> bool:
+        return self.auto_release_from_day is not None and self.auto_release_from_session is not None
 
     def __str__(self) -> str:
         return f"class {self.classroom_id} → journal {self.journal_id}"
@@ -746,6 +764,8 @@ class ClassroomLesson(models.Model):
         blank=True,
         related_name="journal_lesson_releases",
     )
+    # True when the automation released it (``released_by`` is then empty), not a teacher.
+    released_automatically = models.BooleanField(default=False)
     # MIDTERM sessions only: the per-classroom access window created at grant time. The
     # 6-digit start code lives on this row too — assigning a midterm is NOT enough to let
     # students in, the teacher must also generate that code (see midterms.access).
