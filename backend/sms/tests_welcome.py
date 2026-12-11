@@ -17,13 +17,18 @@ from billing import ledger, shadow
 from billing.models import Account, BillingState, Entry, EntryKind, PastPayment, PaymentMethod, Seat, SeatState, Span
 from lcup.accounts import CLAIM_DAYS, create_centre_account
 from lcup.models import AccountClaim, LcupPayment
+from sms import templates as T
 from sms import welcome
 from sms.eskiz import FAILED
 from sms.models import EskizTemplate, SmsMessage, SmsSettings
 from sms.testing import FakeEskiz, configure
 
 ON = dict(SMS_WELCOME_ENABLED=True, ESKIZ_EMAIL="ops@example.uz", ESKIZ_SECRET_KEY="key")
-PATTERN = "MASTER SAT'ga xush kelibsiz! Sayt: mastersat.uz Login: %w Parol: %w"
+#: eskiz #107523 as moderated (2026-12-11, service price): the text the welcome really goes out with, line breaks too.
+PATTERN = (
+    "\"MASTER SAT\" O'quv Markaziga xush kelibsiz!\n\nPlatforma: https://mastersat.uz\nLogin: %w\nParol: %w\n\n"
+    "Kirgach, parolingizni yangilang."
+)
 NAMED = "%w{1,4} MASTER SAT'ga xush kelibsiz! Login: %w Parol: %w"
 TODAY = date(2026, 12, 10)
 
@@ -69,7 +74,12 @@ class WelcomeTests(TestCase):
         self.assertEqual(counts["sent"], 1)
         [(phone, text, _)] = fake.sent
         self.assertEqual(phone, "998901234567")
-        self.assertEqual(text, "MASTER SAT'ga xush kelibsiz! Sayt: mastersat.uz Login: 901234567 Parol: 4567")
+        self.assertEqual(
+            text,
+            "\"MASTER SAT\" O'quv Markaziga xush kelibsiz!\n\nPlatforma: https://mastersat.uz\nLogin: 901234567\n"
+            "Parol: 4567\n\nKirgach, parolingizni yangilang.",
+        )
+        self.assertEqual((T.is_gsm_safe(text), T.parts(text)), (True, 1))  # one SMS part, at the service price
         msg = SmsMessage.objects.get()
         self.assertEqual(
             (msg.kind, msg.run_on, msg.dedupe_key, msg.user, msg.template_eskiz_id, msg.status),
@@ -79,7 +89,8 @@ class WelcomeTests(TestCase):
     def test_the_login_and_the_code_in_the_sms_really_sign_in(self):
         pay(self.account)
         fake, _ = self.send()
-        login, code = fake.sent[0][1].split("Login: ")[1].split(" Parol: ")
+        lines = dict(line.split(": ", 1) for line in fake.sent[0][1].splitlines() if line.startswith(("Login: ", "Parol: ")))
+        login, code = lines["Login"], lines["Parol"]
         self.assertEqual(authenticate(None, username=login, password=code), self.user)
 
     def test_once_a_second_tick_and_a_second_payment_send_nothing(self):
