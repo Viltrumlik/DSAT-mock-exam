@@ -69,6 +69,8 @@ export interface ReasonRow {
   id: number;
   kind: ReasonKind;
   text: string;
+  /** A leave reason (kind chiqish) only: whether leaving for it counts against the teacher's LTV. */
+  teacher_fault: boolean;
   archived: boolean;
   created_at: string | null;
 }
@@ -155,8 +157,9 @@ export const officeApi = {
   paymentTypes: () => get<PaymentTypeListing>("payment-types/"),
   switchPaymentType: (key: string, active: boolean) => patch<PaymentTypeListing>(`payment-types/${key}/`, { active }),
   reasons: () => get<ReasonListing>("reasons/"),
-  addReason: (body: { kind: ReasonKind; text: string }) => post<ReasonRow>("reasons/", body),
-  changeReason: (id: number, body: Partial<{ text: string; archived: boolean }>) => patch<ReasonRow>(`reasons/${id}/`, body),
+  addReason: (body: { kind: ReasonKind; text: string; teacher_fault?: boolean }) => post<ReasonRow>("reasons/", body),
+  changeReason: (id: number, body: Partial<{ text: string; archived: boolean; teacher_fault: boolean }>) =>
+    patch<ReasonRow>(`reasons/${id}/`, body),
   tags: () => get<{ rows: TagRow[] }>("tags/"),
   addTag: (body: { name: string; color: string }) => post<TagRow>("tags/", body),
   changeTag: (id: number, body: Partial<{ name: string; color: string; archived: boolean }>) => patch<TagRow>(`tags/${id}/`, body),

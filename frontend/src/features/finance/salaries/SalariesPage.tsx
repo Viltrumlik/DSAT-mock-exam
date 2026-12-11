@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Banknote, Gift, List, Percent } from "lucide-react";
+import { Banknote, Gift, List, Percent, UserCheck } from "lucide-react";
 import {
   Button,
   DateField,
@@ -23,6 +23,7 @@ import {
 import { cn } from "@/lib/cn";
 import { AdjustmentsList, StaffName } from "../adjustments/AdjustmentsPage";
 import { TeacherShares } from "./TeacherShares";
+import { TeacherLtv } from "@/features/reports/staff/TeacherLtv";
 import { downloadCsv } from "../csv";
 import { BOX, LIST_TABLE, MonthPicker, TD, TD_R, TH, TH_R, TR, currentMonth, day, methodLabel, som } from "../FinancePanels";
 import {
@@ -46,9 +47,9 @@ import { pickedMethod, useOfferedMethods } from "@/features/office/methods";
  * qo'shish"; one filter row; "Jami"; the strip table; "Excelga eksport qilish".
  */
 
-// "shares": O'qituvchi ulushi, each teacher's 35% (owner 2026-12-09).
-type Tab = "salaries" | "bonuses" | "shares";
-const TABS: readonly Tab[] = ["salaries", "bonuses", "shares"];
+// "shares": O'qituvchi ulushi, each teacher's 35% (owner 2026-12-09); "ltv": how many students each kept (2026-12-11).
+type Tab = "salaries" | "bonuses" | "shares" | "ltv";
+const TABS: readonly Tab[] = ["salaries", "bonuses", "shares", "ltv"];
 
 type View = "live" | "archived";
 
@@ -72,10 +73,19 @@ export function SalariesPage() {
           { id: "salaries", label: "Ish haqi", icon: Banknote },
           { id: "bonuses", label: "Bonuslar", icon: Gift },
           { id: "shares", label: "O'qituvchi ulushi", icon: Percent },
+          { id: "ltv", label: "O'qituvchi LTV", icon: UserCheck },
         ]}
       />
       <div role="tabpanel" id={`salary-${tab}-panel`} aria-labelledby={`salary-${tab}`} className="min-w-0">
-        {tab === "salaries" ? <SalaryList /> : tab === "shares" ? <TeacherShares /> : <AdjustmentsList fixedKind="bonus" title="Bonuslar" />}
+        {tab === "salaries" ? (
+          <SalaryList />
+        ) : tab === "shares" ? (
+          <TeacherShares />
+        ) : tab === "ltv" ? (
+          <TeacherLtv />
+        ) : (
+          <AdjustmentsList fixedKind="bonus" title="Bonuslar" />
+        )}
       </div>
     </div>
   );

@@ -227,6 +227,21 @@ class ActionTests(ApiCase):
         removed = Event.objects.filter(classroom=self.room, student=self.student, action=Event.ACTION_REMOVED).latest("pk")
         self.assertEqual(removed.note, "Boshqa markazga o'tdi")
 
+    def test_a_leave_and_a_move_keep_their_reason_for_the_teachers_ltv(self):
+        from classes.models_leave import SeatLeave
+        from office.models import Reason
+
+        sat = Reason.objects.create(kind=Reason.Kind.LEAVE, text="SAT topshirdi", teacher_fault=False)
+        other = self.make_room("Middle G2", days="EVEN")
+        self.add("active")
+        self.action("move", {"date": "2026-10-19", "to_classroom": other.pk, "reason": "sat topshirdi"})
+        moved = SeatLeave.objects.get(classroom=self.room, student=self.student)
+        self.assertEqual((moved.left_on.isoformat(), moved.reason_id), ("2026-10-19", sat.pk))
+        response = self.action("leave", {"date": "2026-10-19", "reason": "Boshqa shahar"}, room=other)
+        self.assertEqual(response.status_code, 200, response.content)
+        left = SeatLeave.objects.get(classroom=other, student=self.student)
+        self.assertEqual((left.note, left.reason_id), ("Boshqa shahar", None))
+
     def test_leave_without_a_reason_leaves_the_note_empty(self):
         self.add("active")
         self.action("leave", {"date": "2026-10-19"})

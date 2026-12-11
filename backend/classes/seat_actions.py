@@ -350,9 +350,10 @@ def return_seat(room, user, day, *, today, by) -> M:
 
 
 @transaction.atomic
-def move(room, user, to_room, day, *, today, by) -> M:
+def move(room, user, to_room, day, *, today, by, reason: str = "") -> M:
     """Another group, one action (owner, 2026-11-04): the old seat ends as a leave and the new one starts, same
-    date. A personal price is the student's, so it goes with them. Never the last group's rule: they have one."""
+    date. A personal price is the student's, so it goes with them. Never the last group's rule: they have one.
+    ``reason``: why, kept for the old teacher's LTV (``SeatLeave``) — a move to another teacher is a leave for them."""
     _check_open()
     row = _seated(room, user)
     if to_room.pk == room.pk:
@@ -371,6 +372,9 @@ def move(room, user, to_room, day, *, today, by) -> M:
     _end_seat(seat, last_paid, EndReason.LEAVE, SeatState.LEFT, today=today)
     row.status, row.seat_left_on = _REMOVED, day
     row.save(update_fields=["status", "seat_left_on"])
+    from .models_leave import record_leave
+
+    record_leave(room, user, day, reason, by=by)
     return _join(
         to_room, user, status, day, today=today, by=by, personal_price=seat.personal_price if seat else None,
         why=f"Moved from {room.name}",
@@ -397,6 +401,10 @@ def leave(room, user, day, *, today, by, reason: str = "") -> M:
         )
         if removed is not None:
             Event.objects.filter(pk=removed.pk).update(note=note)
+        from .models_leave import record_leave
+
+        # The teacher's LTV reads it: one of Sozlamalar › Sabablar decides whether it was the teacher's doing.
+        record_leave(room, user, day, note, by=by)
     _after_the_last_group(user, day, today=today)
     return row
 

@@ -300,14 +300,14 @@ describe("lc-up's rail", () => {
     expect(flyout()!.getAttribute("aria-label")).toBe("Hisobotlar");
     expect(captionsOf()).toEqual(["Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya", "Tizim"]);
     for (const caption of ["Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya", "Tizim"]) expect(flyout()!.textContent).toContain(caption);
-    expect(flyoutLinks()).toHaveLength(19);
+    expect(flyoutLinks()).toHaveLength(20);
     expect(flyoutLinks()).toContainEqual(["Xodimlar faolligi", "/ops/reports/xodimlar-faolligi"]);
     expect(flyout()!.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/ops/reports/guruh-dolzarbligi");
-    // A desk admin holding every CRM permission gets the other 18, and no Tizim heading.
+    // A desk admin holding every CRM permission gets the other 19, and no Tizim heading.
     render("/ops/classrooms", ADMIN);
     click(place("reports"));
     expect(captionsOf()).toEqual(["Moliyaviy", "O'quvchilar", "O'qituvchilar", "Kommunikatsiya"]);
-    expect(flyoutLinks()).toHaveLength(18);
+    expect(flyoutLinks()).toHaveLength(19);
     expect(flyoutLinks().map(([, href]) => href)).not.toContain("/ops/reports/xodimlar-faolligi");
   });
 

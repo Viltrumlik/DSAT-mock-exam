@@ -1,6 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
+from .views_ltv import LeaveReasonView, TeacherLtvView
 from .views import (
     ClassroomViewSet,
     JoinClassView,
@@ -157,6 +158,8 @@ urlpatterns = [
         ClassroomTelegramWebhookView.as_view(),
         name="classroom-telegram-webhook",
     ),
+    path("ops/ltv/", TeacherLtvView.as_view(), name="class-ops-ltv"),
+    path("ops/ltv/reason/", LeaveReasonView.as_view(), name="class-ops-ltv-reason"),
     path("ops/stats/", OpsStatsView.as_view(), name="class-ops-stats"),
     path("ops/attention/", OpsAttentionView.as_view(), name="class-ops-attention"),
     # The /ops Classrooms changelist. A literal "admin" segment up here with the others, so the router's

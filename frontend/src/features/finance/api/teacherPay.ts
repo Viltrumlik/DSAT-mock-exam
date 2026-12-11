@@ -39,6 +39,8 @@ export interface TeacherPayRow {
   jarima: number;
   /** What to pay: share + bonus − jarima. */
   total: number;
+  /** The month's LTV (`classes.teacher_ltv`): kept / counted, 0–100; null with nobody to count or no teacher. */
+  ltv?: number | null;
 }
 
 export interface TeacherPayReport {

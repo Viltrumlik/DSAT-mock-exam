@@ -387,6 +387,21 @@ describe("once lc-up is off", () => {
     expect(post).toHaveBeenCalledWith("/classes/admin/classrooms/45/seats/2/move/", { date: todayIso(), to_classroom: 46 });
   });
 
+  it("a move asks why, as leaving does: another teacher's group is a leave for this one's LTV", async () => {
+    route();
+    post.mockResolvedValue({ data: {} });
+    await mount();
+    await choose("Vali Active", "Ko'chirish");
+    setValue(dialog()!.querySelector("select") as HTMLSelectElement, "46");
+    setValue(dialog()!.querySelector('input[placeholder="Nega ko\'chmoqda?"]') as HTMLInputElement, "  Vaqti to'g'ri kelmadi ");
+    await click(button(dialog()!, "Ko'chirish"));
+    expect(post).toHaveBeenCalledWith("/classes/admin/classrooms/45/seats/2/move/", {
+      date: todayIso(),
+      to_classroom: 46,
+      reason: "Vaqti to'g'ri kelmadi",
+    });
+  });
+
   it("says so with a retry when the groups cannot be read", async () => {
     route({ rooms: false });
     await mount();

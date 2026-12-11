@@ -31,6 +31,7 @@ const ALI = {
   bonus: 100_000,
   jarima: 30_000,
   total: 630_000,
+  ltv: 87.5,
 };
 const NONE = {
   teacher: { id: null, name: "O'qituvchisiz guruhlar" },
@@ -68,7 +69,7 @@ describe("TeacherShares", () => {
     const cells = [...row.querySelectorAll("td")].map((td) => td.textContent?.trim());
     expect(cells[1]).toContain("Ali Valiyev");
     expect(cells.slice(2)).toEqual([
-      "3", "1,500,000 so'm", "−100,000 so'm", "1,400,000 so'm", "40%", "560,000 so'm", "100,000 so'm", "30,000 so'm", "630,000 so'm",
+      "3", "1,500,000 so'm", "−100,000 so'm", "1,400,000 so'm", "40%", "560,000 so'm", "100,000 so'm", "30,000 so'm", "630,000 so'm", "87.5%",
     ]);
     expect(document.querySelector('tr[data-teacher="none"]')?.textContent).toContain("O'qituvchisiz guruhlar");
     expect(document.querySelector("tr[data-group]")).toBeNull();

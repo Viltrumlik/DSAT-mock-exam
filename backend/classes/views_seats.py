@@ -154,7 +154,8 @@ class SeatActionView(APIView):
             def run():
                 if to_room is None:
                     raise S.SeatRefused("Ko'chiriladigan guruhni tanlang.")
-                return S.move(room, user, to_room, _day(data, today), today=today, by=request.user)
+                reason = str(data.get("reason") or "")
+                return S.move(room, user, to_room, _day(data, today), today=today, by=request.user, reason=reason)
 
             return _answer(run)
         act = self.ACTIONS.get(action)
